@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, CalendarIcon, ExternalLinkIcon, MapPinIcon } from "lucide-react";
+import { ArrowLeftIcon, CalendarIcon, ExternalLinkIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { buttonVariants } from "#/components/primitive/button/button.styles";
@@ -18,9 +18,12 @@ import { fromJalali, SEMESTER, type EventWithStatus } from "#/lib/university/sem
 const ABOUT_HREF = NAV_SECTIONS.find((section) => section.id === "about")?.href ?? "";
 const NEW_STUDENTS_HREF = SERVICES.find((service) => service.id === "new-students")?.href ?? "";
 
-/** The systems rail's pine glass, for a card at the photo's foot; wide screens only */
+/** The systems rail's pine glass, for a card at the photo's foot: the milestone and the calendar link, from `md` */
 const glassCardClasses =
   "md:rounded-md md:border md:border-band-line md:bg-band-deep/45 md:px-5 md:shadow-glass md:backdrop-blur-xl md:backdrop-saturate-150";
+/** The same glass on phones, where the milestone and its link share one card */
+const phoneGlassCardClasses =
+  "max-md:rounded-md max-md:border max-md:border-band-line max-md:bg-band-deep/45 max-md:px-4 max-md:py-2.5 max-md:shadow-glass max-md:backdrop-blur-xl max-md:backdrop-saturate-150";
 
 /*===== Helpers =====*/
 
@@ -77,15 +80,23 @@ function Occasion({ item }: { item: FeedItem }) {
   );
 }
 
-/** The two calls to action: stacked as one column on phones, each as wide as the name; side by side from `sm`. */
-function HeroActions() {
+/**
+ * The two calls to action, side by side. On phones (`compact`) they are the default height and share the width, so the
+ * pair takes one row of the foot rather than two full-width bars; where both labels don't fit (English on the
+ * narrowest phones) the second wraps to a row of its own, and each still fills its row.
+ */
+function HeroActions({ compact = false }: { compact?: boolean }) {
+  const size = compact ? "default" : "lg";
   return (
-    <div className="grid gap-3 sm:flex sm:flex-wrap">
-      <SiteLink href={ABOUT_HREF} className={buttonVariants({ variant: "highlight", size: "lg" })}>
+    <div className={cn("flex flex-wrap", compact ? "gap-2.5 *:flex-auto" : "gap-3")}>
+      <SiteLink href={ABOUT_HREF} className={cn(buttonVariants({ variant: "highlight", size }), compact && "px-3")}>
         {m.home_hero_about()}
         <ArrowLeftIcon data-icon="inline-end" className="ltr:-scale-x-100" />
       </SiteLink>
-      <SiteLink href={NEW_STUDENTS_HREF} className={buttonVariants({ variant: "glass-clear", size: "lg" })}>
+      <SiteLink
+        href={NEW_STUDENTS_HREF}
+        className={cn(buttonVariants({ variant: "glass-clear", size }), compact && "px-3")}
+      >
         {m.service_new_students()}
         <ExternalLinkIcon data-icon="inline-end" className="size-4" />
       </SiteLink>
@@ -102,8 +113,11 @@ function HeroActions() {
  * Persian, across from it in English. The campus drawing takes the photo's crop; the glider and the sky are measured
  * from the name, so they keep their place against it. The name sits at the top; the next academic milestone and the
  * systems rail stand along its foot (the place too, on phones), under the old homepage's occasion poster when it shows
- * one. The year's slogan heads the name. The two actions follow the name on wide screens; on phones they wait above the
- * rail, so the campus stays in view between the name and the foot.
+ * one. The year's slogan heads the name. The two actions follow the name on wide screens.
+ *
+ * Phones get a shorter photo, wide enough to show the whole building, and one compact foot on the pine it fades into:
+ * the actions as one row, the occasion, the milestone as one card, and the systems as a 3 × 2 grid, so the name, the
+ * campus and the daily systems all fit on the first screen above the tab bar.
  */
 export function Hero({
   next,
@@ -124,9 +138,9 @@ export function Hero({
         src="/images/home/campus-hero.jpg"
         alt={m.home_hero_image_alt()}
         fetchPriority="high"
-        className="absolute inset-x-0 top-0 -z-20 h-hero w-full hero-photo-fade object-cover object-hero"
+        className="absolute inset-x-0 top-0 -z-20 h-hero-photo w-full hero-photo-fade object-cover object-hero md:h-hero"
       />
-      <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-hero bg-hero-scrim" />
+      <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-hero-photo bg-hero-scrim md:h-hero" />
       {/* Over the scrim, which is there to quiet the photo, not the drawings */}
       <div
         aria-hidden
@@ -146,20 +160,20 @@ export function Hero({
         />
       </div>
 
-      <div className="flex min-h-hero-body flex-col px-edge pt-10 pb-6 md:pt-section">
+      <div className="flex min-h-hero-body flex-col px-edge pt-5 pb-4 md:pt-section md:pb-6">
         {/*===== Name and Actions =====*/}
         <div className="max-w-215">
           {/* The year's slogan, named at each Nowruz: `home_hero_slogan` changes with it. A gold dash, like a section's
               kicker. */}
-          <p className="mb-3 flex items-center gap-2.5 text-kicker text-highlight text-shadow-photo before:block before:h-1 before:w-4.5 before:rounded-xs before:bg-highlight">
+          <p className="mb-1.5 flex items-center gap-2.5 text-kicker text-highlight text-shadow-photo before:block before:h-1 before:w-4.5 before:rounded-xs before:bg-highlight">
             {m.home_hero_slogan()}
           </p>
-          <h1 id="home-hero" className="mb-4 text-display text-balance text-on-band text-shadow-photo">
+          <h1 id="home-hero" className="mb-2 text-display text-balance text-on-band text-shadow-photo">
             <NameWithAccent />
           </h1>
           {/* On wide screens one line as wide as the name, its subtitle, rather than a short, ragged pair; on phones,
               where it can't fit, a sentence per line, so a wrap never strands a word. */}
-          <p className="text-lede text-balance text-on-band text-shadow-photo">
+          <p className="text-start text-lede text-balance text-on-band text-shadow-photo">
             <span className="block md:inline">{m.home_hero_lede_1()}</span>{" "}
             <span className="block md:inline">{m.home_hero_lede_2()}</span>
           </p>
@@ -170,29 +184,36 @@ export function Hero({
         </div>
 
         {/*===== Foot of the Photo =====*/}
-        <div className="mt-auto">
-          {/* Phones only: on wide screens the photo shows the place, and the foot keeps to the milestone and the rail */}
-          <p className="mt-32 mb-4 inline-flex items-center gap-1.5 text-caption text-on-band-soft text-shadow-photo md:hidden">
-            <MapPinIcon aria-hidden className="size-4 text-highlight" />
-            {m.home_hero_place()}
-          </p>
+        {/* On phones the top margin keeps the building in view between the name and the foot, which grows upward. */}
+        <div className="mt-auto pt-16 md:pt-0">
+          <div className="mb-3 md:hidden">
+            <HeroActions compact />
+          </div>
 
           {occasion && <Occasion item={occasion} />}
 
           {/*------ Next Milestone ------*/}
-          {/* On phones one row over a rule: the link to the calendar closes the label row, and the milestone runs under
-              it at full width (the card's box is `contents` there, so its children join the row). On wide screens the
-              milestone and the link are two cards of the rail's glass, at either end, with the campus between them. */}
-          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-band-line pt-6 md:flex-nowrap md:items-stretch md:border-t-0 md:pt-0">
+          {/* On phones one glass card: the label row closes with the link to the calendar, and the milestone runs under
+              it at full width (the inner card's box is `contents` there, so its children join the row). On wide
+              screens the milestone and the link are two cards of the rail's glass, at either end, with the campus
+              between them. */}
+          <div
+            className={cn(
+              "mt-3 flex flex-wrap items-center gap-x-3 md:mt-6 md:flex-nowrap md:items-stretch md:gap-x-4",
+              phoneGlassCardClasses,
+            )}
+          >
             <div className={cn("contents", glassCardClasses, "md:flex md:min-w-0 md:items-center md:gap-x-4 md:py-3")}>
-              <CalendarIcon aria-hidden className="size-5 shrink-0 text-highlight" />
+              <CalendarIcon aria-hidden className="size-4.5 shrink-0 text-highlight md:size-5" />
               <span className="text-caption font-bold text-highlight">{m.home_hero_notice()}</span>
-              <p className="order-1 min-w-0 basis-full md:order-none md:basis-auto">
+              <p className="order-1 min-w-0 basis-full text-start md:order-none md:basis-auto">
                 {next ? (
                   <>
                     <strong className="font-extrabold">{next.label()}</strong>
                     {next.cohort && <span className="text-body-sm text-on-band-muted"> ({next.cohort()})</span>}
-                    <span className="block text-body-sm text-on-band-muted md:ms-3 md:inline">{eventTiming(next)}</span>
+                    {/* One unit, so a narrow card wraps it whole onto the next line rather than splitting the dates; a
+                        space rather than a margin parts it from the title, so it starts flush when it wraps. */}{" "}
+                    <span className="inline-block text-body-sm text-on-band-muted md:ms-2">{eventTiming(next)}</span>
                   </>
                 ) : (
                   <strong className="font-extrabold">{m.home_hero_calendar_fallback({ term: SEMESTER.name() })}</strong>
@@ -202,7 +223,7 @@ export function Hero({
             <a
               href="#home-calendar"
               className={cn(
-                "ms-auto inline-flex min-h-10 shrink-0 items-center gap-2 text-body-sm font-semibold underline-offset-4 hover:underline",
+                "ms-auto inline-flex min-h-10 shrink-0 items-center gap-1.5 text-body-sm font-semibold underline-offset-4 hover:underline md:gap-2",
                 glassCardClasses,
                 "md:transition-colors md:duration-200 md:hover:bg-band-deep/65 md:hover:no-underline md:motion-reduce:transition-none",
               )}
@@ -212,11 +233,7 @@ export function Hero({
             </a>
           </div>
 
-          <div className="mt-8 md:hidden">
-            <HeroActions />
-          </div>
-
-          <div className="mt-6">{children}</div>
+          <div className="mt-3 md:mt-6">{children}</div>
         </div>
       </div>
     </section>

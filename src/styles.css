@@ -120,10 +120,14 @@
   /*------ Header room ------*/
   /* Inline, since they read `--header-height` (base layer below), which changes with the screen width. The header lies
      over the page's top: `main` leaves its height free, and the home hero slides up under it. The hero fills the first
-     screen, but never goes below 560px; its body is what's left under the header (`hero-body`). */
+     screen, but never goes below 560px; its body is what's left under the header and, below `lg`, above the tab bar
+     (`hero-body`), so the systems at its foot are in view on the first screen. On phones the photo covers only the
+     top of the hero (`hero-photo`): kept that short, the narrow screen crops it wide enough to show the whole main
+     building rather than a slice of it, and the foot stands on the pine it fades into. */
   --spacing-header: var(--header-height);
   --spacing-hero: max(35rem, 100svh);
-  --spacing-hero-body: calc(max(35rem, 100svh) - var(--header-height));
+  --spacing-hero-body: calc(max(35rem, 100svh) - var(--header-height) - var(--tab-bar-height));
+  --spacing-hero-photo: clamp(26rem, 64svh, 38rem);
 
   /*------ shadcn semantic colors ------*/
   --color-background: var(--background);
@@ -523,9 +527,12 @@
    The drawing keeps to the sky and the peaks, and fades out by the line of the buttons: over the trees and the
    buildings, lines on a busy photo read as haze. Below it the photo is whole.
    On every screen the photo is toned down a little: at full colour the trees read neon green and drowned out the
-   gold of the name and the buttons. */
+   gold of the name and the buttons.
+   On phones, where the photo covers only the top of the hero (`h-hero-photo`), its foot fades into the hero's pine,
+   under the glass of the actions and the systems. */
 @utility hero-photo-fade {
   filter: saturate(0.85);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent);
 
   @variant md {
     mask-image:
@@ -739,9 +746,12 @@
   /* The header bar's height at the top of the page (`SiteHeader`), which lies over the page's top */
   :root {
     --header-height: 3.75rem;
+    /* The phone tab bar over the bottom of the screen; none from `lg`, where the header carries the navigation */
+    --tab-bar-height: var(--spacing-tab-bar);
 
     @variant lg {
       --header-height: 4.75rem;
+      --tab-bar-height: 0rem;
     }
   }
   * {

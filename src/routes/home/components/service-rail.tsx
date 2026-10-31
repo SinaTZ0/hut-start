@@ -28,7 +28,9 @@ const cellFocusClasses = "focus-visible:-outline-offset-4";
 
 /**
  * The daily systems as one frosted-glass rail along the foot of the hero, so the photo runs on under it instead of
- * stopping at a white slab. Its last cell opens the other student systems:
+ * stopping at a white slab. On phones it is a compact 3 × 2 grid of icons over each system's short name, so the whole
+ * rail fits on the first screen; from `md` each cell carries the full name and what the system is for. Its last cell
+ * opens the other student systems:
  * on wide screens it rises over the photo above the rail, which stays put; on phones it opens under the rail and the page
  * below glides down.
  */
@@ -48,21 +50,21 @@ export function ServiceRail() {
 
       {/*===== Rail =====*/}
       {/* The rail's own border shows where the cells' outer seams fall under the clip. */}
-      <ul className="grid grid-cols-2 overflow-hidden rounded-md border border-band-line bg-band-deep/45 shadow-glass backdrop-blur-xl backdrop-saturate-150 sm:grid-cols-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-3 overflow-hidden rounded-md border border-band-line bg-band-deep/45 shadow-glass backdrop-blur-xl backdrop-saturate-150 lg:grid-cols-6">
         {RAIL_SERVICES.map((service) => (
           <li key={service.id} className={`${seamClasses} border-band-line`}>
             <SiteLink
               href={service.href}
-              className={`flex h-full flex-col items-center gap-1 px-3 py-5 text-center text-on-band transition-colors duration-200 hover:bg-band-hover motion-reduce:transition-none ${cellFocusClasses}`}
+              className={`flex h-full flex-col items-center gap-1 px-2 py-3 text-center text-on-band transition-colors duration-200 hover:bg-band-hover motion-reduce:transition-none md:px-3 md:py-5 ${cellFocusClasses}`}
             >
               <service.icon
                 aria-hidden
-                className="mb-1.5 box-content size-6 rounded-sm bg-band-decor p-2.5 text-highlight"
+                className="mb-0.5 box-content size-5 rounded-sm bg-band-decor p-2 text-highlight md:mb-1.5 md:size-6 md:p-2.5"
               />
-              <span className="text-title">{service.title()}</span>
-              <span className="line-clamp-1 text-caption text-on-band-muted sm:line-clamp-2">
-                {service.description()}
-              </span>
+              {/* One name per screen size; `hidden` keeps the other out of the accessibility tree */}
+              <span className="text-caption font-bold md:hidden">{service.short()}</span>
+              <span className="hidden text-title md:block">{service.title()}</span>
+              <span className="hidden text-caption text-on-band-muted md:line-clamp-2">{service.description()}</span>
             </SiteLink>
           </li>
         ))}
@@ -72,16 +74,16 @@ export function ServiceRail() {
             aria-expanded={open}
             aria-controls={open ? panelId : undefined}
             onClick={() => setOpen((isOpen) => !isOpen)}
-            className={`group/all flex size-full flex-col items-center justify-center gap-1 bg-highlight/15 px-3 py-5 text-center text-highlight transition-colors duration-200 hover:bg-highlight/25 aria-expanded:bg-highlight/25 motion-reduce:transition-none ${cellFocusClasses}`}
+            className={`group/all flex size-full flex-col items-center justify-center gap-0.5 bg-highlight/15 px-2 py-3 text-center text-highlight transition-colors duration-200 hover:bg-highlight/25 aria-expanded:bg-highlight/25 motion-reduce:transition-none md:gap-1 md:px-3 md:py-5 ${cellFocusClasses}`}
           >
-            <MenuIcon aria-hidden className="mb-1.5 size-6 text-highlight" />
-            <span className="text-title">
+            <MenuIcon aria-hidden className="mb-0.5 size-5 text-highlight md:mb-1.5 md:size-6" />
+            <span className="text-caption font-bold md:text-title">
               {open ? m.home_services_close() : m.home_services_all({ count: STUDENT_SERVICES.length })}
             </span>
             {/* Points to where the list opens: down on phones, up on wide screens; it turns when open. */}
             <ChevronDownIcon
               aria-hidden
-              className="size-4.5 text-highlight transition-transform duration-300 group-aria-expanded/all:rotate-180 motion-reduce:transition-none md:rotate-180 md:group-aria-expanded/all:rotate-0"
+              className="size-4 text-highlight transition-transform duration-300 group-aria-expanded/all:rotate-180 motion-reduce:transition-none md:size-4.5 md:rotate-180 md:group-aria-expanded/all:rotate-0"
             />
           </button>
         </li>
