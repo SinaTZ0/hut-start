@@ -5,7 +5,8 @@ import { m } from "#/paraglide/messages";
 
 /*===== Department Edit Fields =====*/
 // What an admin can change on a department's page. Anything left out stays locked. The department's name and lede are
-// left out on purpose: they're the page's title and search description, which aren't left to in-place edits.
+// left out on purpose: they're the page's title and search description, which aren't left to in-place edits. So is the
+// labs page's introduction, whose first paragraph is that page's search description.
 
 export const DEPARTMENT_EDIT_FIELDS = {
   "department.quote": textField({ row: "department", column: "quote", label: m.department_edit_label_quote, max: 500 }),
@@ -70,6 +71,25 @@ export const DEPARTMENT_EDIT_FIELDS = {
     column: "name",
     label: m.department_edit_label_lab_name,
     max: NAME_MAX_LENGTH,
+    required: true,
+  }),
+  "lab.description": textField({
+    row: "lab",
+    column: "description",
+    label: m.department_edit_label_lab_description,
+    max: 1000,
+  }),
+  "member.labNote": textField({
+    row: "member",
+    column: "labNote",
+    label: m.department_edit_label_lab_note,
+    max: 300,
+  }),
+  "labFile.title": textField({
+    row: "labFile",
+    column: "title",
+    label: m.department_edit_label_document_title,
+    max: 200,
     required: true,
   }),
   "document.title": textField({

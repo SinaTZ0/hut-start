@@ -11,9 +11,12 @@ import {
   CardMedia,
   CardTitle,
 } from "#/components/primitive/card/card";
+import { useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable, EditableInPopup, EditablePersonName } from "#/components/shared/editable/editable";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { personName } from "#/lib/university/people";
+import { formatPhone } from "#/lib/university/phone";
 import type { DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 
@@ -24,6 +27,7 @@ import { m } from "#/paraglide/messages";
  * and a round button for each way to reach them.
  */
 export function LabPerson({ member }: { member: DepartmentMember }) {
+  const editing = useEditing();
   const name = personName(member);
   const role = member.labRole === "supervisor" ? m.labs_role_supervisor() : m.labs_role_expert();
   const contacts: { href: string; label: string; icon: LucideIcon }[] = [
@@ -48,23 +52,41 @@ export function LabPerson({ member }: { member: DepartmentMember }) {
             <span>{role}</span>
           </CardKicker>
           <CardTitle>
-            <h3>{name}</h3>
+            <h3>
+              <EditablePersonName target="member.name" id={member.id} person={member} />
+            </h3>
           </CardTitle>
-          {member.labNote && <CardDescription>{member.labNote}</CardDescription>}
+          {(member.labNote || editing) && (
+            <CardDescription>
+              <Editable target="member.labNote" id={member.id} value={member.labNote} />
+            </CardDescription>
+          )}
         </CardHeader>
-        {contacts.length > 0 && (
+        {(contacts.length > 0 || editing) && (
           <CardFooter className="justify-start">
-            {contacts.map((contact) => (
-              <SiteLink
-                key={contact.href}
-                href={contact.href}
-                title={contact.label}
-                className={buttonVariants({ variant: "outline", size: "icon-sm" })}
-              >
-                <contact.icon aria-hidden className="size-4" />
-                <span className="sr-only">{contact.label}</span>
-              </SiteLink>
-            ))}
+            {editing && (
+              <>
+                <EditableInPopup
+                  target="member.phone"
+                  id={member.id}
+                  value={member.phone && formatPhone(member.phone)}
+                  icon={PhoneIcon}
+                />
+                <EditableInPopup target="member.email" id={member.id} value={member.email} icon={MailIcon} />
+              </>
+            )}
+            {!editing &&
+              contacts.map((contact) => (
+                <SiteLink
+                  key={contact.href}
+                  href={contact.href}
+                  title={contact.label}
+                  className={buttonVariants({ variant: "outline", size: "icon-sm" })}
+                >
+                  <contact.icon aria-hidden className="size-4" />
+                  <span className="sr-only">{contact.label}</span>
+                </SiteLink>
+              ))}
           </CardFooter>
         )}
       </CardBody>

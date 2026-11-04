@@ -3,10 +3,13 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ArrowLeftIcon, FlaskConicalIcon } from "lucide-react";
 import type { CSSProperties } from "react";
+import { z } from "zod";
 
 import { Badge } from "#/components/primitive/badge/badge";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { ItemGroup } from "#/components/primitive/item/item";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable } from "#/components/shared/editable/editable";
 import { FileRow } from "#/components/shared/file-row/file-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
@@ -26,8 +29,12 @@ import { LabPerson } from "./components/lab-person";
 // The department's own query: its page and its labs page share one cache entry.
 const departmentQuery = (slug: string) => orpc.department.get.queryOptions({ input: { slug } });
 
+/** What an edit here changes: this page and the department's, and the departments index's counts. */
+const EDIT_RELOADS = [orpc.department.get.key(), orpc.department.list.key()];
+
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/departments/$departmentSlug/labs")({
+  validateSearch: z.object({ edit: editSearchParam }),
   loader: async ({ context, params }) => {
     try {
       const department = await context.queryClient.ensureQueryData(departmentQuery(params.departmentSlug));
@@ -78,7 +85,7 @@ function LabsPage() {
 
   let number = 0;
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="labs-title"
         crumbs={[
@@ -169,7 +176,12 @@ function LabsPage() {
               <RuledHeading id="labs-files-title" number={++number} title={m.labs_files_title()} />
               <ItemGroup variant="ruled" className="mt-8">
                 {department.labFiles.map((file) => (
-                  <FileRow key={file.id} title={file.title} url={file.url} format={file.format} />
+                  <FileRow
+                    key={file.id}
+                    title={<Editable target="labFile.title" id={file.id} value={file.title} />}
+                    url={file.url}
+                    format={file.format}
+                  />
                 ))}
               </ItemGroup>
             </>
@@ -177,7 +189,7 @@ function LabsPage() {
           <OtherLabs department={department} />
         </div>
       </section>
-    </>
+    </EditablePage>
   );
 }
 
@@ -188,15 +200,19 @@ function LabsPage() {
  * columns from `lg` up so labs can be compared down the page; a lab without equipment gives its description the room. Lab text is Persian on `/en` too.
  */
 function LabEntry({ lab, index }: { lab: Department["labs"][number]; index: number }) {
+  const editing = useEditing();
+
   return (
     <div className="grid gap-3 py-6 lg:grid-cols-12 lg:gap-10 lg:py-8">
       <div className="flex items-baseline gap-4 lg:col-span-4">
         <span aria-hidden className="w-7 shrink-0 text-kicker font-bold text-highlight-text">
           {sectionNumber(index + 1)}
         </span>
-        <h3 className="text-h4">{lab.name}</h3>
+        <h3 className="min-w-0 grow text-h4">
+          <Editable target="lab.name" id={lab.id} value={lab.name} />
+        </h3>
       </div>
-      {lab.description && (
+      {(lab.description || editing) && (
         <p
           dir="auto"
           className={cn(
@@ -204,7 +220,7 @@ function LabEntry({ lab, index }: { lab: Department["labs"][number]; index: numb
             lab.equipment.length > 0 ? "lg:col-span-4" : "lg:col-span-8",
           )}
         >
-          {lab.description}
+          <Editable target="lab.description" id={lab.id} value={lab.description} />
         </p>
       )}
       {lab.equipment.length > 0 && (
@@ -212,7 +228,7 @@ function LabEntry({ lab, index }: { lab: Department["labs"][number]; index: numb
           aria-label={m.labs_equipment()}
           className={cn(
             "flex flex-wrap content-start gap-1.5 ps-11 lg:col-span-4 lg:ps-0",
-            !lab.description && "lg:col-start-9",
+            !lab.description && !editing && "lg:col-start-9",
           )}
           dir="auto"
         >

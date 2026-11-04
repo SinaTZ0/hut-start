@@ -1193,6 +1193,8 @@
   "office_edit_label_list_title": "عنوان فهرست",
   "office_edit_label_item_title": "عنوان",
   "office_edit_label_item_text": "توضیح",
+  "department_edit_label_lab_description": "توضیح آزمایشگاه",
+  "department_edit_label_lab_note": "مسئولیت در آزمایشگاه",
   "department_lab_add": "افزودن آزمایشگاه",
   "department_lab_add_failed": "آزمایشگاه اضافه نشد.",
   "department_lab_remove_label": "حذف {name}",
