@@ -1,7 +1,8 @@
 # CMS Phase One, Part Two: One Edit System
 
-Status: plan, nothing built. It starts after your OK on `/departments/ee` ([phase-one.md](./phase-one.md)). Last updated
-2026-11-04.
+Status: steps 2 to 6 built and committed on `main`, not pushed. It went ahead on your word to start, so your own try of
+`/departments/ee` is still the real test. How to use it for a new page is in
+[editable-pages.md](../../frontend/editable-pages.md). Last updated 2026-11-04.
 
 ## Why
 
@@ -90,16 +91,16 @@ Other things stay out wherever they appear:
 
 ## Which Control
 
-| What's being changed       | Control                             | Examples                   | Today     |
-| -------------------------- | ----------------------------------- | -------------------------- | --------- |
-| Visible text               | In place                            | Names, intro               | Built     |
-| Value with no visible text | Popup with a text box               | Faculty phone and email    | Built     |
-| Fixed choice               | Popup with a list                   | Rank, honorific            | Not built |
-| Link                       | Popup with a text box               | Homepage, Scholar          | Not built |
-| Photo                      | Popup with an upload                | Member photos              | Not built |
-| Choosing a row             | Popup with a list from the database | Department head            | Not built |
-| Add or remove a row        | Button                              | Labs                       | Built     |
-| List of texts              | Needs its own control               | FAQ, duties, lab equipment | Not built |
+| What's being changed       | Control                                                    | Examples                                     |
+| -------------------------- | ---------------------------------------------------------- | -------------------------------------------- |
+| Visible text               | In place                                                   | Names, intro, lab descriptions               |
+| Value with no visible text | Popup with a text box                                      | Faculty phone and email                      |
+| Fixed choice               | Popup with a list                                          | Rank, honorific                              |
+| Link                       | Popup with a text box                                      | Homepage, Scholar, résumé, an office's links |
+| Photo                      | Popup with an upload                                       | People's photos, book covers                 |
+| Choosing a row             | Popup with a list from the database                        | Department head                              |
+| Add or remove a row        | Button                                                     | Labs                                         |
+| List of texts              | Each item in place, emptying removes it, a button adds one | Duties, notes, lab equipment                 |
 
 ## Rank Names Stay in Paraglide
 
@@ -114,30 +115,19 @@ What the admin does need is to change a member's rank, because promotions happen
 
 ## How It Works
 
-### Page
-
-These move out of `src/routes/departments_departmentSlug/` into a shared folder, with no department code left in them:
-
-- `EditableText`, `Editable`, the popup and the saved tick
-- Edit mode (`?edit=1`) and the Edit button, which today are tied to the department route
-- Saving, which today calls `orpc.department.editField` directly
-- The refresh after a save, where each page says what to reload. For example, `/contact` also reads the offices, so an
-  office's phone has to refresh that list too
-
-### Server
-
-Today a field is spread across several places in `src/orpc/department/`: the target list, the column map, and the rules.
-Instead, each field is declared once, and one shared write handles the lock, the unchanged check, «last updated» and the
-log for all of them.
-
-The browser still names only a fixed target, never a table or a column. Leaving a field out of the declaration is what
-keeps it locked.
+- **Page:** the controls, edit mode and the Edit button are in `src/components/shared/editable/`. Each page says what to
+  reload after a save through `<EditablePage reloads>`. An office's reload includes the list `/contact` reads.
+- **Server:** each field is declared once, in a feature's `edit-fields.ts`, and `edit.field` in `src/orpc/edit/` handles
+  the lock, the unchanged check, «last updated» and the log for all of them. The browser names only a fixed target, and
+  leaving a field out of the declarations is what keeps it locked.
+- **Links while editing:** a link on the page doesn't navigate, because a click just beside a text would leave the page.
+  Press **Done editing** to follow one.
 
 ### What a New Page Costs
 
 1. Check the page's `head` for what feeds its metadata.
 2. Declare the fields that are left.
-3. Wrap its text in `Editable`.
+3. Wrap the page in `EditablePage` and its values in their controls.
 
 New controls and page-specific rules are extra work. The metadata check stays manual, because the code can't enforce it.
 
@@ -153,26 +143,46 @@ From reading each page's `head`:
 
 ## Build Order
 
-1. **OK:** you try `/departments/ee` and give your OK.
-2. **Rank popup:** a member's rank becomes editable from a popup with a list, which also creates the list control. It
-   needs no migration. The tabs, counts and order follow by themselves, so the card moves to its new place after saving.
-3. **Shared system:** move the code as described above, with the department page working the same afterwards.
-4. **Offices:** apply it to the office pages using only the controls that exist, on one office first. They use different
-   tables and harder content, so they're the real test of rule 7.
-5. **Department labs page:** apply it there too.
-6. **Missing controls:** add the list of texts, links, photos and the head picker, in the order they're needed.
+| Step                                                                                                       | State               |
+| ---------------------------------------------------------------------------------------------------------- | ------------------- |
+| 1. You try `/departments/ee` and give your OK                                                              | **Waiting for you** |
+| 2. Rank popup                                                                                              | Built               |
+| 3. Shared system                                                                                           | Built               |
+| 4. Offices, tried on `vp-education` and `president`, then `welfare`, `recruitment` and `academic-services` | Built               |
+| 5. Department labs page                                                                                    | Built               |
+| 6. Missing controls: list of texts, links, photos, head picker, honorific                                  | Built               |
 
 Adding and removing faculty, documents and tracks comes after that, once the lab booking contact is an explicit choice
 instead of following staff order.
 
-## To Settle While Building
+## Settled While Building
 
-| Question                                                  | Leaning                                                                                                |
-| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| One shared save procedure, or one per feature?            | One, with the fields declared per feature, because it needs the least wiring on each page              |
-| Do office phones fit the 11-digit rule?                   | Check the stored values first. Fax and extensions may not fit, and the rule shouldn't reject real data |
-| A refused value closes the popup and loses what was typed | You decide after trying it. Keeping the popup open until the save succeeds is a small change           |
-| How the list of texts control looks and behaves           | Design it when offices need it. These items have no ids, which makes editing one item harder           |
+| Question                                       | Answer                                                                                           |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| One shared save procedure, or one per feature? | One, `edit.field`, with the fields declared per feature                                          |
+| Do office phones fit the 11-digit rule?        | Yes. Every phone and fax stored for the 27 offices and their members fits                        |
+| How does the list of texts control behave?     | Each item is reached by its place, so a translation stays with its item. Emptying one removes it |
+
+## Still Your Call
+
+A refused value closes the popup and loses what was typed. Keeping the popup open until the save succeeds is a small
+change, if you want it after trying.
+
+## Left Out
+
+Each of these needs more than the rules above allow for now:
+
+| Left out                                                                           | Why                                                                                                                |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Office schedules                                                                   | Tables of cells, and only the library office has them                                                              |
+| Adding or removing FAQ entries                                                     | One text can't make a question and its answer. Existing ones can be changed                                        |
+| Timeline milestones                                                                | They're shown sorted by date, so their place on the page isn't their stored place, and each has a date to edit too |
+| The first note on an office with none                                              | Its section would appear and squeeze the notices, against rule 2. Existing notes can be changed and added to       |
+| A description on a link or list item with none, or a link on a list item with none | Having one moves the row to another list, against rule 2                                                           |
+| A link's icon                                                                      | A choice among 12 icons needs a picker that shows them                                                             |
+| File addresses (curriculum, lab files, track plans)                                | They point at files, so they belong with file upload                                                               |
+| Who counts as lab supervisor or expert                                             | An expert with no labs introduction on the page would vanish, with no place left to fix it                         |
+| The head when a department has none                                                | The picker is on the head's card. All eight departments have a head today                                          |
 
 ## Before Production
 
