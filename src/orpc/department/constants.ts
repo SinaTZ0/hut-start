@@ -65,10 +65,14 @@ export const MEMBER_CONTACT_TARGETS = ["member.phone", "member.email"] as const;
 
 export type MemberContactTarget = (typeof MEMBER_CONTACT_TARGETS)[number];
 
+/** A faculty member's rank: one of `ACADEMIC_RANKS`. */
+export const MEMBER_RANK_TARGET = "member.rank";
+
 export const DEPARTMENT_EDIT_TARGETS = [
   ...DEPARTMENT_TEXT_TARGETS,
   STUDENT_COUNT_TARGET,
   ...MEMBER_CONTACT_TARGETS,
+  MEMBER_RANK_TARGET,
 ] as const;
 
 export type DepartmentEditTarget = (typeof DEPARTMENT_EDIT_TARGETS)[number];

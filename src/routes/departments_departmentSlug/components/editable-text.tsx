@@ -65,7 +65,7 @@ export function EditableText({
       suppressContentEditableWarning
       spellCheck={false}
       className={cn(
-        "block min-w-8 cursor-text rounded-xs whitespace-pre-wrap data-placeholder-when-empty outline-1 outline-offset-2 outline-current/40 outline-dashed hover:outline-current focus:outline-2 focus:outline-current focus:outline-solid",
+        "block min-w-8 cursor-text editable-edge whitespace-pre-wrap data-placeholder-when-empty",
         className,
       )}
       // Text inside a link edits instead of navigating.

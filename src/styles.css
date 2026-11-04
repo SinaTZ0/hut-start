@@ -657,6 +657,23 @@
 
 /*------ Drawings ------*/
 
+/* What can be changed while a page is edited, text or popup trigger: a dashed edge that firms up under the pointer and
+   turns solid while it's in use. */
+@utility editable-edge {
+  border-radius: var(--radius-xs);
+  outline: 1px dashed color-mix(in oklab, currentColor 40%, transparent);
+  outline-offset: 2px;
+
+  &:hover {
+    outline-color: currentColor;
+  }
+
+  &:focus,
+  &[aria-expanded="true"] {
+    outline: 2px solid currentColor;
+  }
+}
+
 /* An edit-in-place text with nothing typed yet shows its `data-placeholder`, or there would be nothing to click. */
 @utility data-placeholder-when-empty {
   &:empty::before {

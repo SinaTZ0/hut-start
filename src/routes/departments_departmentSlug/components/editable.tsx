@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { CheckIcon, type LucideIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
@@ -8,10 +8,10 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "#/compone
 import { toast } from "#/components/primitive/toast/toast";
 import { describeApiFailure } from "#/lib/api-error";
 import { cn } from "#/lib/utils";
-import { personName } from "#/lib/university/people";
+import { personName, RANK_LABELS } from "#/lib/university/people";
 import { formatPhone } from "#/lib/university/phone";
 import { orpc } from "#/orpc/client";
-import type { DepartmentEditTarget } from "#/orpc/department/constants";
+import { ACADEMIC_RANKS, type AcademicRank, type DepartmentEditTarget } from "#/orpc/department/constants";
 import type { DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { useEditing, useRefreshDepartment } from "../hooks/use-edit-mode";
@@ -27,6 +27,7 @@ const TARGET_LABELS: Record<DepartmentEditTarget, () => string> = {
   "member.office": m.department_edit_label_office,
   "member.phone": m.department_phone,
   "member.email": m.department_email,
+  "member.rank": m.department_edit_label_rank,
   "field.name": m.department_edit_label_field_name,
   "field.summary": m.department_edit_label_field_summary,
   "lab.name": m.department_edit_label_lab_name,
@@ -223,4 +224,81 @@ export function EditableContactButton({
       </PopoverContent>
     </Popover>
   );
+}
+
+/*===== Choice =====*/
+
+/**
+ * A value picked from a fixed list. It shows what the page shows, with the dashed edge of a text that can be changed,
+ * and opens a small popup. Choosing saves at once; Esc or clicking away keeps what's there.
+ */
+function EditableChoice<Value extends string>({
+  target,
+  id,
+  value,
+  options,
+  className,
+}: {
+  target: DepartmentEditTarget;
+  id: string;
+  value: Value | null;
+  options: readonly { value: Value; label: string }[];
+  className?: string;
+}) {
+  const { saved, clearSaved, commit } = useSaveField();
+  const [open, setOpen] = useState(false);
+  const label = TARGET_LABELS[target]();
+  const current = options.find((option) => option.value === value)?.label;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={<Button variant="editable" size="inline" className={cn("relative", className)} />}
+        aria-label={current ? `${label}: ${current}` : label}
+      >
+        {current ?? <span className="opacity-60">{label}</span>}
+        <ChevronDownIcon aria-hidden />
+        {saved && <SavedTick onDone={clearSaved} />}
+      </PopoverTrigger>
+      <PopoverContent side="top" className="w-auto min-w-48">
+        <PopoverTitle>{label}</PopoverTitle>
+        <div className="-mx-2 flex flex-col gap-1">
+          {options.map((option) => (
+            <Button
+              key={option.value}
+              variant="ghost"
+              size="sm"
+              aria-pressed={option.value === value}
+              className="justify-between"
+              onClick={() => {
+                if (option.value !== value) commit({ target, id, value: option.value });
+                setOpen(false);
+              }}
+            >
+              {option.label}
+              {option.value === value && <CheckIcon data-icon="inline-end" />}
+            </Button>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/*===== Member Rank =====*/
+
+/** A faculty member's rank, or the choice of it while the page is edited. */
+export function EditableRank({ id, rank }: { id: string; rank: AcademicRank | null }) {
+  const editing = useEditing();
+  if (editing) {
+    return (
+      <EditableChoice
+        target="member.rank"
+        id={id}
+        value={rank}
+        options={ACADEMIC_RANKS.map((value) => ({ value, label: RANK_LABELS[value]() }))}
+      />
+    );
+  }
+  return rank && RANK_LABELS[rank]();
 }

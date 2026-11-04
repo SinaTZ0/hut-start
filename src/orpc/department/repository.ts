@@ -1,4 +1,4 @@
-import { asc, count, eq, max } from "drizzle-orm";
+import { and, asc, count, eq, max } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 
 import type { Database } from "#/db/client.server";
@@ -13,7 +13,7 @@ import {
   departmentTrack,
   media,
 } from "#/db/schema";
-import type { DepartmentTextTarget, MemberContactTarget } from "#/orpc/department/constants";
+import type { AcademicRank, DepartmentTextTarget, MemberContactTarget } from "#/orpc/department/constants";
 import type { MediaRecord } from "#/orpc/media/repository";
 
 /*===== Types =====*/
@@ -300,6 +300,35 @@ export async function writeMemberContact({
     .update(departmentMember)
     .set({ [CONTACT_COLUMNS[target].key]: value })
     .where(eq(departmentMember.id, id));
+}
+
+/** Reads a faculty member's rank and locks their row until the transaction ends. Staff have no rank to change. */
+export async function lockMemberRank({
+  db,
+  id,
+}: {
+  db: Database;
+  id: string;
+}): Promise<{ rank: string | null; departmentId: string } | undefined> {
+  const [row] = await db
+    .select({ rank: departmentMember.rank, departmentId: departmentMember.departmentId })
+    .from(departmentMember)
+    .where(and(eq(departmentMember.id, id), eq(departmentMember.kind, "faculty")))
+    .limit(1)
+    .for("update");
+  return row;
+}
+
+export async function writeMemberRank({
+  db,
+  id,
+  rank,
+}: {
+  db: Database;
+  id: string;
+  rank: AcademicRank;
+}): Promise<void> {
+  await db.update(departmentMember).set({ rank }).where(eq(departmentMember.id, id));
 }
 
 /** Moves «last updated». Every write to a department or one of its children calls this in the same transaction. */

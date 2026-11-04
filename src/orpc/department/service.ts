@@ -6,9 +6,12 @@ import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
 import { normalizePersianText } from "#/lib/persian-text";
 import {
+  ACADEMIC_RANKS,
+  type AcademicRank,
   DEPARTMENT_SLUG_PATTERN,
   type DepartmentEditTarget,
   type DepartmentTextTarget,
+  MEMBER_RANK_TARGET,
   type MemberContactTarget,
   STUDENT_COUNT_TARGET,
 } from "#/orpc/department/constants";
@@ -29,10 +32,12 @@ import {
   findTracks,
   insertLabAtEnd,
   lockMemberContact,
+  lockMemberRank,
   lockStudentCount,
   lockTextField,
   touchDepartment,
   writeMemberContact,
+  writeMemberRank,
   writeStudentCount,
   writeTextField,
 } from "#/orpc/department/repository";
@@ -269,7 +274,39 @@ function editMemberContact({
   });
 }
 
-/** Changes one text, the student count, or a member's phone or email. An unchanged value writes nothing, so «last updated» stays. */
+/** Changes a faculty member's rank. The page's tabs, counts and order follow from it. */
+function editMemberRank({
+  db,
+  userId,
+  id,
+  value,
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+  value: string;
+}): Promise<EditResult> {
+  if (!ACADEMIC_RANKS.includes(value as AcademicRank)) {
+    return Promise.resolve({ kind: "invalid", message: m.department_edit_failed() });
+  }
+  const rank = value as AcademicRank;
+
+  return db.transaction(async (tx) => {
+    const current = await lockMemberRank({ db: tx, id });
+    if (!current) return { kind: "not-found" };
+    if (current.rank === rank) return { kind: "success" };
+
+    await writeMemberRank({ db: tx, id, rank });
+    await touchDepartment({ db: tx, id: current.departmentId });
+    log.info(
+      { userId, target: MEMBER_RANK_TARGET, id, before: current.rank, after: rank },
+      "department member rank edited",
+    );
+    return { kind: "success" };
+  });
+}
+
+/** Changes one text, the student count, or a member's phone, email or rank. An unchanged value writes nothing, so «last updated» stays. */
 export function editDepartmentField({
   target,
   ...rest
@@ -282,6 +319,7 @@ export function editDepartmentField({
   value: string;
 }): Promise<EditResult> {
   if (target === STUDENT_COUNT_TARGET) return editStudentCount(rest);
+  if (target === MEMBER_RANK_TARGET) return editMemberRank(rest);
   if (target === "member.phone" || target === "member.email") return editMemberContact({ ...rest, target });
   return editText({ ...rest, target });
 }

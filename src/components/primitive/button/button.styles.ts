@@ -53,6 +53,11 @@ const twVariant = defineStyles({
     hover: "hover:bg-accent",
     state: "aria-expanded:bg-accent",
   },
+  // A value on the page that opens a choice while the page is edited: the text it stands for, with an editable text's
+  // edge. Use with the `inline` size, which keeps the type around it, so the page doesn't move.
+  editable: {
+    appearance: "editable-edge border-none text-current",
+  },
   "outline-band": {
     appearance: "border-band-control bg-transparent text-on-band",
     hover: "hover:border-on-band hover:bg-band-hover",
@@ -132,6 +137,12 @@ const twVariant = defineStyles({
 // Heights line up with the 44px inputs; `sm` and every icon size keep a 40px minimum tap target.
 // `geometryIcon` tightens the padding on the side holding a `data-icon` child so the icon looks optically centered.
 const twSize = defineStyles({
+  inline: {
+    layout: "gap-1",
+    geometry: "h-auto p-0",
+    typography: "font-[inherit] text-[length:inherit]/[inherit] tracking-[inherit]",
+    icon: "[&_svg:not([class*='size-'])]:size-3",
+  },
   xs: {
     layout: "gap-1",
     geometry: "h-8 px-3",

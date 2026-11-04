@@ -17,8 +17,7 @@ import type { DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { memberName } from "../content";
 import { useEditing } from "../hooks/use-edit-mode";
-import { Editable, EditableContactButton, EditableMemberName } from "./editable";
-import { RANK_LABELS } from "#/lib/university/people";
+import { Editable, EditableContactButton, EditableMemberName, EditableRank } from "./editable";
 import { formatPhone } from "#/lib/university/phone";
 
 /*===== Member Card =====*/
@@ -54,7 +53,11 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
       <CardBody>
         <CardHeader>
           <CardKicker>
-            {member.rank && <span>{RANK_LABELS[member.rank]()}</span>}
+            {(member.rank || editing) && (
+              <span>
+                <EditableRank id={member.id} rank={member.rank} />
+              </span>
+            )}
             {isHead && <span>{m.department_head()}</span>}
           </CardKicker>
           <CardTitle>

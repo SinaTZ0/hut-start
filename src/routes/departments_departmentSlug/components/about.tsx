@@ -12,8 +12,7 @@ import type { Department, DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { isoToDate } from "../content";
 import { useEditing } from "../hooks/use-edit-mode";
-import { Editable, EditableMemberName, MemberEmail, MemberPhone } from "./editable";
-import { RANK_LABELS } from "#/lib/university/people";
+import { Editable, EditableMemberName, EditableRank, MemberEmail, MemberPhone } from "./editable";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 
 /*===== About =====*/
@@ -143,7 +142,11 @@ function HeadCard({ head }: { head: DepartmentMember }) {
             <h3 className="text-h3">
               <EditableMemberName member={head} />
             </h3>
-            {head.rank && <p className="mt-1 text-muted-foreground">{RANK_LABELS[head.rank]()}</p>}
+            {(head.rank || editing) && (
+              <p className="mt-1 text-muted-foreground">
+                <EditableRank id={head.id} rank={head.rank} />
+              </p>
+            )}
           </div>
         </div>
       </CardContent>

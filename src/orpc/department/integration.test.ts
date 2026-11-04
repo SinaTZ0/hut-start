@@ -57,7 +57,7 @@ async function stored() {
 }
 
 function edit(input: {
-  target: "department.intro" | "department.quote" | "member.phone" | "member.email";
+  target: "department.intro" | "department.quote" | "member.phone" | "member.email" | "member.rank";
   id?: string;
   value: string;
   locale?: "fa" | "en";
@@ -139,6 +139,30 @@ describe("department editing", () => {
 
     await edit({ target: "member.phone", id: member.id, value: "" });
     expect(await storedPhone()).toBeNull();
+  });
+});
+
+async function storedRank(id: string) {
+  return (await db.select().from(departmentMember).where(eq(departmentMember.id, id)))[0]?.rank;
+}
+
+describe("department rank editing", () => {
+  it("changes a faculty member's rank, and only to a real rank", async () => {
+    const members = await db.select().from(departmentMember).where(eq(departmentMember.departmentId, departmentId));
+    const lecturer = members.find((member) => member.rank === "lecturer");
+    const staff = members.find((member) => member.kind === "staff");
+    if (!lecturer || !staff) throw new Error("expected the members");
+
+    expect((await edit({ target: "member.rank", id: lecturer.id, value: "dean" })).kind).toBe("invalid");
+    expect(await storedRank(lecturer.id)).toBe("lecturer");
+    // Staff have no rank.
+    expect((await edit({ target: "member.rank", id: staff.id, value: "professor" })).kind).toBe("not-found");
+    expect(await storedRank(staff.id)).toBeNull();
+
+    expect(await edit({ target: "member.rank", id: lecturer.id, value: "professor" })).toEqual({ kind: "success" });
+    expect(await storedRank(lecturer.id)).toBe("professor");
+
+    await edit({ target: "member.rank", id: lecturer.id, value: "lecturer" });
   });
 });
 
