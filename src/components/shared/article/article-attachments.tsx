@@ -3,13 +3,13 @@ import { useId } from "react";
 
 import type { ArticleAttachment } from "#/orpc/home-feed/article-body";
 import { m } from "#/paraglide/messages";
-import { fileSizeLabel } from "../content";
+import { fileSizeLabel } from "./content";
 
 /*===== Article Attachments =====*/
 
 /**
  * A run of files the article links to, under one label: each a card with the file's type on a folded gold tile, its
- * name, its type and size, and a download disc that fills pine on hover. Files are on the old site.
+ * name, its type and size, and a download disc that fills pine on hover.
  */
 export function ArticleAttachments({ files }: { files: ArticleAttachment[] }) {
   const headingId = useId();

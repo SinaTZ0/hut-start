@@ -15,7 +15,7 @@ import { ARCHIVE_KINDS, type ArchiveKind } from "#/orpc/home-feed/constants";
 import type { Article } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
 import { getLocale } from "#/paraglide/runtime";
-import { CATEGORY_LABELS, readingMinutes } from "../content";
+import { CATEGORY_LABELS, readingMinutes } from "./content";
 import { ArticleActions } from "./article-actions";
 import { ArticleFigure } from "./article-figure";
 

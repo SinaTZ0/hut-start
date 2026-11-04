@@ -23,9 +23,9 @@ export const feedItemSchema = z.object({
   summary: z.string().nullable(),
   /** ISO date (Gregorian). */
   publishedOn: z.iso.date().nullable(),
-  /** The item's page: its article page here (`/articles/<id>`) once the old one has been read, else the old one. */
+  /** The item's page: its article page here (`/articles/<id>`), or the old one until that has been read. */
   url: z.string(),
-  /** Hotlinked from the old site. */
+  /** Hotlinked from the old site, or in our bucket for a written article. */
   imageUrl: z.string().nullable(),
 });
 
@@ -67,7 +67,7 @@ export const articleSchema = z.object({
   summary: z.string().nullable(),
   /** ISO date (Gregorian). */
   publishedOn: z.iso.date().nullable(),
-  /** Hotlinked from the old site. Null when there is none, or when the body opens with the same photo. */
+  /** Hotlinked from the old site, or in our bucket for a written article. Null when there is none or the body shows it. */
   cover: z
     .object({ src: z.string(), width: z.number().int().nullable(), height: z.number().int().nullable() })
     .nullable(),
@@ -139,7 +139,7 @@ const notFoundErrors = {
 /*===== Procedures =====*/
 export const getHomeFeedContract = oc.errors(commonErrors).output(homeFeedSchema);
 
-/** One article's page, for `/articles/<id>`. Only an article whose page on the old site has been read has one. */
+/** One article's page, for `/articles/<id>`: a written one, or a mirrored one whose page on the old site has been read. */
 export const getArticleContract = oc
   .errors({ ...commonErrors, ...notFoundErrors })
   .input(getArticleInputSchema)

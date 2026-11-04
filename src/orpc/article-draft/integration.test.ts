@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { db } from "#/db/client.server";
 import { articleDraft, articleDraftAsset, feedArticle } from "#/db/schema";
+import { objectUrl } from "#/lib/storage.server";
 import type { ArticleContent } from "#/orpc/article-draft/content";
 import {
   createArticleDraftProcedure,
@@ -171,6 +172,41 @@ describe("what visitors can read", () => {
     const again = await publishDraft({ db, userId, id: draft.id, version: edit.version });
     expect(again).toMatchObject({ kind: "success", draft: { state: "published" } });
     expect(await publicPage(draft.pageId)).toMatchObject({ title: "نسخه دوم" });
+  });
+
+  it("gets addresses for an article's photos and files, not their places in the bucket", async () => {
+    const photo = `article/${randomUUID()}/full.webp`;
+    const pdf = key();
+    const draft = await newDraft();
+    await db.insert(articleDraftAsset).values([
+      { draftId: draft.id, key: photo },
+      { draftId: draft.id, key: pdf },
+    ]);
+    const word = `نشانی${randomUUID().slice(0, 8)}`;
+    const content = whole({
+      title: word,
+      cover: { src: photo, width: 1600, height: 900 },
+      body: {
+        type: "doc",
+        content: [
+          { type: "image", attrs: { src: photo, alt: "", width: 1600, height: 900 } },
+          { type: "gallery", attrs: { images: [{ src: photo, alt: "" }] } },
+          file(pdf),
+        ],
+      },
+    });
+    const edit = await saveDraft({ db, id: draft.id, version: draft.version, content });
+    if (edit.kind !== "success") throw new Error("expected the save to work");
+    await publishDraft({ db, userId, id: draft.id, version: edit.version });
+
+    const page = await publicPage(draft.pageId);
+    expect(page?.body.content).toEqual([
+      { type: "image", attrs: { src: objectUrl(photo), alt: "", width: 1600, height: 900 } },
+      { type: "gallery", attrs: { images: [{ src: objectUrl(photo), alt: "" }] } },
+      file(objectUrl(pdf)),
+    ]);
+    const { items } = await listArchive({ db, input: { q: word } });
+    expect(items).toMatchObject([{ url: `/articles/${draft.pageId}`, imageUrl: objectUrl(photo) }]);
   });
 
   it("takes an article off the site and brings it back at the same address", async () => {

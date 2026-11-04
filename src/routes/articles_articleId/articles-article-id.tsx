@@ -3,15 +3,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 
 import { Spinner } from "#/components/primitive/spinner/spinner";
+import { ArticleView } from "#/components/shared/article/article-view";
 import { TextLink } from "#/components/shared/text-link/text-link";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 import { localizeHref } from "#/paraglide/runtime";
-import { ArticleBody } from "./components/article-body";
-import { ArticleHeader } from "./components/article-header";
-import { PhotoViewerProvider } from "./components/photo-viewer";
-import { RelatedArticles } from "./components/related-articles";
 
 /*===== Query =====*/
 const articleQuery = (id: string) => orpc.homeFeed.article.queryOptions({ input: { id } });
@@ -45,7 +42,7 @@ export const Route = createFileRoute("/_site-layout/articles/$articleId")({
           headline: article.title,
           description: article.summary ?? undefined,
           datePublished: article.publishedOn ?? undefined,
-          image: article.cover ? [article.cover.src] : undefined,
+          image: article.cover ? [absoluteUrl({ matches: args.matches, path: article.cover.src })] : undefined,
           inLanguage: "fa",
           url: absoluteUrl({ matches: args.matches, path: localizeHref(`/articles/${article.id}`) }),
           publisher: { "@type": "CollegeOrUniversity", name: m.site_name() },
@@ -60,25 +57,11 @@ export const Route = createFileRoute("/_site-layout/articles/$articleId")({
 
 /*===== Page =====*/
 
-/**
- * One article from the home page's feed (a story, notice, achievement or event): its header, the body in one reading
- * column, and three more of its kind. Every photo on the page opens in one viewer.
- */
 function ArticlePage() {
   const { articleId } = Route.useParams();
   const { data: article } = useSuspenseQuery(articleQuery(articleId));
 
-  return (
-    <PhotoViewerProvider article={article}>
-      <div className="mx-auto max-w-site px-gutter pt-8 pb-section md:pt-10">
-        <article aria-labelledby="article-title" className="mx-auto grid max-w-190 gap-5 sm:gap-6">
-          <ArticleHeader article={article} />
-          <ArticleBody article={article} />
-        </article>
-        {article.related.length > 0 && <RelatedArticles items={article.related} />}
-      </div>
-    </PhotoViewerProvider>
-  );
+  return <ArticleView article={article} />;
 }
 
 /*===== States =====*/

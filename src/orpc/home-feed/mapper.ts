@@ -1,4 +1,6 @@
 import { localize, localizeOptional } from "#/lib/localized-text";
+import { objectUrl } from "#/lib/storage.server";
+import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { FEED_CATEGORIES, FEED_KINDS } from "#/orpc/home-feed/constants";
 import type { Article, FeedItem } from "#/orpc/home-feed/contract";
 import type { FeedArticleRecord, PlacedArticle } from "#/orpc/home-feed/repository";
@@ -13,6 +15,36 @@ import type { FeedArticleRecord, PlacedArticle } from "#/orpc/home-feed/reposito
 function oneOf<const T extends readonly string[]>({ allowed, value }: { allowed: T; value: string }) {
   if (!allowed.includes(value)) throw new Error(`Unknown home feed value: ${value}`);
   return value as T[number];
+}
+
+/*===== Photos and Files =====*/
+/**
+ * Where a browser gets a photo or file an article holds. A mirrored article holds the old site's full address, and a
+ * written one a place in our bucket.
+ */
+function articleFileUrl(value: string): string {
+  return URL.canParse(value) ? value : objectUrl(value);
+}
+
+/** The body with its photos' and files' places in the bucket turned into addresses. */
+export function bodyWithFileUrls(body: ArticleBody): ArticleBody {
+  return {
+    ...body,
+    content: body.content.map((block) => {
+      switch (block.type) {
+        case "image":
+          return { ...block, attrs: { ...block.attrs, src: articleFileUrl(block.attrs.src) } };
+        case "gallery": {
+          const images = block.attrs.images.map((image) => ({ ...image, src: articleFileUrl(image.src) }));
+          return { ...block, attrs: { images } };
+        }
+        case "attachment":
+          return { ...block, attrs: { ...block.attrs, href: articleFileUrl(block.attrs.href) } };
+        default:
+          return block;
+      }
+    }),
+  };
 }
 
 /*===== Item =====*/
@@ -56,7 +88,7 @@ function toItem({ article, kind, category }: { article: FeedArticleRecord; kind:
     summary: shortSummary(localizeOptional(article.summary)),
     publishedOn: article.publishedOn,
     url: articleHref(article),
-    imageUrl: article.imageUrl,
+    imageUrl: article.imageUrl && articleFileUrl(article.imageUrl),
   } satisfies FeedItem;
 }
 
@@ -103,9 +135,9 @@ export function toArticle({ article, related }: { article: FeedArticleRecord; re
     publishedOn: article.publishedOn,
     cover:
       article.imageUrl && !coverInBody(article)
-        ? { src: article.imageUrl, width: article.imageWidth, height: article.imageHeight }
+        ? { src: articleFileUrl(article.imageUrl), width: article.imageWidth, height: article.imageHeight }
         : null,
-    body: article.body,
+    body: bodyWithFileUrls(article.body),
     source: article.source,
     related: related.map((other) => toItem({ article: other, kind, category })),
   };

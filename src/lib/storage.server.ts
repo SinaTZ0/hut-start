@@ -36,9 +36,14 @@ export function mediaKey({ kind, mediaId, variant }: { kind: MediaKind; mediaId:
   return `${kind}/${mediaId}/${variant}.webp`;
 }
 
-/** The public URL of one variant, under `MEDIA_PUBLIC_URL` (SeaweedFS in development, Caddy's `/media` in production). */
+/** Where a browser gets this key: under `MEDIA_PUBLIC_URL` (SeaweedFS in development, Caddy's `/media` in production). */
+export function objectUrl(key: string): string {
+  return `${env.MEDIA_PUBLIC_URL.replace(/\/+$/, "")}/${key}`;
+}
+
+/** The public URL of one variant. */
 export function mediaUrl({ kind, mediaId, variant }: { kind: MediaKind; mediaId: string; variant: string }): string {
-  return `${env.MEDIA_PUBLIC_URL.replace(/\/+$/, "")}/${mediaKey({ kind, mediaId, variant })}`;
+  return objectUrl(mediaKey({ kind, mediaId, variant }));
 }
 
 /*===== Writes =====*/

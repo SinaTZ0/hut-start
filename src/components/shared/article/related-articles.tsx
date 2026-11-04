@@ -2,7 +2,7 @@ import { FeedList, FeedRow } from "#/components/shared/feed-row/feed-row";
 import { SectionHead } from "#/components/shared/section-head/section-head";
 import type { FeedItem } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
-import { CATEGORY_LABELS } from "../content";
+import { CATEGORY_LABELS } from "./content";
 
 /*===== Related Articles =====*/
 

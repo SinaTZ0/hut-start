@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
 
-import { env } from "#/env.server";
 import { createLogger } from "#/lib/logger.server";
-import { deleteObjects, putObject } from "#/lib/storage.server";
+import { deleteObjects, objectUrl, putObject } from "#/lib/storage.server";
 import { FILE_MAX_BYTES, type FileFormat, fileFormatNames } from "#/lib/stored-file";
 import { m } from "#/paraglide/messages";
 
@@ -20,7 +19,7 @@ export function isStoredFile(value: string): boolean {
 
 /** Where a browser gets what a row's url column holds. */
 export function fileUrl(value: string): string {
-  return isStoredFile(value) ? `${env.MEDIA_PUBLIC_URL.replace(/\/+$/, "")}/${value}` : value;
+  return isStoredFile(value) ? objectUrl(value) : value;
 }
 
 /*===== The Real Format =====*/
