@@ -142,6 +142,16 @@ describe("values", () => {
     expect((await storedMember(facultyId)).phone).toBeNull();
   });
 
+  it("takes only a real link, never one that runs a script", async () => {
+    await edit({ target: "member.homepageUrl", id: facultyId, value: " https://hut.ac.ir/x " });
+    expect((await storedMember(facultyId)).homepageUrl).toBe("https://hut.ac.ir/x");
+    for (const value of ["javascript:alert(1)", "hut.ac.ir", "https://a b"]) {
+      expect((await edit({ target: "member.homepageUrl", id: facultyId, value })).kind).toBe("invalid");
+    }
+    await edit({ target: "member.homepageUrl", id: facultyId, value: "" });
+    expect((await storedMember(facultyId)).homepageUrl).toBeNull();
+  });
+
   it("takes a count in any digits, and refuses zero", async () => {
     await edit({ target: "department.studentCount", value: "۵۰۰" });
     expect((await storedDepartment()).studentCount).toBe(500);
@@ -248,6 +258,36 @@ describe("lists of texts", () => {
 
 /*===== Choices =====*/
 describe("choices", () => {
+  it("allows no honorific where a field names that choice", async () => {
+    await edit({ target: "member.honorific", id: facultyId, value: "doctor" });
+    expect((await storedMember(facultyId)).honorific).toBe("doctor");
+    await edit({ target: "member.honorific", id: facultyId, value: "" });
+    expect((await storedMember(facultyId)).honorific).toBeNull();
+    expect((await edit({ target: "member.rank", id: facultyId, value: "" })).kind).toBe("invalid");
+  });
+
+  it("picks a head only from the same department's faculty", async () => {
+    const [other] = await db
+      .insert(department)
+      .values({ slug: `${slug}-b`, name: { fa: "دیگر" }, lede: { fa: "معرفی" }, intro: { fa: "متن" } })
+      .returning({ id: department.id });
+    if (!other) throw new Error("setup failed");
+    const [outsider] = await db
+      .insert(departmentMember)
+      .values({ departmentId: other.id, kind: "faculty", name: { fa: "بیرونی" }, position: 0 })
+      .returning({ id: departmentMember.id });
+    if (!outsider) throw new Error("setup failed");
+
+    expect((await edit({ target: "department.head", value: outsider.id })).kind).toBe("invalid");
+    expect((await edit({ target: "department.head", value: staffId })).kind).toBe("invalid");
+    expect((await storedDepartment()).headMemberId).toBeNull();
+
+    expect(await edit({ target: "department.head", value: facultyId })).toEqual({ kind: "success" });
+    expect((await storedDepartment()).headMemberId).toBe(facultyId);
+
+    await db.delete(department).where(eq(department.id, other.id));
+  });
+
   it("changes a faculty member's rank, and only to a real rank", async () => {
     expect((await edit({ target: "member.rank", id: facultyId, value: "dean" })).kind).toBe("invalid");
     expect((await storedMember(facultyId)).rank).toBe("lecturer");

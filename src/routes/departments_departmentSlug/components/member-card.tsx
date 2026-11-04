@@ -29,7 +29,7 @@ import { formatPhone } from "#/lib/university/phone";
 export function MemberCard({ member, isHead }: { member: DepartmentMember; isHead: boolean }) {
   const editing = useEditing();
   const name = memberName(member);
-  // While editing, the phone and email buttons open their editors instead of calling or writing.
+  // While editing, these buttons open their editors instead of calling, writing or leaving the page.
   const contacts: { href: string; label: string; icon: LucideIcon }[] = [
     ...(member.phone && !editing
       ? [{ href: `tel:${member.phone}`, label: m.department_member_phone({ name }), icon: PhoneIcon }]
@@ -37,10 +37,10 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
     ...(member.email && !editing
       ? [{ href: `mailto:${member.email}`, label: m.department_member_email({ name }), icon: MailIcon }]
       : []),
-    ...(member.homepageUrl
+    ...(member.homepageUrl && !editing
       ? [{ href: member.homepageUrl, label: m.department_member_homepage({ name }), icon: HouseIcon }]
       : []),
-    ...(member.scholarUrl
+    ...(member.scholarUrl && !editing
       ? [{ href: member.scholarUrl, label: m.department_member_scholar({ name }), icon: GraduationCapIcon }]
       : []),
   ];
@@ -62,7 +62,12 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
           </CardKicker>
           <CardTitle>
             <h3>
-              <EditablePersonName target="member.name" id={member.id} person={member} />
+              <EditablePersonName
+                target="member.name"
+                honorificTarget="member.honorific"
+                id={member.id}
+                person={member}
+              />
             </h3>
           </CardTitle>
           {(member.office || editing) && (
@@ -82,6 +87,18 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
                   icon={PhoneIcon}
                 />
                 <EditableInPopup target="member.email" id={member.id} value={member.email} icon={MailIcon} />
+                <EditableInPopup
+                  target="member.homepageUrl"
+                  id={member.id}
+                  value={member.homepageUrl}
+                  icon={HouseIcon}
+                />
+                <EditableInPopup
+                  target="member.scholarUrl"
+                  id={member.id}
+                  value={member.scholarUrl}
+                  icon={GraduationCapIcon}
+                />
               </>
             )}
             {contacts.map((contact) => (

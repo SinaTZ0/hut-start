@@ -1,7 +1,8 @@
-import { BookIcon } from "lucide-react";
+import { BookIcon, LinkIcon } from "lucide-react";
 
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "#/components/primitive/item/item";
-import { Editable } from "#/components/shared/editable/editable";
+import { useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable, EditableInPopup } from "#/components/shared/editable/editable";
 import { hostOf, LinkRow } from "#/components/shared/link-row/link-row";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
@@ -22,6 +23,7 @@ type OfficeListItem = OfficeList["items"][number];
  * clubs, the agreements) are short enough for three columns.
  */
 export function CardList({ list }: { list: OfficeList }) {
+  const editing = useEditing();
   if (list.items.some((item) => item.image)) return <Shelf items={list.items} />;
 
   const namesOnly = list.items.every((item) => !item.text);
@@ -41,6 +43,11 @@ export function CardList({ list }: { list: OfficeList }) {
             number={index + 1}
             // An entry that leads off this site is its own page on the office's old site: a machine's specs.
             action={hostOf(item.url) ? m.office_list_details() : undefined}
+            linkControl={
+              editing ? (
+                <EditableInPopup target="officeListItem.url" id={item.id} value={item.url} icon={LinkIcon} />
+              ) : undefined
+            }
           />
         ) : (
           <li key={item.id}>

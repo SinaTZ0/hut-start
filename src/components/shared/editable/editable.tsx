@@ -12,7 +12,14 @@ import { formatPhone } from "#/lib/university/phone";
 import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
 import type { Honorific } from "#/orpc/department/constants";
-import { type ChoiceTarget, editFieldOf, type EditTarget, type ListTarget, type TypedTarget } from "#/orpc/edit/fields";
+import {
+  type ChoiceTarget,
+  editFieldOf,
+  type EditTarget,
+  type ListTarget,
+  type ReferenceTarget,
+  type TypedTarget,
+} from "#/orpc/edit/fields";
 import { m } from "#/paraglide/messages";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
 import { useEditing, useRefreshAfterEdit } from "./edit-mode";
@@ -258,30 +265,29 @@ export function EditableEmail({
 }
 
 /*===== Person's Name =====*/
-const NAME_SLOT = "\u0000";
 
 /**
- * A person's name as it is addressed. In edit mode only the name can be typed in: «دکتر» comes from `honorific`, and
- * the message decides which side of the name it goes.
+ * A person's name as it is addressed. In edit mode the name is typed in place and the title before it, «دکتر», is
+ * chosen: it's a fixed choice stored apart, and the English page's message doesn't always show it.
  */
 export function EditablePersonName({
   target,
+  honorificTarget,
   id,
   person,
 }: {
   target: TypedTarget;
+  honorificTarget: ChoiceTarget;
   id: string;
   person: { honorific: Honorific | null; name: string };
 }) {
   const editing = useEditing();
   if (!editing) return personName(person);
 
-  const [before, after] = personName({ honorific: person.honorific, name: NAME_SLOT }).split(NAME_SLOT);
   return (
     <>
-      {before}
+      <EditableChoice target={honorificTarget} id={id} value={person.honorific} className="me-1.5" />
       <Editable target={target} id={id} value={person.name} className="inline-block" />
-      {after}
     </>
   );
 }
@@ -390,6 +396,38 @@ export function EditableChoice({
     />
   ) : (
     current
+  );
+}
+
+/**
+ * Another row picked from a list the page supplies. It keeps what the page shows there (`children`), and only in edit
+ * mode does that become a popup.
+ */
+export function EditableReference({
+  target,
+  id,
+  value,
+  options,
+  children,
+}: {
+  target: ReferenceTarget;
+  id: string;
+  value: string | null;
+  options: { value: string; label: string }[];
+  children: string;
+}) {
+  const editing = useEditing();
+  return editing ? (
+    <ChoiceControl
+      target={target}
+      id={id}
+      value={value}
+      current={children}
+      label={editFieldOf(target).label()}
+      options={options}
+    />
+  ) : (
+    children
   );
 }
 

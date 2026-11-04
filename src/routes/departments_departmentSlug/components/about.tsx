@@ -17,7 +17,9 @@ import {
   EditableEmail,
   EditablePersonName,
   EditablePhone,
+  EditableReference,
 } from "#/components/shared/editable/editable";
+import { personName } from "#/lib/university/people";
 import { isoToDate } from "../content";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 
@@ -83,7 +85,7 @@ export function About({ department }: { department: Department }) {
 
         {/*===== Contacts =====*/}
         <aside className="flex flex-col gap-5 lg:col-span-5 lg:ps-8">
-          {department.head && <HeadCard head={department.head} />}
+          {department.head && <HeadCard department={department} head={department.head} />}
           {department.staff.map((member) => (
             <Item key={member.id} variant="outline">
               <ItemMedia variant="icon">
@@ -91,7 +93,12 @@ export function About({ department }: { department: Department }) {
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>
-                  <EditablePersonName target="member.name" id={member.id} person={member} />
+                  <EditablePersonName
+                    target="member.name"
+                    honorificTarget="member.honorific"
+                    id={member.id}
+                    person={member}
+                  />
                 </ItemTitle>
                 <ItemDescription>
                   <Editable target="member.jobTitle" id={member.id} value={member.jobTitle} className="inline-block" />
@@ -136,13 +143,22 @@ function Milestone({ when, label, current = false }: { when: ReactNode; label: s
 
 /*===== Head of Department =====*/
 
-function HeadCard({ head }: { head: DepartmentMember }) {
+function HeadCard({ department, head }: { department: Department; head: DepartmentMember }) {
   const editing = useEditing();
 
   return (
     <Card size="lg">
       <CardHeader>
-        <CardKicker>{m.department_head()}</CardKicker>
+        <CardKicker>
+          <EditableReference
+            target="department.head"
+            id={department.id}
+            value={head.id}
+            options={department.faculty.map((member) => ({ value: member.id, label: personName(member) }))}
+          >
+            {m.department_head()}
+          </EditableReference>
+        </CardKicker>
       </CardHeader>
       <CardContent>
         <div className="flex items-center gap-5">
@@ -151,7 +167,7 @@ function HeadCard({ head }: { head: DepartmentMember }) {
           )}
           <div>
             <h3 className="text-h3">
-              <EditablePersonName target="member.name" id={head.id} person={head} />
+              <EditablePersonName target="member.name" honorificTarget="member.honorific" id={head.id} person={head} />
             </h3>
             {(head.rank || editing) && (
               <p className="mt-1 text-muted-foreground">

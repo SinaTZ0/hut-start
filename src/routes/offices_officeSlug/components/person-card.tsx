@@ -29,7 +29,14 @@ import { personName, RANK_LABELS } from "#/lib/university/people";
  * rank shows only where the page shows it: under a former head, or as the role of someone with no job title.
  */
 function editableLines(member: OfficeMember, kicker?: string) {
-  const name = <EditablePersonName target="officeMember.name" id={member.id} person={member} />;
+  const name = (
+    <EditablePersonName
+      target="officeMember.name"
+      honorificTarget="officeMember.honorific"
+      id={member.id}
+      person={member}
+    />
+  );
   const jobTitle = <Editable target="officeMember.jobTitle" id={member.id} value={member.jobTitle} />;
   const rank = <EditableChoice target="officeMember.rank" id={member.id} value={member.rank} />;
   const degree = <Editable target="officeMember.degree" id={member.id} value={member.degree} />;
@@ -49,7 +56,7 @@ function editableLines(member: OfficeMember, kicker?: string) {
   return { name, role: kicker === undefined && !member.jobTitle && member.rank ? rank : jobTitle, detail: degree };
 }
 
-/** While editing, the phone and email buttons open their editors instead of calling or writing. */
+/** While editing, these buttons open their editors instead of calling, writing or leaving the page. */
 function EditableContacts({ member }: { member: OfficeMember }) {
   return (
     <>
@@ -60,6 +67,7 @@ function EditableContacts({ member }: { member: OfficeMember }) {
         icon={PhoneIcon}
       />
       <EditableInPopup target="officeMember.email" id={member.id} value={member.email} icon={MailIcon} />
+      <EditableInPopup target="officeMember.resumeUrl" id={member.id} value={member.resumeUrl} icon={FileUserIcon} />
     </>
   );
 }
@@ -130,7 +138,7 @@ export function PersonCard({ member, kicker }: { member: OfficeMember; kicker?: 
         {(editing || contacts.length > 0) && (
           <CardFooter className="justify-start">
             {editing && <EditableContacts member={member} />}
-            <ContactButtons contacts={editing ? contacts.filter(isResume) : contacts} variant="outline" />
+            {!editing && <ContactButtons contacts={contacts} variant="outline" />}
           </CardFooter>
         )}
       </CardBody>
@@ -176,7 +184,7 @@ function PersonRow({ member }: { member: OfficeMember }) {
         {(editing || contacts.length > 0) && (
           <div className="-ms-2 mt-1 flex">
             {editing && <EditableContacts member={member} />}
-            <ContactButtons contacts={editing ? contacts.filter(isResume) : contacts} variant="ghost" />
+            {!editing && <ContactButtons contacts={contacts} variant="ghost" />}
           </div>
         )}
       </div>
@@ -185,10 +193,6 @@ function PersonRow({ member }: { member: OfficeMember }) {
 }
 
 /*===== Contacts =====*/
-
-function isResume(contact: Contact): boolean {
-  return contact.icon === FileUserIcon;
-}
 
 function ContactButtons({ contacts, variant }: { contacts: Contact[]; variant: "outline" | "ghost" }) {
   return contacts.map((contact) => (

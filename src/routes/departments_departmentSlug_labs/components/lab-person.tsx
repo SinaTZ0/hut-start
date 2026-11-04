@@ -53,7 +53,12 @@ export function LabPerson({ member }: { member: DepartmentMember }) {
           </CardKicker>
           <CardTitle>
             <h3>
-              <EditablePersonName target="member.name" id={member.id} person={member} />
+              <EditablePersonName
+                target="member.name"
+                honorificTarget="member.honorific"
+                id={member.id}
+                person={member}
+              />
             </h3>
           </CardTitle>
           {(member.labNote || editing) && (

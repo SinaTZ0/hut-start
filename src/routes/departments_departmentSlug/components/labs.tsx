@@ -76,7 +76,12 @@ export function Labs({ department, drawings }: { department: Department; drawing
             <div className="self-start rounded-lg border border-band-line bg-band-hover p-7 lg:col-span-4">
               <p className="text-body-sm text-on-band-muted">{m.department_labs_contact()}</p>
               <p className="mt-2 text-h4 text-on-band">
-                <EditablePersonName target="member.name" id={contact.id} person={contact} />
+                <EditablePersonName
+                  target="member.name"
+                  honorificTarget="member.honorific"
+                  id={contact.id}
+                  person={contact}
+                />
               </p>
               {(contact.jobTitle || editing) && (
                 <p className="mt-1 text-on-band-soft">

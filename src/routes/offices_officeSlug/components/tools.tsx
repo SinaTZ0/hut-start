@@ -1,8 +1,9 @@
-import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon, LinkIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { ItemGroup } from "#/components/primitive/item/item";
-import { Editable } from "#/components/shared/editable/editable";
+import { useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable, EditableInPopup } from "#/components/shared/editable/editable";
 import { hostOf, LinkRow } from "#/components/shared/link-row/link-row";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
@@ -86,11 +87,16 @@ export function OfficeTools({ links }: { links: OfficeLink[] }) {
 /*===== Parts =====*/
 
 function OtherLink({ link }: { link: OfficeLink }) {
+  const editing = useEditing();
+
   return (
     <LinkRow
       href={link.url}
       title={<Editable target="officeLink.title" id={link.id} value={link.title} />}
       icon={LINK_ICONS[link.icon]}
+      linkControl={
+        editing ? <EditableInPopup target="officeLink.url" id={link.id} value={link.url} icon={LinkIcon} /> : undefined
+      }
     />
   );
 }
@@ -113,6 +119,7 @@ function SystemEntry({ link }: { link: OfficeLink }) {
   const Icon = LINK_ICONS[link.icon];
   const host = hostOf(link.url);
   const Arrow = host ? ExternalLinkIcon : ArrowLeftIcon;
+  const editing = useEditing();
 
   return (
     <SiteLink
@@ -147,6 +154,7 @@ function SystemEntry({ link }: { link: OfficeLink }) {
               )}
             />
           </span>
+          {editing && <EditableInPopup target="officeLink.url" id={link.id} value={link.url} icon={LinkIcon} />}
           {host && (
             <span dir="ltr" className="font-mono text-muted-foreground">
               {host}

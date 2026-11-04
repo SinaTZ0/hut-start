@@ -4,8 +4,11 @@ import {
   choiceField,
   countField,
   emailField,
+  HONORIFIC_OPTIONS,
+  linkField,
   NAME_MAX_LENGTH,
   phoneField,
+  referenceField,
   textField,
   textListField,
 } from "#/orpc/edit/field";
@@ -25,6 +28,12 @@ export const DEPARTMENT_EDIT_FIELDS = {
     max: 8000,
     required: true,
     multiline: true,
+  }),
+  "department.head": referenceField({
+    row: "department",
+    column: "headMemberId",
+    label: m.department_head,
+    references: "faculty",
   }),
   "department.studentCount": countField({
     row: "department",
@@ -52,6 +61,15 @@ export const DEPARTMENT_EDIT_FIELDS = {
     label: m.department_edit_label_office,
     max: NAME_MAX_LENGTH,
   }),
+  "member.honorific": choiceField({
+    row: "member",
+    column: "honorific",
+    label: m.edit_label_honorific,
+    options: HONORIFIC_OPTIONS,
+    noneLabel: m.edit_honorific_none,
+  }),
+  "member.homepageUrl": linkField({ row: "member", column: "homepageUrl", label: m.department_edit_label_homepage }),
+  "member.scholarUrl": linkField({ row: "member", column: "scholarUrl", label: m.department_edit_label_scholar }),
   "member.phone": phoneField({ row: "member", column: "phone", label: m.department_phone }),
   "member.email": emailField({ row: "member", column: "email", label: m.department_email }),
   "member.rank": choiceField({

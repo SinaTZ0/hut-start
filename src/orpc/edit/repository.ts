@@ -108,6 +108,25 @@ export async function lockFieldValue({
   return found as { value: unknown; ownerId: string } | undefined;
 }
 
+/** The page a row belongs to, or nothing when there's no such row of this kind. */
+export async function findOwnerId({
+  db,
+  row: name,
+  id,
+}: {
+  db: Database;
+  row: EditRowName;
+  id: string;
+}): Promise<string | undefined> {
+  const row = EDIT_ROWS[name];
+  const [found] = await db
+    .select({ ownerId: row.ownerId })
+    .from(row.table)
+    .where(and(eq(row.id, id), row.where))
+    .limit(1);
+  return (found as { ownerId: string } | undefined)?.ownerId;
+}
+
 /** Writes a value, and moves «last updated» on the page it belongs to. */
 export async function writeFieldValue({
   db,

@@ -1,10 +1,12 @@
+import { z } from "zod";
+
 import type { Database } from "#/db/client.server";
 import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
 import { normalizePersianText } from "#/lib/persian-text";
-import type { ChoiceField, ParsedValue, TextListField } from "#/orpc/edit/field";
+import type { ChoiceField, EditField, ParsedValue, TextListField } from "#/orpc/edit/field";
 import { editFieldOf, type EditTarget } from "#/orpc/edit/fields";
-import { lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
+import { findOwnerId, lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
 import { m } from "#/paraglide/messages";
 import { baseLocale, type Locale } from "#/paraglide/runtime";
 
@@ -116,6 +118,24 @@ function parseChoice({ field, value }: { field: ChoiceField; value: string }): P
     : { kind: "invalid", message: m.edit_failed() };
 }
 
+/*===== Parsing =====*/
+
+/** What can be said about a value before anything is locked. */
+function parseField({ field, value }: { field: EditField; value: string }): ParsedValueOf<string | number | null> {
+  switch (field.kind) {
+    case "text":
+    case "textList":
+      return parseText({ field, value });
+    case "choice":
+      return parseChoice({ field, value });
+    case "value":
+      return field.parse(value);
+    case "reference":
+      // Only a forged request gets here: the page offers its own rows.
+      return z.uuid().safeParse(value).success ? { kind: "ok", value } : { kind: "invalid", message: m.edit_failed() };
+  }
+}
+
 /*===== Edit =====*/
 // There's no audit table yet: each write logs who changed what, from what, which is also how a mistake gets restored.
 
@@ -145,12 +165,7 @@ export async function editField({
 }): Promise<EditResult> {
   const field = editFieldOf(target);
 
-  const parsed =
-    field.kind === "text" || field.kind === "textList"
-      ? parseText({ field, value })
-      : field.kind === "choice"
-        ? parseChoice({ field, value })
-        : field.parse(value);
+  const parsed = parseField({ field, value });
   if (parsed.kind === "invalid") return parsed;
 
   return db.transaction(async (tx) => {
@@ -167,6 +182,9 @@ export async function editField({
       });
     } else if (field.kind === "textList") {
       next = nextList({ field, current: current.value as unknown[], locale, value: parsed.value as string, index });
+    } else if (field.kind === "reference") {
+      const owner = await findOwnerId({ db: tx, row: field.references, id: value });
+      if (owner !== current.ownerId) return { kind: "invalid", message: m.edit_failed() };
     }
     if (next.kind === "invalid") return next;
     if (JSON.stringify(next.value) === JSON.stringify(current.value)) return { kind: "success" };

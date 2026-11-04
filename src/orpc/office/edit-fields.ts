@@ -4,6 +4,8 @@ import { ACADEMIC_RANKS } from "#/orpc/department/constants";
 import {
   choiceField,
   emailField,
+  HONORIFIC_OPTIONS,
+  linkField,
   NAME_MAX_LENGTH,
   phoneField,
   textField,
@@ -85,6 +87,18 @@ export const OFFICE_EDIT_FIELDS = {
     label: m.department_edit_label_rank,
     options: ACADEMIC_RANKS.map((value) => ({ value, label: RANK_LABELS[value] })),
   }),
+  "officeMember.honorific": choiceField({
+    row: "officeMember",
+    column: "honorific",
+    label: m.edit_label_honorific,
+    options: HONORIFIC_OPTIONS,
+    noneLabel: m.edit_honorific_none,
+  }),
+  "officeMember.resumeUrl": linkField({
+    row: "officeMember",
+    column: "resumeUrl",
+    label: m.office_edit_label_resume,
+  }),
   "officeMember.phone": phoneField({ row: "officeMember", column: "phone", label: m.department_phone }),
   "officeMember.email": emailField({ row: "officeMember", column: "email", label: m.department_email }),
   // Stored «1398-1400»; the page shows «۱۳۹۸–۱۴۰۰», so what's typed comes back to the stored form. It can't be emptied:
@@ -105,6 +119,7 @@ export const OFFICE_EDIT_FIELDS = {
     max: NAME_MAX_LENGTH,
     required: true,
   }),
+  "officeLink.url": linkField({ row: "officeLink", column: "url", label: m.edit_label_link, required: true }),
   // Required: having one is what puts a link among the office's systems, so emptying it would move it off the desk.
   "officeLink.description": textField({
     row: "officeLink",
@@ -127,6 +142,8 @@ export const OFFICE_EDIT_FIELDS = {
     max: 300,
     required: true,
   }),
+  // Required: a row with a link stands in a different list from one without, so emptying it would move the row.
+  "officeListItem.url": linkField({ row: "officeListItem", column: "url", label: m.edit_label_link, required: true }),
   "officeListItem.text": textField({
     row: "officeListItem",
     column: "text",

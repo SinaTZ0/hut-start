@@ -1,5 +1,5 @@
 import { DEPARTMENT_EDIT_FIELDS } from "#/orpc/department/edit-fields";
-import type { ChoiceField, EditField, TextField, TextListField, ValueField } from "#/orpc/edit/field";
+import type { ChoiceField, EditField, ReferenceField, TextField, TextListField, ValueField } from "#/orpc/edit/field";
 import { OFFICE_EDIT_FIELDS } from "#/orpc/office/edit-fields";
 
 /*===== Every Edit Field =====*/
@@ -24,6 +24,11 @@ export type TypedTarget = {
 /** Targets whose value is picked from a list. */
 export type ChoiceTarget = {
   [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends ChoiceField ? Target : never;
+}[EditTarget];
+
+/** Targets that point at another row, picked from a list the page supplies. */
+export type ReferenceTarget = {
+  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends ReferenceField ? Target : never;
 }[EditTarget];
 
 /** Targets that are one text in a list of them. */

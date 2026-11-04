@@ -77,10 +77,22 @@ export type TextListField = FieldBase & {
   part?: string;
 };
 
-export type EditField = TextField | ValueField | ChoiceField | TextListField;
+/**
+ * Another row, picked by a list the page supplies, such as a department's head. The server checks the chosen row is on
+ * the same page as this one, and it can't be left empty.
+ */
+export type ReferenceField = FieldBase & { kind: "reference"; references: EditRowName };
 
-/*===== Limits =====*/
+export type EditField = TextField | ValueField | ChoiceField | TextListField | ReferenceField;
+
+/*===== Shared Values =====*/
 export const NAME_MAX_LENGTH = 120;
+
+/** The title before a name. The labels are their own messages because a name's message may not show it («Dr» only in English). */
+export const HONORIFIC_OPTIONS: readonly ChoiceOption[] = [
+  { value: "doctor", label: m.edit_honorific_doctor },
+  { value: "engineer", label: m.edit_honorific_engineer },
+];
 
 /*===== Declaring =====*/
 export function textField<Row extends EditRowName>({
@@ -167,6 +179,32 @@ export function emailField<Row extends EditRowName>(field: {
   };
 }
 
+const LINK_FORMAT = /^(https?:\/\/\S+|\/\S*)$/;
+
+/**
+ * A link: another site's address or a path on this one. Nothing else, so a page can't be made to run a `javascript:`
+ * link. `required` is for a link a row can't do without; otherwise empty clears it.
+ */
+export function linkField<Row extends EditRowName>({
+  required = false,
+  ...field
+}: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+  required?: boolean;
+}): ValueField {
+  return {
+    kind: "value",
+    ...field,
+    parse: (typed) => {
+      const link = typed.trim();
+      if (!link && !required) return { kind: "ok", value: null };
+      return LINK_FORMAT.test(link) ? { kind: "ok", value: link } : { kind: "invalid", message: m.edit_link() };
+    },
+  };
+}
+
 /** A value with its own format, such as a former head's years. `parse` says what's stored, and why not when it can't be. */
 export function valueField<Row extends EditRowName>(field: {
   row: Row;
@@ -196,6 +234,15 @@ export function textListPartField<Row extends EditRowName>(field: {
   max: number;
 }): TextListField {
   return { kind: "textList", ...field };
+}
+
+export function referenceField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+  references: EditRowName;
+}): ReferenceField {
+  return { kind: "reference", ...field };
 }
 
 export function choiceField<Row extends EditRowName>(field: {
