@@ -34,6 +34,7 @@ import {
   findArticlesByUrl,
   findArticlesWithoutPage,
   findArticleWithPage,
+  findNewestWrittenArticles,
   findPlacedArticleIds,
   findPlacedArticles,
   findRelatedArticles,
@@ -72,13 +73,41 @@ function byDateDescending(a: FeedItem, b: FeedItem): number {
 }
 
 /**
- * Everything the home page's feed blocks show, in the request's locale. With nothing synced yet every list is empty,
- * and the spotlight and the occasion null.
+ * A block's mirrored items with written ones among them. A written one goes ahead of the first mirrored one that's older
+ * or from the same day. The mirrored ones keep their order, which is the old site's: it picks its own featured story, so a
+ * block isn't always newest first.
+ *
+ * @param written Newest first.
+ */
+export function mixWritten({ mirrored, written }: { mirrored: FeedItem[]; written: FeedItem[] }): FeedItem[] {
+  const waiting = [...written];
+  const mixed: FeedItem[] = [];
+  for (const item of mirrored) {
+    while (waiting[0] && byDateDescending(waiting[0], item) <= 0) mixed.push(...waiting.splice(0, 1));
+    mixed.push(item);
+  }
+  return [...mixed, ...waiting];
+}
+
+const inBlock = (kind: FeedKind, category?: FeedCategory) => (item: FeedItem) =>
+  item.kind === kind && (!category || item.category === category);
+
+/**
+ * Everything the home page's feed blocks show, in the request's locale: what the old homepage shows, with written articles
+ * mixed in. With nothing synced or written yet every list is empty, and the spotlight and the occasion null.
  */
 export async function getHomeFeed({ db }: { db: Database }): Promise<HomeFeed> {
-  const items = (await findPlacedArticles({ db })).map(toFeedItem);
+  const [placed, newest] = await Promise.all([
+    findPlacedArticles({ db }),
+    findNewestWrittenArticles({ db, perBlock: LATEST_NOTICES_SHOWN }),
+  ]);
+  const mirrored = placed.map(toFeedItem);
+  const written = newest.map(toListedItem);
   const block = (kind: FeedKind, category?: FeedCategory) =>
-    items.filter((item) => item.kind === kind && (!category || item.category === category));
+    mixWritten({
+      mirrored: mirrored.filter(inBlock(kind, category)),
+      written: written.filter(inBlock(kind, category)),
+    });
 
   // A notice listed under two tabs is one row in the latest list.
   const notices = block("notice");

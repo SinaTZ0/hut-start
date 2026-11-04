@@ -4,10 +4,12 @@ import {
   count,
   desc,
   eq,
+  getTableColumns,
   gte,
   inArray,
   isNotNull,
   isNull,
+  lte,
   lt,
   ne,
   notInArray,
@@ -61,6 +63,38 @@ export function findPlacedArticles({ db }: { db: Database }): Promise<PlacedArti
     .from(feedPlacement)
     .innerJoin(feedArticle, eq(feedPlacement.articleId, feedArticle.id))
     .orderBy(asc(feedPlacement.kind), asc(feedPlacement.category), asc(feedPlacement.position));
+}
+
+/**
+ * The newest written articles of each kind and category, newest first, for mixing into the home page's blocks. Occasion
+ * posters are left out: those reach the hero only by being chosen for it.
+ */
+export function findNewestWrittenArticles({
+  db,
+  perBlock,
+}: {
+  db: Database;
+  perBlock: number;
+}): Promise<(FeedArticleRecord & { kind: string; category: string })[]> {
+  const ranked = db
+    .select({
+      id: feedArticle.id,
+      rank: sql<number>`row_number() over (partition by ${feedArticle.kind}, ${feedArticle.category} order by ${feedArticle.publishedOn} desc nulls last, ${feedArticle.createdAt} desc)`.as(
+        "rank",
+      ),
+    })
+    .from(feedArticle)
+    .where(and(isNotNull(feedArticle.pageId), ne(feedArticle.kind, "occasion"), isNotNull(feedArticle.category)))
+    .as("ranked");
+
+  return db
+    .select(getTableColumns(feedArticle))
+    .from(feedArticle)
+    .innerJoin(ranked, eq(feedArticle.id, ranked.id))
+    .where(lte(ranked.rank, perBlock))
+    .orderBy(sql`${feedArticle.publishedOn} desc nulls last`, desc(feedArticle.createdAt)) as Promise<
+    (FeedArticleRecord & { kind: string; category: string })[]
+  >;
 }
 
 /** The IDs of the articles some block shows. */

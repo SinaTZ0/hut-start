@@ -1,6 +1,6 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), and the public pages draw written articles (step 3). There are no admin screens yet. Last updated 2026-11-05.
+Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), and they mix into the home page (step 4). There are no admin screens yet. Last updated 2026-11-05.
 
 ## Why
 
@@ -298,7 +298,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 1. A mockup of the writing page in `.tmp-claude/article-editor/`, for your OK                      | Done        |
 | 2. Tables, migration, save and publish procedures, tests                                           | Done        |
 | 3. Move the article page's parts to `components/shared/`, draw written articles publicly           | Done        |
-| 4. Mix written articles into the home page                                                         | Not started |
+| 4. Mix written articles into the home page                                                         | Done        |
 | 5. List and writing page: text, headings, lists, links, autosave                                   | Not started |
 | 6. Photos, photo sets, files, tables, cover                                                        | Not started |
 | 7. Preview and the states' buttons                                                                 | Not started |
@@ -316,8 +316,9 @@ when committing.
 
 ## To Check While Building
 
-- **Cards without a cover:** whether a news story or achievement card looks right with no photo. If not, a cover becomes
-  required for those kinds.
+- **Cards without a cover:** checked in step 4. Nothing breaks, and rows read fine as text. The two weak spots are a featured
+  story, which loses its large photo, and a course card, which has an empty middle beside its neighbours' photos. If those
+  bother you, a cover becomes required for those kinds.
 - **Share images:** `/media/…` is a path on our site, so the article's `og:image` and JSON-LD need the full address. Done in
   step 3. An article whose cover is also in its body has no share image, mirrored ones included, because the contract's
   `cover` is null then.

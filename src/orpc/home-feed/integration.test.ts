@@ -1,14 +1,28 @@
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-import { eq, isNotNull } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { eq, inArray, isNotNull } from "drizzle-orm";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "#/db/client.server";
-import { articleDraft, feedArticle, feedPlacement } from "#/db/schema";
-import { EMPTY_CONTENT } from "#/orpc/article-draft/content";
+import { articleDraft, articleDraftAsset, feedArticle, feedPlacement } from "#/db/schema";
+import { EMPTY_CONTENT, type ArticleContent } from "#/orpc/article-draft/content";
 import { createDraft, publishDraft, saveDraft } from "#/orpc/article-draft/service";
 import { SOURCE_ORIGIN } from "#/orpc/home-feed/constants";
-import { getArticle, getHomeFeed, syncHomeFeed, type FetchPage, type Measure } from "#/orpc/home-feed/service";
+import type { FeedItem } from "#/orpc/home-feed/contract";
+import { findNewestWrittenArticles } from "#/orpc/home-feed/repository";
+import {
+  getArticle,
+  getHomeFeed,
+  mixWritten,
+  syncHomeFeed,
+  type FetchPage,
+  type Measure,
+} from "#/orpc/home-feed/service";
+
+// The sync's checks are about what's mirrored, so they turn off the written articles mixed into the feed: the article
+// editor's tests publish some while these run, and a developer's database may hold others.
+vi.mock("#/orpc/home-feed/repository", { spy: true });
 
 /*===== Home Feed Sync =====*/
 // Runs against the real database (`DATABASE_URL`, after `pnpm db:push`), with the old site replaced by the fixtures.
@@ -54,6 +68,13 @@ afterAll(async () => {
 });
 
 describe("home feed sync", () => {
+  beforeEach(() => {
+    vi.mocked(findNewestWrittenArticles).mockResolvedValue([]);
+  });
+  afterEach(() => {
+    vi.mocked(findNewestWrittenArticles).mockReset();
+  });
+
   it("mirrors the old homepage, reading a new article's page once for its full title", async () => {
     const site = fakeSite();
 
@@ -133,5 +154,83 @@ describe("home feed sync", () => {
     expect(down.kind).toBe("source-failed");
     expect(changed.kind).toBe("source-failed");
     expect(await getHomeFeed({ db })).toEqual(before);
+  });
+});
+
+const item = (id: string, publishedOn: string | null): FeedItem => ({
+  id,
+  kind: "news",
+  category: "university",
+  title: id,
+  summary: null,
+  publishedOn,
+  url: `/articles/${id}`,
+  imageUrl: null,
+});
+
+describe("written articles on the home page", () => {
+  it("go ahead of mirrored ones that are older or from the same day, which keep their order", () => {
+    const mirrored = [
+      item("newer", "2026-11-05"),
+      item("same-day", "2026-11-03"),
+      item("older", "2026-11-01"),
+      item("undated", null),
+    ];
+    const written = [item("w1", "2026-11-04"), item("w2", "2026-11-03"), item("w3", "2026-11-02")];
+
+    expect(mixWritten({ mirrored, written }).map(({ id }) => id)).toEqual([
+      "newer",
+      "w1",
+      "w2",
+      "same-day",
+      "w3",
+      "older",
+      "undated",
+    ]);
+    expect(mixWritten({ mirrored: mirrored.slice(0, 1), written }).map(({ id }) => id)).toEqual([
+      "newer",
+      "w1",
+      "w2",
+      "w3",
+    ]);
+  });
+
+  it("show under their block once published, and an occasion poster stays out of it", async () => {
+    const drafts: string[] = [];
+    // Letters only: publishing turns digits into Persian ones.
+    const word = randomUUID().replace(/[^a-f]/g, "");
+    const write = async (changes: Partial<ArticleContent>, publish = true) => {
+      const draft = await createDraft({ db, userId: "test-user" });
+      drafts.push(draft.id);
+      const photo = `article/${randomUUID()}/full.webp`;
+      await db.insert(articleDraftAsset).values({ draftId: draft.id, key: photo });
+      const content: ArticleContent = {
+        ...EMPTY_CONTENT,
+        summary: "خلاصه",
+        cover: { src: photo, width: 1600, height: 900 },
+        ...changes,
+      };
+      const save = await saveDraft({ db, id: draft.id, version: draft.version, content });
+      if (save.kind !== "success") throw new Error("expected the save to work");
+      if (publish) await publishDraft({ db, userId: "test-user", id: draft.id, version: save.version });
+    };
+
+    try {
+      await write({ kind: "notice", category: "industry", title: `live ${word}` });
+      await write({ kind: "notice", category: "industry", title: `draft ${word}` }, false);
+      await write({ kind: "occasion", title: `poster ${word}` });
+
+      const feed = await getHomeFeed({ db });
+      const titles = (items: FeedItem[]) => items.map(({ title }) => title).filter((title) => title.includes(word));
+      expect(titles(feed.notices.industry)).toEqual([`live ${word}`]);
+      expect(titles(feed.notices.latest)).toEqual([`live ${word}`]);
+      expect(titles(feed.notices.graduate)).toEqual([]);
+      expect(feed.occasion?.title ?? "").not.toContain(word);
+    } finally {
+      const rows = await db.select().from(articleDraft).where(inArray(articleDraft.id, drafts));
+      const live = rows.flatMap((row) => row.feedArticleId ?? []);
+      if (live.length > 0) await db.delete(feedArticle).where(inArray(feedArticle.id, live));
+      await db.delete(articleDraft).where(inArray(articleDraft.id, drafts));
+    }
   });
 });
