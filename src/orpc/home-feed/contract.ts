@@ -58,7 +58,7 @@ export const homeFeedSchema = z.object({
 export type HomeFeed = z.infer<typeof homeFeedSchema>;
 
 export const articleSchema = z.object({
-  /** The old site's ID for it, the page's address. */
+  /** The page's address: the old site's ID for it, or a written article's own. */
   id: z.string(),
   kind: z.enum(FEED_KINDS),
   category: z.enum(FEED_CATEGORIES),

@@ -8,6 +8,7 @@ import {
   ARCHIVE_PAGE_SIZE,
   FEED_CATEGORIES,
   SOURCE_ORIGIN,
+  WRITTEN_ARTICLE_ID,
   type FeedCategory,
   type FeedKind,
 } from "#/orpc/home-feed/constants";
@@ -36,12 +37,14 @@ import {
   findPlacedArticleIds,
   findPlacedArticles,
   findRelatedArticles,
+  findWrittenArticle,
   insertListedArticles,
   replacePlacements,
   updateArticle,
   upsertArticles,
   type ArchiveFilter,
   type FeedArticleRecord,
+  type MirroredArticleRecord,
   type NewFeedArticle,
 } from "#/orpc/home-feed/repository";
 import { getLocale } from "#/paraglide/runtime";
@@ -103,7 +106,7 @@ export async function getHomeFeed({ db }: { db: Database }): Promise<HomeFeed> {
 /*===== Article =====*/
 const RELATED_SHOWN = 3;
 
-/** One article's page by the old site's ID, with the newest others of its kind and category. */
+/** One article's page by its address, with the newest others of its kind and category. */
 export async function getArticle({
   db,
   id,
@@ -111,10 +114,12 @@ export async function getArticle({
   db: Database;
   id: string;
 }): Promise<{ kind: "success"; article: Article } | { kind: "not-found" }> {
-  // The old site's IDs are numbers; anything else can't name an article.
-  if (!/^\d{1,20}$/.test(id)) return { kind: "not-found" };
-
-  const article = await findArticleWithPage({ db, sourceAssetId: id });
+  // The old site's IDs are numbers and a written article's start with a letter; anything else can't name an article.
+  const article = WRITTEN_ARTICLE_ID.test(id)
+    ? await findWrittenArticle({ db, pageId: id })
+    : /^\d{1,20}$/.test(id)
+      ? await findArticleWithPage({ db, sourceAssetId: id })
+      : undefined;
   if (!article?.kind || !article.category) return { kind: "not-found" };
 
   const related = await findRelatedArticles({ db, article, limit: RELATED_SHOWN });
@@ -549,7 +554,7 @@ async function enrichArticle({
   measure,
 }: {
   db: Database;
-  article: FeedArticleRecord;
+  article: MirroredArticleRecord;
   fetchPage: FetchPage;
   measure: Measure;
 }): Promise<boolean> {
@@ -622,7 +627,7 @@ export async function syncFeedArchive({
 
   /*------ Store ------*/
   const urls = [...posts.keys()];
-  const stored = new Map<string, FeedArticleRecord>();
+  const stored = new Map<string, MirroredArticleRecord>();
   for (let start = 0; start < urls.length; start += 500) {
     for (const article of await findArticlesByUrl({ db, urls: urls.slice(start, start + 500) })) {
       stored.set(article.url, article);

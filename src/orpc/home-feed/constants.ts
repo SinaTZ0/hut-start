@@ -22,6 +22,10 @@ export type FeedCategory = (typeof FEED_CATEGORIES)[number];
 /** Where the mirrored content comes from, until the cutover. */
 export const SOURCE_ORIGIN = "https://hut.ac.ir";
 
+/*===== Article Addresses =====*/
+/** A written article's address: a letter first, so it can't collide with the old site's IDs, which are all digits. */
+export const WRITTEN_ARTICLE_ID = /^a[0-9a-f]{10}$/;
+
 /*===== Archive =====*/
 
 /** The kinds the archive (`/news`) lists: everything but the occasion posters, which are pictures rather than posts. */

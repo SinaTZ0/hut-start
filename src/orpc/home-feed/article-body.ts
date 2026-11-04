@@ -96,5 +96,24 @@ export type ArticleImage = z.infer<typeof imageSchema>;
 export type ArticleAttachment = z.infer<typeof attachmentSchema>;
 export type ArticleTable = z.infer<typeof tableSchema>;
 
+/*===== Links =====*/
+export const ARTICLE_LINK_PROTOCOLS = new Set(["https:", "http:", "mailto:", "tel:"]);
+
+/**
+ * Whether a written article may link to this: a page on this site, or an address with an allowed protocol. `//` and `/\`
+ * read as another site to a browser, so they aren't paths here. An address starting with a space or a control character
+ * is refused too: `new URL` trims those off, but what's stored is what the page would draw.
+ */
+export function isAllowedArticleLink(href: string): boolean {
+  if (/^\/(?![/\\])/.test(href)) return true;
+  if (href !== href.trim()) return false;
+  try {
+    return ARTICLE_LINK_PROTOCOLS.has(new URL(href).protocol);
+  } catch {
+    return false;
+  }
+}
+
+/*===== Empty =====*/
 /** A body with nothing in it: an article whose page had none. */
 export const EMPTY_BODY: ArticleBody = { type: "doc", content: [] };

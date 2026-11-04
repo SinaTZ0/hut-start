@@ -1,3 +1,13 @@
+import {
+  createArticleDraftProcedure,
+  deleteArticleDraftProcedure,
+  discardArticleDraftProcedure,
+  getArticleDraftProcedure,
+  listArticleDraftsProcedure,
+  publishArticleDraftProcedure,
+  saveArticleDraftProcedure,
+  unpublishArticleDraftProcedure,
+} from "#/orpc/article-draft/procedure";
 import { createCaptchaChallengeProcedure } from "#/orpc/captcha/procedure";
 import { submitConsultationProcedure } from "#/orpc/consultation/procedure";
 import {
@@ -32,6 +42,16 @@ import { siteOriginProcedure } from "#/orpc/site/procedure";
 /*===== API Router =====*/
 // Assembled with the undecorated implementer (see `implementer.server.ts`).
 export const router = implementer.router({
+  articleDraft: {
+    list: listArticleDraftsProcedure,
+    get: getArticleDraftProcedure,
+    create: createArticleDraftProcedure,
+    save: saveArticleDraftProcedure,
+    publish: publishArticleDraftProcedure,
+    unpublish: unpublishArticleDraftProcedure,
+    discard: discardArticleDraftProcedure,
+    delete: deleteArticleDraftProcedure,
+  },
   captcha: {
     createChallenge: createCaptchaChallengeProcedure,
   },

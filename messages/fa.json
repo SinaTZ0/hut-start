@@ -1269,5 +1269,14 @@
   "edit_file_choose_new": "انتخاب فایل جدید",
   "department_edit_label_row_note": "یادداشت",
   "department_file_label": "{row}: {file}",
-  "department_row_remove_details": "فایل‌های آن هم برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست."
+  "department_row_remove_details": "فایل‌های آن هم برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست.",
+  "article_draft_error_kind": "نوع مطلب را انتخاب کنید.",
+  "article_draft_error_category": "دسته اطلاعیه را انتخاب کنید.",
+  "article_draft_error_title": "عنوان را بنویسید.",
+  "article_draft_error_summary": "خلاصه را بنویسید.",
+  "article_draft_error_cover": "مناسبت به تصویر کاور نیاز دارد.",
+  "article_draft_error_en_title": "عنوان انگلیسی را بنویسید، یا نسخه انگلیسی را حذف کنید.",
+  "article_draft_error_en_summary": "خلاصه انگلیسی را بنویسید، یا نسخه انگلیسی را حذف کنید.",
+  "article_draft_error_en_body": "متن انگلیسی را بنویسید، یا نسخه انگلیسی را حذف کنید.",
+  "article_draft_conflict": "این مطلب در زبانه دیگری تغییر کرده است. صفحه را دوباره باز کنید."
 }

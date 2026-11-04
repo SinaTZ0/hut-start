@@ -1,15 +1,19 @@
 import { readFileSync } from "node:fs";
 
+import { eq, isNotNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { db } from "#/db/client.server";
-import { feedArticle, feedPlacement } from "#/db/schema";
+import { articleDraft, feedArticle, feedPlacement } from "#/db/schema";
+import { EMPTY_CONTENT } from "#/orpc/article-draft/content";
+import { createDraft, publishDraft, saveDraft } from "#/orpc/article-draft/service";
 import { SOURCE_ORIGIN } from "#/orpc/home-feed/constants";
 import { getArticle, getHomeFeed, syncHomeFeed, type FetchPage, type Measure } from "#/orpc/home-feed/service";
 
 /*===== Home Feed Sync =====*/
 // Runs against the real database (`DATABASE_URL`, after `pnpm db:push`), with the old site replaced by the fixtures.
-// A sync replaces the whole feed, so the feed already there is saved first and put back afterwards.
+// A sync replaces the whole feed, so the mirrored feed already there is saved first and put back afterwards. Written
+// articles have their drafts pointing at them and a sync doesn't touch them, so they're left where they are.
 
 const homePage = readFileSync(new URL("fixtures/home.html", import.meta.url), "utf8");
 const articlePage = readFileSync(new URL("fixtures/article.html", import.meta.url), "utf8");
@@ -35,14 +39,14 @@ function fakeSite({ home = homePage }: { home?: string } = {}) {
 
 beforeAll(async () => {
   saved = {
-    articles: await db.select().from(feedArticle),
+    articles: await db.select().from(feedArticle).where(isNotNull(feedArticle.url)),
     placements: await db.select().from(feedPlacement),
   };
 });
 
 afterAll(async () => {
   await db.transaction(async (tx) => {
-    await tx.delete(feedArticle);
+    await tx.delete(feedArticle).where(isNotNull(feedArticle.url));
     if (saved.articles.length > 0) await tx.insert(feedArticle).values(saved.articles);
     if (saved.placements.length > 0) await tx.insert(feedPlacement).values(saved.placements);
   });
@@ -87,6 +91,27 @@ describe("home feed sync", () => {
     expect(run).toMatchObject({ kind: "success", summary: { removed: 1 } });
     expect((await getHomeFeed({ db })).achievements.map((item) => item.url)).not.toContain("/articles/19148970");
     expect(await getArticle({ db, id: "19148970" })).toMatchObject({ kind: "success", article: { kind: "news" } });
+  });
+
+  it("leaves written articles alone", async () => {
+    const draft = await createDraft({ db, userId: "test-user" });
+    try {
+      const content = { ...EMPTY_CONTENT, kind: "news" as const, title: "نوشته‌شده اینجا", summary: "خلاصه" };
+      const save = await saveDraft({ db, id: draft.id, version: draft.version, content });
+      if (save.kind !== "success") throw new Error("expected the save to work");
+      await publishDraft({ db, userId: "test-user", id: draft.id, version: save.version });
+      const before = await db.select().from(feedArticle).where(eq(feedArticle.pageId, draft.pageId));
+      expect(before).toHaveLength(1);
+
+      const run = await syncHomeFeed({ db, fetchPage: fakeSite().fetchPage, measure, pauseMs: 0 });
+
+      expect(run.kind).toBe("success");
+      expect(await db.select().from(feedArticle).where(eq(feedArticle.pageId, draft.pageId))).toEqual(before);
+      expect(await getArticle({ db, id: draft.pageId })).toMatchObject({ kind: "success" });
+    } finally {
+      await db.delete(feedArticle).where(eq(feedArticle.pageId, draft.pageId));
+      await db.delete(articleDraft).where(eq(articleDraft.id, draft.id));
+    }
   });
 
   it("keeps the last good feed when the old homepage can't be read or has changed", async () => {

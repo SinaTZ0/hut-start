@@ -1287,5 +1287,14 @@
   "edit_file_choose_new": "Choose a new file",
   "department_edit_label_row_note": "Note",
   "department_file_label": "{row}: {file}",
-  "department_row_remove_details": "Its files are deleted too. This can't be undone."
+  "department_row_remove_details": "Its files are deleted too. This can't be undone.",
+  "article_draft_error_kind": "Choose what kind of article this is.",
+  "article_draft_error_category": "Choose the notice's category.",
+  "article_draft_error_title": "Write a title.",
+  "article_draft_error_summary": "Write a summary.",
+  "article_draft_error_cover": "An occasion needs a cover photo.",
+  "article_draft_error_en_title": "Write the English title, or remove the English version.",
+  "article_draft_error_en_summary": "Write the English summary, or remove the English version.",
+  "article_draft_error_en_body": "Write the English text, or remove the English version.",
+  "article_draft_conflict": "This article was changed in another tab. Open the page again."
 }

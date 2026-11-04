@@ -25,14 +25,25 @@ function shortSummary(value: string | null): string | null {
   return `${cut.slice(0, cut.lastIndexOf(" ")).trimEnd()}…`;
 }
 
-/** Whether the article has a page here: its old page has been read, and it has the ID the address needs. */
-function hasPage(article: FeedArticleRecord): article is FeedArticleRecord & { sourceAssetId: string } {
-  return article.body !== null && article.sourceAssetId !== null && article.kind !== null;
+/**
+ * The article's address here, when it has a page: a written one has it from the start, and a mirrored one once its old
+ * page has been read and named its ID.
+ */
+function pageAddress(article: FeedArticleRecord): string | null {
+  if (article.body === null || article.kind === null) return null;
+  return article.pageId ?? article.sourceAssetId;
 }
 
-/** The article's page here, or the old site's until its page has been read. */
+/**
+ * The article's page here, or the old site's until its page has been read.
+ *
+ * @throws When it has neither, which a row the crawler or the editor wrote can't be.
+ */
 function articleHref(article: FeedArticleRecord): string {
-  return hasPage(article) ? `/articles/${article.sourceAssetId}` : article.url;
+  const address = pageAddress(article);
+  if (address) return `/articles/${address}`;
+  if (article.url) return article.url;
+  throw new Error(`Article ${article.id} has no page`);
 }
 
 /** An article as a card shows it, in the request's locale, filed under `kind` and `category`. */
@@ -73,17 +84,18 @@ function coverInBody(article: FeedArticleRecord): boolean {
 /**
  * An article with a page, in the request's locale, and the articles shown under it.
  *
- * @throws When the article has no page (`hasPage`); the service only asks for those.
+ * @throws When the article has no page (`pageAddress`); the service only asks for those.
  */
 export function toArticle({ article, related }: { article: FeedArticleRecord; related: FeedArticleRecord[] }): Article {
-  if (!hasPage(article) || !article.body || !article.kind || !article.category) {
+  const address = pageAddress(article);
+  if (!address || !article.body || !article.kind || !article.category) {
     throw new Error(`Article ${article.id} has no page`);
   }
   const kind = oneOf({ allowed: FEED_KINDS, value: article.kind });
   const category = oneOf({ allowed: FEED_CATEGORIES, value: article.category });
 
   return {
-    id: article.sourceAssetId,
+    id: address,
     kind,
     category,
     title: localize(article.title),

@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import type { LocalizedText } from "#/lib/localized-text";
+import type { ArticleContent } from "#/orpc/article-draft/content";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 
 /*===== Database Schema =====*/
@@ -515,10 +516,15 @@ export const feedArticle = pgTable(
   "feed_article",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    /** The article's page, absolute and without a query string. Identifies it across runs. */
-    url: text("url").notNull().unique(),
+    /**
+     * The old site's page for it, absolute and without a query string. Identifies it across the crawler's runs, whose
+     * upsert matches on this. A written article has none, which is what keeps the crawler from ever reaching one.
+     */
+    url: text("url").unique(),
     /** The old site's own ID for it, when the page names it. The article page's address: `/articles/<id>`. */
     sourceAssetId: text("source_asset_id"),
+    /** A written article's address: `/articles/<pageId>`. Null on what the crawler mirrors. */
+    pageId: text("page_id").unique(),
     /** What it is: the first block that listed it. Null only on rows stored before the column existed. */
     kind: text("kind"),
     /** The one it's filed under, its card's kicker. */
@@ -541,6 +547,8 @@ export const feedArticle = pgTable(
     imageHeight: integer("image_height"),
     /** Tiptap JSON (`src/orpc/home-feed/article-body.ts`). Null until the article's own page is read. */
     body: jsonb("body").$type<ArticleBody>(),
+    /** A written article's English body. Null without an English version: its title and summary have no `en` either. */
+    bodyEn: jsonb("body_en").$type<ArticleBody>(),
     /** Who wrote it, from the body's sign-off («روابط‌عمومی …»). */
     source: text("source"),
     /** When the article's own page was last read. Null means not yet: the next run tries again. */
@@ -570,6 +578,49 @@ export const feedPlacement = pgTable(
     uniqueIndex("feed_placement_kind_category_article_id_idx").on(table.kind, table.category, table.articleId),
     index("feed_placement_kind_category_position_idx").on(table.kind, table.category, table.position),
   ],
+);
+
+/*===== Article Editor =====*/
+// What the admin writes (docs/future-plan/cms/phase-one-part-three.md). Drafts and scheduled articles live only here, and
+// `feed_article` only ever holds what's live, so no list that reads it can show one by forgetting a filter.
+
+export const articleDraft = pgTable("article_draft", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** The article's address, kept for its whole life, so it comes back to the same one after being unpublished. */
+  pageId: text("page_id").notNull().unique(),
+  /** The working copy, saved as the admin types. */
+  content: jsonb("content").$type<ArticleContent>().notNull(),
+  /** What went live last, for "discard changes" and to tell whether there are any. Null while it isn't live. */
+  liveContent: jsonb("live_content").$type<ArticleContent>(),
+  /** When it goes live by itself, or null. */
+  publishAt: timestamp("publish_at"),
+  /** The live row, or null when it isn't live. */
+  feedArticleId: uuid("feed_article_id").references(() => feedArticle.id, { onDelete: "set null" }),
+  /** Moves on every change to `content`, so a save from an older tab is refused instead of overwriting newer text. */
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+// Every photo and file a working copy has uploaded. One stays here, and in storage, until a publish leaves it unused:
+// the admin can undo a removal or discard their changes, and either would otherwise bring back a broken photo.
+export const articleDraftAsset = pgTable(
+  "article_draft_asset",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    draftId: uuid("draft_id")
+      .notNull()
+      .references(() => articleDraft.id, { onDelete: "cascade" }),
+    /** What the article's content holds for it: its place in the bucket. */
+    key: text("key").notNull(),
+    /** A photo's row. Null for a file, which has none. */
+    mediaId: uuid("media_id").references(() => media.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("article_draft_asset_draft_id_key_idx").on(table.draftId, table.key)],
 );
 
 /*===== Public Forms =====*/

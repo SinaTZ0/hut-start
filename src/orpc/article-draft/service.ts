@@ -1,0 +1,302 @@
+import { randomBytes } from "node:crypto";
+
+import type { Database } from "#/db/client.server";
+import { createLogger } from "#/lib/logger.server";
+import { discardFile } from "#/lib/stored-file.server";
+import { fromJalali, todayInTehran } from "#/lib/university/semester";
+import { EMPTY_CONTENT, KIND_CATEGORY } from "#/orpc/article-draft/content";
+import type { ArticleDraft, ArticleDraftRow } from "#/orpc/article-draft/contract";
+import { draftState, toArticleDraft, toArticleDraftRow } from "#/orpc/article-draft/mapper";
+import {
+  deleteDraftAssets,
+  deleteDraftRow,
+  deleteLiveArticle,
+  findDraft,
+  findDraftAssets,
+  findDrafts,
+  insertDraft,
+  insertLiveArticle,
+  lockDraft,
+  saveDraftContent,
+  updateDraft,
+  updateLiveArticle,
+  type ArticleDraftAssetRecord,
+  type LiveArticleValues,
+} from "#/orpc/article-draft/repository";
+import { keepAllowed, parsePublishable, usedAssetKeys, type PublishableContent } from "#/orpc/article-draft/validation";
+import { discardMedia, releaseMedia } from "#/orpc/media/service";
+
+const log = createLogger("article-draft");
+
+/*===== Outcomes =====*/
+type NotFound = { kind: "not-found" };
+/** The draft has moved on since the page loaded it, or isn't in a state the action applies to. */
+type Conflict = { kind: "conflict" };
+type Done = { kind: "success"; draft: ArticleDraft };
+
+/*===== Read =====*/
+export async function listDrafts({ db }: { db: Database }): Promise<ArticleDraftRow[]> {
+  return (await findDrafts({ db })).map(toArticleDraftRow);
+}
+
+export async function getDraft({ db, id }: { db: Database; id: string }): Promise<Done | NotFound> {
+  const draft = await findDraft({ db, id });
+  return draft ? { kind: "success", draft: toArticleDraft(draft) } : { kind: "not-found" };
+}
+
+/** The draft as it now stands, read after its transaction has ended. */
+async function freshDraft({ db, id }: { db: Database; id: string }): Promise<Done> {
+  const draft = await findDraft({ db, id });
+  if (!draft) throw new Error(`Article draft ${id} is gone right after being changed`);
+  return { kind: "success", draft: toArticleDraft(draft) };
+}
+
+/*===== Create =====*/
+/** A new address: a letter first, so it can't be one of the old site's, and 40 random bits, so it can't be guessed. */
+function newPageId(): string {
+  return `a${randomBytes(5).toString("hex")}`;
+}
+
+export async function createDraft({ db, userId }: { db: Database; userId: string }): Promise<ArticleDraft> {
+  const draft = await insertDraft({ db, values: { pageId: newPageId(), content: EMPTY_CONTENT } });
+  log.info({ userId, draftId: draft.id, pageId: draft.pageId }, "article draft created");
+  return toArticleDraft({ ...draft, publishedOn: null });
+}
+
+/*===== Save =====*/
+/** Saves the working copy. Visitors see none of it until it's published (rule 4). */
+export async function saveDraft({
+  db,
+  id,
+  version,
+  content,
+}: {
+  db: Database;
+  id: string;
+  version: number;
+  content: ArticleDraft["content"];
+}): Promise<{ kind: "success"; version: number; state: ArticleDraft["state"]; updatedAt: Date } | NotFound | Conflict> {
+  const draft = await findDraft({ db, id });
+  if (!draft) return { kind: "not-found" };
+  if (draft.version !== version) return { kind: "conflict" };
+
+  const assets = await findDraftAssets({ db, draftId: id });
+  const saved = await saveDraftContent({
+    db,
+    id,
+    version,
+    content: keepAllowed({ content, assetKeys: new Set(assets.map((asset) => asset.key)) }),
+  });
+  if (!saved) return { kind: "conflict" };
+
+  return { kind: "success", version: saved.version, state: draftState(saved), updatedAt: saved.updatedAt };
+}
+
+/*===== Files =====*/
+/**
+ * Lets go of files inside the transaction that stops using them, so a photo whose delete then fails is left to the media
+ * cleanup instead of being forgotten.
+ */
+async function releaseAssets({ db, assets }: { db: Database; assets: ArticleDraftAssetRecord[] }): Promise<void> {
+  for (const asset of assets) {
+    if (asset.mediaId) await releaseMedia({ db, mediaId: asset.mediaId });
+  }
+}
+
+/** Deletes released files, once the transaction has committed. A failure is logged by each, and nothing is undone. */
+async function discardAssets({ db, assets }: { db: Database; assets: ArticleDraftAssetRecord[] }): Promise<void> {
+  for (const asset of assets) {
+    if (asset.mediaId) await discardMedia({ db, mediaId: asset.mediaId });
+    else await discardFile(asset.key);
+  }
+}
+
+/*===== Publish =====*/
+/** Today's date in Iran, whatever the server's clock zone: the date an article shows is the day it went live there. */
+function todayInIran(): string {
+  return fromJalali(todayInTehran()).toISOString().slice(0, 10);
+}
+
+/** What the live row holds for this content. */
+function liveValues(content: PublishableContent): LiveArticleValues {
+  const { kind, category, title, summary, cover, body, en, source } = content;
+  return {
+    kind,
+    category: KIND_CATEGORY[kind] ?? category,
+    title: { fa: title, ...(en ? { en: en.title } : {}) },
+    summary: { fa: summary, ...(en ? { en: en.summary } : {}) },
+    imageUrl: cover?.src ?? null,
+    imageWidth: cover?.width ?? null,
+    imageHeight: cover?.height ?? null,
+    body,
+    bodyEn: en?.body ?? null,
+    source: source || null,
+  };
+}
+
+/**
+ * Puts the saved working copy on the site, in one transaction, then deletes the files it no longer uses (rule 7). The
+ * working copy takes the cleaned text, so it matches what went live.
+ *
+ * @param version The version the admin was looking at, so what goes out is what they saw.
+ * @returns `invalid` with what's still missing as field messages.
+ */
+export async function publishDraft({
+  db,
+  userId,
+  id,
+  version,
+  now = new Date(),
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+  version: number;
+  now?: Date;
+}): Promise<Done | NotFound | Conflict | { kind: "invalid"; fields: Record<string, string> }> {
+  const outcome = await db.transaction(async (tx) => {
+    const draft = await lockDraft({ db: tx, id });
+    if (!draft) return { kind: "not-found" } as const;
+    if (draft.version !== version) return { kind: "conflict" } as const;
+
+    const parsed = parsePublishable(draft.content);
+    if (!parsed.ok) return { kind: "invalid", fields: parsed.fields } as const;
+
+    /*------ The Live Row ------*/
+    const values = liveValues(parsed.content);
+    let feedArticleId = draft.feedArticleId;
+    if (feedArticleId) {
+      await updateLiveArticle({ db: tx, id: feedArticleId, values, now });
+    } else {
+      feedArticleId = await insertLiveArticle({
+        db: tx,
+        pageId: draft.pageId,
+        publishedOn: todayInIran(),
+        values,
+      });
+    }
+
+    /*------ The Working Copy ------*/
+    await updateDraft({
+      db: tx,
+      id,
+      values: {
+        content: parsed.content,
+        liveContent: parsed.content,
+        publishAt: null,
+        feedArticleId,
+        version: draft.version + 1,
+      },
+    });
+
+    /*------ Unused Files ------*/
+    const used = usedAssetKeys(parsed.content);
+    const unused = (await findDraftAssets({ db: tx, draftId: id })).filter((asset) => !used.has(asset.key));
+    await releaseAssets({ db: tx, assets: unused });
+    await deleteDraftAssets({ db: tx, ids: unused.map((asset) => asset.id) });
+
+    return { kind: "success", unused, feedArticleId, pageId: draft.pageId } as const;
+  });
+
+  if (outcome.kind !== "success") return outcome;
+
+  await discardAssets({ db, assets: outcome.unused });
+  // The log stands in for an article's history until there's one (the plan's Left Out).
+  log.info(
+    {
+      userId,
+      draftId: id,
+      pageId: outcome.pageId,
+      feedArticleId: outcome.feedArticleId,
+      filesRemoved: outcome.unused.length,
+    },
+    "article published",
+  );
+  return freshDraft({ db, id });
+}
+
+/*===== Unpublish =====*/
+/** Takes it off the site and leaves it a draft, keeping its text, its files and its address. */
+export async function unpublishDraft({
+  db,
+  userId,
+  id,
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+}): Promise<Done | NotFound | Conflict> {
+  const outcome = await db.transaction(async (tx) => {
+    const draft = await lockDraft({ db: tx, id });
+    if (!draft) return { kind: "not-found" } as const;
+    if (!draft.feedArticleId) return { kind: "conflict" } as const;
+
+    await deleteLiveArticle({ db: tx, id: draft.feedArticleId });
+    // A schedule goes too: an article taken off the site shouldn't come back by itself.
+    await updateDraft({ db: tx, id, values: { feedArticleId: null, liveContent: null, publishAt: null } });
+    return { kind: "success", pageId: draft.pageId } as const;
+  });
+
+  if (outcome.kind !== "success") return outcome;
+  log.info({ userId, draftId: id, pageId: outcome.pageId }, "article unpublished");
+  return freshDraft({ db, id });
+}
+
+/*===== Discard =====*/
+/** Puts back what's on the site. The files of the discarded edits stay until the next publish (rule 7). */
+export async function discardChanges({
+  db,
+  userId,
+  id,
+  version,
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+  version: number;
+}): Promise<Done | NotFound | Conflict> {
+  const outcome = await db.transaction(async (tx) => {
+    const draft = await lockDraft({ db: tx, id });
+    if (!draft) return { kind: "not-found" } as const;
+    if (draft.version !== version || !draft.liveContent) return { kind: "conflict" } as const;
+
+    await updateDraft({
+      db: tx,
+      id,
+      values: { content: draft.liveContent, publishAt: null, version: draft.version + 1 },
+    });
+    return { kind: "success" } as const;
+  });
+
+  if (outcome.kind !== "success") return outcome;
+  log.info({ userId, draftId: id }, "article draft's changes discarded");
+  return freshDraft({ db, id });
+}
+
+/*===== Delete =====*/
+/** Deletes a draft and its files for good. Only an article that isn't on the site, or about to be. */
+export async function deleteDraft({
+  db,
+  userId,
+  id,
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+}): Promise<{ kind: "success" } | NotFound | Conflict> {
+  const outcome = await db.transaction(async (tx) => {
+    const draft = await lockDraft({ db: tx, id });
+    if (!draft) return { kind: "not-found" } as const;
+    if (draft.feedArticleId || draft.publishAt) return { kind: "conflict" } as const;
+
+    const assets = await findDraftAssets({ db: tx, draftId: id });
+    await releaseAssets({ db: tx, assets });
+    await deleteDraftRow({ db: tx, id });
+    return { kind: "success", assets, pageId: draft.pageId } as const;
+  });
+
+  if (outcome.kind !== "success") return outcome;
+  await discardAssets({ db, assets: outcome.assets });
+  log.info({ userId, draftId: id, pageId: outcome.pageId }, "article draft deleted");
+  return { kind: "success" };
+}

@@ -1,3 +1,4 @@
+import { articleDraftContract } from "#/orpc/article-draft/contract";
 import { captchaContract } from "#/orpc/captcha/contract";
 import { consultationContract } from "#/orpc/consultation/contract";
 import { departmentContract } from "#/orpc/department/contract";
@@ -15,6 +16,7 @@ import { siteContract } from "#/orpc/site/contract";
 /*===== API Contract =====*/
 // Source of truth for the API. The browser client is typed from this, never from the router.
 export const contract = {
+  articleDraft: articleDraftContract,
   captcha: captchaContract,
   consultation: consultationContract,
   department: departmentContract,

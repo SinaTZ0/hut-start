@@ -24,9 +24,11 @@ import { ARCHIVE_KINDS, type ArchiveKind, type FeedCategory } from "#/orpc/home-
 export type FeedArticleRecord = typeof feedArticle.$inferSelect;
 export type FeedPlacementRecord = typeof feedPlacement.$inferSelect;
 
-export type NewFeedArticle = Pick<
+/** An article the crawler mirrors. A written one has no `url`, and the crawler never reads or writes those. */
+export type MirroredArticleRecord = FeedArticleRecord & { url: string };
+
+export type NewFeedArticle = { url: string } & Pick<
   typeof feedArticle.$inferInsert,
-  | "url"
   | "kind"
   | "category"
   | "title"
@@ -47,9 +49,9 @@ export type NewFeedPlacement = Omit<typeof feedPlacement.$inferInsert, "id">;
 export type PlacedArticle = { placement: FeedPlacementRecord; article: FeedArticleRecord };
 
 /*===== Reads =====*/
-export function findArticlesByUrl({ db, urls }: { db: Database; urls: string[] }): Promise<FeedArticleRecord[]> {
+export function findArticlesByUrl({ db, urls }: { db: Database; urls: string[] }): Promise<MirroredArticleRecord[]> {
   if (urls.length === 0) return Promise.resolve([]);
-  return db.select().from(feedArticle).where(inArray(feedArticle.url, urls));
+  return db.select().from(feedArticle).where(inArray(feedArticle.url, urls)) as Promise<MirroredArticleRecord[]>;
 }
 
 /** Every placement with its article, each block in its order. The feed is a few dozen rows. */
@@ -81,6 +83,18 @@ export async function findArticleWithPage({
     .where(and(eq(feedArticle.sourceAssetId, sourceAssetId), isNotNull(feedArticle.body)))
     .orderBy(desc(feedArticle.updatedAt))
     .limit(1);
+  return row;
+}
+
+/** The written article at this address. It's in this table only while it's live. */
+export async function findWrittenArticle({
+  db,
+  pageId,
+}: {
+  db: Database;
+  pageId: string;
+}): Promise<FeedArticleRecord | undefined> {
+  const [row] = await db.select().from(feedArticle).where(eq(feedArticle.pageId, pageId)).limit(1);
   return row;
 }
 
@@ -272,17 +286,30 @@ export function countArchiveDates({ db, where }: { db: Database; where: SQL | un
  * Articles the old site's listings stored whose own page hasn't been read, newest first. One whose page failed to load
  * was touched then (its `updatedAt` moved past its `createdAt`), so it waits behind every untried one.
  */
-export function findArticlesWithoutPage({ db, limit }: { db: Database; limit: number }): Promise<FeedArticleRecord[]> {
+export function findArticlesWithoutPage({
+  db,
+  limit,
+}: {
+  db: Database;
+  limit: number;
+}): Promise<MirroredArticleRecord[]> {
   return db
     .select()
     .from(feedArticle)
-    .where(and(isNull(feedArticle.body), isNotNull(feedArticle.kind), notInArray(feedArticle.kind, ["occasion"])))
+    .where(
+      and(
+        isNotNull(feedArticle.url),
+        isNull(feedArticle.body),
+        isNotNull(feedArticle.kind),
+        notInArray(feedArticle.kind, ["occasion"]),
+      ),
+    )
     .orderBy(
       sql`${feedArticle.updatedAt} > ${feedArticle.createdAt}`,
       sql`${feedArticle.publishedOn} desc nulls last`,
       asc(feedArticle.updatedAt),
     )
-    .limit(limit);
+    .limit(limit) as Promise<MirroredArticleRecord[]>;
 }
 
 /*===== Writes =====*/
@@ -326,7 +353,8 @@ export async function upsertArticles({
     })
     .returning({ id: feedArticle.id, url: feedArticle.url });
 
-  return new Map(rows.map((row) => [row.url, row.id]));
+  // Everything written here has the `url` it was matched on.
+  return new Map(rows.map((row) => [row.url as string, row.id]));
 }
 
 /** Stores articles the listings found and nothing has stored yet. One already stored (by `url`) is left alone. */

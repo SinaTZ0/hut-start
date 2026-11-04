@@ -1,0 +1,377 @@
+import { randomUUID } from "node:crypto";
+
+import { call } from "@orpc/server";
+import { eq, inArray } from "drizzle-orm";
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+import { db } from "#/db/client.server";
+import { articleDraft, articleDraftAsset, feedArticle } from "#/db/schema";
+import type { ArticleContent } from "#/orpc/article-draft/content";
+import {
+  createArticleDraftProcedure,
+  deleteArticleDraftProcedure,
+  discardArticleDraftProcedure,
+  getArticleDraftProcedure,
+  listArticleDraftsProcedure,
+  publishArticleDraftProcedure,
+  saveArticleDraftProcedure,
+  unpublishArticleDraftProcedure,
+} from "#/orpc/article-draft/procedure";
+import {
+  createDraft,
+  deleteDraft,
+  discardChanges,
+  getDraft,
+  publishDraft,
+  saveDraft,
+  unpublishDraft,
+} from "#/orpc/article-draft/service";
+import type { ArticleBody } from "#/orpc/home-feed/article-body";
+import { getArticle, listArchive } from "#/orpc/home-feed/service";
+
+// The role check is under test too, so the session comes from the request's own test header.
+vi.mock("#/lib/auth.server", () => ({
+  getRequestSession: (headers: Headers) => {
+    const role = headers.get("x-test-role");
+    return Promise.resolve(role ? { user: { id: "test-user", role, status: "active" } } : null);
+  },
+}));
+
+/*===== Setup =====*/
+// Runs against the real database (`DATABASE_URL`). Every draft is made here and goes with the run, its live row too.
+
+const userId = "test-user";
+const made: string[] = [];
+
+afterAll(async () => {
+  const drafts = await db.select().from(articleDraft).where(inArray(articleDraft.id, made));
+  const live = drafts.flatMap((draft) => draft.feedArticleId ?? []);
+  if (live.length > 0) await db.delete(feedArticle).where(inArray(feedArticle.id, live));
+  await db.delete(articleDraft).where(inArray(articleDraft.id, made));
+  await db.$client.end();
+});
+
+/*===== Helpers =====*/
+const text = (value: string): ArticleBody => ({
+  type: "doc",
+  content: [{ type: "paragraph", content: [{ type: "text", text: value }] }],
+});
+
+/** Everything publishing asks for. */
+const whole = (changes: Partial<ArticleContent> = {}): ArticleContent => ({
+  kind: "news",
+  category: null,
+  title: "عنوان آزمون",
+  summary: "خلاصه آزمون",
+  body: text("متن آزمون"),
+  cover: null,
+  source: "",
+  en: null,
+  ...changes,
+});
+
+const key = () => `file/${randomUUID()}.pdf`;
+const file = (href: string) => ({
+  type: "attachment" as const,
+  attrs: { href, label: "فایل", ext: "pdf", size: null },
+});
+
+async function newDraft() {
+  const draft = await createDraft({ db, userId });
+  made.push(draft.id);
+  return draft;
+}
+
+/** A new draft with this content saved, at the version the next action needs. */
+async function saved(content: ArticleContent) {
+  const draft = await newDraft();
+  const result = await saveDraft({ db, id: draft.id, version: draft.version, content });
+  if (result.kind !== "success") throw new Error("expected the save to work");
+  return { ...draft, version: result.version };
+}
+
+async function published(content: ArticleContent) {
+  const draft = await saved(content);
+  const result = await publishDraft({ db, userId, id: draft.id, version: draft.version });
+  if (result.kind !== "success") throw new Error("expected the publish to work");
+  return result.draft;
+}
+
+/** What a visitor gets at the article's address. */
+async function publicPage(pageId: string) {
+  const result = await getArticle({ db, id: pageId });
+  return result.kind === "success" ? result.article : null;
+}
+
+function callAs(role: string | null) {
+  const headers = new Headers(role ? { "x-test-role": role } : {});
+  return { context: { headers } };
+}
+
+/*===== Who Reaches It =====*/
+describe("article drafts' access", () => {
+  const id = randomUUID();
+  /** A call to every procedure, as this role. */
+  const attempts = (role: string | null) => [
+    () => call(listArticleDraftsProcedure, undefined, callAs(role)),
+    () => call(getArticleDraftProcedure, { id }, callAs(role)),
+    () => call(createArticleDraftProcedure, undefined, callAs(role)),
+    () => call(saveArticleDraftProcedure, { id, version: 1, content: whole() }, callAs(role)),
+    () => call(publishArticleDraftProcedure, { id, version: 1 }, callAs(role)),
+    () => call(unpublishArticleDraftProcedure, { id }, callAs(role)),
+    () => call(discardArticleDraftProcedure, { id, version: 1 }, callAs(role)),
+    () => call(deleteArticleDraftProcedure, { id }, callAs(role)),
+  ];
+
+  it("turns away visitors and users who aren't admins, from every procedure", async () => {
+    for (const attempt of attempts(null)) await expect(attempt()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    for (const attempt of attempts("user")) await expect(attempt()).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+
+  it("lets an admin through", async () => {
+    const list = await call(listArticleDraftsProcedure, undefined, callAs("admin"));
+    expect(Array.isArray(list)).toBe(true);
+  });
+});
+
+/*===== What Visitors See =====*/
+describe("what visitors can read", () => {
+  it("shows nothing of a draft or a scheduled article", async () => {
+    const word = `آزمون${randomUUID().slice(0, 8)}`;
+    const draft = await saved(whole({ title: word }));
+
+    expect(await publicPage(draft.pageId)).toBeNull();
+    expect((await listArchive({ db, input: { q: word } })).total).toBe(0);
+
+    await db
+      .update(articleDraft)
+      .set({ publishAt: new Date(Date.now() + 86_400_000) })
+      .where(eq(articleDraft.id, draft.id));
+    const scheduled = await getDraft({ db, id: draft.id });
+    expect(scheduled).toMatchObject({ draft: { state: "scheduled" } });
+    expect(await publicPage(draft.pageId)).toBeNull();
+    expect((await listArchive({ db, input: { q: word } })).total).toBe(0);
+  });
+
+  it("shows a published article, and its later edits only once they're published", async () => {
+    const draft = await published(whole({ title: "نسخه اول" }));
+    expect(draft.state).toBe("published");
+    expect(await publicPage(draft.pageId)).toMatchObject({ id: draft.pageId, title: "نسخه اول" });
+
+    const edit = await saveDraft({
+      db,
+      id: draft.id,
+      version: draft.version,
+      content: { ...draft.content, title: "نسخه دوم" },
+    });
+    if (edit.kind !== "success") throw new Error("expected the save to work");
+    expect(edit.state).toBe("changed");
+    expect(await publicPage(draft.pageId)).toMatchObject({ title: "نسخه اول" });
+
+    const again = await publishDraft({ db, userId, id: draft.id, version: edit.version });
+    expect(again).toMatchObject({ kind: "success", draft: { state: "published" } });
+    expect(await publicPage(draft.pageId)).toMatchObject({ title: "نسخه دوم" });
+  });
+
+  it("takes an article off the site and brings it back at the same address", async () => {
+    const draft = await published(whole());
+
+    const off = await unpublishDraft({ db, userId, id: draft.id });
+    expect(off).toMatchObject({ kind: "success", draft: { state: "draft", pageId: draft.pageId } });
+    expect(await publicPage(draft.pageId)).toBeNull();
+
+    if (off.kind !== "success") throw new Error("expected the unpublish to work");
+    await publishDraft({ db, userId, id: draft.id, version: off.draft.version });
+    expect(await publicPage(draft.pageId)).toMatchObject({ id: draft.pageId });
+  });
+
+  it("puts back what's on the site when the changes are discarded", async () => {
+    const draft = await published(whole({ title: "روی سایت" }));
+    const edit = await saveDraft({
+      db,
+      id: draft.id,
+      version: draft.version,
+      content: { ...draft.content, title: "تغییر" },
+    });
+    if (edit.kind !== "success") throw new Error("expected the save to work");
+
+    const back = await discardChanges({ db, userId, id: draft.id, version: edit.version });
+    expect(back).toMatchObject({ kind: "success", draft: { state: "published", content: { title: "روی سایت" } } });
+  });
+});
+
+/*===== Older Tabs =====*/
+describe("an older tab", () => {
+  it("can't overwrite newer text or publish what its admin hasn't seen", async () => {
+    const draft = await saved(whole({ title: "متن تازه" }));
+    const older = draft.version - 1;
+
+    expect(await saveDraft({ db, id: draft.id, version: older, content: whole({ title: "متن کهنه" }) })).toEqual({
+      kind: "conflict",
+    });
+    expect(await publishDraft({ db, userId, id: draft.id, version: older })).toEqual({ kind: "conflict" });
+    expect(await getDraft({ db, id: draft.id })).toMatchObject({ draft: { content: { title: "متن تازه" } } });
+    expect(await publicPage(draft.pageId)).toBeNull();
+  });
+});
+
+/*===== What Publishing Asks For =====*/
+describe("publishing", () => {
+  it("refuses half an English version until it's whole or removed", async () => {
+    const draft = await saved(whole({ en: { title: "A title", summary: "", body: text("") } }));
+
+    const half = await publishDraft({ db, userId, id: draft.id, version: draft.version });
+    if (half.kind !== "invalid") throw new Error("expected the publish to be refused");
+    expect(Object.keys(half.fields).toSorted()).toEqual(["en.body", "en.summary"]);
+    expect(await publicPage(draft.pageId)).toBeNull();
+
+    const removed = await saveDraft({ db, id: draft.id, version: draft.version, content: whole() });
+    if (removed.kind !== "success") throw new Error("expected the save to work");
+    expect(await publishDraft({ db, userId, id: draft.id, version: removed.version })).toMatchObject({
+      kind: "success",
+    });
+  });
+
+  it("lists everything that's missing, and what each kind adds", async () => {
+    const empty = await newDraft();
+    const nothing = await publishDraft({ db, userId, id: empty.id, version: empty.version });
+    if (nothing.kind !== "invalid") throw new Error("expected the publish to be refused");
+    expect(Object.keys(nothing.fields).toSorted()).toEqual(["kind", "summary", "title"]);
+
+    const notice = await saved(whole({ kind: "notice" }));
+    const occasion = await saved(whole({ kind: "occasion" }));
+    expect(await publishDraft({ db, userId, id: notice.id, version: notice.version })).toMatchObject({
+      kind: "invalid",
+      fields: { category: expect.any(String) },
+    });
+    expect(await publishDraft({ db, userId, id: occasion.id, version: occasion.version })).toMatchObject({
+      kind: "invalid",
+      fields: { cover: expect.any(String) },
+    });
+  });
+
+  it("cleans the Persian text and leaves the English alone", async () => {
+    const draft = await published(
+      whole({
+        title: "جشنواره سال 1405",
+        summary: "خلاصه‌ای با كاف عربی",
+        body: text("ظرفیت 30 نفر"),
+        en: { title: "Festival of 1405", summary: "A summary", body: text("Room for 30") },
+      }),
+    );
+
+    expect(await publicPage(draft.pageId)).toMatchObject({
+      title: "جشنواره سال ۱۴۰۵",
+      summary: "خلاصه‌ای با کاف عربی",
+      body: { content: [{ content: [{ text: "ظرفیت ۳۰ نفر" }] }] },
+    });
+    expect(draft.content.en?.title).toBe("Festival of 1405");
+    expect(draft.content.title).toBe("جشنواره سال ۱۴۰۵");
+    // The working copy took the cleaned text, so it isn't "changed" by a publish.
+    expect(draft.state).toBe("published");
+  });
+
+  it("gives a kind its category and files a notice under the one chosen", async () => {
+    const growth = await published(whole({ kind: "growth" }));
+    const notice = await published(whole({ kind: "notice", category: "graduate" }));
+
+    expect(await publicPage(growth.pageId)).toMatchObject({ kind: "growth", category: "growth" });
+    expect(await publicPage(notice.pageId)).toMatchObject({ kind: "notice", category: "graduate" });
+  });
+});
+
+/*===== Saving =====*/
+describe("saving", () => {
+  it("drops links, photos and files an article can't have, and keeps the rest", async () => {
+    const draft = await newDraft();
+    const ours = `file/${randomUUID()}.pdf`;
+    await db.insert(articleDraftAsset).values({ draftId: draft.id, key: ours });
+
+    const result = await saveDraft({
+      db,
+      id: draft.id,
+      version: draft.version,
+      content: whole({
+        cover: { src: "https://elsewhere.example/cover.jpg", width: null, height: null },
+        body: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "بد", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] },
+                { type: "text", text: "راه‌دور", marks: [{ type: "link", attrs: { href: "//elsewhere.example" } }] },
+                { type: "text", text: "خوب", marks: [{ type: "link", attrs: { href: "/departments/ee" } }] },
+              ],
+            },
+            { type: "image", attrs: { src: "https://elsewhere.example/a.jpg", alt: "", width: null, height: null } },
+            file("https://elsewhere.example/a.pdf"),
+            file(ours),
+          ],
+        },
+      }),
+    });
+    expect(result.kind).toBe("success");
+
+    const stored = await getDraft({ db, id: draft.id });
+    if (stored.kind !== "success") throw new Error("expected the draft");
+    expect(stored.draft.content.cover).toBeNull();
+    expect(stored.draft.content.body.content).toEqual([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "بد" },
+          { type: "text", text: "راه‌دور" },
+          { type: "text", text: "خوب", marks: [{ type: "link", attrs: { href: "/departments/ee" } }] },
+        ],
+      },
+      file(ours),
+    ]);
+  });
+});
+
+/*===== Files =====*/
+describe("an article's files", () => {
+  it("stay until a publish leaves them unused, whichever language used them", async () => {
+    const draft = await newDraft();
+    const inPersian = key();
+    const inEnglish = key();
+    const removed = key();
+    await db
+      .insert(articleDraftAsset)
+      .values([inPersian, inEnglish, removed].map((k) => ({ draftId: draft.id, key: k })));
+
+    const result = await saveDraft({
+      db,
+      id: draft.id,
+      version: draft.version,
+      content: whole({
+        body: { type: "doc", content: [file(inPersian)] },
+        en: { title: "A title", summary: "A summary", body: { type: "doc", content: [file(inEnglish)] } },
+      }),
+    });
+    if (result.kind !== "success") throw new Error("expected the save to work");
+
+    const keys = async () =>
+      (await db.select().from(articleDraftAsset).where(eq(articleDraftAsset.draftId, draft.id)))
+        .map((asset) => asset.key)
+        .toSorted();
+    // Saved without it, it can still come back through an undo.
+    expect(await keys()).toEqual([inPersian, inEnglish, removed].toSorted());
+
+    await publishDraft({ db, userId, id: draft.id, version: result.version });
+    expect(await keys()).toEqual([inPersian, inEnglish].toSorted());
+  });
+
+  it("go with a deleted draft, which has to be off the site first", async () => {
+    const draft = await published(whole());
+    await db.insert(articleDraftAsset).values({ draftId: draft.id, key: key() });
+
+    expect(await deleteDraft({ db, userId, id: draft.id })).toEqual({ kind: "conflict" });
+
+    await unpublishDraft({ db, userId, id: draft.id });
+    expect(await deleteDraft({ db, userId, id: draft.id })).toEqual({ kind: "success" });
+    expect(await getDraft({ db, id: draft.id })).toEqual({ kind: "not-found" });
+    expect(await db.select().from(articleDraftAsset).where(eq(articleDraftAsset.draftId, draft.id))).toEqual([]);
+  });
+});

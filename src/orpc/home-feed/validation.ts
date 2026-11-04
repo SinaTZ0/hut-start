@@ -1,14 +1,10 @@
 import { z } from "zod";
 
-import { normalizePersianText, persianText } from "#/lib/persian-text";
+import { normalizePersianText, persianDigits, persianText } from "#/lib/persian-text";
+import { ARTICLE_LINK_PROTOCOLS } from "#/orpc/home-feed/article-body";
+import type { ArticleBlock, ArticleBody, ArticleText } from "#/orpc/home-feed/article-body";
+import { cleanLine, cleanRun, cleanSummary, mapBlockRuns } from "#/orpc/home-feed/article-text";
 import { SOURCE_ORIGIN } from "#/orpc/home-feed/constants";
-import type {
-  ArticleBlock,
-  ArticleBody,
-  ArticleInline,
-  ArticleParagraph,
-  ArticleText,
-} from "#/orpc/home-feed/article-body";
 import type { RawArticle, RawItem } from "#/orpc/home-feed/parse.server";
 
 /*===== Old Site URLs =====*/
@@ -72,36 +68,16 @@ export function isCutShort(title: string): boolean {
   return CUT_SHORT.test(title);
 }
 
-// The old site's editors type Latin digits into Persian text («سال 1405», «نیمسال 4051»), where the rest of the page has
-// Persian ones. Digits inside a Latin word or code (B2B, IMG_9535) are left as they are.
-const LATIN_NUMBER = /(?<![A-Za-z_0-9])[0-9]+(?![A-Za-z_])/g;
-
-/** `value` with its standalone Latin numbers in Persian digits. */
-function persianDigits(value: string): string {
-  return value.replace(LATIN_NUMBER, (number) =>
-    number.replace(/[0-9]/g, (digit) => String.fromCharCode(0x06f0 + Number(digit))),
-  );
-}
-
 const titleSchema = persianText()
   .min(1)
   // One ellipsis character in place of three dots, in case the title stays cut short.
   .overwrite((value) => persianDigits(value.replace(/\.{3}$/, "…")));
 
-// Posts copied from the university's channel scatter emoji through the text (✅ 🔴 ❇️); in a card's two lines of lead
-// they're noise, and some draw as an empty box in the site's font.
-const PICTOGRAPHS = /[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu;
-
 // Stored whole: the article page shows it as the lead, and cards cut it short (`mapper.ts`).
 const summarySchema = z
   .string()
   .nullable()
-  .transform((value) => {
-    const text = value
-      ? persianDigits(normalizePersianText(value.replace(PICTOGRAPHS, "").replace(/\s{2,}/g, " ")))
-      : "";
-    return text || null;
-  });
+  .transform((value) => (value ? cleanSummary(value) || null : null));
 
 /*===== Items =====*/
 const itemSchema = z.object({
@@ -136,36 +112,17 @@ export function parseFeedItem(raw: RawItem): { ok: true; item: FeedItemInput } |
 // The body keeps the editors' emoji: in running text they're the channel's tone, not noise. Photos and files must be
 // on the old site, like the cards' (they're hotlinked); links in the text may go anywhere on the web, but only there.
 
-const LINK_PROTOCOLS = new Set(["https:", "http:", "mailto:", "tel:"]);
-
-/** A text run normalized like the rest of the page, keeping the spaces at its ends that part it from its neighbours. */
-function cleanRun(node: ArticleText): ArticleText | null {
+/** A text run cleaned, keeping only the links with an address that stands on its own. */
+function cleanImportedRun(node: ArticleText): ArticleText | null {
   const marks = node.marks?.filter((mark) => {
     if (mark.type !== "link") return true;
     try {
-      return LINK_PROTOCOLS.has(new URL(mark.attrs.href).protocol);
+      return ARTICLE_LINK_PROTOCOLS.has(new URL(mark.attrs.href).protocol);
     } catch {
       return false;
     }
   });
-  // A link's own text is often its address, whose digits stay as typed.
-  const linked = marks?.some((mark) => mark.type === "link") ?? false;
-  const inner = normalizePersianText(node.text);
-  const text = `${/^\s/.test(node.text) ? " " : ""}${linked ? inner : persianDigits(inner)}${/\s$/.test(node.text) && inner ? " " : ""}`;
-  if (!text) return null;
-  return { type: "text", text, ...(marks && marks.length > 0 ? { marks } : {}) };
-}
-
-function cleanInline(nodes: ArticleInline[] | undefined): ArticleInline[] {
-  return (nodes ?? []).flatMap((node): ArticleInline[] => {
-    if (node.type !== "text") return [node];
-    const run = cleanRun(node);
-    return run ? [run] : [];
-  });
-}
-
-function cleanParagraph(paragraph: ArticleParagraph): ArticleParagraph {
-  return { type: "paragraph", content: cleanInline(paragraph.content) };
+  return cleanRun({ ...node, marks });
 }
 
 /** A photo or file on the old site, as a full-size https URL; null for anything else. */
@@ -178,24 +135,6 @@ function sourceFile(value: string): string | null {
 
 function cleanBlock(block: ArticleBlock): ArticleBlock | null {
   switch (block.type) {
-    case "paragraph":
-      return cleanParagraph(block);
-    case "heading":
-      return { ...block, content: cleanInline(block.content) };
-    case "bulletList":
-    case "orderedList":
-      return {
-        ...block,
-        content: block.content.map((item) => ({ ...item, content: item.content.map(cleanParagraph) })),
-      };
-    case "table":
-      return {
-        ...block,
-        content: block.content.map((row) => ({
-          ...row,
-          content: row.content.map((cell) => ({ ...cell, content: cell.content.map(cleanParagraph) })),
-        })),
-      };
     case "image": {
       const src = sourceFile(block.attrs.src);
       return src ? { ...block, attrs: { ...block.attrs, src, alt: normalizePersianText(block.attrs.alt) } } : null;
@@ -209,9 +148,11 @@ function cleanBlock(block: ArticleBlock): ArticleBlock | null {
     }
     case "attachment": {
       const href = sourceUrl(block.attrs.href)?.href;
-      const label = persianDigits(normalizePersianText(block.attrs.label));
+      const label = cleanLine(block.attrs.label);
       return href ? { ...block, attrs: { ...block.attrs, href, label } } : null;
     }
+    default:
+      return mapBlockRuns({ block, mapRun: cleanImportedRun });
   }
 }
 
@@ -225,7 +166,7 @@ const articleSchema = itemSchema.omit({ href: true }).extend({
   source: z
     .string()
     .nullable()
-    .transform((value) => (value ? persianDigits(normalizePersianText(value)) || null : null)),
+    .transform((value) => (value ? cleanLine(value) || null : null)),
 });
 
 export type FeedArticleInput = Omit<FeedItemInput, "url" | "cutShort"> & { body: ArticleBody; source: string | null };
