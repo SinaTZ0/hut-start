@@ -121,7 +121,8 @@ being used, but nothing moves on its own or calls attention to itself.
   `highlight-text` and `highlight-surface` (gold text and the gold wash on light grounds), and the band family:
   `band`, `band-deep`, `on-band`, `on-band-soft`, `on-band-muted`, `band-line`, `band-line-strong`, `band-control`,
   `band-hover`, `band-decor`. Text, borders and buttons on a band use the band tokens, never `primary` or
-  `foreground`.
+  `foreground`. The `edit` family (`edit`, `edit-hover`, `edit-foreground`, `edit-edge`, `edit-surface`) is cyan and only
+  for the tools that edit a page, so never use it for anything a visitor sees.
 - **Dark mode** is the `.dark` class on `<html>` (the theme toggle). Recolour through the tokens, never by theme in
   component code. The bands stay dark in both themes.
 - Icons are Lucide. Their stroke width is set in `styles.css`; change it with a `stroke-*` class, not the `strokeWidth`

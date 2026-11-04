@@ -78,7 +78,7 @@ function EditButton() {
 
   return (
     <Button
-      variant={editing ? "highlight" : "outline"}
+      variant="edit"
       className="fixed end-6 bottom-20 z-30 hidden md:inline-flex lg:bottom-6"
       onClick={() =>
         void navigate({

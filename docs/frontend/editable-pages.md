@@ -45,6 +45,10 @@ The browser only ever names a target, such as `lab.name`, never a table or a col
 
 Keep a list's rendered order the same as its stored order: an item is reached by its place in the list.
 
+Everything that edits a page is cyan, and nothing else on the site is, so the admin can tell the tools from the page. Use
+the `edit` tokens, and the Button variants `edit` (solid, for any ground), `edit-outline` (dashed, on paper) and `editable`
+(a value on the page that opens a popup). A popup that edits something takes the `edit-popup` class.
+
 ## What the Write Does
 
 `edit.field` (`src/orpc/edit/`) is admin only. In one transaction it locks the row, skips a value that didn't change,

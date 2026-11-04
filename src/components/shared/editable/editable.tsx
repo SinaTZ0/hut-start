@@ -67,7 +67,7 @@ function SavedTick({ onDone }: { onDone: () => void }) {
   return (
     <output
       onAnimationEnd={onDone}
-      className="absolute -end-2 -top-2 grid size-5 animate-out place-items-center rounded-full bg-highlight text-highlight-foreground delay-1000 duration-500 fade-out-0 fill-mode-forwards"
+      className="absolute -end-2 -top-2 grid size-5 animate-out place-items-center rounded-full bg-edit text-edit-foreground delay-1000 duration-500 fade-out-0 fill-mode-forwards"
     >
       <CheckIcon aria-hidden className="size-3.5" />
       <span className="sr-only">{m.edit_saved()}</span>
@@ -206,7 +206,7 @@ function AddListItemControl({
 
   if (!adding) {
     return (
-      <Button variant="outline-dashed" size="sm" className={className} onClick={() => setAdding(true)}>
+      <Button variant="edit-outline" size="sm" className={className} onClick={() => setAdding(true)}>
         <PlusIcon data-icon="inline-start" />
         {field.kind === "textList" && field.addLabel?.()}
       </Button>
@@ -335,7 +335,7 @@ export function EditableInPopup({
       <PopoverTrigger
         render={
           <Button
-            variant="outline-dashed"
+            variant="edit-outline"
             size="icon-sm"
             title={value || label}
             aria-label={label}
@@ -346,7 +346,7 @@ export function EditableInPopup({
         <Icon aria-hidden className="size-4" />
         {saved && <SavedTick onDone={clearSaved} />}
       </PopoverTrigger>
-      <PopoverContent side="top">
+      <PopoverContent side="top" className="edit-popup">
         <form
           className="flex flex-col gap-2"
           onSubmit={(event) => {
@@ -397,7 +397,7 @@ function PhotoControl({ target, id, hasPhoto }: { target: PhotoTarget; id: strin
       <PopoverTrigger
         render={
           <Button
-            variant="tool-frost"
+            variant="edit"
             size="icon-xs"
             aria-label={label}
             title={label}
@@ -408,7 +408,7 @@ function PhotoControl({ target, id, hasPhoto }: { target: PhotoTarget; id: strin
         {busy ? <Spinner /> : <CameraIcon aria-hidden />}
         {saved && <SavedTick onDone={clearSaved} />}
       </PopoverTrigger>
-      <PopoverContent side="top" className="w-auto">
+      <PopoverContent side="top" className="w-auto edit-popup">
         <PopoverTitle>{label}</PopoverTitle>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" disabled={busy} onClick={() => file.current?.click()}>
@@ -547,7 +547,7 @@ function ChoiceControl({
         <ChevronDownIcon aria-hidden />
         {saved && <SavedTick onDone={clearSaved} />}
       </PopoverTrigger>
-      <PopoverContent side="top" className="w-auto min-w-48">
+      <PopoverContent side="top" className="w-auto min-w-48 edit-popup">
         <PopoverTitle>{label}</PopoverTitle>
         <div className="-mx-2 flex flex-col gap-1">
           {options.map((option) => {
@@ -565,7 +565,7 @@ function ChoiceControl({
                 }}
               >
                 {option.label}
-                {chosen && <CheckIcon data-icon="inline-end" />}
+                {chosen && <CheckIcon data-icon="inline-end" className="text-edit" />}
               </Button>
             );
           })}

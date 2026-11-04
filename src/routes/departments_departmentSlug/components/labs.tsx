@@ -138,7 +138,7 @@ function AddLab({ departmentId, number }: { departmentId: string; number: number
   if (!adding) {
     return (
       <li className="py-4">
-        <Button variant="outline-band" size="sm" onClick={() => setAdding(true)}>
+        <Button variant="edit" size="sm" onClick={() => setAdding(true)}>
           <PlusIcon data-icon="inline-start" />
           {m.department_lab_add()}
         </Button>
@@ -186,7 +186,7 @@ function RemoveLab({ id, name }: { id: string; name: string }) {
       <DialogTrigger
         render={
           <Button
-            variant="outline-band"
+            variant="edit"
             size="icon-sm"
             aria-label={m.department_lab_remove_label({ name })}
             className="shrink-0 self-center"

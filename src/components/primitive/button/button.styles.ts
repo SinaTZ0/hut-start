@@ -47,16 +47,26 @@ const twVariant = defineStyles({
     hover: "hover:bg-accent",
     state: "aria-expanded:bg-accent",
   },
-  // The same button with a dashed edge: something that can be changed, as editable text has while a page is edited.
-  "outline-dashed": {
-    appearance: "border-dashed border-input bg-transparent text-heading",
-    hover: "hover:bg-accent",
-    state: "aria-expanded:bg-accent",
+  // The tools for editing a page, which alone are cyan. The solid one reads on any ground, the bands and photos too.
+  edit: {
+    appearance: "bg-edit text-edit-foreground",
+    focus: "focus-visible:outline-edit-edge",
+    hover: "hover:bg-edit-hover",
+    state: "aria-expanded:bg-edit-hover",
+  },
+  // Something that can be changed or added on paper, with the dashed edge editable text has.
+  "edit-outline": {
+    appearance: "border-dashed border-edit-edge bg-transparent text-edit",
+    focus: "focus-visible:outline-edit-edge",
+    hover: "hover:bg-edit-surface",
+    state: "aria-expanded:bg-edit-surface",
   },
   // A value on the page that opens a choice while the page is edited: the text it stands for, with an editable text's
   // edge. Use with the `inline` size, which keeps the type around it, so the page doesn't move.
   editable: {
-    appearance: "editable-edge border-none text-current",
+    // `outline-dashed` replaces the base's `outline-none`, which would otherwise hide the edge.
+    appearance: "editable-edge border-none text-current outline-dashed",
+    focus: "focus-visible:outline-edit-edge",
   },
   "outline-band": {
     appearance: "border-band-control bg-transparent text-on-band",

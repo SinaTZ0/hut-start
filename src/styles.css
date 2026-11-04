@@ -174,6 +174,11 @@
   --color-highlight-foreground: var(--highlight-foreground);
   --color-highlight-text: var(--highlight-text);
   --color-highlight-surface: var(--highlight-surface);
+  --color-edit: var(--edit);
+  --color-edit-hover: var(--edit-hover);
+  --color-edit-foreground: var(--edit-foreground);
+  --color-edit-edge: var(--edit-edge);
+  --color-edit-surface: var(--edit-surface);
   --color-success: var(--success);
   --color-success-surface: var(--success-surface);
   --color-warning: var(--warning);
@@ -278,6 +283,14 @@
   --warning-surface: #fbeedb;
   --info: #1f5a8a;
   --info-surface: #e3edf5;
+
+  /* Cyan belongs to editing a page and appears nowhere else, so the admin can tell the tools from the page. `edit-edge`
+     keeps 3:1 on both paper and the pine bands, which `edit`, dark enough for white text, doesn't. */
+  --edit: #0e7490;
+  --edit-hover: #155e75;
+  --edit-foreground: #ffffff;
+  --edit-edge: #0891b2;
+  --edit-surface: #e0f7fa;
 
   --band: #103d40;
   --band-deep: #0b2f32;
@@ -391,6 +404,12 @@
   --warning-surface: #2d2310;
   --info: #8cc3ec;
   --info-surface: #10233a;
+
+  --edit: #22d3ee;
+  --edit-hover: #67e8f9;
+  --edit-foreground: #083344;
+  --edit-edge: #22d3ee;
+  --edit-surface: #0e2f36;
 
   --band: #0f3436;
   --band-deep: #081f21;
@@ -661,17 +680,24 @@
    turns solid while it's in use. */
 @utility editable-edge {
   border-radius: var(--radius-xs);
-  outline: 1px dashed color-mix(in oklab, currentColor 40%, transparent);
+  outline: 1px dashed var(--edit-edge);
   outline-offset: 2px;
 
   &:hover {
-    outline-color: currentColor;
+    outline-style: solid;
   }
 
   &:focus,
   &[aria-expanded="true"] {
-    outline: 2px solid currentColor;
+    outline: 2px solid var(--edit-edge);
   }
+}
+
+/* A popup that edits something: its edge is cyan, and so are the hover wash and focus ring of whatever is inside. */
+@utility edit-popup {
+  --border: var(--edit-edge);
+  --accent: var(--edit-surface);
+  --ring: var(--edit-edge);
 }
 
 /* An edit-in-place text with nothing typed yet shows its `data-placeholder`, or there would be nothing to click. */
