@@ -3,9 +3,12 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { ClockIcon, MailIcon, MapPinIcon, PhoneIcon, PrinterIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { z } from "zod";
 
 import { ItemGroup } from "#/components/primitive/item/item";
 import { Spinner } from "#/components/primitive/spinner/spinner";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable, EditableEmail, EditablePhone } from "#/components/shared/editable/editable";
 import { FileRow } from "#/components/shared/file-row/file-row";
 import { NoticeList } from "#/components/shared/notice-list/notice-list";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
@@ -32,8 +35,12 @@ import { SECTION_CRUMBS } from "./content";
 /*===== Query =====*/
 const officeQuery = (slug: string) => orpc.office.get.queryOptions({ input: { slug } });
 
+/** What an edit here changes: this page, and the contact page's list of offices. */
+const EDIT_RELOADS = [orpc.office.get.key(), orpc.office.list.key()];
+
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/offices/$officeSlug")({
+  validateSearch: z.object({ edit: editSearchParam }),
   loader: async ({ context, params }) => {
     try {
       return await context.queryClient.ensureQueryData(officeQuery(params.officeSlug));
@@ -76,6 +83,7 @@ function OfficePage() {
   const { officeSlug } = Route.useParams();
   const { data: office } = useSuspenseQuery(officeQuery(officeSlug));
   const crumb = SECTION_CRUMBS[office.section];
+  const editing = useEditing();
 
   const head = office.members.find((member) => member.role === "head");
   const staff = office.members.filter((member) => member.role === "staff");
@@ -84,7 +92,7 @@ function OfficePage() {
 
   /*------ Sections ------*/
   // Built in order, then numbered, so the numbers never skip.
-  const sections: { id: string; title: string; band?: boolean; body: ReactNode; action?: ReactNode }[] = [];
+  const sections: { id: string; title: ReactNode; band?: boolean; body: ReactNode; action?: ReactNode }[] = [];
   if (office.links.length > 0) {
     sections.push({
       id: "tools",
@@ -92,11 +100,21 @@ function OfficePage() {
       body: <OfficeTools links={office.links} />,
     });
   }
-  if (hasAbout) {
-    sections.push({ id: "about", title: m.office_about_title(), body: <About office={office} head={head} /> });
+  // An office with no intro yet gets the section while editing, or one could never be written. Its head stays with the
+  // staff, so the rest of the page doesn't move.
+  if (hasAbout || editing) {
+    sections.push({
+      id: "about",
+      title: m.office_about_title(),
+      body: <About office={office} head={hasAbout ? head : undefined} />,
+    });
   }
   for (const list of office.lists) {
-    sections.push({ id: `list-${list.id}`, title: list.title, body: <CardList list={list} /> });
+    sections.push({
+      id: `list-${list.id}`,
+      title: <Editable target="officeList.title" id={list.id} value={list.title} />,
+      body: <CardList list={list} />,
+    });
   }
   if (office.notices.length > 0) {
     const category = office.feedCategory as FeedCategory | null;
@@ -170,7 +188,7 @@ function OfficePage() {
   }
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="office-title"
         crumbs={[{ label: crumb.label(), href: crumb.href }, { label: office.name }]}
@@ -207,7 +225,7 @@ function OfficePage() {
           {formatDate(office.updatedAt, { dateStyle: "long" })}
         </time>
       </p>
-    </>
+    </EditablePage>
   );
 }
 
@@ -215,28 +233,43 @@ function OfficePage() {
 
 /** How to reach the office, as icon lines under its title: phone, fax, email, where it is and when. */
 function ContactLines({ office }: { office: Office }) {
+  const editing = useEditing();
+  // While editing, a line with nothing yet stays, or it could never be filled.
   const lines = [
-    office.phone && {
+    (office.phone || editing) && {
       icon: PhoneIcon,
       label: m.department_phone(),
+      value: <EditablePhone target="office.phone" id={office.id} value={office.phone} className="hover:underline" />,
+    },
+    (office.fax || editing) && {
+      icon: PrinterIcon,
+      label: m.office_fax(),
       value: (
-        <a href={`tel:${office.phone}`} dir="ltr" className="hover:underline">
-          {formatPhone(office.phone)}
-        </a>
+        <span dir="ltr">
+          <Editable
+            target="office.fax"
+            id={office.id}
+            value={office.fax && formatPhone(office.fax)}
+            className="inline-block"
+          />
+        </span>
       ),
     },
-    office.fax && { icon: PrinterIcon, label: m.office_fax(), value: <span dir="ltr">{formatPhone(office.fax)}</span> },
-    office.email && {
+    (office.email || editing) && {
       icon: MailIcon,
       label: m.office_email_label(),
-      value: (
-        <a href={`mailto:${office.email}`} dir="ltr" className="hover:underline">
-          {office.email}
-        </a>
-      ),
+      value: <EditableEmail target="office.email" id={office.id} value={office.email} className="hover:underline" />,
     },
-    office.place && { icon: MapPinIcon, label: m.office_place(), value: office.place },
-    office.hours && { icon: ClockIcon, label: m.office_hours(), value: office.hours },
+    (office.place || editing) && {
+      icon: MapPinIcon,
+      label: m.office_place(),
+      value: <Editable target="office.place" id={office.id} value={office.place} />,
+    },
+    (office.hours || editing) && {
+      icon: ClockIcon,
+      label: m.office_hours(),
+      value: <Editable target="office.hours" id={office.id} value={office.hours} />,
+    },
   ].filter(Boolean) as { icon: typeof PhoneIcon; label: string; value: ReactNode }[];
 
   if (lines.length === 0) return null;
@@ -259,14 +292,23 @@ function ContactLines({ office }: { office: Office }) {
 
 /** The intro and the numbered duties, with the head's card beside them. */
 function About({ office, head }: { office: Office; head?: Office["members"][number] }) {
+  const editing = useEditing();
+
   return (
     <div className="grid gap-10 lg:grid-cols-12">
       <div className="grid content-start gap-6 lg:col-span-7">
-        {office.intro.map((paragraph) => (
-          <p key={paragraph.slice(0, 40)} className="text-body-lg">
-            {paragraph}
-          </p>
-        ))}
+        {/* One block while editing: paragraphs have no ids, only the blank lines between them. */}
+        {editing ? (
+          <div className="text-body-lg">
+            <Editable target="office.intro" id={office.id} value={office.intro.join("\n\n")} />
+          </div>
+        ) : (
+          office.intro.map((paragraph) => (
+            <p key={paragraph.slice(0, 40)} className="text-body-lg">
+              {paragraph}
+            </p>
+          ))
+        )}
         {office.duties.length > 0 && (
           <div>
             <h3 className="text-h4">{m.office_duties_title()}</h3>

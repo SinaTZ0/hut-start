@@ -56,6 +56,7 @@ export async function getOffice({ db, slug }: { db: Database; slug: string }): P
   return {
     kind: "success",
     office: {
+      id: record.id,
       slug: record.slug,
       section: oneOf({ allowed: OFFICE_SECTIONS, value: record.section, what: "office section" }),
       name: localize(record.name),

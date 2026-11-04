@@ -1,10 +1,11 @@
 import { DEPARTMENT_EDIT_FIELDS } from "#/orpc/department/edit-fields";
 import type { ChoiceField, EditField } from "#/orpc/edit/field";
+import { OFFICE_EDIT_FIELDS } from "#/orpc/office/edit-fields";
 
 /*===== Every Edit Field =====*/
 // The browser names one of these, never a table or a column. A value that isn't here can't be changed from a page.
 
-export const EDIT_FIELDS = { ...DEPARTMENT_EDIT_FIELDS };
+export const EDIT_FIELDS = { ...DEPARTMENT_EDIT_FIELDS, ...OFFICE_EDIT_FIELDS };
 
 export type EditTarget = keyof typeof EDIT_FIELDS;
 

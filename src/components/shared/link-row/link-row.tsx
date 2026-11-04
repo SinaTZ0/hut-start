@@ -1,4 +1,5 @@
 import { ArrowLeftIcon, ExternalLinkIcon, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import {
   Item,
@@ -56,8 +57,8 @@ export function LinkRow({
   action,
 }: {
   href: string;
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   icon?: LucideIcon;
   /** A step's or an entry's number, shown in the icon's place. */
   number?: number;

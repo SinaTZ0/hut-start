@@ -2,6 +2,7 @@ import { ArrowLeftIcon, ExternalLinkIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { ItemGroup } from "#/components/primitive/item/item";
+import { Editable } from "#/components/shared/editable/editable";
 import { hostOf, LinkRow } from "#/components/shared/link-row/link-row";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
@@ -30,7 +31,7 @@ export function OfficeTools({ links }: { links: OfficeLink[] }) {
     return (
       <ItemGroup variant="strips">
         {others.map((link) => (
-          <LinkRow key={link.id} href={link.url} title={link.title} icon={LINK_ICONS[link.icon]} />
+          <OtherLink key={link.id} link={link} />
         ))}
       </ItemGroup>
     );
@@ -67,7 +68,7 @@ export function OfficeTools({ links }: { links: OfficeLink[] }) {
         <Part title={m.office_tools_links()} className="lg:col-span-5">
           <ItemGroup variant="strips" className="lg:grid-cols-1">
             {others.map((link) => (
-              <LinkRow key={link.id} href={link.url} title={link.title} icon={LINK_ICONS[link.icon]} />
+              <OtherLink key={link.id} link={link} />
             ))}
           </ItemGroup>
         </Part>
@@ -83,6 +84,16 @@ export function OfficeTools({ links }: { links: OfficeLink[] }) {
 }
 
 /*===== Parts =====*/
+
+function OtherLink({ link }: { link: OfficeLink }) {
+  return (
+    <LinkRow
+      href={link.url}
+      title={<Editable target="officeLink.title" id={link.id} value={link.title} />}
+      icon={LINK_ICONS[link.icon]}
+    />
+  );
+}
 
 function Part({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   return (
@@ -117,10 +128,10 @@ function SystemEntry({ link }: { link: OfficeLink }) {
       </span>
       <span className="grid min-w-0 gap-1 sm:max-w-3/4">
         <span className="text-h4 text-heading transition-colors duration-200 group-hover/system:text-brand-text motion-reduce:transition-none">
-          {link.title}
+          <Editable target="officeLink.title" id={link.id} value={link.title} />
         </span>
         <span dir="auto" className="text-body-sm text-muted-foreground">
-          {link.description}
+          <Editable target="officeLink.description" id={link.id} value={link.description} />
         </span>
         <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-caption">
           <span className="flex items-center gap-1.5 font-bold text-brand-text transition-colors duration-200 ease-out motion-reduce:transition-none md:rounded-full md:border md:border-border-strong md:bg-card md:px-3.5 md:py-1 md:group-hover/system:border-primary md:group-hover/system:bg-primary md:group-hover/system:text-primary-foreground md:group-focus-visible/system:border-primary md:group-focus-visible/system:bg-primary md:group-focus-visible/system:text-primary-foreground">

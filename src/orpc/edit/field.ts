@@ -7,6 +7,11 @@ import type {
   departmentLab,
   departmentLabFile,
   departmentMember,
+  office,
+  officeLink,
+  officeList,
+  officeListItem,
+  officeMember,
 } from "#/db/schema";
 import { toLatinDigits } from "#/lib/digits";
 import type { LocalizedText } from "#/lib/localized-text";
@@ -27,6 +32,11 @@ export type EditRows = {
   lab: typeof departmentLab;
   document: typeof departmentDocument;
   labFile: typeof departmentLabFile;
+  office: typeof office;
+  officeMember: typeof officeMember;
+  officeLink: typeof officeLink;
+  officeList: typeof officeList;
+  officeListItem: typeof officeListItem;
 };
 
 export type EditRowName = keyof EditRows;
@@ -142,6 +152,16 @@ export function emailField<Row extends EditRowName>(field: {
         : { kind: "invalid", message: m.form_error_email_invalid() };
     },
   };
+}
+
+/** A value with its own format, such as a former head's years. `parse` says what's stored, and why not when it can't be. */
+export function valueField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+  parse: ValueField["parse"];
+}): ValueField {
+  return { kind: "value", ...field };
 }
 
 export function choiceField<Row extends EditRowName>(field: {

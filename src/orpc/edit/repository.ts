@@ -1,4 +1,4 @@
-import { and, eq, getTableColumns, type SQL } from "drizzle-orm";
+import { and, eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 
 import type { Database } from "#/db/client.server";
@@ -9,6 +9,11 @@ import {
   departmentLab,
   departmentLabFile,
   departmentMember,
+  office,
+  officeLink,
+  officeList,
+  officeListItem,
+  officeMember,
 } from "#/db/schema";
 import type { EditField, EditRowName } from "#/orpc/edit/field";
 
@@ -16,12 +21,19 @@ import type { EditField, EditRowName } from "#/orpc/edit/field";
 // Where each kind of row lives, and the page it belongs to: `owner` is the table whose `updatedAt` is that page's
 // «last updated», and `ownerId` finds the owner's row from this one.
 
-type OwnerTable = typeof department;
+type Owner = { touch: (input: { db: Database; id: string }) => Promise<unknown> };
+
+const DEPARTMENT: Owner = {
+  touch: ({ db, id }) => db.update(department).set({ updatedAt: new Date() }).where(eq(department.id, id)),
+};
+const OFFICE: Owner = {
+  touch: ({ db, id }) => db.update(office).set({ updatedAt: new Date() }).where(eq(office.id, id)),
+};
 
 type EditRow = {
   table: PgTable;
   id: AnyPgColumn;
-  owner: OwnerTable;
+  owner: Owner;
   ownerId: AnyPgColumn | SQL<string>;
   /** Narrows the table: a row outside this isn't found. */
   where?: SQL;
@@ -30,33 +42,41 @@ type EditRow = {
 const memberRow = {
   table: departmentMember,
   id: departmentMember.id,
-  owner: department,
+  owner: DEPARTMENT,
   ownerId: departmentMember.departmentId,
 };
 
+/** A list item's page is its list's office. */
+const LIST_ITEM_OFFICE = sql<string>`(select ${officeList.officeId} from ${officeList} where ${officeList.id} = ${officeListItem.listId})`;
+
 const EDIT_ROWS: Record<EditRowName, EditRow> = {
-  department: { table: department, id: department.id, owner: department, ownerId: department.id },
+  department: { table: department, id: department.id, owner: DEPARTMENT, ownerId: department.id },
   member: memberRow,
   faculty: { ...memberRow, where: eq(departmentMember.kind, "faculty") },
   field: {
     table: departmentField,
     id: departmentField.id,
-    owner: department,
+    owner: DEPARTMENT,
     ownerId: departmentField.departmentId,
   },
-  lab: { table: departmentLab, id: departmentLab.id, owner: department, ownerId: departmentLab.departmentId },
+  lab: { table: departmentLab, id: departmentLab.id, owner: DEPARTMENT, ownerId: departmentLab.departmentId },
   document: {
     table: departmentDocument,
     id: departmentDocument.id,
-    owner: department,
+    owner: DEPARTMENT,
     ownerId: departmentDocument.departmentId,
   },
   labFile: {
     table: departmentLabFile,
     id: departmentLabFile.id,
-    owner: department,
+    owner: DEPARTMENT,
     ownerId: departmentLabFile.departmentId,
   },
+  office: { table: office, id: office.id, owner: OFFICE, ownerId: office.id },
+  officeMember: { table: officeMember, id: officeMember.id, owner: OFFICE, ownerId: officeMember.officeId },
+  officeLink: { table: officeLink, id: officeLink.id, owner: OFFICE, ownerId: officeLink.officeId },
+  officeList: { table: officeList, id: officeList.id, owner: OFFICE, ownerId: officeList.officeId },
+  officeListItem: { table: officeListItem, id: officeListItem.id, owner: OFFICE, ownerId: LIST_ITEM_OFFICE },
 };
 
 /*===== Editing =====*/
@@ -107,5 +127,5 @@ export async function writeFieldValue({
     .update(row.table)
     .set({ [field.column]: value })
     .where(eq(row.id, id));
-  await db.update(row.owner).set({ updatedAt: new Date() }).where(eq(row.owner.id, ownerId));
+  await row.owner.touch({ db, id: ownerId });
 }

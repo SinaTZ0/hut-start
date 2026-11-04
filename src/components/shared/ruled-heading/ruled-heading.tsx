@@ -28,7 +28,7 @@ export function RuledHeading({
   id: string;
   /** Left out on a page whose sections aren't a sequence. */
   number?: number;
-  title: string;
+  title: ReactNode;
   action?: ReactNode;
   tone?: "default" | "band";
   className?: string;

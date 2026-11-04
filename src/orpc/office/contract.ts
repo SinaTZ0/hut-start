@@ -31,6 +31,7 @@ export const officeMemberSchema = z.object({
 export type OfficeMember = z.infer<typeof officeMemberSchema>;
 
 export const officeSchema = z.object({
+  id: z.string(),
   slug: z.string(),
   section: z.enum(OFFICE_SECTIONS),
   name: z.string(),

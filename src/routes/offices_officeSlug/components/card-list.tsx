@@ -1,6 +1,7 @@
 import { BookIcon } from "lucide-react";
 
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "#/components/primitive/item/item";
+import { Editable } from "#/components/shared/editable/editable";
 import { hostOf, LinkRow } from "#/components/shared/link-row/link-row";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
@@ -35,8 +36,8 @@ export function CardList({ list }: { list: OfficeList }) {
           <LinkRow
             key={item.id}
             href={item.url}
-            title={item.title}
-            description={item.text ?? undefined}
+            title={<Editable target="officeListItem.title" id={item.id} value={item.title} />}
+            description={item.text && <Editable target="officeListItem.text" id={item.id} value={item.text} />}
             number={index + 1}
             // An entry that leads off this site is its own page on the office's old site: a machine's specs.
             action={hostOf(item.url) ? m.office_list_details() : undefined}
@@ -46,10 +47,14 @@ export function CardList({ list }: { list: OfficeList }) {
             <Item className="h-full">
               <ItemMedia variant="number">{formatNumber(index + 1)}</ItemMedia>
               <ItemContent>
-                <ItemTitle>{item.title}</ItemTitle>
+                <ItemTitle>
+                  <Editable target="officeListItem.title" id={item.id} value={item.title} />
+                </ItemTitle>
                 {item.text && (
                   <ItemDescription>
-                    <bdi>{item.text}</bdi>
+                    <bdi>
+                      <Editable target="officeListItem.text" id={item.id} value={item.text} />
+                    </bdi>
                   </ItemDescription>
                 )}
               </ItemContent>
@@ -101,11 +106,11 @@ function Book({ item }: { item: OfficeListItem }) {
       </div>
       <div className="mt-3 grid gap-1 px-3 sm:px-5">
         <h3 className="text-body-sm font-bold text-heading transition-colors duration-200 group-hover/book:text-brand-text motion-reduce:transition-none">
-          {item.title}
+          <Editable target="officeListItem.title" id={item.id} value={item.title} />
         </h3>
         {item.text && (
           <p dir="auto" className="line-clamp-2 text-caption text-muted-foreground">
-            {item.text}
+            <Editable target="officeListItem.text" id={item.id} value={item.text} />
           </p>
         )}
       </div>

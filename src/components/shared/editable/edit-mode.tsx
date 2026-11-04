@@ -43,6 +43,7 @@ export function useRefreshAfterEdit(): () => Promise<unknown> {
  */
 export function EditablePage({ reloads, children }: { reloads: QueryKey[]; children: ReactNode }) {
   const queryClient = useQueryClient();
+  const editing = useEditing();
   const refresh = useMemo(
     () => () => Promise.all(reloads.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
     [queryClient, reloads],
@@ -50,7 +51,16 @@ export function EditablePage({ reloads, children }: { reloads: QueryKey[]; child
 
   return (
     <RefreshContext.Provider value={refresh}>
-      {children}
+      {/* While editing, a link is something to change, not to follow: a click just beside a text would leave the page. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- Only stops links; it adds nothing to operate. */}
+      <div
+        className="contents"
+        onClickCapture={(event) => {
+          if (editing && event.target instanceof Element && event.target.closest("a")) event.preventDefault();
+        }}
+      >
+        {children}
+      </div>
       <EditButton />
     </RefreshContext.Provider>
   );

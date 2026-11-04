@@ -11,14 +11,58 @@ import {
   CardMedia,
   CardTitle,
 } from "#/components/primitive/card/card";
+import { useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable, EditableChoice, EditableInPopup, EditablePersonName } from "#/components/shared/editable/editable";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { ItemGroup } from "#/components/primitive/item/item";
-import { formatDigits } from "#/lib/university/phone";
+import { formatDigits, formatPhone } from "#/lib/university/phone";
 import { cn } from "#/lib/utils";
 import type { OfficeMember } from "#/orpc/office/contract";
 import { m } from "#/paraglide/messages";
 import { personName, RANK_LABELS } from "#/lib/university/people";
+
+/*===== Editing =====*/
+
+/**
+ * The same lines in edit mode, each with its control. A line with nothing yet stays, or it could never be filled. The
+ * rank shows only where the page shows it: under a former head, or as the role of someone with no job title.
+ */
+function editableLines(member: OfficeMember, kicker?: string) {
+  const name = <EditablePersonName target="officeMember.name" id={member.id} person={member} />;
+  const jobTitle = <Editable target="officeMember.jobTitle" id={member.id} value={member.jobTitle} />;
+  const rank = <EditableChoice target="officeMember.rank" id={member.id} value={member.rank} />;
+  const degree = <Editable target="officeMember.degree" id={member.id} value={member.degree} />;
+  if (member.role === "former" && member.term) {
+    const term = formatDigits(member.term.replace("-", "–"));
+    return {
+      name,
+      role: <Editable target="officeMember.term" id={member.id} value={term} />,
+      detail: (
+        <>
+          {member.rank && <>{rank} · </>}
+          {degree}
+        </>
+      ),
+    };
+  }
+  return { name, role: kicker === undefined && !member.jobTitle && member.rank ? rank : jobTitle, detail: degree };
+}
+
+/** While editing, the phone and email buttons open their editors instead of calling or writing. */
+function EditableContacts({ member }: { member: OfficeMember }) {
+  return (
+    <>
+      <EditableInPopup
+        target="officeMember.phone"
+        id={member.id}
+        value={member.phone && formatPhone(member.phone)}
+        icon={PhoneIcon}
+      />
+      <EditableInPopup target="officeMember.email" id={member.id} value={member.email} icon={MailIcon} />
+    </>
+  );
+}
 
 /*===== Person Lines =====*/
 
@@ -62,7 +106,9 @@ function Photo({ member, className }: { member: OfficeMember; className?: string
  * to reach them. `kicker` replaces the role line (the head's card says «مدیر»).
  */
 export function PersonCard({ member, kicker }: { member: OfficeMember; kicker?: string }) {
+  const editing = useEditing();
   const { name, contacts, role, detail } = personLines(member, kicker);
+  const editable = editing ? editableLines(member, kicker) : null;
 
   return (
     <Card size="sm" orientation="horizontal" className="h-full flex-row">
@@ -71,19 +117,20 @@ export function PersonCard({ member, kicker }: { member: OfficeMember; kicker?: 
       </CardMedia>
       <CardBody>
         <CardHeader>
-          {role && (
+          {(editable || role) && (
             <CardKicker>
-              <span>{role}</span>
+              <span>{editable ? editable.role : role}</span>
             </CardKicker>
           )}
           <CardTitle>
-            <h3>{name}</h3>
+            <h3>{editable ? editable.name : name}</h3>
           </CardTitle>
-          {detail && <CardDescription>{detail}</CardDescription>}
+          {(editable || detail) && <CardDescription>{editable ? editable.detail : detail}</CardDescription>}
         </CardHeader>
-        {contacts.length > 0 && (
+        {(editing || contacts.length > 0) && (
           <CardFooter className="justify-start">
-            <ContactButtons contacts={contacts} variant="outline" />
+            {editing && <EditableContacts member={member} />}
+            <ContactButtons contacts={editing ? contacts.filter(isResume) : contacts} variant="outline" />
           </CardFooter>
         )}
       </CardBody>
@@ -111,18 +158,25 @@ export function PeopleRoster({ members, ordered = false }: { members: OfficeMemb
 }
 
 function PersonRow({ member }: { member: OfficeMember }) {
+  const editing = useEditing();
   const { name, contacts, role, detail } = personLines(member);
+  const editable = editing ? editableLines(member) : null;
 
   return (
     <div className="flex h-full items-start gap-4 py-5">
       <Photo member={member} className="aspect-portrait w-16 shrink-0 overflow-hidden rounded-sm" />
       <div className="grid min-w-0 flex-1 gap-0.5">
-        {role && <p className="text-caption font-bold text-brand-text">{role}</p>}
-        <h3 className="text-title text-heading">{name}</h3>
-        {detail && <p className="text-caption text-muted-foreground">{detail}</p>}
-        {contacts.length > 0 && (
+        {(editable || role) && (
+          <p className="text-caption font-bold text-brand-text">{editable ? editable.role : role}</p>
+        )}
+        <h3 className="text-title text-heading">{editable ? editable.name : name}</h3>
+        {(editable || detail) && (
+          <p className="text-caption text-muted-foreground">{editable ? editable.detail : detail}</p>
+        )}
+        {(editing || contacts.length > 0) && (
           <div className="-ms-2 mt-1 flex">
-            <ContactButtons contacts={contacts} variant="ghost" />
+            {editing && <EditableContacts member={member} />}
+            <ContactButtons contacts={editing ? contacts.filter(isResume) : contacts} variant="ghost" />
           </div>
         )}
       </div>
@@ -131,6 +185,10 @@ function PersonRow({ member }: { member: OfficeMember }) {
 }
 
 /*===== Contacts =====*/
+
+function isResume(contact: Contact): boolean {
+  return contact.icon === FileUserIcon;
+}
 
 function ContactButtons({ contacts, variant }: { contacts: Contact[]; variant: "outline" | "ghost" }) {
   return contacts.map((contact) => (

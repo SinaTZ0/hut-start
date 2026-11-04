@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { db } from "#/db/client.server";
-import { department, departmentMember } from "#/db/schema";
+import { department, departmentMember, office, officeList, officeListItem } from "#/db/schema";
 import type { EditTarget } from "#/orpc/edit/fields";
 import { editFieldProcedure } from "#/orpc/edit/procedure";
 import { editField } from "#/orpc/edit/service";
@@ -146,6 +146,42 @@ describe("values", () => {
     await edit({ target: "department.studentCount", value: "۵۰۰" });
     expect((await storedDepartment()).studentCount).toBe(500);
     expect((await edit({ target: "department.studentCount", value: "0" })).kind).toBe("invalid");
+  });
+});
+
+/*===== Offices =====*/
+describe("offices", () => {
+  const officeSlug = `test-${randomUUID().slice(0, 8)}`;
+
+  afterAll(async () => {
+    await db.delete(office).where(eq(office.slug, officeSlug));
+  });
+
+  it("moves the office's «last updated», through a list too, and keeps its name locked", async () => {
+    const [created] = await db
+      .insert(office)
+      .values({ slug: officeSlug, section: "about", name: { fa: "دفتر" }, lede: { fa: "معرفی" } })
+      .returning();
+    if (!created) throw new Error("setup failed");
+    const [list] = await db
+      .insert(officeList)
+      .values({ officeId: created.id, title: { fa: "فهرست" } })
+      .returning();
+    if (!list) throw new Error("setup failed");
+    const [item] = await db
+      .insert(officeListItem)
+      .values({ listId: list.id, title: { fa: "مورد" } })
+      .returning();
+    if (!item) throw new Error("setup failed");
+
+    expect(await edit({ target: "officeListItem.title", id: item.id, value: "تازه" })).toEqual({ kind: "success" });
+    const [after] = await db.select().from(office).where(eq(office.id, created.id));
+    expect(after?.updatedAt.getTime()).toBeGreaterThan(created.updatedAt.getTime());
+
+    const input = { target: "office.name", id: created.id, value: "نفوذ" };
+    await expect(call(editFieldProcedure, input as never, callAs("admin"))).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+    });
   });
 });
 
