@@ -657,6 +657,14 @@
 
 /*------ Drawings ------*/
 
+/* An edit-in-place text with nothing typed yet shows its `data-placeholder`, or there would be nothing to click. */
+@utility data-placeholder-when-empty {
+  &:empty::before {
+    content: attr(data-placeholder);
+    opacity: 0.6;
+  }
+}
+
 /* A signature drawing (`--art`, the URL of a transparent WebP whose lines are opaque) used as a mask, so the theme's
    ink colours it. Behind a department's hero it fades out downward and stays faint under the title: the title sits on
    the drawing's empty side, at the start, so the art is mirrored in left-to-right pages instead of the fade. */

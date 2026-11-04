@@ -1164,5 +1164,39 @@
   "new_students_step_counselling": "مشاوره",
   "new_students_step_counselling_description": "مشاوره تحصیلی و روان‌شناختی، برخط",
   "new_students_step_contact": "نشانی و تماس",
-  "new_students_step_contact_description": "نقشه دانشگاه و تلفن اداره‌ها"
+  "new_students_step_contact_description": "نقشه دانشگاه و تلفن اداره‌ها",
+  "department_edit_required": "این بخش نمی‌تواند خالی باشد.",
+  "department_edit_persian_first": "اول متن فارسی را بنویسید.",
+  "department_edit_student_count": "تعداد دانشجویان را با یک عدد صحیح وارد کنید.",
+  "department_edit_phone": "شماره تلفن را ۱۱ رقمی وارد کنید، مانند ۰۸۱۳۸۴۱۱۵۲۶.",
+  "department_edit_failed": "تغییر ذخیره نشد.",
+  "department_edit_saved": "ذخیره شد",
+  "department_edit_enter": "ویرایش صفحه",
+  "department_edit_leave": "پایان ویرایش",
+  "department_edit_label_quote": "نقل‌قول",
+  "department_edit_label_intro": "معرفی",
+  "department_edit_label_student_count": "تعداد دانشجویان",
+  "department_edit_label_member_name": "نام",
+  "department_edit_label_job_title": "سمت",
+  "department_edit_label_office": "دفتر",
+  "department_edit_label_field_name": "نام گرایش",
+  "department_edit_label_field_summary": "توضیح گرایش",
+  "department_edit_label_lab_name": "نام آزمایشگاه",
+  "department_edit_label_document_title": "عنوان فایل",
+  "department_lab_add": "افزودن آزمایشگاه",
+  "department_lab_add_failed": "آزمایشگاه اضافه نشد.",
+  "department_lab_remove_label": "حذف {name}",
+  "department_lab_remove_title": "«{name}» حذف شود؟",
+  "department_lab_remove_details": "توضیحات و تجهیزات آن در صفحهٔ آزمایشگاه‌ها هم حذف می‌شود. این کار برگشت‌پذیر نیست.",
+  "department_lab_remove_confirm": "حذف",
+  "department_lab_remove_cancel": "انصراف",
+  "department_lab_remove_failed": "آزمایشگاه حذف نشد.",
+  "department_edit_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "این متن حداکثر می‌تواند {maxText} نویسه باشد."
+      }
+    }
+  ]
 }

@@ -47,6 +47,12 @@ const twVariant = defineStyles({
     hover: "hover:bg-accent",
     state: "aria-expanded:bg-accent",
   },
+  // The same button with a dashed edge: something that can be changed, as editable text has while a page is edited.
+  "outline-dashed": {
+    appearance: "border-dashed border-input bg-transparent text-heading",
+    hover: "hover:bg-accent",
+    state: "aria-expanded:bg-accent",
+  },
   "outline-band": {
     appearance: "border-band-control bg-transparent text-on-band",
     hover: "hover:border-on-band hover:bg-band-hover",

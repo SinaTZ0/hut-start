@@ -10,15 +10,17 @@ import { formatDate } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import type { Department, DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
-import { isoToDate, memberName } from "../content";
+import { isoToDate } from "../content";
+import { useEditing } from "../hooks/use-edit-mode";
+import { Editable, EditableMemberName, MemberEmail, MemberPhone } from "./editable";
 import { RANK_LABELS } from "#/lib/university/people";
-import { formatPhone } from "#/lib/university/phone";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 
 /*===== About =====*/
 
 /** The department in its own words, its history as a timeline, and who to reach: the head and the office. */
 export function About({ department }: { department: Department }) {
+  const editing = useEditing();
   const tracks = department.fields.flatMap((field) => field.tracks);
 
   return (
@@ -32,15 +34,18 @@ export function About({ department }: { department: Department }) {
       <div className="mt-12 grid gap-12 lg:grid-cols-12">
         {/*===== Story =====*/}
         <div className="lg:col-span-7">
-          {department.quote && (
+          {(department.quote || editing) && (
             <blockquote className="border-s-2 border-highlight ps-6 text-h3 text-heading">
-              {department.quote}
+              <Editable target="department.quote" id={department.id} value={department.quote} />
             </blockquote>
           )}
           <div className="mt-10 flex flex-col gap-6 text-body-lg text-muted-foreground">
-            {department.intro.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
+            {/* One block while editing: paragraphs have no ids, only the blank lines between them. */}
+            {editing ? (
+              <Editable target="department.intro" id={department.id} value={department.intro.join("\n\n")} multiline />
+            ) : (
+              department.intro.map((paragraph) => <p key={paragraph}>{paragraph}</p>)
+            )}
           </div>
 
           {/*------ Timeline ------*/}
@@ -80,15 +85,15 @@ export function About({ department }: { department: Department }) {
                 <PhoneIcon />
               </ItemMedia>
               <ItemContent>
-                <ItemTitle>{memberName(member)}</ItemTitle>
+                <ItemTitle>
+                  <EditableMemberName member={member} />
+                </ItemTitle>
                 <ItemDescription>
-                  {member.jobTitle}
-                  {member.phone && (
+                  <Editable target="member.jobTitle" id={member.id} value={member.jobTitle} className="inline-block" />
+                  {(member.phone || editing) && (
                     <>
                       {" · "}
-                      <a href={`tel:${member.phone}`} dir="ltr" className="underline-offset-4 hover:underline">
-                        {formatPhone(member.phone)}
-                      </a>
+                      <MemberPhone member={member} className="underline-offset-4 hover:underline" />
                     </>
                   )}
                 </ItemDescription>
@@ -122,7 +127,7 @@ function Milestone({ when, label, current = false }: { when: ReactNode; label: s
 /*===== Head of Department =====*/
 
 function HeadCard({ head }: { head: DepartmentMember }) {
-  const name = memberName(head);
+  const editing = useEditing();
 
   return (
     <Card size="lg">
@@ -135,44 +140,44 @@ function HeadCard({ head }: { head: DepartmentMember }) {
             <MediaImage media={head.photo} variant="md" alt="" className="aspect-portrait w-22 shrink-0 rounded-sm" />
           )}
           <div>
-            <h3 className="text-h3">{name}</h3>
+            <h3 className="text-h3">
+              <EditableMemberName member={head} />
+            </h3>
             {head.rank && <p className="mt-1 text-muted-foreground">{RANK_LABELS[head.rank]()}</p>}
           </div>
         </div>
       </CardContent>
 
       {/* Some departments publish none of these for their head; an empty list would leave a lone rule. */}
-      {(head.phone || head.email || head.office) && (
+      {(head.phone || head.email || head.office || editing) && (
         <CardContent>
           <dl className="border-t text-body-sm *:flex *:items-center *:justify-between *:gap-4 *:py-3 *:not-first:border-t">
-            {head.phone && (
+            {(head.phone || editing) && (
               <div>
                 <dt className="text-muted-foreground">{m.department_phone()}</dt>
                 <dd>
-                  <a href={`tel:${head.phone}`} dir="ltr" className="font-semibold underline-offset-4 hover:underline">
-                    {formatPhone(head.phone)}
-                  </a>
+                  <MemberPhone member={head} className="font-semibold underline-offset-4 hover:underline" />
                 </dd>
               </div>
             )}
-            {head.email && (
+            {(head.email || editing) && (
               <div>
                 <dt className="text-muted-foreground">{m.department_email()}</dt>
                 <dd className="min-w-0">
-                  <a
-                    href={`mailto:${head.email}`}
-                    dir="ltr"
-                    className="block truncate font-semibold underline-offset-4 hover:underline"
-                  >
-                    {head.email}
-                  </a>
+                  {/* Not cut short while editing, where the end of the address has to be seen and reached. */}
+                  <MemberEmail
+                    member={head}
+                    className={cn("block font-semibold underline-offset-4 hover:underline", !editing && "truncate")}
+                  />
                 </dd>
               </div>
             )}
-            {head.office && (
+            {(head.office || editing) && (
               <div>
                 <dt className="text-muted-foreground">{m.department_office()}</dt>
-                <dd className="font-semibold">{head.office}</dd>
+                <dd className="font-semibold">
+                  <Editable target="member.office" id={head.id} value={head.office} />
+                </dd>
               </div>
             )}
           </dl>

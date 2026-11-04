@@ -1,4 +1,5 @@
 import { DownloadIcon, FileTextIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Badge } from "#/components/primitive/badge/badge";
 import { Item, ItemActions, ItemContent, ItemMedia, ItemTitle } from "#/components/primitive/item/item";
@@ -13,7 +14,7 @@ import { m } from "#/paraglide/messages";
  * row is the link; the button only makes it look pressable. A department's curriculum, an office's guides and the
  * forms page all list files this way.
  */
-export function FileRow({ title, url, format }: { title: string; url: string; format: string }) {
+export function FileRow({ title, url, format }: { title: ReactNode; url: string; format: string }) {
   return (
     <li>
       <Item render={<SiteLink href={url} />}>

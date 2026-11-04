@@ -1182,5 +1182,39 @@
   "new_students_step_counselling": "Counselling",
   "new_students_step_counselling_description": "Study and wellbeing counselling, online",
   "new_students_step_contact": "Address and contact",
-  "new_students_step_contact_description": "The campus map and the offices' phone numbers"
+  "new_students_step_contact_description": "The campus map and the offices' phone numbers",
+  "department_edit_required": "This can't be empty.",
+  "department_edit_persian_first": "Write this in Persian first.",
+  "department_edit_student_count": "Enter a whole number of students.",
+  "department_edit_phone": "Enter an 11-digit phone number, such as 08138411526.",
+  "department_edit_failed": "Couldn't save the change.",
+  "department_edit_saved": "Saved",
+  "department_edit_enter": "Edit page",
+  "department_edit_leave": "Done editing",
+  "department_edit_label_quote": "Quote",
+  "department_edit_label_intro": "Introduction",
+  "department_edit_label_student_count": "Number of students",
+  "department_edit_label_member_name": "Name",
+  "department_edit_label_job_title": "Job title",
+  "department_edit_label_office": "Office",
+  "department_edit_label_field_name": "Field name",
+  "department_edit_label_field_summary": "Field summary",
+  "department_edit_label_lab_name": "Lab name",
+  "department_edit_label_document_title": "File title",
+  "department_lab_add": "Add lab",
+  "department_lab_add_failed": "Couldn't add the lab.",
+  "department_lab_remove_label": "Remove {name}",
+  "department_lab_remove_title": "Remove {name}?",
+  "department_lab_remove_details": "Its description and equipment on the labs page will be removed too. This can't be undone.",
+  "department_lab_remove_confirm": "Remove",
+  "department_lab_remove_cancel": "Cancel",
+  "department_lab_remove_failed": "Couldn't remove the lab.",
+  "department_edit_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "This can be at most {maxText} characters."
+      }
+    }
+  ]
 }

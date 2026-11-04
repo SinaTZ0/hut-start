@@ -16,6 +16,7 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import type { Department, DepartmentDocument, DepartmentTrack } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
+import { Editable } from "./editable";
 
 /*===== Documents =====*/
 
@@ -67,7 +68,12 @@ function DegreeFiles({
       <h3 className="text-h4">{title}</h3>
       <ItemGroup variant="ruled" className="mt-4">
         {current.map((document) => (
-          <FileRow key={document.id} title={document.title} url={document.url} format={document.format} />
+          <FileRow
+            key={document.id}
+            title={<Editable target="document.title" id={document.id} value={document.title} />}
+            url={document.url}
+            format={document.format}
+          />
         ))}
         {tracks.map((track) => (
           <TrackRow key={track.id} track={track} />
@@ -86,7 +92,12 @@ function DegreeFiles({
           <CollapsibleContent>
             <ItemGroup variant="ruled" className="mt-3">
               {archived.map((document) => (
-                <FileRow key={document.id} title={document.title} url={document.url} format={document.format} />
+                <FileRow
+                  key={document.id}
+                  title={<Editable target="document.title" id={document.id} value={document.title} />}
+                  url={document.url}
+                  format={document.format}
+                />
               ))}
             </ItemGroup>
           </CollapsibleContent>

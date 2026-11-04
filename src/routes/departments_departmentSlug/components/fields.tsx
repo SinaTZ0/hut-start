@@ -15,6 +15,7 @@ import type { Degree } from "#/orpc/department/constants";
 import { m } from "#/paraglide/messages";
 import type { Drawings } from "#/lib/university/drawings";
 import { admitsStudents } from "../content";
+import { Editable } from "./editable";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 
 /*===== Fields =====*/
@@ -114,9 +115,13 @@ function FieldCard({
     <>
       <CardHeader>
         <CardTitle>
-          <h3>{field.name}</h3>
+          <h3>
+            <Editable target="field.name" id={field.id} value={field.name} />
+          </h3>
         </CardTitle>
-        <CardDescription>{field.summary}</CardDescription>
+        <CardDescription>
+          <Editable target="field.summary" id={field.id} value={field.summary} />
+        </CardDescription>
       </CardHeader>
       {degrees && (
         <CardContent>

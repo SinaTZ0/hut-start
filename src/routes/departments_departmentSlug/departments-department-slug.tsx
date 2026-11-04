@@ -12,11 +12,13 @@ import { localizeHref } from "#/paraglide/runtime";
 import { departmentDrawings } from "#/lib/university/drawings";
 import { About } from "./components/about";
 import { Documents } from "./components/documents";
+import { EditButton } from "./components/edit-button";
 import { Faculty } from "./components/faculty";
 import { Fields } from "./components/fields";
 import { Hero } from "./components/hero";
 import { Labs } from "./components/labs";
 import { OtherDepartments } from "./components/others";
+import { useEditing } from "./hooks/use-edit-mode";
 import { departmentSearchDefaults, departmentSearchSchema, type RankFilter } from "./search-params";
 
 /*===== Query =====*/
@@ -72,6 +74,7 @@ function DepartmentPage() {
   const navigate = Route.useNavigate();
   const { data: department } = useSuspenseQuery(departmentQuery(departmentSlug));
   const drawings = departmentDrawings(department.slug);
+  const editing = useEditing();
 
   // A filter, not a new page: no history entry and no jump to the top.
   const changeRank = (next: RankFilter) =>
@@ -83,9 +86,11 @@ function DepartmentPage() {
       <About department={department} />
       {department.fields.length > 0 && <Fields fields={department.fields} drawings={drawings} />}
       <Faculty department={department} rank={rank} onRankChange={changeRank} />
-      {department.labs.length > 0 && <Labs department={department} drawings={drawings} />}
+      {/* Stays while editing, or «add lab» would go with the last lab. */}
+      {(department.labs.length > 0 || editing) && <Labs department={department} drawings={drawings} />}
       {department.documents.length > 0 && <Documents department={department} />}
       <OtherDepartments department={department} />
+      <EditButton />
     </>
   );
 }

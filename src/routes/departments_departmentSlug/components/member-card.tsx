@@ -16,7 +16,10 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import type { DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { memberName } from "../content";
+import { useEditing } from "../hooks/use-edit-mode";
+import { Editable, EditableContactButton, EditableMemberName } from "./editable";
 import { RANK_LABELS } from "#/lib/university/people";
+import { formatPhone } from "#/lib/university/phone";
 
 /*===== Member Card =====*/
 
@@ -25,12 +28,14 @@ import { RANK_LABELS } from "#/lib/university/people";
  * Stays a row on phones, where a stacked 4:5 photo would fill the screen.
  */
 export function MemberCard({ member, isHead }: { member: DepartmentMember; isHead: boolean }) {
+  const editing = useEditing();
   const name = memberName(member);
+  // While editing, the phone and email buttons open their editors instead of calling or writing.
   const contacts: { href: string; label: string; icon: LucideIcon }[] = [
-    ...(member.phone
+    ...(member.phone && !editing
       ? [{ href: `tel:${member.phone}`, label: m.department_member_phone({ name }), icon: PhoneIcon }]
       : []),
-    ...(member.email
+    ...(member.email && !editing
       ? [{ href: `mailto:${member.email}`, label: m.department_member_email({ name }), icon: MailIcon }]
       : []),
     ...(member.homepageUrl
@@ -53,12 +58,29 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
             {isHead && <span>{m.department_head()}</span>}
           </CardKicker>
           <CardTitle>
-            <h3>{name}</h3>
+            <h3>
+              <EditableMemberName member={member} />
+            </h3>
           </CardTitle>
-          {member.office && <CardDescription>{member.office}</CardDescription>}
+          {(member.office || editing) && (
+            <CardDescription>
+              <Editable target="member.office" id={member.id} value={member.office} />
+            </CardDescription>
+          )}
         </CardHeader>
-        {contacts.length > 0 && (
+        {(contacts.length > 0 || editing) && (
           <CardFooter className="justify-start">
+            {editing && (
+              <>
+                <EditableContactButton
+                  target="member.phone"
+                  id={member.id}
+                  value={member.phone && formatPhone(member.phone)}
+                  icon={PhoneIcon}
+                />
+                <EditableContactButton target="member.email" id={member.id} value={member.email} icon={MailIcon} />
+              </>
+            )}
             {contacts.map((contact) => (
               <SiteLink
                 key={contact.href}

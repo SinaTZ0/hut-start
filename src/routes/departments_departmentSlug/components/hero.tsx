@@ -17,6 +17,8 @@ import type { Department } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import type { Drawings } from "#/lib/university/drawings";
 import { admitsStudents } from "../content";
+import { useEditing } from "../hooks/use-edit-mode";
+import { Editable } from "./editable";
 
 /*===== Hero =====*/
 
@@ -25,6 +27,7 @@ import { admitsStudents } from "../content";
  * dimension lines.
  */
 export function Hero({ department, drawings }: { department: Department; drawings: Drawings | null }) {
+  const editing = useEditing();
   const tracks = department.fields.flatMap((field) => field.tracks);
   const figures = [
     { label: m.department_stat_students, value: department.studentCount, approximate: true },
@@ -32,7 +35,8 @@ export function Hero({ department, drawings }: { department: Department; drawing
     { label: m.department_stat_bsc, value: tracks.filter((track) => track.degree === "bsc").length },
     { label: m.department_stat_msc, value: tracks.filter((track) => track.degree === "msc").length },
     { label: m.department_stat_labs, value: department.labs.length },
-  ].filter((figure) => figure.value);
+    // The student count is typed in, so it stays while editing even with no number yet. The others are counted.
+  ].filter((figure) => figure.value || (figure.approximate && editing));
 
   return (
     <section aria-labelledby="department-title" className="relative isolate overflow-hidden">
@@ -99,7 +103,16 @@ export function Hero({ department, drawings }: { department: Department; drawing
               />
               <dt className="order-last mt-1 text-body-sm text-muted-foreground">{figure.label()}</dt>
               <dd className="mt-3 text-stat text-heading">
-                {formatNumber(figure.value ?? 0)}
+                {figure.approximate && editing ? (
+                  <Editable
+                    target="department.studentCount"
+                    id={department.id}
+                    value={figure.value ? formatNumber(figure.value, { useGrouping: false }) : ""}
+                    className="inline-block"
+                  />
+                ) : (
+                  formatNumber(figure.value ?? 0)
+                )}
                 {figure.approximate && <span className="text-highlight-text">+</span>}
               </dd>
             </div>

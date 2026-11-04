@@ -4,6 +4,7 @@ import { z } from "zod";
 import {
   ACADEMIC_RANKS,
   DEGREES,
+  DEPARTMENT_EDIT_TARGETS,
   DOCUMENT_FORMATS,
   HONORIFICS,
   LAB_FILE_FORMATS,
@@ -12,6 +13,7 @@ import {
 } from "#/orpc/department/constants";
 import { commonErrors, errorDataSchema } from "#/orpc/errors";
 import { mediaSchema } from "#/orpc/media/contract";
+import { authErrors, roleErrors } from "#/orpc/middleware/auth/auth.errors";
 
 /*===== Schemas =====*/
 // Text arrives in the request's locale (`localize`), falling back to Persian where no translation exists yet. The query
@@ -115,6 +117,18 @@ export type DepartmentSummary = z.infer<typeof departmentSummarySchema>;
 // Structure only. An unknown or malformed slug is a `NOT_FOUND`, decided by the service.
 const getDepartmentInputSchema = z.strictObject({ slug: z.string() });
 
+// Structure only. Clean-up, limits and what may be emptied are decided by the service, per target.
+const editDepartmentFieldInputSchema = z.strictObject({
+  target: z.enum(DEPARTMENT_EDIT_TARGETS),
+  /** The row the target's text is on: the department's, or the member's, field's, lab's or document's. */
+  id: z.uuid(),
+  value: z.string(),
+});
+
+const addDepartmentLabInputSchema = z.strictObject({ departmentId: z.uuid(), name: z.string() });
+
+const removeDepartmentLabInputSchema = z.strictObject({ id: z.uuid() });
+
 /*===== Errors =====*/
 const notFoundErrors = {
   NOT_FOUND: { message: "Department not found.", data: errorDataSchema },
@@ -129,7 +143,28 @@ export const getDepartmentContract = oc
 /** Every department with a page, for the sitemap and the departments index. */
 export const listDepartmentsContract = oc.errors(commonErrors).output(z.array(departmentSummarySchema));
 
+/** Changes one text or the student count, in the request's locale. Admin only. */
+export const editDepartmentFieldContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(editDepartmentFieldInputSchema)
+  .output(z.void());
+
+/** Adds a lab at the end of the list. Admin only. */
+export const addDepartmentLabContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(addDepartmentLabInputSchema)
+  .output(z.void());
+
+/** Deletes a lab, with its description and equipment. Admin only. */
+export const removeDepartmentLabContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(removeDepartmentLabInputSchema)
+  .output(z.void());
+
 export const departmentContract = {
   get: getDepartmentContract,
   list: listDepartmentsContract,
+  editField: editDepartmentFieldContract,
+  addLab: addDepartmentLabContract,
+  removeLab: removeDepartmentLabContract,
 };
