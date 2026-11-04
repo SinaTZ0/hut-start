@@ -9,6 +9,7 @@ import {
   departmentLab,
   departmentLabFile,
   departmentMember,
+  departmentTrack,
   office,
   officeLink,
   officeList,
@@ -58,6 +59,12 @@ const EDIT_ROWS: Record<EditRowName, EditRow> = {
     id: departmentField.id,
     owner: DEPARTMENT,
     ownerId: departmentField.departmentId,
+  },
+  track: {
+    table: departmentTrack,
+    id: departmentTrack.id,
+    owner: DEPARTMENT,
+    ownerId: departmentTrack.departmentId,
   },
   lab: { table: departmentLab, id: departmentLab.id, owner: DEPARTMENT, ownerId: departmentLab.departmentId },
   document: {

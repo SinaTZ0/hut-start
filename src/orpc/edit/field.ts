@@ -7,6 +7,7 @@ import type {
   departmentLab,
   departmentLabFile,
   departmentMember,
+  departmentTrack,
   office,
   officeLink,
   officeList,
@@ -29,6 +30,7 @@ export type EditRows = {
   member: typeof departmentMember;
   faculty: typeof departmentMember;
   field: typeof departmentField;
+  track: typeof departmentTrack;
   lab: typeof departmentLab;
   document: typeof departmentDocument;
   labFile: typeof departmentLabFile;

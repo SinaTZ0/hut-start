@@ -16,6 +16,7 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import type { Department, DepartmentDocument, DepartmentTrack } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
+import { useEditing } from "#/components/shared/editable/edit-mode";
 import { Editable } from "#/components/shared/editable/editable";
 
 /*===== Documents =====*/
@@ -110,12 +111,20 @@ function DegreeFiles({
 /*===== Track Row =====*/
 
 function TrackRow({ track }: { track: DepartmentTrack }) {
+  const editing = useEditing();
+
   return (
     <li>
       <Item className="flex-wrap">
         <ItemContent>
-          <ItemTitle>{track.name}</ItemTitle>
-          {track.note && <ItemDescription>{track.note}</ItemDescription>}
+          <ItemTitle>
+            <Editable target="track.name" id={track.id} value={track.name} />
+          </ItemTitle>
+          {(track.note || editing) && (
+            <ItemDescription>
+              <Editable target="track.note" id={track.id} value={track.note} />
+            </ItemDescription>
+          )}
         </ItemContent>
         <ItemActions>
           {track.planUrl && (

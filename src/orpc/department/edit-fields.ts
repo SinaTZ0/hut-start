@@ -94,6 +94,19 @@ export const DEPARTMENT_EDIT_FIELDS = {
     max: 1000,
     required: true,
   }),
+  "track.name": textField({
+    row: "track",
+    column: "name",
+    label: m.department_edit_label_track_name,
+    max: NAME_MAX_LENGTH,
+    required: true,
+  }),
+  "track.note": textField({
+    row: "track",
+    column: "note",
+    label: m.department_edit_label_track_note,
+    max: 200,
+  }),
   "lab.name": textField({
     row: "lab",
     column: "name",

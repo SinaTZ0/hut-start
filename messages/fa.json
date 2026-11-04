@@ -1217,6 +1217,8 @@
   "edit_photo_remove": "حذف عکس",
   "edit_photo_unusable": "این عکس قابل استفاده نیست.",
   "office_edit_label_cover": "تصویر جلد",
+  "department_edit_label_track_name": "نام گرایش تحصیلی",
+  "department_edit_label_track_note": "یادداشت گرایش تحصیلی",
   "department_lab_add": "افزودن آزمایشگاه",
   "department_lab_add_failed": "آزمایشگاه اضافه نشد.",
   "department_lab_remove_label": "حذف {name}",

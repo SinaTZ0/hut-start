@@ -159,22 +159,24 @@ function FieldCard({
 
 /** The field's specialisations at one degree, or a dash when it admits no one at that degree. */
 function DegreeRow({ degree, tracks }: { degree: Degree; tracks: DepartmentTrack[] }) {
-  const names = tracks.filter((track) => track.degree === degree).map((track) => track.name);
+  const atDegree = tracks.filter((track) => track.degree === degree);
 
   return (
     <div className="flex gap-3">
       <dt
         className={cn(
           "w-16 shrink-0 text-caption font-bold",
-          names.length > 0 ? "text-highlight-text" : "text-muted-foreground",
+          atDegree.length > 0 ? "text-highlight-text" : "text-muted-foreground",
         )}
       >
         {DEGREE_LABELS[degree]()}
       </dt>
-      {names.length > 0 ? (
+      {atDegree.length > 0 ? (
         <dd className="flex flex-col text-body-sm">
-          {names.map((name) => (
-            <span key={name}>{name}</span>
+          {atDegree.map((track) => (
+            <span key={track.id}>
+              <Editable target="track.name" id={track.id} value={track.name} />
+            </span>
           ))}
         </dd>
       ) : (
