@@ -1,6 +1,6 @@
 # CMS Phase One, Part Two: One Edit System
 
-Status: steps 2 to 6 built and committed on `main`, not pushed. It went ahead on your word to start, so your own try of
+Status: steps 2 to 7 built and committed on `main`, not pushed. It went ahead on your word to start, so your own try of
 `/departments/ee` is still the real test. How to use it for a new page is in
 [editable-pages.md](../../frontend/editable-pages.md). Last updated 2026-11-04.
 
@@ -100,6 +100,7 @@ Other things stay out wherever they appear:
 | Photo                      | Popup with an upload                                       | People's photos, book covers                 |
 | Choosing a row             | Popup with a list from the database                        | Department head                              |
 | Add or remove a row        | Button                                                     | Labs                                         |
+| File                       | Popup with an upload                                       | Curriculum files, track plans, lab files     |
 | List of texts              | Each item in place, emptying removes it, a button adds one | Duties, notes, lab equipment                 |
 
 ## Rank Names Stay in Paraglide
@@ -151,9 +152,28 @@ From reading each page's `head`:
 | 4. Offices, tried on `vp-education` and `president`, then `welfare`, `recruitment` and `academic-services` | Built               |
 | 5. Department labs page                                                                                    | Built               |
 | 6. Missing controls: list of texts, links, photos, head picker, honorific                                  | Built               |
+| 7. Department files in our own storage, changed from the page                                              | Built               |
+| 8. Office files, the same way                                                                              | After step 7        |
 
-Adding and removing faculty, documents and tracks comes after that, once the lab booking contact is an explicit choice
-instead of following staff order.
+Adding and removing faculty and tracks comes after that, once the lab booking contact is an explicit choice instead of
+following staff order.
+
+## Files
+
+The department files are only linked from the old sites, so they break when those sites go away, and an admin can't change
+them. Step 7 moves them into SeaweedFS and lets the admin replace, add and delete them from the page.
+
+- **Admins decide:** there's no special handling for a new edition. They replace, add or delete as they see fit, and a
+  mistake is fixed by adding the file again. Files already under older editions stay there.
+- **Storage:** a row's `url` holds either the file's place in our bucket or a link to another site. There's no new table,
+  because upload and save are one request, so nothing can be left waiting for a form.
+- **Moving the existing files:** `seed departments` copies what's still a link and leaves everything else alone. A file that
+  can't be copied stays a link and gets listed, for you to re-upload or delete.
+- **Backups:** once the old sites are gone, the bucket holds the only copy, so media backups run weekly and copies go off
+  the server.
+- **Tracks:** a master's track can be deleted from its row, with its files. Adding one needs a field and a degree too, so
+  it's left out, and so is deleting a bachelor's track, which has no row of its own in the files section.
+- **Out of scope:** the library stays out.
 
 ## Settled While Building
 
@@ -180,7 +200,6 @@ Each of these needs more than the rules above allow for now:
 | The first note on an office with none                                              | Its section would appear and squeeze the notices, against rule 2. Existing notes can be changed and added to       |
 | A description on a link or list item with none, or a link on a list item with none | Having one moves the row to another list, against rule 2                                                           |
 | A link's icon                                                                      | A choice among 12 icons needs a picker that shows them                                                             |
-| File addresses (curriculum, lab files, track plans)                                | They point at files, so they belong with file upload                                                               |
 | Who counts as lab supervisor or expert                                             | An expert with no labs introduction on the page would vanish, with no place left to fix it                         |
 | The head when a department has none                                                | The picker is on the head's card. All eight departments have a head today                                          |
 

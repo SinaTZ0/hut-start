@@ -141,17 +141,20 @@ export async function writeFieldValue({
   id,
   ownerId,
   value,
+  also,
 }: {
   db: Database;
   field: EditField;
   id: string;
   ownerId: string;
   value: unknown;
+  /** Other columns that follow this value, such as a file's format. */
+  also?: Record<string, unknown>;
 }): Promise<void> {
   const row = EDIT_ROWS[field.row];
   await db
     .update(row.table)
-    .set({ [field.column]: value })
+    .set({ [field.column]: value, ...also })
     .where(eq(row.id, id));
   await row.owner.touch({ db, id: ownerId });
 }

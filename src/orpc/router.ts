@@ -1,13 +1,18 @@
 import { createCaptchaChallengeProcedure } from "#/orpc/captcha/procedure";
 import { submitConsultationProcedure } from "#/orpc/consultation/procedure";
 import {
+  addDepartmentDocumentProcedure,
+  addDepartmentLabFileProcedure,
   addDepartmentLabProcedure,
   getDepartmentProcedure,
   listDepartmentsProcedure,
+  removeDepartmentDocumentProcedure,
+  removeDepartmentLabFileProcedure,
   removeDepartmentLabProcedure,
+  removeDepartmentTrackProcedure,
 } from "#/orpc/department/procedure";
 import { getPhonebookProcedure } from "#/orpc/directory/procedure";
-import { editFieldProcedure } from "#/orpc/edit/procedure";
+import { editFieldProcedure, editFileProcedure } from "#/orpc/edit/procedure";
 import { submitFeedbackProcedure } from "#/orpc/feedback/procedure";
 import {
   getArticleProcedure,
@@ -38,9 +43,15 @@ export const router = implementer.router({
     list: listDepartmentsProcedure,
     addLab: addDepartmentLabProcedure,
     removeLab: removeDepartmentLabProcedure,
+    addDocument: addDepartmentDocumentProcedure,
+    addLabFile: addDepartmentLabFileProcedure,
+    removeDocument: removeDepartmentDocumentProcedure,
+    removeLabFile: removeDepartmentLabFileProcedure,
+    removeTrack: removeDepartmentTrackProcedure,
   },
   edit: {
     field: editFieldProcedure,
+    file: editFileProcedure,
   },
   directory: {
     phonebook: getPhonebookProcedure,

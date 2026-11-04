@@ -42,6 +42,7 @@ The browser only ever names a target, such as `lab.name`, never a table or a col
 | Another row on the page | `referenceField`                                                  | `EditableReference`                                                             |
 | Photo                   | `photoField`                                                      | `EditablePhoto`                                                                 |
 | List of texts           | `textListField`, or `textListPartField` for one part of each item | `EditableListItem`, `AddListItem`                                               |
+| File                    | `fileField`                                                       | `EditableFile`; a row's add and remove are `AddFile`, `RemoveFile`              |
 
 Keep a list's rendered order the same as its stored order: an item is reached by its place in the list.
 
@@ -57,3 +58,6 @@ Each write logs the user, the target and the old and new values, which is how a 
 undo.
 
 Adding or removing a row isn't part of this write. It stays with its feature, as `department.addLab` does.
+
+A file can't travel in that write, so `edit.file` takes it, with the same lock, «last updated» and log. Storing it is in
+[media.md](../backend/media.md#files). `edit.field` with an empty value takes a file off, where `required` allows it.

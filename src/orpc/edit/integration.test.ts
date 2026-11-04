@@ -5,10 +5,11 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { db } from "#/db/client.server";
-import { department, departmentMember, office, officeList, officeListItem } from "#/db/schema";
+import { discardFile } from "#/lib/stored-file.server";
+import { department, departmentDocument, departmentMember, office, officeList, officeListItem } from "#/db/schema";
 import type { EditTarget } from "#/orpc/edit/fields";
-import { editFieldProcedure } from "#/orpc/edit/procedure";
-import { editField } from "#/orpc/edit/service";
+import { editFieldProcedure, editFileProcedure } from "#/orpc/edit/procedure";
+import { editField, editFile } from "#/orpc/edit/service";
 
 // The role check is what's under test here, so the session comes from the request's own test header.
 vi.mock("#/lib/auth.server", () => ({
@@ -307,5 +308,65 @@ describe("choices", () => {
 
     expect(await edit({ target: "member.rank", id: facultyId, value: "professor" })).toEqual({ kind: "success" });
     expect((await storedMember(facultyId)).rank).toBe("professor");
+  });
+});
+
+/*===== Files =====*/
+const OLD_LINK = "https://old.example/chart.docx";
+
+async function newDocument() {
+  const [row] = await db
+    .insert(departmentDocument)
+    .values({ departmentId, degree: "bsc", title: { fa: "چارت" }, url: OLD_LINK, format: "docx" })
+    .returning({ id: departmentDocument.id });
+  if (!row) throw new Error("setup failed");
+  return row.id;
+}
+
+async function storedDocument(id: string) {
+  const [row] = await db.select().from(departmentDocument).where(eq(departmentDocument.id, id));
+  if (!row) throw new Error("expected the document");
+  return row;
+}
+
+const pdf = () => new File(["%PDF-1.4 test"], "chart.pdf");
+
+describe("edit.file", () => {
+  it("refuses visitors and plain users", async () => {
+    const id = await newDocument();
+    const input = { target: "document.file", id, file: pdf() } as const;
+
+    await expect(call(editFileProcedure, input, callAs(null))).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(call(editFileProcedure, input, callAs("user"))).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect((await storedDocument(id)).url).toBe(OLD_LINK);
+  });
+
+  it("refuses a file whose bytes aren't what its name says", async () => {
+    const id = await newDocument();
+    const file = new File(["<html><script>alert(1)</script></html>"], "chart.pdf");
+    const result = await editFile({ db, userId: "test-user", target: "document.file", id, file });
+
+    expect(result.kind).toBe("invalid");
+    expect((await storedDocument(id)).url).toBe(OLD_LINK);
+  });
+
+  it("stores the file, and the row's format follows it", async () => {
+    const id = await newDocument();
+    const result = await editFile({ db, userId: "test-user", target: "document.file", id, file: pdf() });
+    const row = await storedDocument(id);
+    await discardFile(row.url);
+
+    expect(result.kind).toBe("success");
+    expect(row.url).toMatch(/^file\/[0-9a-f-]{36}\.pdf$/);
+    expect(row.format).toBe("pdf");
+  });
+
+  it("can't take off a file the row can't do without", async () => {
+    const id = await newDocument();
+    const result = await edit({ target: "document.file", id, value: "" });
+
+    expect(result.kind).toBe("invalid");
+    expect((await storedDocument(id)).url).toBe(OLD_LINK);
   });
 });

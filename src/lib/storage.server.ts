@@ -51,11 +51,13 @@ export async function putObject({
   key,
   body,
   contentType,
+  contentDisposition,
   cacheControl = "public, max-age=31536000, immutable",
 }: {
   key: string;
   body: Buffer;
   contentType: string;
+  contentDisposition?: string;
   cacheControl?: string;
 }): Promise<void> {
   await getClient().send(
@@ -64,6 +66,7 @@ export async function putObject({
       Key: key,
       Body: body,
       ContentType: contentType,
+      ContentDisposition: contentDisposition,
       CacheControl: cacheControl,
     }),
   );

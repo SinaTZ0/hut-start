@@ -2,6 +2,7 @@ import { DEPARTMENT_EDIT_FIELDS } from "#/orpc/department/edit-fields";
 import type {
   ChoiceField,
   EditField,
+  FileField,
   PhotoField,
   ReferenceField,
   TextField,
@@ -33,4 +34,5 @@ export type TypedTarget = TargetsOf<TextField | ValueField>;
 export type ChoiceTarget = TargetsOf<ChoiceField>;
 export type ReferenceTarget = TargetsOf<ReferenceField>;
 export type PhotoTarget = TargetsOf<PhotoField>;
+export type FileTarget = TargetsOf<FileField>;
 export type ListTarget = TargetsOf<TextListField>;

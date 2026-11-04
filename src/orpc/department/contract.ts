@@ -120,6 +120,19 @@ const addDepartmentLabInputSchema = z.strictObject({ departmentId: z.uuid(), nam
 
 const removeDepartmentLabInputSchema = z.strictObject({ id: z.uuid() });
 
+const addDepartmentDocumentInputSchema = z.strictObject({
+  departmentId: z.uuid(),
+  degree: z.enum(DEGREES),
+  title: z.string(),
+  file: z.file(),
+});
+
+const addDepartmentLabFileInputSchema = z.strictObject({ departmentId: z.uuid(), title: z.string(), file: z.file() });
+
+const removeDepartmentFileInputSchema = z.strictObject({ id: z.uuid() });
+
+const removeDepartmentTrackInputSchema = z.strictObject({ id: z.uuid() });
+
 /*===== Errors =====*/
 const notFoundErrors = {
   NOT_FOUND: { message: "Department not found.", data: errorDataSchema },
@@ -146,9 +159,44 @@ export const removeDepartmentLabContract = oc
   .input(removeDepartmentLabInputSchema)
   .output(z.void());
 
+/** Adds a curriculum file at the end of the list. Admin only. */
+export const addDepartmentDocumentContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(addDepartmentDocumentInputSchema)
+  .output(z.void());
+
+/** Adds a labs file at the end of the list. Admin only. */
+export const addDepartmentLabFileContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(addDepartmentLabFileInputSchema)
+  .output(z.void());
+
+/** Deletes a curriculum file, from the page and from storage. Admin only. */
+export const removeDepartmentDocumentContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(removeDepartmentFileInputSchema)
+  .output(z.void());
+
+/** Deletes a labs file, from the page and from storage. Admin only. */
+export const removeDepartmentLabFileContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(removeDepartmentFileInputSchema)
+  .output(z.void());
+
+/** Deletes a track, with its files, from everywhere the page shows it. Admin only. */
+export const removeDepartmentTrackContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(removeDepartmentTrackInputSchema)
+  .output(z.void());
+
 export const departmentContract = {
   get: getDepartmentContract,
   list: listDepartmentsContract,
   addLab: addDepartmentLabContract,
   removeLab: removeDepartmentLabContract,
+  addDocument: addDepartmentDocumentContract,
+  addLabFile: addDepartmentLabFileContract,
+  removeDocument: removeDepartmentDocumentContract,
+  removeLabFile: removeDepartmentLabFileContract,
+  removeTrack: removeDepartmentTrackContract,
 };

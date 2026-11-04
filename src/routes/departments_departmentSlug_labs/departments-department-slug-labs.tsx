@@ -10,7 +10,9 @@ import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { ItemGroup } from "#/components/primitive/item/item";
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { AddListItem, Editable, EditableListItem } from "#/components/shared/editable/editable";
+import { AddFile, EditableFile, RemoveFile } from "#/components/shared/editable/editable-file";
 import { FileRow } from "#/components/shared/file-row/file-row";
+import { LAB_FILE_FORMATS } from "#/orpc/department/constants";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
@@ -82,6 +84,7 @@ function LabsPage() {
   const supervisors = people.filter((member) => member.labRole === "supervisor");
   const experts = people.filter((member) => member.labRole === "expert");
   const title = m.labs_title({ name: department.name });
+  const editing = useEditing();
 
   let number = 0;
   return (
@@ -171,7 +174,8 @@ function LabsPage() {
       {/*===== Files and Other Labs =====*/}
       <section aria-labelledby="labs-files-title" className="border-t bg-background-alt">
         <div className="mx-auto max-w-site px-gutter py-section">
-          {department.labFiles.length > 0 && (
+          {/* Stays while editing, or «add file» would go with the last file. */}
+          {(department.labFiles.length > 0 || editing) && (
             <>
               <RuledHeading id="labs-files-title" number={++number} title={m.labs_files_title()} />
               <ItemGroup variant="ruled" className="mt-8">
@@ -181,9 +185,28 @@ function LabsPage() {
                     title={<Editable target="labFile.title" id={file.id} value={file.title} />}
                     url={file.url}
                     format={file.format}
+                    controls={
+                      editing && (
+                        <>
+                          <EditableFile target="labFile.file" id={file.id} hasFile label={m.edit_file_change()} />
+                          <RemoveFile
+                            name={file.title}
+                            remove={() => orpc.department.removeLabFile.call({ id: file.id })}
+                          />
+                        </>
+                      )
+                    }
                   />
                 ))}
               </ItemGroup>
+              <div className="mt-3 empty:hidden">
+                <AddFile
+                  formats={LAB_FILE_FORMATS}
+                  add={({ title: fileTitle, file }) =>
+                    orpc.department.addLabFile.call({ departmentId: department.id, title: fileTitle, file })
+                  }
+                />
+              </div>
             </>
           )}
           <OtherLabs department={department} />

@@ -13,8 +13,39 @@ import { m } from "#/paraglide/messages";
  * the download, a «دریافت» button from `md` up like a department's track buttons (a phone keeps the bare icon). The whole
  * row is the link; the button only makes it look pressable. A department's curriculum, an office's guides and the
  * forms page all list files this way.
+ *
+ * With `controls`, for editing, the row isn't a link: they take the download's place, so the row keeps its shape.
  */
-export function FileRow({ title, url, format }: { title: ReactNode; url: string; format: string }) {
+export function FileRow({
+  title,
+  url,
+  format,
+  controls,
+}: {
+  title: ReactNode;
+  url: string;
+  format: string;
+  controls?: ReactNode;
+}) {
+  if (controls) {
+    return (
+      <li>
+        <Item>
+          <ItemMedia>
+            <FileTextIcon />
+          </ItemMedia>
+          <ItemContent>
+            <ItemTitle>{title}</ItemTitle>
+          </ItemContent>
+          <Badge variant="outline" dir="ltr">
+            {format.toUpperCase()}
+          </Badge>
+          <ItemActions>{controls}</ItemActions>
+        </Item>
+      </li>
+    );
+  }
+
   return (
     <li>
       <Item render={<SiteLink href={url} />}>

@@ -32,8 +32,9 @@ With no command, a menu with the stack's status under it.
   seed [all]                    all loads departments, pages and archive, in this order; without a part, on a
                                 terminal, it asks which
   seed departments [--replace] [<slug>...]
-                                the departments' pages that are missing; --replace loads existing ones again
-                                (editors' changes are lost), slugs limit it to those departments
+                                the departments' pages that are missing, and their files still on the old sites
+                                copied into storage; --replace loads existing ones again (editors' changes are
+                                lost), slugs limit it to those departments
   seed pages [--replace] [offices|library|phonebook...]
                                 the offices' pages, the forms and the phone book where missing;
                                 --replace loads them again (editors' changes are lost)

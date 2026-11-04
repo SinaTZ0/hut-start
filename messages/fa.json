@@ -1234,5 +1234,38 @@
         "": "این متن حداکثر می‌تواند {maxText} نویسه باشد."
       }
     }
-  ]
+  ],
+  "department_edit_label_file": "فایل",
+  "edit_file_change": "تغییر فایل",
+  "edit_file_choose": "انتخاب فایل",
+  "edit_file_remove": "حذف فایل",
+  "edit_file_failed": "فایل ذخیره نشد.",
+  "edit_file_unusable": "این فایل پذیرفته نیست. فرمت‌های مجاز: {formats}",
+  "edit_file_add": "افزودن فایل",
+  "edit_file_add_confirm": "افزودن",
+  "edit_file_add_failed": "فایل اضافه نشد.",
+  "edit_file_title": "عنوان فایل",
+  "edit_file_remove_label": "حذف {name}",
+  "edit_file_remove_title": "«{name}» حذف شود؟",
+  "edit_file_remove_details": "فایل هم برای همیشه پاک می‌شود. این کار برگشت‌پذیر نیست.",
+  "edit_file_remove_confirm": "حذف",
+  "edit_file_remove_cancel": "انصراف",
+  "edit_file_remove_failed": "حذف نشد.",
+  "edit_file_too_big": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حجم فایل باید کمتر از {maxText} مگابایت باشد."
+      }
+    }
+  ],
+  "edit_file_limits": [
+    {
+      "declarations": ["input formats", "input max", "local maxText = max: number"],
+      "match": {
+        "": "{formats}، حداکثر {maxText} مگابایت"
+      }
+    }
+  ],
+  "department_track_remove_details": "این گرایش از بخش گرایش‌ها و شمارش‌های صفحه هم حذف می‌شود و فایل‌هایش برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست."
 }

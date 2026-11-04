@@ -16,6 +16,7 @@ import type {
 } from "#/db/schema";
 import { toLatinDigits } from "#/lib/digits";
 import type { LocalizedText } from "#/lib/localized-text";
+import type { FileFormat } from "#/lib/stored-file";
 import { m } from "#/paraglide/messages";
 
 /*===== Edit Fields =====*/
@@ -89,7 +90,19 @@ export type ReferenceField = FieldBase & { kind: "reference"; references: EditRo
 /** An uploaded portrait. The value is the upload's id, or empty to take the photo off. */
 export type PhotoField = FieldBase & { kind: "photo" };
 
-export type EditField = TextField | ValueField | ChoiceField | TextListField | ReferenceField | PhotoField;
+/**
+ * A downloadable file, the same in both languages. The column holds where it is (`src/lib/stored-file.server.ts`), and
+ * `formatColumn`, on a row that shows its format, follows the file. A new file comes through `edit.file`, and `edit.field`
+ * with an empty value takes it off, where `required` allows that.
+ */
+export type FileField = FieldBase & {
+  kind: "file";
+  formats: readonly FileFormat[];
+  required: boolean;
+  formatColumn?: string;
+};
+
+export type EditField = TextField | ValueField | ChoiceField | TextListField | ReferenceField | PhotoField | FileField;
 
 /*===== Shared Values =====*/
 export const NAME_MAX_LENGTH = 120;
@@ -248,6 +261,20 @@ export function photoField<Row extends EditRowName>(field: {
   label: () => string;
 }): PhotoField {
   return { kind: "photo", ...field };
+}
+
+export function fileField<Row extends EditRowName>({
+  required = false,
+  ...field
+}: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+  formats: readonly FileFormat[];
+  required?: boolean;
+  formatColumn?: ColumnHolding<Row, string>;
+}): FileField {
+  return { kind: "file", required, ...field };
 }
 
 export function referenceField<Row extends EditRowName>(field: {

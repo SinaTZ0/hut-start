@@ -1,6 +1,6 @@
-# Media (Images)
+# Media (Images and Files)
 
-How the app stores, processes and serves uploaded images.
+How the app stores, processes and serves uploaded images, and stores and serves downloadable files.
 
 ## Overview
 
@@ -85,6 +85,24 @@ One `media` table records every upload (`src/db/schema.ts`). Entities point to i
    past the attach window means a save and the cleanup can never race. The `attached_at, created_at` index serves the
    scan.
 
+## Files
+
+Downloadable files (a department's curriculum, track plans, lab files) go in the same bucket, but nothing is done to them,
+so they have no variants and no `media` row (`src/lib/stored-file.server.ts`).
+
+- **Where:** `file/{id}.{format}`. A row's url column holds that key, or a link to another site for a file not moved yet.
+  `fileUrl` turns it into the address a browser uses. A new file gets a new key, so a URL never changes content.
+- **No table, no cleanup job:** an admin uploads and saves in one request (`edit.file`, `department.addDocument`,
+  `department.addLabFile`), so nothing waits for a form to be saved. The old file is deleted once the row is saved. If
+  that delete fails it's logged, and the unused file stays.
+- **Checks:** at most 20 MB (`FILE_MAX_BYTES`), admin only. The format comes from the file's first bytes, not its name or
+  `Content-Type`. The name only settles what the bytes can't: `.doc` shares its bytes with Excel and PowerPoint, and
+  `.docx` with zip and Office ones, so any other name there is refused.
+- **Serving:** always `Content-Disposition: attachment`, with the name it came with, so a browser saves a file instead of
+  showing it on our domain.
+- **Existing files:** `seed departments` copies the ones still linked on the old sites. A file that can't be copied stays a
+  link and is listed.
+
 ## Rendering
 
 `MediaImage` (`src/components/shared/media-image/`) takes the media and a variant name and renders an `<img>` with its
@@ -96,8 +114,9 @@ its background. `alt` text is required.
 `compose.prod.yaml` runs SeaweedFS with no published ports and serves the bucket read-only behind the app's own origin
 through Caddy (`deploy/Caddyfile`, docs/deployment.md):
 
-- Only `GET`/`HEAD` of a path shaped like `/media/{kind}/{mediaId}/{variant}.webp` reaches the store. That shape blocks
-  bucket listing and every other S3 operation, and the query string is dropped. Anything else under `/media` is a 404.
+- Only `GET`/`HEAD` of a path shaped like `/media/{kind}/{mediaId}/{variant}.webp` or `/media/file/{id}.{format}` reaches
+  the store. That shape blocks bucket listing and every other S3 operation, and the query string is dropped. Anything
+  else under `/media` is a 404.
 - Visitors' `Authorization` and `Cookie` headers are never forwarded. Reads use the store's `anonymous` identity, which
   may only read the bucket.
 - The app writes with its own identity (read and write on its bucket only). Creating the bucket needs the `admin`

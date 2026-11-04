@@ -1252,5 +1252,38 @@
         "": "This can be at most {maxText} characters."
       }
     }
-  ]
+  ],
+  "department_edit_label_file": "File",
+  "edit_file_change": "Change file",
+  "edit_file_choose": "Choose a file",
+  "edit_file_remove": "Remove file",
+  "edit_file_failed": "Couldn't save the file.",
+  "edit_file_unusable": "This file can't be used. Allowed formats: {formats}",
+  "edit_file_add": "Add file",
+  "edit_file_add_confirm": "Add",
+  "edit_file_add_failed": "Couldn't add the file.",
+  "edit_file_title": "File title",
+  "edit_file_remove_label": "Remove {name}",
+  "edit_file_remove_title": "Remove {name}?",
+  "edit_file_remove_details": "The file itself is deleted too. This can't be undone.",
+  "edit_file_remove_confirm": "Remove",
+  "edit_file_remove_cancel": "Cancel",
+  "edit_file_remove_failed": "Couldn't remove it.",
+  "edit_file_too_big": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "The file must be smaller than {maxText} MB."
+      }
+    }
+  ],
+  "edit_file_limits": [
+    {
+      "declarations": ["input formats", "input max", "local maxText = max: number"],
+      "match": {
+        "": "{formats}, up to {maxText} MB"
+      }
+    }
+  ],
+  "department_track_remove_details": "It also goes from the fields section and the page's counts, and its files are deleted. This can't be undone."
 }

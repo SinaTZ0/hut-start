@@ -90,7 +90,7 @@ function DepartmentPage() {
       <Faculty department={department} rank={rank} onRankChange={changeRank} />
       {/* Stays while editing, or «add lab» would go with the last lab. */}
       {(department.labs.length > 0 || editing) && <Labs department={department} drawings={drawings} />}
-      {department.documents.length > 0 && <Documents department={department} />}
+      <Documents department={department} />
       <OtherDepartments department={department} />
     </EditablePage>
   );

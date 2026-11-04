@@ -1,9 +1,10 @@
 import { RANK_LABELS } from "#/lib/university/people";
-import { ACADEMIC_RANKS } from "#/orpc/department/constants";
+import { ACADEMIC_RANKS, DOCUMENT_FORMATS, LAB_FILE_FORMATS } from "#/orpc/department/constants";
 import {
   choiceField,
   countField,
   emailField,
+  fileField,
   HONORIFIC_OPTIONS,
   linkField,
   NAME_MAX_LENGTH,
@@ -107,6 +108,18 @@ export const DEPARTMENT_EDIT_FIELDS = {
     label: m.department_edit_label_track_note,
     max: 200,
   }),
+  "track.plan": fileField({
+    row: "track",
+    column: "planUrl",
+    label: m.department_track_plan,
+    formats: DOCUMENT_FORMATS,
+  }),
+  "track.chart": fileField({
+    row: "track",
+    column: "chartUrl",
+    label: m.department_track_chart,
+    formats: DOCUMENT_FORMATS,
+  }),
   "lab.name": textField({
     row: "lab",
     column: "name",
@@ -145,6 +158,22 @@ export const DEPARTMENT_EDIT_FIELDS = {
     column: "title",
     label: m.department_edit_label_document_title,
     max: 200,
+    required: true,
+  }),
+  "labFile.file": fileField({
+    row: "labFile",
+    column: "url",
+    formatColumn: "format",
+    label: m.department_edit_label_file,
+    formats: LAB_FILE_FORMATS,
+    required: true,
+  }),
+  "document.file": fileField({
+    row: "document",
+    column: "url",
+    formatColumn: "format",
+    label: m.department_edit_label_file,
+    formats: DOCUMENT_FORMATS,
     required: true,
   }),
 };

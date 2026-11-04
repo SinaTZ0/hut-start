@@ -1,5 +1,7 @@
 import { db } from "#/db/client.server";
 import { user } from "#/db/schema";
+import type { FileFormat } from "#/lib/stored-file";
+import { type StoredFile, storeFile } from "#/lib/stored-file.server";
 import { uploadMedia } from "#/orpc/media/service";
 
 /*===== Seed Media =====*/
@@ -32,6 +34,41 @@ export async function uploadPhoto({ url, uploader }: { url: string; uploader: st
   } catch (error) {
     console.warn(`Skipped a photo (${error instanceof Error ? error.message : error}): ${url}`);
     return null;
+  }
+}
+
+/*===== Files =====*/
+const FORMAT_IN_URL = /\.(pdf|docx?|zip|rar)(?:[/?#]|$)/i;
+
+/**
+ * Downloads a file from the old sites and puts it in our storage, named for a person to read. A row without a format of
+ * its own takes the one its link names.
+ *
+ * @returns The stored file, or why it couldn't be: the caller leaves that row's link as it is.
+ */
+export async function copyFile({
+  url,
+  name,
+  format,
+  formats,
+}: {
+  url: string;
+  name: string;
+  format?: string;
+  formats: readonly FileFormat[];
+}): Promise<StoredFile> {
+  try {
+    const response = await fetch(url, {
+      headers: { ...BROWSER_HEADERS, accept: "*/*" },
+      signal: AbortSignal.timeout(120_000),
+    });
+    if (!response.ok) return { kind: "invalid", message: `HTTP ${response.status}` };
+
+    const extension = format ?? FORMAT_IN_URL.exec(decodeURI(url))?.[1]?.toLowerCase() ?? "";
+    const file = new File([await response.arrayBuffer()], `${name}.${extension}`);
+    return await storeFile({ file, formats });
+  } catch (error) {
+    return { kind: "invalid", message: error instanceof Error ? error.message : String(error) };
   }
 }
 

@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { db } from "#/db/client.server";
 import type { Database } from "#/db/client.server";
@@ -22,9 +22,19 @@ import {
 } from "#/db/schema";
 import type { DepartmentMilestone } from "#/db/schema";
 import type { LocalizedText } from "#/lib/localized-text";
+import type { FileFormat } from "#/lib/stored-file";
 import { normalizePersianText } from "#/lib/persian-text";
-import type { AcademicRank, Degree, DocumentFormat, Honorific, MemberKind } from "#/orpc/department/constants";
-import { uploadPhoto, systemUser } from "#/db/seed-media";
+import {
+  type AcademicRank,
+  type Degree,
+  DOCUMENT_FORMATS,
+  type DocumentFormat,
+  type Honorific,
+  LAB_FILE_FORMATS,
+  type MemberKind,
+} from "#/orpc/department/constants";
+import { copyFile, uploadPhoto, systemUser } from "#/db/seed-media";
+import { discardFile, isStoredFile } from "#/lib/stored-file.server";
 import { attachMedia, deleteMedia } from "#/orpc/media/service";
 
 /*===== Seed Departments =====*/
@@ -33,7 +43,10 @@ import { attachMedia, deleteMedia } from "#/orpc/media/service";
 // the seed creates (see `systemUser`).
 //
 // A department that already exists is skipped, so the editor's changes are never overwritten. `--replace` deletes it
-// first (its photos too) and loads it again; name slugs after it to limit the run: `-- --replace ee`.
+// first (its photos and files too) and loads it again; name slugs after it to limit the run: `-- --replace ee`.
+//
+// Either way, its files still linked on the old sites are then copied into the app's storage, leaving everything else
+// alone. One that can't be copied stays a link and is listed at the end, and the next run tries it again.
 
 /*===== Types =====*/
 export type DepartmentSeed = {
@@ -110,8 +123,109 @@ function labPart({ labs, name }: { labs: LabsSeed | undefined; name: LocalizedTe
   return { labRole: person?.role ?? null, labNote: person?.note ?? null };
 }
 
+/*===== Files =====*/
+type FileRow = {
+  url: string;
+  name: string;
+  format?: string;
+  formats: readonly FileFormat[];
+  /** Points the row at the stored file, unless its link changed meanwhile. Returns whether it did. */
+  moveTo: (input: { key: string; format: string }) => Promise<boolean>;
+};
+
+/** A track's file in one of its two places, if it has one there. */
+function trackFile(
+  track: typeof departmentTrack.$inferSelect,
+  part: "planUrl" | "chartUrl",
+  suffix: string,
+): FileRow[] {
+  const url = track[part];
+  if (!url) return [];
+  return [
+    {
+      url,
+      name: `${track.name.fa} - ${suffix}`,
+      formats: DOCUMENT_FORMATS,
+      moveTo: async ({ key }) => {
+        const moved = await db
+          .update(departmentTrack)
+          .set({ [part]: key })
+          .where(and(eq(departmentTrack.id, track.id), eq(departmentTrack[part], url)))
+          .returning({ id: departmentTrack.id });
+        return moved.length > 0;
+      },
+    },
+  ];
+}
+
+/** Every file on a department's page, whichever row and column it's on. */
+async function fileRows(departmentId: string): Promise<FileRow[]> {
+  const documents = await db.select().from(departmentDocument).where(eq(departmentDocument.departmentId, departmentId));
+  const labFiles = await db.select().from(departmentLabFile).where(eq(departmentLabFile.departmentId, departmentId));
+  const tracks = await db.select().from(departmentTrack).where(eq(departmentTrack.departmentId, departmentId));
+
+  return [
+    ...documents.map((row) => ({
+      url: row.url,
+      name: row.title.fa,
+      format: row.format,
+      formats: DOCUMENT_FORMATS,
+      moveTo: async ({ key, format }: { key: string; format: string }) => {
+        const moved = await db
+          .update(departmentDocument)
+          .set({ url: key, format })
+          .where(and(eq(departmentDocument.id, row.id), eq(departmentDocument.url, row.url)))
+          .returning({ id: departmentDocument.id });
+        return moved.length > 0;
+      },
+    })),
+    ...labFiles.map((row) => ({
+      url: row.url,
+      name: row.title.fa,
+      format: row.format,
+      formats: LAB_FILE_FORMATS,
+      moveTo: async ({ key, format }: { key: string; format: string }) => {
+        const moved = await db
+          .update(departmentLabFile)
+          .set({ url: key, format })
+          .where(and(eq(departmentLabFile.id, row.id), eq(departmentLabFile.url, row.url)))
+          .returning({ id: departmentLabFile.id });
+        return moved.length > 0;
+      },
+    })),
+    ...tracks.flatMap((track) => [
+      ...trackFile(track, "planUrl", "برنامه درسی"),
+      ...trackFile(track, "chartUrl", "چارت"),
+    ]),
+  ];
+}
+
+/**
+ * Copies a department's files still linked on the old sites into storage. «Last updated» stays: the page shows the same
+ * files.
+ *
+ * @returns The ones that couldn't be copied, which stay links.
+ */
+async function moveFiles(departmentId: string): Promise<{ moved: number; failed: string[] }> {
+  let moved = 0;
+  const failed: string[] = [];
+
+  for (const row of await fileRows(departmentId)) {
+    if (isStoredFile(row.url)) continue;
+
+    const stored = await copyFile({ url: row.url, name: row.name, format: row.format, formats: row.formats });
+    if (stored.kind === "invalid") {
+      failed.push(`${row.name} (${stored.message}): ${row.url}`);
+      continue;
+    }
+    if (await row.moveTo({ key: stored.key, format: stored.format })) moved += 1;
+    else await discardFile(stored.key);
+  }
+  return { moved, failed };
+}
+
 /*===== Remove =====*/
-/** Deletes a department, its rows (cascade) and then its photos' files. */
+/** Deletes a department, its rows (cascade) and then its photos and stored files. */
 async function removeDepartment({ slug }: { slug: string }): Promise<void> {
   const [record] = await db.select({ id: department.id }).from(department).where(eq(department.slug, slug));
   if (!record) return;
@@ -120,9 +234,11 @@ async function removeDepartment({ slug }: { slug: string }): Promise<void> {
     .select({ id: departmentMember.photoMediaId })
     .from(departmentMember)
     .where(eq(departmentMember.departmentId, record.id));
+  const files = await fileRows(record.id);
   await db.delete(department).where(eq(department.id, record.id));
 
   for (const { id } of photos) if (id) await deleteMedia({ db, mediaId: id });
+  for (const { url } of files) await discardFile(url);
 }
 
 /*===== Insert =====*/
@@ -236,6 +352,7 @@ const replace = args.includes("--replace");
 const only = args.filter((arg) => !arg.startsWith("--"));
 
 const system = await systemUser();
+const notMoved: string[] = [];
 
 for (const seed of DEPARTMENTS) {
   if (only.length > 0 && !only.includes(seed.slug)) continue;
@@ -243,18 +360,28 @@ for (const seed of DEPARTMENTS) {
   const [existing] = await db.select({ id: department.id }).from(department).where(eq(department.slug, seed.slug));
   if (existing && !replace) {
     console.info(`Skipped ${seed.slug}: it exists. Pass --replace to load it again.`);
-    continue;
-  }
-  if (existing) await removeDepartment({ slug: seed.slug });
+  } else {
+    if (existing) await removeDepartment({ slug: seed.slug });
 
-  // Downloads and uploads happen before the transaction, so it doesn't hold a connection open over the network.
-  const photos: (string | null)[] = [];
-  for (const member of allMembers(seed)) {
-    photos.push(member.photoUrl ? await uploadPhoto({ url: member.photoUrl, uploader: system.id }) : null);
+    // Downloads and uploads happen before the transaction, so it doesn't hold a connection open over the network.
+    const photos: (string | null)[] = [];
+    for (const member of allMembers(seed)) {
+      photos.push(member.photoUrl ? await uploadPhoto({ url: member.photoUrl, uploader: system.id }) : null);
+    }
+
+    await db.transaction((tx) => insertDepartment({ tx, seed, photos, uploader: system.id }));
+    console.info(`Seeded ${seed.slug}: ${photos.filter(Boolean).length} photos.`);
   }
 
-  await db.transaction((tx) => insertDepartment({ tx, seed, photos, uploader: system.id }));
-  console.info(`Seeded ${seed.slug}: ${photos.filter(Boolean).length} photos.`);
+  const [record] = await db.select({ id: department.id }).from(department).where(eq(department.slug, seed.slug));
+  if (!record) throw new Error(`${seed.slug} isn't there after seeding it`);
+  const { moved, failed } = await moveFiles(record.id);
+  notMoved.push(...failed);
+  if (moved > 0) console.info(`Moved ${moved} files of ${seed.slug} into storage.`);
+}
+
+if (notMoved.length > 0) {
+  console.warn(`These files stay links, for an admin to upload again or delete:\n${notMoved.join("\n")}`);
 }
 
 await db.$client.end();

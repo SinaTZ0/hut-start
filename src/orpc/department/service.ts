@@ -1,13 +1,18 @@
 import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
-import { DEPARTMENT_SLUG_PATTERN } from "#/orpc/department/constants";
+import { discardFile, type StoredFile, storeFile } from "#/lib/stored-file.server";
+import type { FileFormat } from "#/lib/stored-file";
+import { type Degree, DEPARTMENT_SLUG_PATTERN, DOCUMENT_FORMATS, LAB_FILE_FORMATS } from "#/orpc/department/constants";
 import type { Department, DepartmentSummary } from "#/orpc/department/contract";
 import { DEPARTMENT_EDIT_FIELDS } from "#/orpc/department/edit-fields";
 import { toDepartmentSummary, toPublicDepartment } from "#/orpc/department/mapper";
 import {
   countFaculty,
   countLabs,
+  deleteDocument,
   deleteLab,
+  deleteLabFile,
+  deleteTrack,
   findAllFields,
   findDepartmentBySlug,
   findDepartments,
@@ -17,7 +22,9 @@ import {
   findLabs,
   findMembers,
   findTracks,
+  insertDocumentAtEnd,
   insertLabAtEnd,
+  insertLabFileAtEnd,
   touchDepartment,
 } from "#/orpc/department/repository";
 import { cleanText, type EditResult } from "#/orpc/edit/service";
@@ -129,4 +136,186 @@ export function removeDepartmentLab({
     log.info({ userId, id, departmentId: removed.departmentId, name: removed.name }, "department lab removed");
     return { kind: "success" };
   });
+}
+
+/*===== Files =====*/
+// A new row of its own, so these stay with their feature too. The file is stored before the row is written, so the row
+// isn't locked over the network, and it's deleted again if the row can't take it.
+
+/**
+ * Adds a file with its title. Only in Persian, as a lab: a new row needs the text every language falls back to.
+ *
+ * @throws When the bucket or the database fails.
+ */
+async function addFileRow({
+  db,
+  locale,
+  departmentId,
+  title,
+  file,
+  formats,
+  max,
+  insert,
+  logged,
+}: {
+  db: Database;
+  locale: Locale;
+  departmentId: string;
+  title: string;
+  file: File;
+  formats: readonly FileFormat[];
+  max: number;
+  /** Writes the row, and says whether the department exists. */
+  insert: (input: {
+    tx: Database;
+    stored: Extract<StoredFile, { kind: "ok" }>;
+    title: { [baseLocale]: string };
+  }) => Promise<boolean>;
+  logged: Record<string, unknown>;
+}): Promise<EditResult> {
+  const cleaned = cleanText({ value: title });
+  if (locale !== baseLocale) return { kind: "invalid", message: m.edit_persian_first() };
+  if (!cleaned) return { kind: "invalid", message: m.edit_required() };
+  if (cleaned.length > max) return { kind: "invalid", message: m.edit_too_long({ max }) };
+
+  const stored = await storeFile({ file, formats });
+  if (stored.kind === "invalid") return stored;
+
+  const added = await db
+    .transaction(async (tx) => {
+      if (!(await insert({ tx, stored, title: { [baseLocale]: cleaned } }))) return false;
+      await touchDepartment({ db: tx, id: departmentId });
+      return true;
+    })
+    .catch(async (error: unknown) => {
+      await discardFile(stored.key);
+      throw error;
+    });
+  if (!added) {
+    await discardFile(stored.key);
+    return { kind: "not-found" };
+  }
+
+  log.info({ ...logged, departmentId, title: cleaned, key: stored.key }, "department file added");
+  return { kind: "success" };
+}
+
+export function addDepartmentDocument({
+  db,
+  userId,
+  locale,
+  departmentId,
+  degree,
+  title,
+  file,
+}: {
+  db: Database;
+  userId: string;
+  locale: Locale;
+  departmentId: string;
+  degree: Degree;
+  title: string;
+  file: File;
+}): Promise<EditResult> {
+  return addFileRow({
+    db,
+    locale,
+    departmentId,
+    title,
+    file,
+    formats: DOCUMENT_FORMATS,
+    max: DEPARTMENT_EDIT_FIELDS["document.title"].max,
+    logged: { userId, degree },
+    insert: ({ tx, stored, title: text }) =>
+      insertDocumentAtEnd({
+        db: tx,
+        values: { departmentId, degree, title: text, url: stored.key, format: stored.format },
+      }),
+  });
+}
+
+export function addDepartmentLabFile({
+  db,
+  userId,
+  locale,
+  departmentId,
+  title,
+  file,
+}: {
+  db: Database;
+  userId: string;
+  locale: Locale;
+  departmentId: string;
+  title: string;
+  file: File;
+}): Promise<EditResult> {
+  return addFileRow({
+    db,
+    locale,
+    departmentId,
+    title,
+    file,
+    formats: LAB_FILE_FORMATS,
+    max: DEPARTMENT_EDIT_FIELDS["labFile.title"].max,
+    logged: { userId },
+    insert: ({ tx, stored, title: text }) =>
+      insertLabFileAtEnd({ db: tx, values: { departmentId, title: text, url: stored.key, format: stored.format } }),
+  });
+}
+
+/** Deletes a row with `remove`, moves «last updated», and deletes its file once that's saved. */
+async function removeFileRow({
+  db,
+  userId,
+  id,
+  remove,
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+  remove: (tx: Database) => Promise<{ departmentId: string; url: string } | undefined>;
+}): Promise<{ kind: "success" } | { kind: "not-found" }> {
+  const removed = await db.transaction(async (tx) => {
+    const row = await remove(tx);
+    if (row) await touchDepartment({ db: tx, id: row.departmentId });
+    return row;
+  });
+  if (!removed) return { kind: "not-found" };
+
+  await discardFile(removed.url);
+  log.info({ userId, id, departmentId: removed.departmentId, url: removed.url }, "department file removed");
+  return { kind: "success" };
+}
+
+export function removeDepartmentDocument(input: { db: Database; userId: string; id: string }) {
+  return removeFileRow({ ...input, remove: (tx) => deleteDocument({ db: tx, id: input.id }) });
+}
+
+export function removeDepartmentLabFile(input: { db: Database; userId: string; id: string }) {
+  return removeFileRow({ ...input, remove: (tx) => deleteLabFile({ db: tx, id: input.id }) });
+}
+
+/*===== Tracks =====*/
+
+/** Deletes a track, which goes from everywhere the page shows it, and its files once that's saved. */
+export async function removeDepartmentTrack({
+  db,
+  userId,
+  id,
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+}): Promise<{ kind: "success" } | { kind: "not-found" }> {
+  const removed = await db.transaction(async (tx) => {
+    const row = await deleteTrack({ db: tx, id });
+    if (row) await touchDepartment({ db: tx, id: row.departmentId });
+    return row;
+  });
+  if (!removed) return { kind: "not-found" };
+
+  if (removed.planUrl) await discardFile(removed.planUrl);
+  if (removed.chartUrl) await discardFile(removed.chartUrl);
+  log.info({ userId, id, ...removed }, "department track removed");
+  return { kind: "success" };
 }

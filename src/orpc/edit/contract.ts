@@ -16,6 +16,13 @@ const editFieldInputSchema = z.strictObject({
   index: z.number().int().min(0).optional(),
 });
 
+const editFileInputSchema = z.strictObject({
+  target: z.enum(EDIT_TARGETS),
+  /** The row the file is on. */
+  id: z.uuid(),
+  file: z.file(),
+});
+
 /*===== Errors =====*/
 const notFoundErrors = {
   NOT_FOUND: { message: "The value to change wasn't found.", data: errorDataSchema },
@@ -28,6 +35,13 @@ export const editFieldContract = oc
   .input(editFieldInputSchema)
   .output(z.void());
 
+/** Puts a new file in a row's place, for both languages. Admin only. */
+export const editFileContract = oc
+  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
+  .input(editFileInputSchema)
+  .output(z.void());
+
 export const editContract = {
   field: editFieldContract,
+  file: editFileContract,
 };

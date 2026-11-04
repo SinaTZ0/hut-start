@@ -1,3 +1,4 @@
+import { fileUrl } from "#/lib/stored-file.server";
 import { localize, localizeOptional } from "#/lib/localized-text";
 import { oneOf } from "#/orpc/allowed-values";
 import {
@@ -116,8 +117,8 @@ export function toPublicDepartment({
           degree: oneOf({ allowed: DEGREES, value: track.degree, what: "department degree" }),
           name: localize(track.name),
           note: localizeOptional(track.note),
-          planUrl: track.planUrl,
-          chartUrl: track.chartUrl,
+          planUrl: track.planUrl && fileUrl(track.planUrl),
+          chartUrl: track.chartUrl && fileUrl(track.chartUrl),
         })),
     })),
     labsIntro: paragraphs(localizeOptional(department.labsIntro)),
@@ -130,14 +131,14 @@ export function toPublicDepartment({
     labFiles: labFiles.map((file) => ({
       id: file.id,
       title: localize(file.title),
-      url: file.url,
+      url: fileUrl(file.url),
       format: oneOf({ allowed: LAB_FILE_FORMATS, value: file.format, what: "department lab file format" }),
     })),
     documents: documents.map((document) => ({
       id: document.id,
       degree: oneOf({ allowed: DEGREES, value: document.degree, what: "department degree" }),
       title: localize(document.title),
-      url: document.url,
+      url: fileUrl(document.url),
       format: oneOf({ allowed: DOCUMENT_FORMATS, value: document.format, what: "department document format" }),
       archived: document.archived,
     })),

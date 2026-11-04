@@ -17,9 +17,9 @@
 	import tls-{$TLS_MODE:auto}
 	encode zstd gzip
 
-	# Above the app's 10 MB image limit (`MEDIA_MAX_BYTES`), plus room for the multipart encoding.
+	# Above the app's 20 MB file limit (`FILE_MAX_BYTES`), plus room for the multipart encoding.
 	request_body {
-		max_size 12MB
+		max_size 22MB
 	}
 
 	# CSP stays in the app, which knows its inline scripts. `-Server` hides the proxy's name and version.
@@ -33,13 +33,14 @@
 	}
 
 	# The S3 store publishes no ports; this is its only public path, and only for image variants
-	# (`{kind}/{mediaId}/{variant}.webp`, see `mediaKey` in `src/lib/storage.server.ts`). The fixed shape is what blocks
-	# listing and every other S3 operation, so new media kinds need no change here.
+	# (`{kind}/{mediaId}/{variant}.webp`, see `mediaKey` in `src/lib/storage.server.ts`) and stored files
+	# (`file/{id}.{format}`, see `src/lib/stored-file.server.ts`). The fixed shape is what blocks listing and every other S3
+	# operation, so new media kinds need no change here. A new file format does.
 	@media path /media /media/*
 	handle @media {
 		@image {
 			method GET HEAD
-			path_regexp image ^/media/([a-z][a-z0-9-]*/[0-9a-f-]{36}/[a-z][a-z0-9-]*\.webp)$
+			path_regexp image ^/media/([a-z][a-z0-9-]*/[0-9a-f-]{36}/[a-z][a-z0-9-]*\.webp|file/[0-9a-f-]{36}\.(?:pdf|doc|docx|zip|rar))$
 		}
 		handle @image {
 			# The trailing `?` drops the query string, so callers can't pick S3 operations (`?acl`, `?list-type`, ...).

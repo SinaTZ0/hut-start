@@ -4,6 +4,7 @@ import type { Database } from "#/db/client.server";
 import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
 import { normalizePersianText } from "#/lib/persian-text";
+import { discardFile, storeFile } from "#/lib/stored-file.server";
 import type { ChoiceField, EditField, Parsed, TextListField } from "#/orpc/edit/field";
 import { editFieldOf, type EditTarget } from "#/orpc/edit/fields";
 import { findOwnerId, lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
@@ -132,6 +133,9 @@ function parseField({ field, value }: { field: EditField; value: string }): Pars
       return parseRowId(value);
     case "photo":
       return value ? parseRowId(value) : { kind: "ok", value: null };
+    case "file":
+      // Only a forged request gets anything else: a new file comes through `editFile`, and the page offers no empty one.
+      return value || field.required ? { kind: "invalid", message: m.edit_failed() } : { kind: "ok", value: null };
   }
 }
 
@@ -167,8 +171,9 @@ export async function editField({
   const parsed = parseField({ field, value });
   if (parsed.kind === "invalid") return parsed;
 
-  // A replaced photo's files are deleted after the commit, as `src/orpc/media/service.ts` asks.
+  // A replaced photo's files are deleted after the commit, as `src/orpc/media/service.ts` asks. So is a file taken off.
   let replacedPhoto: string | null = null;
+  let removedFile: string | null = null;
 
   const result = await db.transaction(async (tx): Promise<EditResult> => {
     const current = await lockFieldValue({ db: tx, field, id });
@@ -202,11 +207,72 @@ export async function editField({
       }
     }
 
+    if (field.kind === "file" && typeof current.value === "string") removedFile = current.value;
+
     await writeFieldValue({ db: tx, field, id, ownerId: current.ownerId, value: next.value });
     log.info({ userId, target, id, index, locale, before: current.value, after: next.value }, "page value edited");
     return { kind: "success" };
   });
 
   if (replacedPhoto) await discardMedia({ db, mediaId: replacedPhoto });
+  if (removedFile) await discardFile(removedFile);
   return result;
+}
+
+/*===== Edit a File =====*/
+
+/**
+ * Puts a new file in a row's place, and deletes the one it replaces once that's saved. The upload comes first, so the row
+ * isn't locked over the network, and it's deleted again if the row can't take it.
+ *
+ * @returns `invalid` with a message for the admin, or `not-found` for a row that isn't there.
+ * @throws When the bucket or the database fails.
+ */
+export async function editFile({
+  db,
+  userId,
+  target,
+  id,
+  file,
+}: {
+  db: Database;
+  userId: string;
+  target: EditTarget;
+  id: string;
+  file: File;
+}): Promise<EditResult> {
+  const field = editFieldOf(target);
+  // Only a forged request gets here: the page sends files to file fields alone.
+  if (field.kind !== "file") return { kind: "invalid", message: m.edit_failed() };
+
+  const stored = await storeFile({ file, formats: field.formats });
+  if (stored.kind === "invalid") return stored;
+
+  const before = await db
+    .transaction(async (tx) => {
+      const current = await lockFieldValue({ db: tx, field, id });
+      if (!current) return undefined;
+
+      await writeFieldValue({
+        db: tx,
+        field,
+        id,
+        ownerId: current.ownerId,
+        value: stored.key,
+        also: field.formatColumn ? { [field.formatColumn]: stored.format } : undefined,
+      });
+      log.info({ userId, target, id, before: current.value, after: stored.key }, "page file edited");
+      return { value: current.value };
+    })
+    .catch(async (error: unknown) => {
+      await discardFile(stored.key);
+      throw error;
+    });
+
+  if (!before) {
+    await discardFile(stored.key);
+    return { kind: "not-found" };
+  }
+  if (typeof before.value === "string") await discardFile(before.value);
+  return { kind: "success" };
 }
