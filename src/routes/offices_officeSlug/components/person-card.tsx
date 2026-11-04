@@ -12,7 +12,13 @@ import {
   CardTitle,
 } from "#/components/primitive/card/card";
 import { useEditing } from "#/components/shared/editable/edit-mode";
-import { Editable, EditableChoice, EditableInPopup, EditablePersonName } from "#/components/shared/editable/editable";
+import {
+  Editable,
+  EditableChoice,
+  EditableInPopup,
+  EditablePersonName,
+  EditablePhoto,
+} from "#/components/shared/editable/editable";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { ItemGroup } from "#/components/primitive/item/item";
@@ -122,6 +128,7 @@ export function PersonCard({ member, kicker }: { member: OfficeMember; kicker?: 
     <Card size="sm" orientation="horizontal" className="h-full flex-row">
       <CardMedia className="w-24 shrink-0">
         <Photo member={member} className="size-full" />
+        <EditablePhoto target="officeMember.photo" id={member.id} hasPhoto={!!member.photo} />
       </CardMedia>
       <CardBody>
         <CardHeader>
@@ -172,7 +179,10 @@ function PersonRow({ member }: { member: OfficeMember }) {
 
   return (
     <div className="flex h-full items-start gap-4 py-5">
-      <Photo member={member} className="aspect-portrait w-16 shrink-0 overflow-hidden rounded-sm" />
+      <div className="relative shrink-0">
+        <Photo member={member} className="block aspect-portrait w-16 overflow-hidden rounded-sm" />
+        <EditablePhoto target="officeMember.photo" id={member.id} hasPhoto={!!member.photo} />
+      </div>
       <div className="grid min-w-0 flex-1 gap-0.5">
         {(editable || role) && (
           <p className="text-caption font-bold text-brand-text">{editable ? editable.role : role}</p>

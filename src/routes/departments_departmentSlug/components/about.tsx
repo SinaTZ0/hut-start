@@ -17,6 +17,7 @@ import {
   EditableEmail,
   EditablePersonName,
   EditablePhone,
+  EditablePhoto,
   EditableReference,
 } from "#/components/shared/editable/editable";
 import { personName } from "#/lib/university/people";
@@ -163,7 +164,10 @@ function HeadCard({ department, head }: { department: Department; head: Departme
       <CardContent>
         <div className="flex items-center gap-5">
           {head.photo && (
-            <MediaImage media={head.photo} variant="md" alt="" className="aspect-portrait w-22 shrink-0 rounded-sm" />
+            <div className="relative shrink-0">
+              <MediaImage media={head.photo} variant="md" alt="" className="aspect-portrait w-22 rounded-sm" />
+              <EditablePhoto target="member.photo" id={head.id} hasPhoto />
+            </div>
           )}
           <div>
             <h3 className="text-h3">

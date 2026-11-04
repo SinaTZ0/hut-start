@@ -12,7 +12,13 @@ import {
   CardTitle,
 } from "#/components/primitive/card/card";
 import { useEditing } from "#/components/shared/editable/edit-mode";
-import { Editable, EditableChoice, EditableInPopup, EditablePersonName } from "#/components/shared/editable/editable";
+import {
+  Editable,
+  EditableChoice,
+  EditableInPopup,
+  EditablePersonName,
+  EditablePhoto,
+} from "#/components/shared/editable/editable";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import type { DepartmentMember } from "#/orpc/department/contract";
@@ -49,6 +55,7 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
     <Card size="sm" orientation="horizontal" className="h-full flex-row">
       <CardMedia className="w-24 shrink-0">
         {member.photo && <MediaImage media={member.photo} variant="thumb" alt="" className="size-full object-top" />}
+        <EditablePhoto target="member.photo" id={member.id} hasPhoto={!!member.photo} />
       </CardMedia>
       <CardBody>
         <CardHeader>

@@ -1,22 +1,25 @@
 import { useMutation } from "@tanstack/react-query";
-import { CheckIcon, ChevronDownIcon, type LucideIcon, PlusIcon } from "lucide-react";
+import { CameraIcon, CheckIcon, ChevronDownIcon, type LucideIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
 import { Input } from "#/components/primitive/input/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "#/components/primitive/popover/popover";
+import { Spinner } from "#/components/primitive/spinner/spinner";
 import { toast } from "#/components/primitive/toast/toast";
 import { describeApiFailure } from "#/lib/api-error";
 import { personName } from "#/lib/university/people";
 import { formatPhone } from "#/lib/university/phone";
 import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
+import { MEDIA_ACCEPTED_TYPES } from "#/orpc/media/constants";
 import type { Honorific } from "#/orpc/department/constants";
 import {
   type ChoiceTarget,
   editFieldOf,
   type EditTarget,
   type ListTarget,
+  type PhotoTarget,
   type ReferenceTarget,
   type TypedTarget,
 } from "#/orpc/edit/fields";
@@ -354,6 +357,89 @@ export function EditableInPopup({
           <PopoverTitle>{label}</PopoverTitle>
           <Input ref={input} aria-label={label} defaultValue={value ?? ""} dir="ltr" />
         </form>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/*===== Photo =====*/
+
+/**
+ * A button in the corner of a photo while the page is edited, with a popup to upload a new one or take it off. Replacing
+ * or removing deletes the old file. Sits in a `relative` frame.
+ */
+export function EditablePhoto({ target, id, hasPhoto }: { target: PhotoTarget; id: string; hasPhoto: boolean }) {
+  const editing = useEditing();
+  return editing ? <PhotoControl target={target} id={id} hasPhoto={hasPhoto} /> : null;
+}
+
+function PhotoControl({ target, id, hasPhoto }: { target: PhotoTarget; id: string; hasPhoto: boolean }) {
+  const { saved, pending, clearSaved, commit } = useSaveField();
+  const [open, setOpen] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const label = editFieldOf(target).label();
+  const upload = useMutation(
+    orpc.media.upload.mutationOptions({
+      onSuccess: (media) => {
+        commit({ target, id, value: media.id });
+        setOpen(false);
+      },
+      onError: (error) => {
+        const { message, fields } = describeApiFailure({ error, fallback: m.edit_failed() });
+        toast.add({ title: fields.file ?? message ?? m.edit_failed(), type: "error" });
+      },
+    }),
+  );
+  const busy = upload.isPending || pending;
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="tool-frost"
+            size="icon-xs"
+            aria-label={label}
+            title={label}
+            className="absolute start-1 bottom-1 z-10"
+          />
+        }
+      >
+        {busy ? <Spinner /> : <CameraIcon aria-hidden />}
+        {saved && <SavedTick onDone={clearSaved} />}
+      </PopoverTrigger>
+      <PopoverContent side="top" className="w-auto">
+        <PopoverTitle>{label}</PopoverTitle>
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => file.current?.click()}>
+            {m.edit_photo_choose()}
+          </Button>
+          {hasPhoto && (
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={busy}
+              onClick={() => {
+                commit({ target, id, value: "" });
+                setOpen(false);
+              }}
+            >
+              {m.edit_photo_remove()}
+            </Button>
+          )}
+        </div>
+        <input
+          ref={file}
+          type="file"
+          aria-label={label}
+          accept={MEDIA_ACCEPTED_TYPES}
+          className="sr-only"
+          onChange={(event) => {
+            const picked = event.target.files?.[0];
+            event.target.value = "";
+            if (picked) upload.mutate({ kind: "portrait", file: picked });
+          }}
+        />
       </PopoverContent>
     </Popover>
   );

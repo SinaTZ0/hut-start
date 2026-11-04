@@ -256,6 +256,15 @@ describe("lists of texts", () => {
   });
 });
 
+/*===== Photos =====*/
+describe("photos", () => {
+  it("refuses an upload that isn't there or isn't a portrait", async () => {
+    expect((await edit({ target: "member.photo", id: facultyId, value: "not-an-id" })).kind).toBe("invalid");
+    expect((await edit({ target: "member.photo", id: facultyId, value: randomUUID() })).kind).toBe("invalid");
+    expect((await storedMember(facultyId)).photoMediaId).toBeNull();
+  });
+});
+
 /*===== Choices =====*/
 describe("choices", () => {
   it("allows no honorific where a field names that choice", async () => {

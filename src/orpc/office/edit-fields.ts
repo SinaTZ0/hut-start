@@ -8,6 +8,7 @@ import {
   linkField,
   NAME_MAX_LENGTH,
   phoneField,
+  photoField,
   textField,
   textListField,
   textListPartField,
@@ -99,6 +100,7 @@ export const OFFICE_EDIT_FIELDS = {
     column: "resumeUrl",
     label: m.office_edit_label_resume,
   }),
+  "officeMember.photo": photoField({ row: "officeMember", column: "photoMediaId", label: m.edit_label_photo }),
   "officeMember.phone": phoneField({ row: "officeMember", column: "phone", label: m.department_phone }),
   "officeMember.email": emailField({ row: "officeMember", column: "email", label: m.department_email }),
   // Stored «1398-1400»; the page shows «۱۳۹۸–۱۴۰۰», so what's typed comes back to the stored form. It can't be emptied:
@@ -144,6 +146,11 @@ export const OFFICE_EDIT_FIELDS = {
   }),
   // Required: a row with a link stands in a different list from one without, so emptying it would move the row.
   "officeListItem.url": linkField({ row: "officeListItem", column: "url", label: m.edit_label_link, required: true }),
+  "officeListItem.image": photoField({
+    row: "officeListItem",
+    column: "imageMediaId",
+    label: m.office_edit_label_cover,
+  }),
   "officeListItem.text": textField({
     row: "officeListItem",
     column: "text",

@@ -7,6 +7,7 @@ import { normalizePersianText } from "#/lib/persian-text";
 import type { ChoiceField, EditField, ParsedValue, TextListField } from "#/orpc/edit/field";
 import { editFieldOf, type EditTarget } from "#/orpc/edit/fields";
 import { findOwnerId, lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
+import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
 import { m } from "#/paraglide/messages";
 import { baseLocale, type Locale } from "#/paraglide/runtime";
 
@@ -120,6 +121,11 @@ function parseChoice({ field, value }: { field: ChoiceField; value: string }): P
 
 /*===== Parsing =====*/
 
+/** An id the page sends for one of its rows or uploads. Only a forged request gets it wrong. */
+function parseRowId(value: string): ParsedValueOf<string> {
+  return z.uuid().safeParse(value).success ? { kind: "ok", value } : { kind: "invalid", message: m.edit_failed() };
+}
+
 /** What can be said about a value before anything is locked. */
 function parseField({ field, value }: { field: EditField; value: string }): ParsedValueOf<string | number | null> {
   switch (field.kind) {
@@ -131,8 +137,9 @@ function parseField({ field, value }: { field: EditField; value: string }): Pars
     case "value":
       return field.parse(value);
     case "reference":
-      // Only a forged request gets here: the page offers its own rows.
-      return z.uuid().safeParse(value).success ? { kind: "ok", value } : { kind: "invalid", message: m.edit_failed() };
+      return parseRowId(value);
+    case "photo":
+      return value ? parseRowId(value) : { kind: "ok", value: null };
   }
 }
 
@@ -168,7 +175,10 @@ export async function editField({
   const parsed = parseField({ field, value });
   if (parsed.kind === "invalid") return parsed;
 
-  return db.transaction(async (tx) => {
+  // A replaced photo's files are deleted after the commit, as `src/orpc/media/service.ts` asks.
+  let replacedPhoto: string | null = null;
+
+  const result = await db.transaction(async (tx): Promise<EditResult> => {
     const current = await lockFieldValue({ db: tx, field, id });
     if (!current) return { kind: "not-found" };
 
@@ -189,8 +199,22 @@ export async function editField({
     if (next.kind === "invalid") return next;
     if (JSON.stringify(next.value) === JSON.stringify(current.value)) return { kind: "success" };
 
+    if (field.kind === "photo") {
+      if (typeof next.value === "string") {
+        const attached = await attachMedia({ db: tx, mediaId: next.value, kind: "portrait", userId });
+        if (attached.kind === "invalid") return { kind: "invalid", message: m.edit_photo_unusable() };
+      }
+      if (typeof current.value === "string") {
+        await releaseMedia({ db: tx, mediaId: current.value });
+        replacedPhoto = current.value;
+      }
+    }
+
     await writeFieldValue({ db: tx, field, id, ownerId: current.ownerId, value: next.value });
     log.info({ userId, target, id, index, locale, before: current.value, after: next.value }, "page value edited");
     return { kind: "success" };
   });
+
+  if (replacedPhoto) await discardMedia({ db, mediaId: replacedPhoto });
+  return result;
 }

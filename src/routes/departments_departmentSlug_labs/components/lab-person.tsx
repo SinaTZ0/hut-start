@@ -12,7 +12,7 @@ import {
   CardTitle,
 } from "#/components/primitive/card/card";
 import { useEditing } from "#/components/shared/editable/edit-mode";
-import { Editable, EditableInPopup, EditablePersonName } from "#/components/shared/editable/editable";
+import { Editable, EditableInPopup, EditablePersonName, EditablePhoto } from "#/components/shared/editable/editable";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { personName } from "#/lib/university/people";
@@ -38,6 +38,7 @@ export function LabPerson({ member }: { member: DepartmentMember }) {
   return (
     <Card size="sm" orientation="horizontal" className="h-full flex-row">
       <CardMedia className="w-24 shrink-0">
+        <EditablePhoto target="member.photo" id={member.id} hasPhoto={!!member.photo} />
         {member.photo ? (
           <MediaImage media={member.photo} variant="thumb" alt="" className="size-full object-top" />
         ) : (

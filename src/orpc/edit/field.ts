@@ -83,7 +83,10 @@ export type TextListField = FieldBase & {
  */
 export type ReferenceField = FieldBase & { kind: "reference"; references: EditRowName };
 
-export type EditField = TextField | ValueField | ChoiceField | TextListField | ReferenceField;
+/** An uploaded portrait. The value is the upload's id, or empty to take the photo off. */
+export type PhotoField = FieldBase & { kind: "photo" };
+
+export type EditField = TextField | ValueField | ChoiceField | TextListField | ReferenceField | PhotoField;
 
 /*===== Shared Values =====*/
 export const NAME_MAX_LENGTH = 120;
@@ -234,6 +237,14 @@ export function textListPartField<Row extends EditRowName>(field: {
   max: number;
 }): TextListField {
   return { kind: "textList", ...field };
+}
+
+export function photoField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+}): PhotoField {
+  return { kind: "photo", ...field };
 }
 
 export function referenceField<Row extends EditRowName>(field: {

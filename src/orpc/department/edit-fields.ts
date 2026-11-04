@@ -8,6 +8,7 @@ import {
   linkField,
   NAME_MAX_LENGTH,
   phoneField,
+  photoField,
   referenceField,
   textField,
   textListField,
@@ -70,6 +71,7 @@ export const DEPARTMENT_EDIT_FIELDS = {
   }),
   "member.homepageUrl": linkField({ row: "member", column: "homepageUrl", label: m.department_edit_label_homepage }),
   "member.scholarUrl": linkField({ row: "member", column: "scholarUrl", label: m.department_edit_label_scholar }),
+  "member.photo": photoField({ row: "member", column: "photoMediaId", label: m.edit_label_photo }),
   "member.phone": phoneField({ row: "member", column: "phone", label: m.department_phone }),
   "member.email": emailField({ row: "member", column: "email", label: m.department_email }),
   "member.rank": choiceField({

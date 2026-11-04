@@ -2,7 +2,7 @@ import { BookIcon, LinkIcon } from "lucide-react";
 
 import { Item, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "#/components/primitive/item/item";
 import { useEditing } from "#/components/shared/editable/edit-mode";
-import { Editable, EditableInPopup } from "#/components/shared/editable/editable";
+import { Editable, EditableInPopup, EditablePhoto } from "#/components/shared/editable/editable";
 import { hostOf, LinkRow } from "#/components/shared/link-row/link-row";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
@@ -101,7 +101,7 @@ function Book({ item }: { item: OfficeListItem }) {
   return (
     <>
       <div className="border-b-2 border-border-strong px-3 sm:px-5">
-        <div className="aspect-portrait overflow-hidden rounded-xs bg-muted shadow-md transition-transform duration-200 ease-out group-hover/book:-translate-y-1.5 motion-reduce:transition-none">
+        <div className="relative aspect-portrait overflow-hidden rounded-xs bg-muted shadow-md transition-transform duration-200 ease-out group-hover/book:-translate-y-1.5 motion-reduce:transition-none">
           {item.image ? (
             <MediaImage media={item.image} variant="md" alt="" className="size-full" />
           ) : (
@@ -109,6 +109,7 @@ function Book({ item }: { item: OfficeListItem }) {
               <BookIcon aria-hidden className="size-8" />
             </span>
           )}
+          <EditablePhoto target="officeListItem.image" id={item.id} hasPhoto={!!item.image} />
         </div>
       </div>
       <div className="mt-3 grid gap-1 px-3 sm:px-5">
