@@ -20,7 +20,7 @@ import {
   insertLabAtEnd,
   touchDepartment,
 } from "#/orpc/department/repository";
-import { cleanText } from "#/orpc/edit/service";
+import { cleanText, type EditResult } from "#/orpc/edit/service";
 import { m } from "#/paraglide/messages";
 import { baseLocale, type Locale } from "#/paraglide/runtime";
 
@@ -78,8 +78,6 @@ export async function listDepartments({ db }: { db: Database }): Promise<Departm
 
 /*===== Labs =====*/
 // Adding and removing a row is more than changing a value, so these stay with their feature. Each write logs who did it.
-
-type EditResult = { kind: "success" } | { kind: "not-found" } | { kind: "invalid"; message: string };
 
 /**
  * Adds a lab at the end of the department's list. Only in Persian: a new row needs the text every language falls back

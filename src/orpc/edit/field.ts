@@ -54,10 +54,11 @@ type FieldBase = { row: EditRowName; column: string; label: () => string };
 /** Text in each language. What's typed changes the language the admin is viewing and leaves the other alone. */
 export type TextField = FieldBase & { kind: "text"; max: number; required: boolean; multiline: boolean };
 
-export type ParsedValue = { kind: "ok"; value: string | number | null } | { kind: "invalid"; message: string };
+/** What came of reading a typed value: what to store, or what to tell the admin. */
+export type Parsed<Value> = { kind: "ok"; value: Value } | { kind: "invalid"; message: string };
 
 /** One value for both languages. `parse` turns what's typed into what's stored, or says why it can't be. */
-export type ValueField = FieldBase & { kind: "value"; parse: (typed: string) => ParsedValue };
+export type ValueField = FieldBase & { kind: "value"; parse: (typed: string) => Parsed<string | number | null> };
 
 export type ChoiceOption = { value: string; label: () => string };
 

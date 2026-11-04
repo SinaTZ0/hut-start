@@ -24,27 +24,13 @@ export function editFieldOf(target: EditTarget): EditField {
   return EDIT_FIELDS[target];
 }
 
-/** Targets whose value is typed, once for the row. */
-export type TypedTarget = {
-  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends TextField | ValueField ? Target : never;
+type TargetsOf<Field> = {
+  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends Field ? Target : never;
 }[EditTarget];
 
-/** Targets whose value is picked from a list. */
-export type ChoiceTarget = {
-  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends ChoiceField ? Target : never;
-}[EditTarget];
-
-/** Targets that point at another row, picked from a list the page supplies. */
-export type ReferenceTarget = {
-  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends ReferenceField ? Target : never;
-}[EditTarget];
-
-/** Targets that are an uploaded photo. */
-export type PhotoTarget = {
-  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends PhotoField ? Target : never;
-}[EditTarget];
-
-/** Targets that are one text in a list of them. */
-export type ListTarget = {
-  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends TextListField ? Target : never;
-}[EditTarget];
+/** Each control takes only the targets it can show. */
+export type TypedTarget = TargetsOf<TextField | ValueField>;
+export type ChoiceTarget = TargetsOf<ChoiceField>;
+export type ReferenceTarget = TargetsOf<ReferenceField>;
+export type PhotoTarget = TargetsOf<PhotoField>;
+export type ListTarget = TargetsOf<TextListField>;

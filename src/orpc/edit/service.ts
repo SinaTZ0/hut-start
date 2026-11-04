@@ -4,7 +4,7 @@ import type { Database } from "#/db/client.server";
 import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
 import { normalizePersianText } from "#/lib/persian-text";
-import type { ChoiceField, EditField, ParsedValue, TextListField } from "#/orpc/edit/field";
+import type { ChoiceField, EditField, Parsed, TextListField } from "#/orpc/edit/field";
 import { editFieldOf, type EditTarget } from "#/orpc/edit/fields";
 import { findOwnerId, lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
 import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
@@ -37,7 +37,7 @@ function nextText({
   locale: Locale;
   value: string;
   required: boolean;
-}): ParsedValueOf<LocalizedText | null> {
+}): Parsed<LocalizedText | null> {
   if (locale === baseLocale) {
     if (value) return { kind: "ok", value: { ...current, [baseLocale]: value } };
     return required ? { kind: "invalid", message: m.edit_required() } : { kind: "ok", value: null };
@@ -51,16 +51,8 @@ function nextText({
   return { kind: "ok", value: rest as LocalizedText };
 }
 
-type ParsedValueOf<Value> = { kind: "ok"; value: Value } | { kind: "invalid"; message: string };
-
 /** Refuses a text that's too long before anything is locked. Returns what to write in the value's place. */
-function parseText({
-  field,
-  value,
-}: {
-  field: { max: number; multiline?: boolean };
-  value: string;
-}): ParsedValueOf<string> {
+function parseText({ field, value }: { field: { max: number; multiline?: boolean }; value: string }): Parsed<string> {
   const cleaned = cleanText({ value, multiline: field.multiline });
   return cleaned.length > field.max
     ? { kind: "invalid", message: m.edit_too_long({ max: field.max }) }
@@ -85,7 +77,7 @@ function nextList({
   locale: Locale;
   value: string;
   index: number | undefined;
-}): ParsedValueOf<unknown[]> {
+}): Parsed<unknown[]> {
   // Only a forged request gets here: the page sends a place in the list it shows.
   if (index === undefined || index > current.length) return { kind: "invalid", message: m.edit_failed() };
 
@@ -111,7 +103,7 @@ function nextList({
 
 /*===== Choice =====*/
 
-function parseChoice({ field, value }: { field: ChoiceField; value: string }): ParsedValue {
+function parseChoice({ field, value }: { field: ChoiceField; value: string }): Parsed<string | null> {
   if (!value && field.noneLabel) return { kind: "ok", value: null };
   // Only a forged request gets here: the page offers nothing else.
   return field.options.some((option) => option.value === value)
@@ -122,12 +114,12 @@ function parseChoice({ field, value }: { field: ChoiceField; value: string }): P
 /*===== Parsing =====*/
 
 /** An id the page sends for one of its rows or uploads. Only a forged request gets it wrong. */
-function parseRowId(value: string): ParsedValueOf<string> {
+function parseRowId(value: string): Parsed<string> {
   return z.uuid().safeParse(value).success ? { kind: "ok", value } : { kind: "invalid", message: m.edit_failed() };
 }
 
 /** What can be said about a value before anything is locked. */
-function parseField({ field, value }: { field: EditField; value: string }): ParsedValueOf<string | number | null> {
+function parseField({ field, value }: { field: EditField; value: string }): Parsed<string | number | null> {
   switch (field.kind) {
     case "text":
     case "textList":
@@ -182,7 +174,7 @@ export async function editField({
     const current = await lockFieldValue({ db: tx, field, id });
     if (!current) return { kind: "not-found" };
 
-    let next: ParsedValueOf<unknown> = parsed;
+    let next: Parsed<unknown> = parsed;
     if (field.kind === "text") {
       next = nextText({
         current: current.value as LocalizedText | null,
