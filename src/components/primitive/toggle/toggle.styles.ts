@@ -33,12 +33,21 @@ const twVariant = defineStyles({
     hover: "hover:bg-accent hover:text-heading",
     state: "data-pressed:bg-accent data-pressed:text-heading",
   },
+  // A tool for editing, which alone is cyan: the writing page's toolbar.
+  edit: {
+    geometry: "rounded-sm",
+    appearance: "bg-transparent text-heading",
+    hover: "hover:bg-accent",
+    focus: "focus-visible:outline-edit-edge",
+    state: "data-popup-open:bg-edit-surface data-pressed:bg-edit-surface data-pressed:text-edit",
+  },
 });
 
-// 40px keeps the tap target on phones; `sm` is for a dense row on a desktop-only panel.
+// 40px keeps the tap target on phones; `sm` is for a dense row on a desktop-only panel, and `tool` for a toolbar's buttons.
 const twSize = defineStyles({
   default: { geometry: "h-10 px-4", typography: "text-caption" },
   sm: { geometry: "h-8 px-3", typography: "text-caption" },
+  tool: { geometry: "h-9 min-w-9 px-2", typography: "text-caption", icon: "[&_svg:not([class*='size-'])]:size-4.5" },
 });
 
 /*===== Class Composition =====*/

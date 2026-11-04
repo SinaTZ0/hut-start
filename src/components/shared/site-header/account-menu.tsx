@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { LogOutIcon, NotebookTextIcon, UserIcon } from "lucide-react";
+import { LogOutIcon, NotebookTextIcon, PenLineIcon, UserIcon } from "lucide-react";
 
 import { Button, type ButtonProps } from "#/components/primitive/button/button";
 import {
@@ -60,6 +60,13 @@ export function AccountMenu({ viewer, variant = "tool" }: AccountMenuProps) {
           <NotebookTextIcon />
           {m.nav_notes()}
         </DropdownMenuItem>
+        {viewer.role === "admin" && (
+          // Writing is computer work: the page itself says so to a phone, so the menu doesn't offer it there.
+          <DropdownMenuItem className="hidden md:flex" render={<Link to="/admin/articles" />}>
+            <PenLineIcon />
+            {m.nav_admin_articles()}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem disabled={signOut.isPending} onClick={() => signOut.mutate()}>
           <LogOutIcon />
           {m.nav_sign_out()}

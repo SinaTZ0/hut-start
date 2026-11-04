@@ -89,6 +89,9 @@
      `px-edge`. `py-section` separates sections: two of them meet at each band, so it stays below Kaj's 96px. */
   --container-site: 77.5rem;
   --spacing-gutter: clamp(1rem, 4vw, 2.5rem);
+  /* An admin tool's top bar, and where what sticks under it stops. */
+  --spacing-admin-bar: 3.75rem;
+  --spacing-admin-sticky: 4.25rem;
   --spacing-edge: clamp(1rem, 4vw, 4.5rem);
   --spacing-section: clamp(3rem, 6vw, 5rem);
   /* The phone tab bar fixed to the bottom; the page keeps this much room under the footer for it */
@@ -506,6 +509,20 @@
 }
 
 /* The footer: brand, three link columns, contact */
+/* The writing page: the article's own column beside its settings, for as long as there's room. Under the settings, the writing
+   would start below the fold, so they only go on top where the two can't fit. */
+@utility grid-cols-writer {
+  grid-template-columns: minmax(0, 47.5rem) 18.75rem;
+
+  @media (width < 80rem) {
+    grid-template-columns: minmax(0, 1fr) 15rem;
+  }
+
+  @media (width < 60rem) {
+    grid-template-columns: minmax(0, 47.5rem);
+  }
+}
+
 @utility grid-cols-footer {
   grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
 }
@@ -698,6 +715,77 @@
   --border: var(--edit-edge);
   --accent: var(--edit-surface);
   --ring: var(--edit-edge);
+}
+
+/* A whole tool whose focus rings are cyan, as its buttons are. */
+@utility edit-ring {
+  --ring: var(--edit-edge);
+}
+
+/* Each line of typed text reads in its own direction, by its first letter. A line with no letters counts as left to right,
+   which in a Persian article puts the caret on the wrong side of an empty one, so an empty field follows the article. */
+@utility bidi-plaintext {
+  unicode-bidi: plaintext;
+
+  &:placeholder-shown {
+    unicode-bidi: normal;
+  }
+}
+
+/* The body as it's being written. Tiptap draws plain elements, so this sets on them what `ArticleBody` sets with classes. The
+   writing page only has to look close to the article (the preview is the exact one), but its type and spacing should match. */
+@utility article-writing {
+  @apply grid gap-5 text-prose text-foreground outline-none;
+
+  & p,
+  & h2,
+  & h3 {
+    unicode-bidi: plaintext;
+
+    /* An empty line follows the article, as in `bidi-plaintext`. All the editor leaves in one is this break. */
+    &:has(> .ProseMirror-trailingBreak:only-child) {
+      unicode-bidi: normal;
+    }
+  }
+
+  & h2 {
+    @apply mt-5 text-h4 text-heading;
+  }
+
+  & h3 {
+    @apply mt-3 text-prose font-extrabold text-heading;
+  }
+
+  & ul,
+  & ol {
+    @apply grid gap-2.5 ps-5.5 marker:text-highlight-text;
+  }
+
+  & ul {
+    @apply list-disc;
+  }
+
+  & ol {
+    @apply list-decimal;
+  }
+
+  & li {
+    @apply text-justify hyphens-auto;
+  }
+
+  & strong {
+    @apply font-extrabold text-heading;
+  }
+
+  & a {
+    @apply text-brand-text underline decoration-brand-text/40 underline-offset-4;
+  }
+
+  /* Tiptap marks the empty first line and leaves drawing its placeholder to the page. */
+  & .is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply pointer-events-none float-start h-0 text-muted-foreground;
+  }
 }
 
 /* An edit-in-place text with nothing typed yet shows its `data-placeholder`, or there would be nothing to click. */

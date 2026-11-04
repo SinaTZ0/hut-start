@@ -1,0 +1,202 @@
+import { Link } from "@tanstack/react-router";
+import { Placeholder } from "@tiptap/extensions";
+import { EditorContent, useEditor } from "@tiptap/react";
+import { ArrowRightIcon, CheckIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+
+import { Button } from "#/components/primitive/button/button";
+import { buttonVariants } from "#/components/primitive/button/button.styles";
+import { Separator } from "#/components/primitive/separator/separator";
+import { Textarea } from "#/components/primitive/textarea/textarea";
+import { CATEGORY_LABELS } from "#/components/shared/article/content";
+import { ArticleStateBadge } from "#/components/shared/article-state/article-state";
+import { KIND_LABELS } from "#/lib/university/feed";
+import { articleContentSchema, KIND_CATEGORY, type ArticleContent } from "#/orpc/article-draft/content";
+import type { ArticleDraft } from "#/orpc/article-draft/contract";
+import type { ArticleBody } from "#/orpc/home-feed/article-body";
+import { m } from "#/paraglide/messages";
+import { ARTICLE_EXTENSIONS, storableBody } from "../article-extensions";
+import { useAutosave, type SaveStatus } from "../hooks/use-autosave";
+import { EditorToolbar } from "./editor-toolbar";
+import { SettingsPanel } from "./settings-panel";
+
+/*===== Typing =====*/
+
+/** Enter moves on, since a title or summary has no lines. It also confirms a Persian keyboard's composition, which must not. */
+function nextOnEnter(next: () => void) {
+  return (event: React.KeyboardEvent) => {
+    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    next();
+  };
+}
+
+/** Pasted text can bring line breaks, which neither text has. */
+function oneLine(text: string): string {
+  return text.replaceAll(/\s*\n\s*/g, " ");
+}
+
+/*===== Article Writer =====*/
+
+/**
+ * The writing page: the article in its real column and fonts, with its settings beside it. Everything typed here saves
+ * itself, and nothing reaches visitors until it's published.
+ */
+export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
+  // Through the schema, so its keys are in the order everything after this writes them, not in the order the database does.
+  const [content, setContent] = useState(() => articleContentSchema.parse(draft.content));
+  const { status, state } = useAutosave({ draft, content });
+  const [inTextField, setInTextField] = useState(false);
+  const readOnly = status.kind === "stale";
+
+  const change = (patch: Partial<ArticleContent>) => setContent((old) => ({ ...old, ...patch }));
+
+  /*------ Body ------*/
+  const changeBody = (body: ArticleBody) =>
+    setContent((old) => (JSON.stringify(old.body) === JSON.stringify(body) ? old : { ...old, body }));
+
+  const editor = useEditor({
+    extensions: [...ARTICLE_EXTENSIONS, Placeholder.configure({ placeholder: m.article_editor_body_placeholder() })],
+    // The server draws no editor: without this, the first render in the browser wouldn't match what it sent.
+    immediatelyRender: false,
+    // An empty document isn't valid to the editor, which starts its own empty line when given nothing.
+    content: content.body.content.length > 0 ? content.body : undefined,
+    editorProps: {
+      attributes: {
+        class: "article-writing min-h-48",
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": m.article_editor_body_placeholder(),
+        spellcheck: "false",
+      },
+    },
+    onUpdate: ({ editor: updated }) => changeBody(storableBody(updated.getJSON())),
+  });
+
+  // Once this page can't save any more, its text stays to be read and copied.
+  useEffect(() => {
+    editor?.setEditable(!readOnly, false);
+  }, [editor, readOnly]);
+
+  /*------ Title and Summary ------*/
+  const textFieldProps = {
+    variant: "bare",
+    rows: 1,
+    disabled: readOnly,
+    spellCheck: false,
+    onFocus: () => setInTextField(true),
+    onBlur: () => setInTextField(false),
+  } as const;
+
+  return (
+    <div className="pb-section edit-ring">
+      {/*===== Top Bar =====*/}
+      <header className="sticky top-0 z-30 flex h-admin-bar items-center gap-3 border-b bg-card px-gutter">
+        <Link
+          to="/admin/articles"
+          className={buttonVariants({ variant: "ghost", size: "sm", className: "-ms-3 text-heading" })}
+        >
+          <ArrowRightIcon data-icon="inline-start" className="ltr:rotate-180" />
+          {m.article_admin_title()}
+        </Link>
+        <ArticleStateBadge state={state} />
+        <SaveLine status={status} />
+      </header>
+
+      <SaveBand status={status} />
+
+      <div className="grid grid-cols-writer items-start justify-center gap-6 px-gutter pt-6 xl:gap-10">
+        {/*===== Writing Column =====*/}
+        <div className="min-w-0">
+          <h1 className="sr-only">{m.article_editor_page_title()}</h1>
+          <EditorToolbar editor={editor} disabled={inTextField || readOnly} />
+
+          <article dir="rtl" lang="fa" className="grid gap-3 caret-edit">
+            <Kicker content={content} />
+            <div className="text-h2 text-heading">
+              <Textarea
+                {...textFieldProps}
+                aria-label={m.article_editor_title_placeholder()}
+                placeholder={m.article_editor_title_placeholder()}
+                value={content.title}
+                onChange={(event) => change({ title: oneLine(event.target.value) })}
+                onKeyDown={nextOnEnter(() => document.querySelector<HTMLElement>("#article-summary")?.focus())}
+              />
+            </div>
+            <div className="mt-2 text-body-lg">
+              <Textarea
+                {...textFieldProps}
+                id="article-summary"
+                aria-label={m.article_editor_summary_placeholder()}
+                placeholder={m.article_editor_summary_placeholder()}
+                value={content.summary}
+                onChange={(event) => change({ summary: oneLine(event.target.value) })}
+                onKeyDown={nextOnEnter(() => editor?.commands.focus("start"))}
+              />
+            </div>
+            <Separator className="my-2" />
+            <EditorContent editor={editor} />
+          </article>
+        </div>
+
+        {/*===== Settings =====*/}
+        <SettingsPanel content={content} disabled={readOnly} onChange={change} />
+      </div>
+    </div>
+  );
+}
+
+/*===== Kicker =====*/
+
+/** What the article will be filed under, set as the article page sets it. */
+function Kicker({ content }: { content: ArticleContent }) {
+  if (!content.kind) return null;
+
+  const kind = KIND_LABELS[content.kind];
+  const category = content.kind === "notice" ? content.category : KIND_CATEGORY[content.kind];
+  const categoryName = category ? CATEGORY_LABELS[category]() : "";
+
+  return (
+    <p className="flex items-center gap-2 text-kicker font-bold text-brand-text before:block before:h-1 before:w-4 before:rounded-xs before:bg-highlight">
+      <span>{kind.one()}</span>
+      {categoryName && categoryName !== kind.many() && (
+        <>
+          <span aria-hidden className="size-1 rounded-full bg-current opacity-50" />
+          <span>{categoryName}</span>
+        </>
+      )}
+    </p>
+  );
+}
+
+/*===== Save Status =====*/
+
+function SaveLine({ status }: { status: SaveStatus }) {
+  return (
+    <span aria-live="polite" className="inline-flex items-center gap-1 text-body-sm text-muted-foreground">
+      {status.kind === "saved" && <CheckIcon aria-hidden className="size-4" />}
+      {status.kind === "saved" && m.article_editor_saved()}
+      {status.kind === "saving" && m.article_editor_saving()}
+      {status.kind === "failed" && m.article_editor_not_saved()}
+    </span>
+  );
+}
+
+/** What went wrong with saving, and for a page that can't save any more, the way out. */
+function SaveBand({ status }: { status: SaveStatus }) {
+  if (status.kind !== "failed" && status.kind !== "stale") return null;
+
+  return (
+    <div
+      role="alert"
+      className="flex items-center justify-center gap-3 border-b bg-warning-surface px-4 py-2 text-center text-body-sm font-medium text-warning"
+    >
+      {status.message}
+      {status.kind === "stale" && (
+        <Button variant="edit" size="xs" onClick={() => window.location.reload()}>
+          {m.article_editor_reload()}
+        </Button>
+      )}
+    </div>
+  );
+}

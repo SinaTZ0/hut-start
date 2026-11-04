@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as admin_layoutAdminLayoutRouteImport } from './routes/admin_layout/admin-layout'
 import { Route as site_layoutSiteLayoutRouteImport } from './routes/site_layout/site-layout'
 import { Route as calendar_icsCalendarIcsRouteImport } from './routes/calendar_ics/calendar-ics'
 import { Route as healthzHealthzRouteImport } from './routes/healthz/healthz'
@@ -37,13 +38,19 @@ import { Route as researchResearchRouteImport } from './routes/research/research
 import { Route as servicesServicesRouteImport } from './routes/services/services'
 import { Route as sitemap_pageSitemapPageRouteImport } from './routes/sitemap_page/sitemap-page'
 import { Route as rpcRpcRouteImport } from './routes/rpc/rpc'
+import { Route as admin_articlesAdminArticlesRouteImport } from './routes/admin_articles/admin-articles'
 import { Route as notesNotesRouteImport } from './routes/notes/notes'
 import { Route as articles_articleIdArticlesArticleIdRouteImport } from './routes/articles_articleId/articles-article-id'
 import { Route as departments_departmentSlugDepartmentsDepartmentSlugRouteImport } from './routes/departments_departmentSlug/departments-department-slug'
 import { Route as offices_officeSlugOfficesOfficeSlugRouteImport } from './routes/offices_officeSlug/offices-office-slug'
 import { Route as api_authApiAuthRouteImport } from './routes/api_auth/api-auth'
+import { Route as admin_articles_draftIdAdminArticlesDraftIdRouteImport } from './routes/admin_articles_draftId/admin-articles-draft-id'
 import { Route as departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRouteImport } from './routes/departments_departmentSlug_labs/departments-department-slug-labs'
 
+const admin_layoutAdminLayoutRoute = admin_layoutAdminLayoutRouteImport.update({
+  id: '/_admin-layout',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const site_layoutSiteLayoutRoute = site_layoutSiteLayoutRouteImport.update({
   id: '/_site-layout',
   getParentRoute: () => rootRouteImport,
@@ -184,6 +191,12 @@ const rpcRpcRoute = rpcRpcRouteImport.update({
   path: '/rpc/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const admin_articlesAdminArticlesRoute =
+  admin_articlesAdminArticlesRouteImport.update({
+    id: '/admin/articles',
+    path: '/admin/articles',
+    getParentRoute: () => admin_layoutAdminLayoutRoute,
+  } as any)
 const notesNotesRoute = notesNotesRouteImport.update({
   id: '/notes',
   path: '/notes',
@@ -212,6 +225,12 @@ const api_authApiAuthRoute = api_authApiAuthRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const admin_articles_draftIdAdminArticlesDraftIdRoute =
+  admin_articles_draftIdAdminArticlesDraftIdRouteImport.update({
+    id: '/admin/articles/$draftId',
+    path: '/admin/articles/$draftId',
+    getParentRoute: () => admin_layoutAdminLayoutRoute,
+  } as any)
 const departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute =
   departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRouteImport.update(
     {
@@ -248,19 +267,21 @@ export interface FileRoutesByFullPath {
   '/services': typeof servicesServicesRoute
   '/sitemap': typeof sitemap_pageSitemapPageRoute
   '/rpc/$': typeof rpcRpcRoute
+  '/admin/articles': typeof admin_articlesAdminArticlesRoute
   '/notes': typeof notesNotesRoute
   '/articles/$articleId': typeof articles_articleIdArticlesArticleIdRoute
   '/departments/$departmentSlug': typeof departments_departmentSlugDepartmentsDepartmentSlugRoute
   '/offices/$officeSlug': typeof offices_officeSlugOfficesOfficeSlugRoute
   '/api/auth/$': typeof api_authApiAuthRoute
+  '/admin/articles/$draftId': typeof admin_articles_draftIdAdminArticlesDraftIdRoute
   '/departments/$departmentSlug/labs': typeof departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof homeHomeRoute
   '/calendar.ics': typeof calendar_icsCalendarIcsRoute
   '/healthz': typeof healthzHealthzRoute
   '/robots.txt': typeof robotsRobotsRoute
   '/sitemap.xml': typeof sitemapSitemapRoute
-  '/': typeof homeHomeRoute
   '/about': typeof aboutAboutRoute
   '/alumni': typeof alumniAlumniRoute
   '/auth': typeof authAuthRoute
@@ -282,15 +303,18 @@ export interface FileRoutesByTo {
   '/services': typeof servicesServicesRoute
   '/sitemap': typeof sitemap_pageSitemapPageRoute
   '/rpc/$': typeof rpcRpcRoute
+  '/admin/articles': typeof admin_articlesAdminArticlesRoute
   '/notes': typeof notesNotesRoute
   '/articles/$articleId': typeof articles_articleIdArticlesArticleIdRoute
   '/departments/$departmentSlug': typeof departments_departmentSlugDepartmentsDepartmentSlugRoute
   '/offices/$officeSlug': typeof offices_officeSlugOfficesOfficeSlugRoute
   '/api/auth/$': typeof api_authApiAuthRoute
+  '/admin/articles/$draftId': typeof admin_articles_draftIdAdminArticlesDraftIdRoute
   '/departments/$departmentSlug/labs': typeof departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/_admin-layout': typeof admin_layoutAdminLayoutRouteWithChildren
   '/_site-layout': typeof site_layoutSiteLayoutRouteWithChildren
   '/calendar.ics': typeof calendar_icsCalendarIcsRoute
   '/healthz': typeof healthzHealthzRoute
@@ -319,11 +343,13 @@ export interface FileRoutesById {
   '/_site-layout/services': typeof servicesServicesRoute
   '/_site-layout/sitemap': typeof sitemap_pageSitemapPageRoute
   '/rpc/$': typeof rpcRpcRoute
+  '/_admin-layout/admin/articles': typeof admin_articlesAdminArticlesRoute
   '/_site-layout/_notes-layout/notes': typeof notesNotesRoute
   '/_site-layout/articles/$articleId': typeof articles_articleIdArticlesArticleIdRoute
   '/_site-layout/departments/$departmentSlug': typeof departments_departmentSlugDepartmentsDepartmentSlugRoute
   '/_site-layout/offices/$officeSlug': typeof offices_officeSlugOfficesOfficeSlugRoute
   '/api/auth/$': typeof api_authApiAuthRoute
+  '/_admin-layout/admin/articles/$draftId': typeof admin_articles_draftIdAdminArticlesDraftIdRoute
   '/_site-layout/departments/$departmentSlug/labs': typeof departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute
 }
 export interface FileRouteTypes {
@@ -355,19 +381,21 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap'
     | '/rpc/$'
+    | '/admin/articles'
     | '/notes'
     | '/articles/$articleId'
     | '/departments/$departmentSlug'
     | '/offices/$officeSlug'
     | '/api/auth/$'
+    | '/admin/articles/$draftId'
     | '/departments/$departmentSlug/labs'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/calendar.ics'
     | '/healthz'
     | '/robots.txt'
     | '/sitemap.xml'
-    | '/'
     | '/about'
     | '/alumni'
     | '/auth'
@@ -389,14 +417,17 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap'
     | '/rpc/$'
+    | '/admin/articles'
     | '/notes'
     | '/articles/$articleId'
     | '/departments/$departmentSlug'
     | '/offices/$officeSlug'
     | '/api/auth/$'
+    | '/admin/articles/$draftId'
     | '/departments/$departmentSlug/labs'
   id:
     | '__root__'
+    | '/_admin-layout'
     | '/_site-layout'
     | '/calendar.ics'
     | '/healthz'
@@ -425,15 +456,18 @@ export interface FileRouteTypes {
     | '/_site-layout/services'
     | '/_site-layout/sitemap'
     | '/rpc/$'
+    | '/_admin-layout/admin/articles'
     | '/_site-layout/_notes-layout/notes'
     | '/_site-layout/articles/$articleId'
     | '/_site-layout/departments/$departmentSlug'
     | '/_site-layout/offices/$officeSlug'
     | '/api/auth/$'
+    | '/_admin-layout/admin/articles/$draftId'
     | '/_site-layout/departments/$departmentSlug/labs'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  admin_layoutAdminLayoutRoute: typeof admin_layoutAdminLayoutRouteWithChildren
   site_layoutSiteLayoutRoute: typeof site_layoutSiteLayoutRouteWithChildren
   calendar_icsCalendarIcsRoute: typeof calendar_icsCalendarIcsRoute
   healthzHealthzRoute: typeof healthzHealthzRoute
@@ -445,6 +479,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_admin-layout': {
+      id: '/_admin-layout'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof admin_layoutAdminLayoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_site-layout': {
       id: '/_site-layout'
       path: ''
@@ -641,6 +682,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof rpcRpcRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_admin-layout/admin/articles': {
+      id: '/_admin-layout/admin/articles'
+      path: '/admin/articles'
+      fullPath: '/admin/articles'
+      preLoaderRoute: typeof admin_articlesAdminArticlesRouteImport
+      parentRoute: typeof admin_layoutAdminLayoutRoute
+    }
     '/_site-layout/_notes-layout/notes': {
       id: '/_site-layout/_notes-layout/notes'
       path: '/notes'
@@ -676,6 +724,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof api_authApiAuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_admin-layout/admin/articles/$draftId': {
+      id: '/_admin-layout/admin/articles/$draftId'
+      path: '/admin/articles/$draftId'
+      fullPath: '/admin/articles/$draftId'
+      preLoaderRoute: typeof admin_articles_draftIdAdminArticlesDraftIdRouteImport
+      parentRoute: typeof admin_layoutAdminLayoutRoute
+    }
     '/_site-layout/departments/$departmentSlug/labs': {
       id: '/_site-layout/departments/$departmentSlug/labs'
       path: '/departments/$departmentSlug/labs'
@@ -685,6 +740,23 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface admin_layoutAdminLayoutRouteChildren {
+  admin_articlesAdminArticlesRoute: typeof admin_articlesAdminArticlesRoute
+  admin_articles_draftIdAdminArticlesDraftIdRoute: typeof admin_articles_draftIdAdminArticlesDraftIdRoute
+}
+
+const admin_layoutAdminLayoutRouteChildren: admin_layoutAdminLayoutRouteChildren =
+  {
+    admin_articlesAdminArticlesRoute: admin_articlesAdminArticlesRoute,
+    admin_articles_draftIdAdminArticlesDraftIdRoute:
+      admin_articles_draftIdAdminArticlesDraftIdRoute,
+  }
+
+const admin_layoutAdminLayoutRouteWithChildren =
+  admin_layoutAdminLayoutRoute._addFileChildren(
+    admin_layoutAdminLayoutRouteChildren,
+  )
 
 interface notes_layoutNotesLayoutRouteChildren {
   notesNotesRoute: typeof notesNotesRoute
@@ -768,6 +840,7 @@ const site_layoutSiteLayoutRouteWithChildren =
   )
 
 const rootRouteChildren: RootRouteChildren = {
+  admin_layoutAdminLayoutRoute: admin_layoutAdminLayoutRouteWithChildren,
   site_layoutSiteLayoutRoute: site_layoutSiteLayoutRouteWithChildren,
   calendar_icsCalendarIcsRoute: calendar_icsCalendarIcsRoute,
   healthzHealthzRoute: healthzHealthzRoute,

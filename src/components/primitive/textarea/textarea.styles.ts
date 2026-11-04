@@ -20,4 +20,16 @@ const twTextareaStyles = defineStyles({
 
 const textareaClasses = joinStyles(twTextareaStyles);
 
-export { textareaClasses };
+// Text written in place: no chrome and no type of its own (it takes the type around it, as the browser's reset sets a textarea
+// to), so what's typed looks as it will on the page. Each line reads in its own direction.
+const twBareTextareaStyles = defineStyles({
+  layout: "block field-sizing-content w-full resize-none bidi-plaintext",
+  geometry: "p-0",
+  appearance: "bg-transparent placeholder:text-muted-foreground",
+  interaction: "outline-none",
+  disabled: "disabled:cursor-not-allowed",
+});
+
+const bareTextareaClasses = joinStyles(twBareTextareaStyles);
+
+export { textareaClasses, bareTextareaClasses };

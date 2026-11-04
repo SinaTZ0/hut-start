@@ -32,6 +32,13 @@ export const routes = rootRoute("__root.tsx", [
     layout("notes_layout/notes-layout.tsx", [route("/notes", "notes/notes.tsx")]),
   ]),
 
+  /*===== Admin =====*/
+  // Outside the site's layout: these are tools with their own top bar, not pages of the site.
+  layout("admin_layout/admin-layout.tsx", [
+    route("/admin/articles", "admin_articles/admin-articles.tsx"),
+    route("/admin/articles/$draftId", "admin_articles_draftId/admin-articles-draft-id.tsx"),
+  ]),
+
   /*===== Server Routes =====*/
   // No component: each answers HTTP requests itself (`server.handlers`).
   route("/api/auth/$", "api_auth/api-auth.ts"),

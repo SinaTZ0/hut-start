@@ -1,6 +1,6 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), and they mix into the home page (step 4). There are no admin screens yet. Last updated 2026-11-05.
+Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5). Publishing from the page comes with step 7. Last updated 2026-11-05.
 
 ## Why
 
@@ -299,7 +299,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 2. Tables, migration, save and publish procedures, tests                                           | Done        |
 | 3. Move the article page's parts to `components/shared/`, draw written articles publicly           | Done        |
 | 4. Mix written articles into the home page                                                         | Done        |
-| 5. List and writing page: text, headings, lists, links, autosave                                   | Not started |
+| 5. List and writing page: text, headings, lists, links, autosave                                   | Done        |
 | 6. Photos, photo sets, files, tables, cover                                                        | Not started |
 | 7. Preview and the states' buttons                                                                 | Not started |
 | 8. Scheduling                                                                                      | Not started |
@@ -322,7 +322,13 @@ when committing.
 - **Share images:** `/media/…` is a path on our site, so the article's `og:image` and JSON-LD need the full address. Done in
   step 3. An article whose cover is also in its body has no share image, mirrored ones included, because the contract's
   `cover` is null then.
-- **Persian typing:** the half-space (ZWNJ) and pasting from Word and Telegram, tried by hand in the real editor.
+- **Persian typing:** the half-space (ZWNJ) and pasting from Word and Telegram, tried by hand in the real editor. A typed
+  half-space and a Word-like paste passed in a test browser in step 5, but a real Persian keyboard and real Word and Telegram
+  clipboards still need your hands.
+- **A line in the other language:** in the editor each line reads in its own direction, as the mockup did. The article page
+  still sets its whole body right to left, so a pure Latin line sits on the left while writing and on the right on the page.
+  Also, a Persian sentence that starts with a Latin word («HTML یک زبان است») reads left to right in the editor but right to
+  left on the page. To test in step 7 against the preview, by your word, and then decide which of the two should change.
 
 ## Left Out
 

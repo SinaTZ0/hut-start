@@ -48,3 +48,13 @@ export const Invalid: Story = {
 export const Disabled: Story = {
   args: { disabled: true },
 };
+
+/** Written in place: it takes the type around it, as the writing page's title and summary do. */
+export const Bare: Story = {
+  args: { variant: "bare", rows: 1, placeholder: "عنوان مطلب" },
+  render: (args) => (
+    <div className="text-h2 text-heading">
+      <Textarea {...args} />
+    </div>
+  ),
+};
