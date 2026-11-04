@@ -1,6 +1,14 @@
 import { RANK_LABELS } from "#/lib/university/people";
 import { ACADEMIC_RANKS } from "#/orpc/department/constants";
-import { choiceField, countField, emailField, NAME_MAX_LENGTH, phoneField, textField } from "#/orpc/edit/field";
+import {
+  choiceField,
+  countField,
+  emailField,
+  NAME_MAX_LENGTH,
+  phoneField,
+  textField,
+  textListField,
+} from "#/orpc/edit/field";
 import { m } from "#/paraglide/messages";
 
 /*===== Department Edit Fields =====*/
@@ -78,6 +86,13 @@ export const DEPARTMENT_EDIT_FIELDS = {
     column: "description",
     label: m.department_edit_label_lab_description,
     max: 1000,
+  }),
+  "lab.equipment": textListField({
+    row: "lab",
+    column: "equipment",
+    label: m.department_edit_label_equipment,
+    addLabel: m.department_edit_add_equipment,
+    max: 300,
   }),
   "member.labNote": textField({
     row: "member",

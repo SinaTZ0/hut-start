@@ -1,5 +1,5 @@
 import { DEPARTMENT_EDIT_FIELDS } from "#/orpc/department/edit-fields";
-import type { ChoiceField, EditField } from "#/orpc/edit/field";
+import type { ChoiceField, EditField, TextField, TextListField, ValueField } from "#/orpc/edit/field";
 import { OFFICE_EDIT_FIELDS } from "#/orpc/office/edit-fields";
 
 /*===== Every Edit Field =====*/
@@ -16,10 +16,17 @@ export function editFieldOf(target: EditTarget): EditField {
   return EDIT_FIELDS[target];
 }
 
-/** Targets whose value is typed. */
+/** Targets whose value is typed, once for the row. */
 export type TypedTarget = {
-  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends ChoiceField ? never : Target;
+  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends TextField | ValueField ? Target : never;
 }[EditTarget];
 
 /** Targets whose value is picked from a list. */
-export type ChoiceTarget = Exclude<EditTarget, TypedTarget>;
+export type ChoiceTarget = {
+  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends ChoiceField ? Target : never;
+}[EditTarget];
+
+/** Targets that are one text in a list of them. */
+export type ListTarget = {
+  [Target in EditTarget]: (typeof EDIT_FIELDS)[Target] extends TextListField ? Target : never;
+}[EditTarget];

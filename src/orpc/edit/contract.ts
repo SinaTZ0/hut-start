@@ -12,6 +12,8 @@ const editFieldInputSchema = z.strictObject({
   /** The row the value is on. */
   id: z.uuid(),
   value: z.string(),
+  /** In a list of texts, which one. One past the last adds a new one. */
+  index: z.number().int().min(0).optional(),
 });
 
 /*===== Errors =====*/

@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { CheckIcon, ChevronDownIcon, type LucideIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, type LucideIcon, PlusIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
@@ -12,8 +12,9 @@ import { formatPhone } from "#/lib/university/phone";
 import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
 import type { Honorific } from "#/orpc/department/constants";
-import { type ChoiceTarget, editFieldOf, type EditTarget, type TypedTarget } from "#/orpc/edit/fields";
+import { type ChoiceTarget, editFieldOf, type EditTarget, type ListTarget, type TypedTarget } from "#/orpc/edit/fields";
 import { m } from "#/paraglide/messages";
+import { baseLocale, getLocale } from "#/paraglide/runtime";
 import { useEditing, useRefreshAfterEdit } from "./edit-mode";
 import { EditableText } from "./editable-text";
 
@@ -45,7 +46,7 @@ function useSaveField() {
     saved,
     pending: save.isPending,
     clearSaved: () => setSaved(false),
-    commit: (input: { target: EditTarget; id: string; value: string }) => {
+    commit: (input: { target: EditTarget; id: string; value: string; index?: number }) => {
       setSaved(false);
       save.mutate(input);
     },
@@ -96,6 +97,122 @@ function EditableField({ target, id, value, className }: EditableProps) {
       />
       {saved && <SavedTick onDone={clearSaved} />}
     </span>
+  );
+}
+
+/*===== List of Texts =====*/
+
+/** One text in a list, typed in place. Emptying it takes it off the list, in Persian; in another language, its translation. */
+export function EditableListItem({
+  target,
+  id,
+  index,
+  value,
+  className,
+}: {
+  target: ListTarget;
+  id: string;
+  index: number;
+  value: string;
+  className?: string;
+}) {
+  const editing = useEditing();
+  return editing ? <ListItemField target={target} id={id} index={index} value={value} className={className} /> : value;
+}
+
+function ListItemField({
+  target,
+  id,
+  index,
+  value,
+  className,
+}: {
+  target: ListTarget;
+  id: string;
+  index: number;
+  value: string;
+  className?: string;
+}) {
+  const { saved, pending, clearSaved, commit } = useSaveField();
+
+  return (
+    <span className={cn("relative block", className)}>
+      <EditableText
+        value={value}
+        label={editFieldOf(target).label()}
+        pending={pending}
+        onCommit={(text) => commit({ target, id, index, value: text })}
+      />
+      {saved && <SavedTick onDone={clearSaved} />}
+    </span>
+  );
+}
+
+/**
+ * A button that becomes a new text to type at the end of a list. Leaving it empty adds nothing. Only in edit mode and on
+ * the Persian page, because a new item needs the text every language falls back to.
+ */
+export function AddListItem({
+  target,
+  id,
+  count,
+  className,
+}: {
+  target: ListTarget;
+  id: string;
+  count: number;
+  className?: string;
+}) {
+  const editing = useEditing();
+  return editing && getLocale() === baseLocale ? (
+    <AddListItemControl target={target} id={id} count={count} className={className} />
+  ) : null;
+}
+
+function AddListItemControl({
+  target,
+  id,
+  count,
+  className,
+}: {
+  target: ListTarget;
+  id: string;
+  count: number;
+  className?: string;
+}) {
+  const refresh = useRefreshAfterEdit();
+  const [adding, setAdding] = useState(false);
+  const field = editFieldOf(target);
+  const add = useMutation(
+    orpc.edit.field.mutationOptions({
+      onSuccess: refresh,
+      onError: (error) => {
+        const { message } = describeApiFailure({ error, fallback: m.edit_failed() });
+        toast.add({ title: message ?? m.edit_failed(), type: "error" });
+      },
+      onSettled: () => setAdding(false),
+    }),
+  );
+
+  if (!adding) {
+    return (
+      <Button variant="outline-dashed" size="sm" className={className} onClick={() => setAdding(true)}>
+        <PlusIcon data-icon="inline-start" />
+        {field.kind === "textList" && field.addLabel?.()}
+      </Button>
+    );
+  }
+
+  return (
+    <EditableText
+      value=""
+      label={field.label()}
+      focusOnMount
+      pending={add.isPending}
+      className={className}
+      onCommit={(text) => add.mutate({ target, id, index: count, value: text })}
+      onLeaveUnchanged={() => setAdding(false)}
+    />
   );
 }
 

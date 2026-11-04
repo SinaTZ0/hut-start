@@ -185,6 +185,67 @@ describe("offices", () => {
   });
 });
 
+/*===== Lists of Texts =====*/
+describe("lists of texts", () => {
+  const officeSlug = `test-${randomUUID().slice(0, 8)}`;
+  let officeId = "";
+
+  beforeAll(async () => {
+    const [created] = await db
+      .insert(office)
+      .values({
+        slug: officeSlug,
+        section: "about",
+        name: { fa: "دفتر" },
+        lede: { fa: "معرفی" },
+        duties: [{ fa: "یک", en: "One" }, { fa: "دو" }],
+        faq: [{ question: { fa: "پرسش" }, answer: { fa: "پاسخ" } }],
+      })
+      .returning({ id: office.id });
+    officeId = created?.id ?? "";
+  });
+
+  afterAll(async () => {
+    await db.delete(office).where(eq(office.slug, officeSlug));
+  });
+
+  const stored = async () => {
+    const [row] = await db.select().from(office).where(eq(office.id, officeId));
+    if (!row) throw new Error("expected the office");
+    return row;
+  };
+  const editList = (input: { target: EditTarget; value: string; index?: number; locale?: "fa" | "en" }) =>
+    edit({ ...input, id: officeId });
+
+  it("changes one item in one language, adds at the end, and removes on empty", async () => {
+    await editList({ target: "office.duties", index: 0, value: "تازه" });
+    expect((await stored()).duties[0]).toEqual({ fa: "تازه", en: "One" });
+
+    await editList({ target: "office.duties", index: 1, value: "Two", locale: "en" });
+    expect((await stored()).duties[1]).toEqual({ fa: "دو", en: "Two" });
+
+    expect((await editList({ target: "office.duties", index: 2, value: "New", locale: "en" })).kind).toBe("invalid");
+    await editList({ target: "office.duties", index: 2, value: "سه" });
+    expect((await stored()).duties).toHaveLength(3);
+
+    await editList({ target: "office.duties", index: 0, value: "" });
+    expect((await stored()).duties.map((duty) => duty.fa)).toEqual(["دو", "سه"]);
+
+    expect((await editList({ target: "office.duties", index: 9, value: "دور" })).kind).toBe("invalid");
+    expect((await editList({ target: "office.duties", value: "بی‌جا" })).kind).toBe("invalid");
+    expect((await stored()).duties).toHaveLength(2);
+  });
+
+  it("edits one part of an item, and can't empty it or add a new item with it", async () => {
+    await editList({ target: "office.faq.answer", index: 0, value: "پاسخ تازه" });
+    expect((await stored()).faq).toEqual([{ question: { fa: "پرسش" }, answer: { fa: "پاسخ تازه" } }]);
+
+    expect((await editList({ target: "office.faq.question", index: 0, value: "" })).kind).toBe("invalid");
+    expect((await editList({ target: "office.faq.question", index: 1, value: "نو" })).kind).toBe("invalid");
+    expect((await stored()).faq).toHaveLength(1);
+  });
+});
+
 /*===== Choices =====*/
 describe("choices", () => {
   it("changes a faculty member's rank, and only to a real rank", async () => {

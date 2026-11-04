@@ -9,7 +9,7 @@ import { Badge } from "#/components/primitive/badge/badge";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { ItemGroup } from "#/components/primitive/item/item";
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
-import { Editable } from "#/components/shared/editable/editable";
+import { AddListItem, Editable, EditableListItem } from "#/components/shared/editable/editable";
 import { FileRow } from "#/components/shared/file-row/file-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
@@ -223,7 +223,7 @@ function LabEntry({ lab, index }: { lab: Department["labs"][number]; index: numb
           <Editable target="lab.description" id={lab.id} value={lab.description} />
         </p>
       )}
-      {lab.equipment.length > 0 && (
+      {(lab.equipment.length > 0 || editing) && (
         <ul
           aria-label={m.labs_equipment()}
           className={cn(
@@ -232,13 +232,20 @@ function LabEntry({ lab, index }: { lab: Department["labs"][number]; index: numb
           )}
           dir="auto"
         >
-          {lab.equipment.map((item) => (
-            <li key={item}>
+          {lab.equipment.map((item, place) => (
+            // By place: that's how an edit names it, and two items could read the same.
+            // oxlint-disable-next-line react/no-array-index-key
+            <li key={place}>
               <Badge variant="outline" size="wrap">
-                {item}
+                <EditableListItem target="lab.equipment" id={lab.id} index={place} value={item} />
               </Badge>
             </li>
           ))}
+          {editing && (
+            <li>
+              <AddListItem target="lab.equipment" id={lab.id} count={lab.equipment.length} />
+            </li>
+          )}
         </ul>
       )}
     </div>

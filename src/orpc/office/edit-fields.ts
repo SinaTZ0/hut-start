@@ -1,7 +1,16 @@
 import { toLatinDigits } from "#/lib/digits";
 import { RANK_LABELS } from "#/lib/university/people";
 import { ACADEMIC_RANKS } from "#/orpc/department/constants";
-import { choiceField, emailField, NAME_MAX_LENGTH, phoneField, textField, valueField } from "#/orpc/edit/field";
+import {
+  choiceField,
+  emailField,
+  NAME_MAX_LENGTH,
+  phoneField,
+  textField,
+  textListField,
+  textListPartField,
+  valueField,
+} from "#/orpc/edit/field";
 import { m } from "#/paraglide/messages";
 
 /*===== Office Edit Fields =====*/
@@ -17,6 +26,34 @@ export const OFFICE_EDIT_FIELDS = {
     label: m.department_edit_label_intro,
     max: 8000,
     multiline: true,
+  }),
+  "office.duties": textListField({
+    row: "office",
+    column: "duties",
+    label: m.office_edit_label_duty,
+    addLabel: m.office_edit_add_duty,
+    max: 1000,
+  }),
+  "office.notes": textListField({
+    row: "office",
+    column: "notes",
+    label: m.office_edit_label_note,
+    addLabel: m.office_edit_add_note,
+    max: 1000,
+  }),
+  "office.faq.question": textListPartField({
+    row: "office",
+    column: "faq",
+    part: "question",
+    label: m.office_edit_label_question,
+    max: 500,
+  }),
+  "office.faq.answer": textListPartField({
+    row: "office",
+    column: "faq",
+    part: "answer",
+    label: m.office_edit_label_answer,
+    max: 4000,
   }),
   "office.place": textField({ row: "office", column: "place", label: m.office_place, max: 300 }),
   "office.hours": textField({ row: "office", column: "hours", label: m.office_hours, max: 300 }),

@@ -86,6 +86,8 @@ export function EditableText({
         onLeaveUnchanged?.();
       }}
       onKeyDown={(event) => {
+        // The arrows and Space move the caret or type here. An accordion or tabs around the text would take them.
+        event.stopPropagation();
         // Enter also confirms a Persian or other IME's composition; that one must not save.
         if (event.nativeEvent.isComposing) return;
         if (event.key === "Escape") {

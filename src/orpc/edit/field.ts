@@ -64,7 +64,20 @@ export type ChoiceOption = { value: string; label: () => string };
 /** One of a fixed set, for both languages. `noneLabel` is what choosing nothing is called, where that's allowed. */
 export type ChoiceField = FieldBase & { kind: "choice"; options: readonly ChoiceOption[]; noneLabel?: () => string };
 
-export type EditField = TextField | ValueField | ChoiceField;
+/**
+ * A list of texts stored together in one column, with no ids: each is reached by its place in the list. An item is
+ * typed in place like any text. Emptying one removes it, and `addLabel` names the button for a new one. A list whose
+ * items have several parts names the part as `part`, and its items stay as many as they are: one text can't make a new
+ * item, and emptying one part is refused.
+ */
+export type TextListField = FieldBase & {
+  kind: "textList";
+  max: number;
+  addLabel?: () => string;
+  part?: string;
+};
+
+export type EditField = TextField | ValueField | ChoiceField | TextListField;
 
 /*===== Limits =====*/
 export const NAME_MAX_LENGTH = 120;
@@ -162,6 +175,27 @@ export function valueField<Row extends EditRowName>(field: {
   parse: ValueField["parse"];
 }): ValueField {
   return { kind: "value", ...field };
+}
+
+export function textListField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, LocalizedText[]>;
+  label: () => string;
+  max: number;
+  addLabel: () => string;
+}): TextListField {
+  return { kind: "textList", ...field };
+}
+
+/** One part of each item in a list whose items have several, such as an FAQ's questions. */
+export function textListPartField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, unknown[]>;
+  part: string;
+  label: () => string;
+  max: number;
+}): TextListField {
+  return { kind: "textList", ...field };
 }
 
 export function choiceField<Row extends EditRowName>(field: {

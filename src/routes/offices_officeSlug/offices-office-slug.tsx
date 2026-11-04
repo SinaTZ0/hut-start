@@ -8,7 +8,13 @@ import { z } from "zod";
 import { ItemGroup } from "#/components/primitive/item/item";
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
-import { Editable, EditableEmail, EditablePhone } from "#/components/shared/editable/editable";
+import {
+  AddListItem,
+  Editable,
+  EditableEmail,
+  EditableListItem,
+  EditablePhone,
+} from "#/components/shared/editable/editable";
 import { FileRow } from "#/components/shared/file-row/file-row";
 import { NoticeList } from "#/components/shared/notice-list/notice-list";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
@@ -128,12 +134,17 @@ function OfficePage() {
           <div className="lg:col-span-7">
             <NoticeList items={office.notices} />
           </div>
-          {office.notes.length > 0 && <Notes notes={office.notes} />}
+          {office.notes.length > 0 && <Notes officeId={office.id} notes={office.notes} />}
         </div>
       ),
     });
   } else if (office.notes.length > 0) {
-    sections.push({ id: "notes", title: m.office_notes_title(), band: true, body: <Notes notes={office.notes} /> });
+    sections.push({
+      id: "notes",
+      title: m.office_notes_title(),
+      band: true,
+      body: <Notes officeId={office.id} notes={office.notes} />,
+    });
   }
   if (office.schedules.length > 0) {
     sections.push({
@@ -143,7 +154,12 @@ function OfficePage() {
     });
   }
   if (office.faq.length > 0) {
-    sections.push({ id: "faq", title: m.office_faq_title(), band: true, body: <FaqList faq={office.faq} /> });
+    sections.push({
+      id: "faq",
+      title: m.office_faq_title(),
+      band: true,
+      body: <FaqList officeId={office.id} faq={office.faq} />,
+    });
   }
   for (const section of office.sections) {
     sections.push({
@@ -309,19 +325,24 @@ function About({ office, head }: { office: Office; head?: Office["members"][numb
             </p>
           ))
         )}
-        {office.duties.length > 0 && (
+        {(office.duties.length > 0 || editing) && (
           <div>
             <h3 className="text-h4">{m.office_duties_title()}</h3>
             <ol className="mt-3">
               {office.duties.map((duty, index) => (
-                <li key={duty} className="flex gap-4 border-b py-3">
+                // By place: that's how an edit names it, and two duties could read the same.
+                // oxlint-disable-next-line react/no-array-index-key
+                <li key={index} className="flex gap-4 border-b py-3">
                   <span aria-hidden className="w-6 shrink-0 text-body-sm font-bold text-highlight-text">
                     {formatNumber(index + 1)}
                   </span>
-                  <span>{duty}</span>
+                  <span className="min-w-0 grow">
+                    <EditableListItem target="office.duties" id={office.id} index={index} value={duty} />
+                  </span>
                 </li>
               ))}
             </ol>
+            <AddListItem target="office.duties" id={office.id} count={office.duties.length} className="mt-3" />
           </div>
         )}
       </div>
@@ -337,14 +358,23 @@ function About({ office, head }: { office: Office; head?: Office["members"][numb
 /*===== Notes =====*/
 
 /** Rules a visitor must not miss, as gold-edged callouts. */
-function Notes({ notes }: { notes: string[] }) {
+function Notes({ officeId, notes }: { officeId: string; notes: string[] }) {
+  const editing = useEditing();
+
   return (
     <ul className="grid content-start gap-3 lg:col-span-5">
-      {notes.map((note) => (
-        <li key={note} className="rounded-md border border-s-4 border-s-highlight bg-card p-4 text-body-sm">
-          {note}
+      {notes.map((note, index) => (
+        // By place: that's how an edit names it.
+        // oxlint-disable-next-line react/no-array-index-key
+        <li key={index} className="rounded-md border border-s-4 border-s-highlight bg-card p-4 text-body-sm">
+          <EditableListItem target="office.notes" id={officeId} index={index} value={note} />
         </li>
       ))}
+      {editing && (
+        <li>
+          <AddListItem target="office.notes" id={officeId} count={notes.length} />
+        </li>
+      )}
     </ul>
   );
 }

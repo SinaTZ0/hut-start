@@ -2,7 +2,7 @@ import type { Database } from "#/db/client.server";
 import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
 import { normalizePersianText } from "#/lib/persian-text";
-import type { ChoiceField, ParsedValue, TextField } from "#/orpc/edit/field";
+import type { ChoiceField, ParsedValue, TextListField } from "#/orpc/edit/field";
 import { editFieldOf, type EditTarget } from "#/orpc/edit/fields";
 import { lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
 import { m } from "#/paraglide/messages";
@@ -51,11 +51,59 @@ function nextText({
 type ParsedValueOf<Value> = { kind: "ok"; value: Value } | { kind: "invalid"; message: string };
 
 /** Refuses a text that's too long before anything is locked. Returns what to write in the value's place. */
-function parseText({ field, value }: { field: TextField; value: string }): ParsedValueOf<string> {
+function parseText({
+  field,
+  value,
+}: {
+  field: { max: number; multiline?: boolean };
+  value: string;
+}): ParsedValueOf<string> {
   const cleaned = cleanText({ value, multiline: field.multiline });
   return cleaned.length > field.max
     ? { kind: "invalid", message: m.edit_too_long({ max: field.max }) }
     : { kind: "ok", value: cleaned };
+}
+
+/*===== List of Texts =====*/
+
+/**
+ * The stored list after writing `value` at `index`. Each language follows the same rules as a single text, except that
+ * emptying an item in Persian removes it, translation and all. New items start in Persian, as new rows do.
+ */
+function nextList({
+  field,
+  current,
+  locale,
+  value,
+  index,
+}: {
+  field: TextListField;
+  current: unknown[];
+  locale: Locale;
+  value: string;
+  index: number | undefined;
+}): ParsedValueOf<unknown[]> {
+  // Only a forged request gets here: the page sends a place in the list it shows.
+  if (index === undefined || index > current.length) return { kind: "invalid", message: m.edit_failed() };
+
+  if (index === current.length) {
+    if (field.part) return { kind: "invalid", message: m.edit_failed() };
+    if (!value) return { kind: "ok", value: current };
+    if (locale !== baseLocale) return { kind: "invalid", message: m.edit_persian_first() };
+    return { kind: "ok", value: [...current, { [baseLocale]: value }] };
+  }
+
+  if (!value && locale === baseLocale && !field.part) {
+    return { kind: "ok", value: current.filter((_item, place) => place !== index) };
+  }
+
+  const { part } = field;
+  const item = current[index];
+  const text = (part ? (item as Record<string, LocalizedText>)[part] : item) as LocalizedText;
+  const next = nextText({ current: text, locale, value, required: true });
+  if (next.kind === "invalid") return next;
+  const nextItem = part ? { ...(item as object), [part]: next.value } : next.value;
+  return { kind: "ok", value: current.map((other, place) => (place === index ? nextItem : other)) };
 }
 
 /*===== Choice =====*/
@@ -85,6 +133,7 @@ export async function editField({
   target,
   id,
   value,
+  index,
 }: {
   db: Database;
   userId: string;
@@ -92,11 +141,12 @@ export async function editField({
   target: EditTarget;
   id: string;
   value: string;
+  index?: number;
 }): Promise<EditResult> {
   const field = editFieldOf(target);
 
   const parsed =
-    field.kind === "text"
+    field.kind === "text" || field.kind === "textList"
       ? parseText({ field, value })
       : field.kind === "choice"
         ? parseChoice({ field, value })
@@ -107,20 +157,22 @@ export async function editField({
     const current = await lockFieldValue({ db: tx, field, id });
     if (!current) return { kind: "not-found" };
 
-    const next =
-      field.kind === "text"
-        ? nextText({
-            current: current.value as LocalizedText | null,
-            locale,
-            value: parsed.value as string,
-            required: field.required,
-          })
-        : parsed;
+    let next: ParsedValueOf<unknown> = parsed;
+    if (field.kind === "text") {
+      next = nextText({
+        current: current.value as LocalizedText | null,
+        locale,
+        value: parsed.value as string,
+        required: field.required,
+      });
+    } else if (field.kind === "textList") {
+      next = nextList({ field, current: current.value as unknown[], locale, value: parsed.value as string, index });
+    }
     if (next.kind === "invalid") return next;
     if (JSON.stringify(next.value) === JSON.stringify(current.value)) return { kind: "success" };
 
     await writeFieldValue({ db: tx, field, id, ownerId: current.ownerId, value: next.value });
-    log.info({ userId, target, id, locale, before: current.value, after: next.value }, "page value edited");
+    log.info({ userId, target, id, index, locale, before: current.value, after: next.value }, "page value edited");
     return { kind: "success" };
   });
 }
