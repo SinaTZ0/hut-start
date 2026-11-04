@@ -91,21 +91,25 @@ export type ReferenceField = FieldBase & { kind: "reference"; references: EditRo
 export type PhotoField = FieldBase & { kind: "photo" };
 
 /**
- * A downloadable file, the same in both languages. The column holds where it is (`src/lib/stored-file.server.ts`), and
- * `formatColumn`, on a row that shows its format, follows the file. A new file comes through `edit.file`, and `edit.field`
- * with an empty value takes it off, where `required` allows that.
+ * A downloadable file on a row that holds one, the same in both languages. The column holds where it is
+ * (`src/lib/stored-file.server.ts`), and `formatColumn` follows the file. A new one comes through `edit.file`.
  */
-export type FileField = FieldBase & {
-  kind: "file";
-  formats: readonly FileFormat[];
-  required: boolean;
-  formatColumn?: string;
-};
+export type FileField = FieldBase & { kind: "file"; formats: readonly FileFormat[]; formatColumn: string };
 
-export type EditField = TextField | ValueField | ChoiceField | TextListField | ReferenceField | PhotoField | FileField;
+/**
+ * A row's list of files, each reached by its place, as a list of texts is. `edit.file` replaces one, or adds one past the
+ * last, with its title. `edit.field` with an empty value takes one off. Their titles are a `textListPartField`.
+ */
+export type FileListField = FieldBase & { kind: "fileList"; formats: readonly FileFormat[] };
+
+export type EditField =
+  TextField | ValueField | ChoiceField | TextListField | ReferenceField | PhotoField | FileField | FileListField;
 
 /*===== Shared Values =====*/
 export const NAME_MAX_LENGTH = 120;
+
+/** A file's title in a row's list, which is a button's label. */
+export const FILE_TITLE_MAX_LENGTH = 80;
 
 /** The title before a name. The labels are their own messages because a name's message may not show it («Dr» only in English). */
 export const HONORIFIC_OPTIONS: readonly ChoiceOption[] = [
@@ -263,18 +267,23 @@ export function photoField<Row extends EditRowName>(field: {
   return { kind: "photo", ...field };
 }
 
-export function fileField<Row extends EditRowName>({
-  required = false,
-  ...field
-}: {
+export function fileField<Row extends EditRowName>(field: {
   row: Row;
   column: ColumnHolding<Row, string>;
+  formatColumn: ColumnHolding<Row, string>;
   label: () => string;
   formats: readonly FileFormat[];
-  required?: boolean;
-  formatColumn?: ColumnHolding<Row, string>;
 }): FileField {
-  return { kind: "file", required, ...field };
+  return { kind: "file", ...field };
+}
+
+export function fileListField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, unknown[]>;
+  label: () => string;
+  formats: readonly FileFormat[];
+}): FileListField {
+  return { kind: "fileList", ...field };
 }
 
 export function referenceField<Row extends EditRowName>(field: {

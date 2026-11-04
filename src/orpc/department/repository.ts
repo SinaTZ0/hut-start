@@ -224,7 +224,7 @@ export async function insertDocumentAtEnd({
   values,
 }: {
   db: Database;
-  values: Pick<typeof departmentDocument.$inferInsert, "departmentId" | "degree" | "title" | "url" | "format">;
+  values: Pick<typeof departmentDocument.$inferInsert, "departmentId" | "degree" | "title" | "files">;
 }): Promise<boolean> {
   if (!(await lockDepartment({ db, id: values.departmentId }))) return false;
 
@@ -260,11 +260,11 @@ export async function deleteDocument({
 }: {
   db: Database;
   id: string;
-}): Promise<Pick<DepartmentDocumentRecord, "departmentId" | "url"> | undefined> {
+}): Promise<Pick<DepartmentDocumentRecord, "departmentId" | "files"> | undefined> {
   const [removed] = await db
     .delete(departmentDocument)
     .where(eq(departmentDocument.id, id))
-    .returning({ departmentId: departmentDocument.departmentId, url: departmentDocument.url });
+    .returning({ departmentId: departmentDocument.departmentId, files: departmentDocument.files });
   return removed;
 }
 
@@ -288,11 +288,10 @@ export async function deleteTrack({
 }: {
   db: Database;
   id: string;
-}): Promise<Pick<DepartmentTrackRecord, "departmentId" | "planUrl" | "chartUrl"> | undefined> {
-  const [removed] = await db.delete(departmentTrack).where(eq(departmentTrack.id, id)).returning({
-    departmentId: departmentTrack.departmentId,
-    planUrl: departmentTrack.planUrl,
-    chartUrl: departmentTrack.chartUrl,
-  });
+}): Promise<Pick<DepartmentTrackRecord, "departmentId" | "files"> | undefined> {
+  const [removed] = await db
+    .delete(departmentTrack)
+    .where(eq(departmentTrack.id, id))
+    .returning({ departmentId: departmentTrack.departmentId, files: departmentTrack.files });
   return removed;
 }

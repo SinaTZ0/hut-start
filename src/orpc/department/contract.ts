@@ -39,13 +39,20 @@ export const departmentMemberSchema = z.object({
 
 export type DepartmentMember = z.infer<typeof departmentMemberSchema>;
 
+export const curriculumFileSchema = z.object({
+  title: z.string(),
+  url: z.string(),
+  format: z.enum(DOCUMENT_FORMATS),
+});
+
+export type CurriculumFile = z.infer<typeof curriculumFileSchema>;
+
 export const departmentTrackSchema = z.object({
   id: z.string(),
   degree: z.enum(DEGREES),
   name: z.string(),
   note: z.string().nullable(),
-  planUrl: z.string().nullable(),
-  chartUrl: z.string().nullable(),
+  files: z.array(curriculumFileSchema),
 });
 
 export type DepartmentTrack = z.infer<typeof departmentTrackSchema>;
@@ -65,8 +72,8 @@ export const departmentDocumentSchema = z.object({
   id: z.string(),
   degree: z.enum(DEGREES),
   title: z.string(),
-  url: z.string(),
-  format: z.enum(DOCUMENT_FORMATS),
+  note: z.string().nullable(),
+  files: z.array(curriculumFileSchema),
   archived: z.boolean(),
 });
 

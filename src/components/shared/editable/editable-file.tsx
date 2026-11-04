@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
-import { type LucideIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { DownloadIcon, PlusIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
 import {
@@ -20,7 +20,7 @@ import { toast } from "#/components/primitive/toast/toast";
 import { describeApiFailure } from "#/lib/api-error";
 import { fileAccept, FILE_MAX_BYTES, type FileFormat, fileFormatNames } from "#/lib/stored-file";
 import { orpc } from "#/orpc/client";
-import { editFieldOf, type FileTarget } from "#/orpc/edit/fields";
+import { editFieldOf, type FileListTarget, type FileTarget, type ListTarget } from "#/orpc/edit/fields";
 import { m } from "#/paraglide/messages";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
 import { useEditing, useRefreshAfterEdit } from "./edit-mode";
@@ -55,62 +55,37 @@ function FileLimits({ formats }: { formats: readonly FileFormat[] }) {
 
 /*===== Change a File =====*/
 
-/**
- * A row's file, in edit mode: a button that opens a popup to choose another. Choosing saves at once, and the old file is
- * deleted. A file the row can do without can also be taken off, and a missing one still shows its button.
- */
-export function EditableFile({
-  target,
-  id,
-  hasFile,
-  label,
-  icon: Icon = UploadIcon,
-}: {
-  target: FileTarget;
-  id: string;
-  hasFile: boolean;
-  label: string;
-  icon?: LucideIcon;
-}) {
+/** A row's only file, in edit mode: a button that opens a popup to choose another. Choosing saves at once. */
+export function EditableFile({ target, id, label }: { target: FileTarget; id: string; label: string }) {
   const refresh = useRefreshAfterEdit();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const field = editFieldOf(target);
   if (field.kind !== "file") throw new Error(`${target} isn't a file`);
 
-  const close = () => {
-    setOpen(false);
-    return refresh();
-  };
-  const upload = useMutation(orpc.edit.file.mutationOptions({ onSuccess: close, onError: showSaveFailure }));
-  const clear = useMutation(orpc.edit.field.mutationOptions({ onSuccess: close, onError: showSaveFailure }));
-  const busy = upload.isPending || clear.isPending;
+  const upload = useMutation(
+    orpc.edit.file.mutationOptions({
+      onSuccess: () => {
+        setOpen(false);
+        return refresh();
+      },
+      onError: showSaveFailure,
+    }),
+  );
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<Button variant="edit-outline" size="sm" />}>
-        {hasFile ? <Icon data-icon="inline-start" /> : <PlusIcon data-icon="inline-start" />}
+        <UploadIcon data-icon="inline-start" />
         {label}
       </PopoverTrigger>
       <PopoverContent side="top" className="w-auto edit-popup">
         <PopoverTitle>{field.label()}</PopoverTitle>
         <FileLimits formats={field.formats} />
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={busy} onClick={() => input.current?.click()}>
-            {upload.isPending && <Spinner data-icon="inline-start" />}
-            {m.edit_file_choose()}
-          </Button>
-          {hasFile && !field.required && (
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={busy}
-              onClick={() => clear.mutate({ target, id, value: "" })}
-            >
-              {m.edit_file_remove()}
-            </Button>
-          )}
-        </div>
+        <Button variant="outline" size="sm" disabled={upload.isPending} onClick={() => input.current?.click()}>
+          {upload.isPending && <Spinner data-icon="inline-start" />}
+          {m.edit_file_choose()}
+        </Button>
         <input
           ref={input}
           type="file"
@@ -128,32 +103,130 @@ export function EditableFile({
   );
 }
 
+/*===== A File in a Row's List =====*/
+
+/**
+ * One of a row's files, in edit mode: the button the page shows, opening a popup to rename it, replace it or take it off.
+ * As with the texts, Enter or clicking away saves the title and Esc cancels. Replacing and taking off save at once.
+ */
+export function EditableFileItem({
+  target,
+  titleTarget,
+  id,
+  index,
+  title,
+  format,
+}: {
+  target: FileListTarget;
+  titleTarget: ListTarget;
+  id: string;
+  index: number;
+  title: string;
+  format: string;
+}) {
+  const refresh = useRefreshAfterEdit();
+  const [open, setOpen] = useState(false);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const field = editFieldOf(target);
+  if (field.kind !== "fileList") throw new Error(`${target} isn't a list of files`);
+
+  const close = () => {
+    setOpen(false);
+    return refresh();
+  };
+  const upload = useMutation(orpc.edit.file.mutationOptions({ onSuccess: close, onError: showSaveFailure }));
+  const change = useMutation(orpc.edit.field.mutationOptions({ onSuccess: close, onError: showSaveFailure }));
+  const busy = upload.isPending || change.isPending;
+
+  const saveTitle = () => {
+    const text = titleInput.current?.value.trim() ?? "";
+    if (text && text !== title) change.mutate({ target: titleTarget, id, index, value: text });
+    setOpen(false);
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(next, details) => {
+        if (next) setOpen(true);
+        else if (details.reason === "escape-key") setOpen(false);
+        else saveTitle();
+      }}
+    >
+      <PopoverTrigger render={<Button variant="edit-outline" size="sm" />}>
+        <DownloadIcon data-icon="inline-start" />
+        {title}
+        <span dir="ltr" className="text-xs text-muted-foreground">
+          {format.toUpperCase()}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent side="top" className="w-72 edit-popup">
+        <PopoverTitle>{field.label()}</PopoverTitle>
+        <Input
+          ref={titleInput}
+          defaultValue={title}
+          aria-label={m.edit_file_title()}
+          placeholder={m.edit_file_title()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") saveTitle();
+          }}
+        />
+        <FileLimits formats={field.formats} />
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>
+            {upload.isPending && <Spinner data-icon="inline-start" />}
+            {m.edit_file_choose_new()}
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={busy}
+            onClick={() => change.mutate({ target, id, index, value: "" })}
+          >
+            {m.edit_file_remove()}
+          </Button>
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          aria-label={m.edit_file_choose_new()}
+          accept={fileAccept(field.formats)}
+          className="sr-only"
+          onChange={(event) => {
+            const picked = event.target.files?.[0];
+            event.target.value = "";
+            if (picked && !tooBig(picked)) upload.mutate({ target, id, index, file: picked });
+          }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /*===== Add a File =====*/
 
 /**
  * A button for a new file row at the end of a list, with a popup for its title and its file. Only on the Persian page: a
  * new row needs the text every language falls back to. `add` is the feature's own write.
  */
-export function AddFile({
-  formats,
-  add,
-}: {
-  formats: readonly FileFormat[];
-  add: (input: { title: string; file: File }) => Promise<unknown>;
-}) {
+export function AddFile(props: AddFileProps) {
   const editing = useEditing();
-  return editing && getLocale() === baseLocale ? <AddFileControl formats={formats} add={add} /> : null;
+  return editing && getLocale() === baseLocale ? <AddFileControl {...props} /> : null;
 }
 
-function AddFileControl({
-  formats,
-  add,
-}: {
+type AddFileProps = {
   formats: readonly FileFormat[];
+  label: string;
+  /** What the title box asks for: a file's title, or a whole row's. */
+  titleLabel: string;
+  /** A small plus beside a row's files, instead of a button with its label under a list. */
+  iconOnly?: boolean;
   add: (input: { title: string; file: File }) => Promise<unknown>;
-}) {
+};
+
+function AddFileControl({ formats, label, titleLabel, iconOnly = false, add }: AddFileProps) {
   const refresh = useRefreshAfterEdit();
-  const titleId = useId();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -171,12 +244,18 @@ function AddFileControl({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button variant="edit-outline" size="sm" />}>
-        <PlusIcon data-icon="inline-start" />
-        {m.edit_file_add()}
-      </PopoverTrigger>
+      {iconOnly ? (
+        <PopoverTrigger render={<Button variant="edit-outline" size="icon-sm" aria-label={label} title={label} />}>
+          <PlusIcon aria-hidden />
+        </PopoverTrigger>
+      ) : (
+        <PopoverTrigger render={<Button variant="edit-outline" size="sm" />}>
+          <PlusIcon data-icon="inline-start" />
+          {label}
+        </PopoverTrigger>
+      )}
       <PopoverContent side="top" className="w-72 edit-popup">
-        <PopoverTitle>{m.edit_file_add()}</PopoverTitle>
+        <PopoverTitle>{label}</PopoverTitle>
         <form
           className="flex flex-col gap-3"
           onSubmit={(event) => {
@@ -185,10 +264,9 @@ function AddFileControl({
           }}
         >
           <Input
-            id={titleId}
             value={title}
-            aria-label={m.edit_file_title()}
-            placeholder={m.edit_file_title()}
+            aria-label={titleLabel}
+            placeholder={titleLabel}
             onChange={(event) => setTitle(event.target.value)}
           />
           <FileLimits formats={formats} />

@@ -90,8 +90,9 @@ One `media` table records every upload (`src/db/schema.ts`). Entities point to i
 Downloadable files (a department's curriculum, track plans, lab files) go in the same bucket, but nothing is done to them,
 so they have no variants and no `media` row (`src/lib/stored-file.server.ts`).
 
-- **Where:** `file/{id}.{format}`. A row's url column holds that key, or a link to another site for a file not moved yet.
-  `fileUrl` turns it into the address a browser uses. A new file gets a new key, so a URL never changes content.
+- **Where:** `file/{id}.{format}`. A row's url holds that key, or a link to another site for a file not moved yet: a lab
+  file's `url` column, or each entry of a curriculum row's `files` list. `fileUrl` turns it into the address a browser
+  uses. A new file gets a new key, so a URL never changes content.
 - **No table, no cleanup job:** an admin uploads and saves in one request (`edit.file`, `department.addDocument`,
   `department.addLabFile`), so nothing waits for a form to be saved. The old file is deleted once the row is saved. If
   that delete fails it's logged, and the unused file stays.

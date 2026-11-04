@@ -20,6 +20,10 @@ const editFileInputSchema = z.strictObject({
   target: z.enum(EDIT_TARGETS),
   /** The row the file is on. */
   id: z.uuid(),
+  /** In a row's list of files, which one. One past the last adds a new one. */
+  index: z.number().int().min(0).optional(),
+  /** A new file's title in a row's list. */
+  title: z.string().optional(),
   file: z.file(),
 });
 
@@ -35,7 +39,7 @@ export const editFieldContract = oc
   .input(editFieldInputSchema)
   .output(z.void());
 
-/** Puts a new file in a row's place, for both languages. Admin only. */
+/** Puts a new file in a row's place or a row's list, for both languages. Admin only. */
 export const editFileContract = oc
   .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
   .input(editFileInputSchema)

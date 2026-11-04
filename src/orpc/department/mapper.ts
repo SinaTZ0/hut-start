@@ -1,3 +1,4 @@
+import type { CurriculumFile as CurriculumFileRecord } from "#/db/schema";
 import { fileUrl } from "#/lib/stored-file.server";
 import { localize, localizeOptional } from "#/lib/localized-text";
 import { oneOf } from "#/orpc/allowed-values";
@@ -117,8 +118,7 @@ export function toPublicDepartment({
           degree: oneOf({ allowed: DEGREES, value: track.degree, what: "department degree" }),
           name: localize(track.name),
           note: localizeOptional(track.note),
-          planUrl: track.planUrl && fileUrl(track.planUrl),
-          chartUrl: track.chartUrl && fileUrl(track.chartUrl),
+          files: toFiles(track.files),
         })),
     })),
     labsIntro: paragraphs(localizeOptional(department.labsIntro)),
@@ -138,11 +138,20 @@ export function toPublicDepartment({
       id: document.id,
       degree: oneOf({ allowed: DEGREES, value: document.degree, what: "department degree" }),
       title: localize(document.title),
-      url: fileUrl(document.url),
-      format: oneOf({ allowed: DOCUMENT_FORMATS, value: document.format, what: "department document format" }),
+      note: localizeOptional(document.note),
+      files: toFiles(document.files),
       archived: document.archived,
     })),
   };
+}
+
+/*===== Files =====*/
+function toFiles(files: CurriculumFileRecord[]) {
+  return files.map((file) => ({
+    title: localize(file.title),
+    url: fileUrl(file.url),
+    format: oneOf({ allowed: DOCUMENT_FORMATS, value: file.format, what: "department document format" }),
+  }));
 }
 
 /*===== Summary =====*/

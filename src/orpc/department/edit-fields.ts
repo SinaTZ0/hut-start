@@ -4,7 +4,9 @@ import {
   choiceField,
   countField,
   emailField,
+  FILE_TITLE_MAX_LENGTH,
   fileField,
+  fileListField,
   HONORIFIC_OPTIONS,
   linkField,
   NAME_MAX_LENGTH,
@@ -13,6 +15,7 @@ import {
   referenceField,
   textField,
   textListField,
+  textListPartField,
 } from "#/orpc/edit/field";
 import { m } from "#/paraglide/messages";
 
@@ -108,17 +111,18 @@ export const DEPARTMENT_EDIT_FIELDS = {
     label: m.department_edit_label_track_note,
     max: 200,
   }),
-  "track.plan": fileField({
+  "track.files": fileListField({
     row: "track",
-    column: "planUrl",
-    label: m.department_track_plan,
+    column: "files",
+    label: m.department_edit_label_file,
     formats: DOCUMENT_FORMATS,
   }),
-  "track.chart": fileField({
+  "track.fileTitle": textListPartField({
     row: "track",
-    column: "chartUrl",
-    label: m.department_track_chart,
-    formats: DOCUMENT_FORMATS,
+    column: "files",
+    part: "title",
+    label: m.edit_file_title,
+    max: FILE_TITLE_MAX_LENGTH,
   }),
   "lab.name": textField({
     row: "lab",
@@ -166,14 +170,24 @@ export const DEPARTMENT_EDIT_FIELDS = {
     formatColumn: "format",
     label: m.department_edit_label_file,
     formats: LAB_FILE_FORMATS,
-    required: true,
   }),
-  "document.file": fileField({
+  "document.note": textField({
     row: "document",
-    column: "url",
-    formatColumn: "format",
+    column: "note",
+    label: m.department_edit_label_row_note,
+    max: 200,
+  }),
+  "document.files": fileListField({
+    row: "document",
+    column: "files",
     label: m.department_edit_label_file,
     formats: DOCUMENT_FORMATS,
-    required: true,
+  }),
+  "document.fileTitle": textListPartField({
+    row: "document",
+    column: "files",
+    part: "title",
+    label: m.edit_file_title,
+    max: FILE_TITLE_MAX_LENGTH,
   }),
 };

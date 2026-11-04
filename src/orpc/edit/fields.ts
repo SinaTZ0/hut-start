@@ -3,6 +3,7 @@ import type {
   ChoiceField,
   EditField,
   FileField,
+  FileListField,
   PhotoField,
   ReferenceField,
   TextField,
@@ -35,4 +36,5 @@ export type ChoiceTarget = TargetsOf<ChoiceField>;
 export type ReferenceTarget = TargetsOf<ReferenceField>;
 export type PhotoTarget = TargetsOf<PhotoField>;
 export type FileTarget = TargetsOf<FileField>;
+export type FileListTarget = TargetsOf<FileListField>;
 export type ListTarget = TargetsOf<TextListField>;

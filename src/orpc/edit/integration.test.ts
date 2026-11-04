@@ -65,7 +65,7 @@ async function storedMember(id: string) {
   return row;
 }
 
-function edit(input: { target: EditTarget; id?: string; value: string; locale?: "fa" | "en" }) {
+function edit(input: { target: EditTarget; id?: string; value: string; index?: number; locale?: "fa" | "en" }) {
   return editField({ db, userId: "test-user", id: departmentId, locale: "fa", ...input });
 }
 
@@ -312,61 +312,81 @@ describe("choices", () => {
 });
 
 /*===== Files =====*/
-const OLD_LINK = "https://old.example/chart.docx";
+const OLD_FILE = { title: { fa: "چارت" }, url: "https://old.example/chart.docx", format: "docx" };
 
 async function newDocument() {
   const [row] = await db
     .insert(departmentDocument)
-    .values({ departmentId, degree: "bsc", title: { fa: "چارت" }, url: OLD_LINK, format: "docx" })
+    .values({ departmentId, degree: "bsc", title: { fa: "ردیف" }, files: [OLD_FILE] })
     .returning({ id: departmentDocument.id });
   if (!row) throw new Error("setup failed");
   return row.id;
 }
 
-async function storedDocument(id: string) {
+async function storedFiles(id: string) {
   const [row] = await db.select().from(departmentDocument).where(eq(departmentDocument.id, id));
   if (!row) throw new Error("expected the document");
-  return row;
+  return row.files;
 }
 
 const pdf = () => new File(["%PDF-1.4 test"], "chart.pdf");
 
-describe("edit.file", () => {
+function editFileAt(input: { id: string; index: number; title?: string; file?: File; locale?: "fa" | "en" }) {
+  return editFile({ db, userId: "test-user", locale: "fa", target: "document.files", file: pdf(), ...input });
+}
+
+describe("a row's files", () => {
   it("refuses visitors and plain users", async () => {
     const id = await newDocument();
-    const input = { target: "document.file", id, file: pdf() } as const;
+    const input = { target: "document.files", id, index: 0, file: pdf() } as const;
 
     await expect(call(editFileProcedure, input, callAs(null))).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await expect(call(editFileProcedure, input, callAs("user"))).rejects.toMatchObject({ code: "FORBIDDEN" });
 
-    expect((await storedDocument(id)).url).toBe(OLD_LINK);
+    expect(await storedFiles(id)).toEqual([OLD_FILE]);
   });
 
   it("refuses a file whose bytes aren't what its name says", async () => {
     const id = await newDocument();
     const file = new File(["<html><script>alert(1)</script></html>"], "chart.pdf");
-    const result = await editFile({ db, userId: "test-user", target: "document.file", id, file });
 
-    expect(result.kind).toBe("invalid");
-    expect((await storedDocument(id)).url).toBe(OLD_LINK);
+    expect((await editFileAt({ id, index: 0, file })).kind).toBe("invalid");
+    expect(await storedFiles(id)).toEqual([OLD_FILE]);
   });
 
-  it("stores the file, and the row's format follows it", async () => {
+  it("replaces a file with its title kept, and the format follows", async () => {
     const id = await newDocument();
-    const result = await editFile({ db, userId: "test-user", target: "document.file", id, file: pdf() });
-    const row = await storedDocument(id);
-    await discardFile(row.url);
 
-    expect(result.kind).toBe("success");
-    expect(row.url).toMatch(/^file\/[0-9a-f-]{36}\.pdf$/);
-    expect(row.format).toBe("pdf");
+    expect((await editFileAt({ id, index: 0 })).kind).toBe("success");
+
+    const [file] = await storedFiles(id);
+    await discardFile(file?.url ?? "");
+    expect(file?.title).toEqual(OLD_FILE.title);
+    expect(file?.url).toMatch(/^file\/[0-9a-f-]{36}\.pdf$/);
+    expect(file?.format).toBe("pdf");
   });
 
-  it("can't take off a file the row can't do without", async () => {
+  it("adds another with a Persian title, and takes one off by its place", async () => {
     const id = await newDocument();
-    const result = await edit({ target: "document.file", id, value: "" });
 
-    expect(result.kind).toBe("invalid");
-    expect((await storedDocument(id)).url).toBe(OLD_LINK);
+    expect((await editFileAt({ id, index: 1 })).kind).toBe("invalid");
+    expect((await editFileAt({ id, index: 1, title: "dars", locale: "en" })).kind).toBe("invalid");
+    expect((await editFileAt({ id, index: 1, title: "برنامه" })).kind).toBe("success");
+
+    const files = await storedFiles(id);
+    expect(files.map((file) => file.title.fa)).toEqual(["چارت", "برنامه"]);
+
+    expect((await edit({ target: "document.files", id, value: "", index: 1 })).kind).toBe("success");
+    expect(await storedFiles(id)).toEqual([OLD_FILE]);
+  });
+
+  it("changes a file's title in the language being viewed, and can't empty it in Persian", async () => {
+    const id = await newDocument();
+    const title = (value: string, locale: "fa" | "en") =>
+      editField({ db, userId: "test-user", locale, target: "document.fileTitle", id, index: 0, value });
+
+    expect((await title("Chart", "en")).kind).toBe("success");
+    expect((await storedFiles(id))[0]?.title).toEqual({ fa: "چارت", en: "Chart" });
+    expect((await title("", "fa")).kind).toBe("invalid");
   });
 });

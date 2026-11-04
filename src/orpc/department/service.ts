@@ -2,7 +2,13 @@ import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
 import { discardFile, type StoredFile, storeFile } from "#/lib/stored-file.server";
 import type { FileFormat } from "#/lib/stored-file";
-import { type Degree, DEPARTMENT_SLUG_PATTERN, DOCUMENT_FORMATS, LAB_FILE_FORMATS } from "#/orpc/department/constants";
+import {
+  type Degree,
+  DEPARTMENT_SLUG_PATTERN,
+  DOCUMENT_FORMATS,
+  FIRST_FILE_TITLE,
+  LAB_FILE_FORMATS,
+} from "#/orpc/department/constants";
 import type { Department, DepartmentSummary } from "#/orpc/department/contract";
 import { DEPARTMENT_EDIT_FIELDS } from "#/orpc/department/edit-fields";
 import { toDepartmentSummary, toPublicDepartment } from "#/orpc/department/mapper";
@@ -229,7 +235,12 @@ export function addDepartmentDocument({
     insert: ({ tx, stored, title: text }) =>
       insertDocumentAtEnd({
         db: tx,
-        values: { departmentId, degree, title: text, url: stored.key, format: stored.format },
+        values: {
+          departmentId,
+          degree,
+          title: text,
+          files: [{ title: FIRST_FILE_TITLE, url: stored.key, format: stored.format }],
+        },
       }),
   });
 }
@@ -263,7 +274,9 @@ export function addDepartmentLabFile({
   });
 }
 
-/** Deletes a row with `remove`, moves «last updated», and deletes its file once that's saved. */
+/*===== Remove a Row =====*/
+
+/** Deletes a row with `remove`, moves «last updated», and deletes its files once that's saved. */
 async function removeFileRow({
   db,
   userId,
@@ -273,7 +286,7 @@ async function removeFileRow({
   db: Database;
   userId: string;
   id: string;
-  remove: (tx: Database) => Promise<{ departmentId: string; url: string } | undefined>;
+  remove: (tx: Database) => Promise<{ departmentId: string; urls: string[] } | undefined>;
 }): Promise<{ kind: "success" } | { kind: "not-found" }> {
   const removed = await db.transaction(async (tx) => {
     const row = await remove(tx);
@@ -282,40 +295,38 @@ async function removeFileRow({
   });
   if (!removed) return { kind: "not-found" };
 
-  await discardFile(removed.url);
-  log.info({ userId, id, departmentId: removed.departmentId, url: removed.url }, "department file removed");
+  for (const url of removed.urls) await discardFile(url);
+  log.info({ userId, id, ...removed }, "department file row removed");
   return { kind: "success" };
 }
 
 export function removeDepartmentDocument(input: { db: Database; userId: string; id: string }) {
-  return removeFileRow({ ...input, remove: (tx) => deleteDocument({ db: tx, id: input.id }) });
+  return removeFileRow({
+    ...input,
+    remove: async (tx) => {
+      const row = await deleteDocument({ db: tx, id: input.id });
+      return row && { departmentId: row.departmentId, urls: row.files.map((file) => file.url) };
+    },
+  });
 }
 
 export function removeDepartmentLabFile(input: { db: Database; userId: string; id: string }) {
-  return removeFileRow({ ...input, remove: (tx) => deleteLabFile({ db: tx, id: input.id }) });
+  return removeFileRow({
+    ...input,
+    remove: async (tx) => {
+      const row = await deleteLabFile({ db: tx, id: input.id });
+      return row && { departmentId: row.departmentId, urls: [row.url] };
+    },
+  });
 }
 
-/*===== Tracks =====*/
-
-/** Deletes a track, which goes from everywhere the page shows it, and its files once that's saved. */
-export async function removeDepartmentTrack({
-  db,
-  userId,
-  id,
-}: {
-  db: Database;
-  userId: string;
-  id: string;
-}): Promise<{ kind: "success" } | { kind: "not-found" }> {
-  const removed = await db.transaction(async (tx) => {
-    const row = await deleteTrack({ db: tx, id });
-    if (row) await touchDepartment({ db: tx, id: row.departmentId });
-    return row;
+/** A track goes from everywhere the page shows it. */
+export function removeDepartmentTrack(input: { db: Database; userId: string; id: string }) {
+  return removeFileRow({
+    ...input,
+    remove: async (tx) => {
+      const row = await deleteTrack({ db: tx, id: input.id });
+      return row && { departmentId: row.departmentId, urls: row.files.map((file) => file.url) };
+    },
   });
-  if (!removed) return { kind: "not-found" };
-
-  if (removed.planUrl) await discardFile(removed.planUrl);
-  if (removed.chartUrl) await discardFile(removed.chartUrl);
-  log.info({ userId, id, ...removed }, "department track removed");
-  return { kind: "success" };
 }

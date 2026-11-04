@@ -1,4 +1,4 @@
-import { ChevronDownIcon, DownloadIcon, FileTextIcon } from "lucide-react";
+import { ChevronDownIcon, DownloadIcon } from "lucide-react";
 
 import { Button } from "#/components/primitive/button/button";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
@@ -11,32 +11,27 @@ import {
   ItemGroup,
   ItemTitle,
 } from "#/components/primitive/item/item";
-import { FileRow } from "#/components/shared/file-row/file-row";
-import { SiteLink } from "#/components/shared/site-link/site-link";
-import type { Department, DepartmentDocument, DepartmentTrack } from "#/orpc/department/contract";
-import { m } from "#/paraglide/messages";
-import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { useEditing } from "#/components/shared/editable/edit-mode";
 import { Editable } from "#/components/shared/editable/editable";
-import { AddFile, EditableFile, RemoveFile } from "#/components/shared/editable/editable-file";
+import { AddFile, EditableFileItem, RemoveFile } from "#/components/shared/editable/editable-file";
+import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
+import { SiteLink } from "#/components/shared/site-link/site-link";
 import { orpc } from "#/orpc/client";
 import { type Degree, DOCUMENT_FORMATS } from "#/orpc/department/constants";
+import type { CurriculumFile, Department, DepartmentDocument, DepartmentTrack } from "#/orpc/department/contract";
+import { m } from "#/paraglide/messages";
 
 /*===== Documents =====*/
 
 /**
- * The curriculum files per degree, current ones first with older editions folded away. The MSc column also lists each
- * specialisation with its curriculum and course chart; the BSc's charts are already among its files.
+ * The curriculum per degree, older editions folded away. Every row is the same: a title, a note and any number of files,
+ * whether it's a specialisation or a row of its own. A row with no files shows only while editing, so it can get them.
  */
 export function Documents({ department }: { department: Department }) {
   const editing = useEditing();
-  const byDegree = (degree: DepartmentDocument["degree"]) =>
-    department.documents.filter((document) => document.degree === degree);
-  const mscTracks = department.fields
-    .flatMap((field) => field.tracks)
-    // While editing every one stays, or a track that lost its files could never get them back.
-    .filter((track) => track.degree === "msc" && (track.planUrl || track.chartUrl || editing));
-  if (department.documents.length === 0 && mscTracks.length === 0 && !editing) return null;
+  const tracks = department.fields.flatMap((field) => field.tracks);
+  const hasContent = [...department.documents, ...tracks].some((row) => row.files.length > 0);
+  if (!hasContent && !editing) return null;
 
   return (
     <section
@@ -47,20 +42,15 @@ export function Documents({ department }: { department: Department }) {
       <RuledHeading id="department-documents-title" number={5} title={m.department_documents_title()} />
 
       <div className="mt-12 grid gap-10 lg:grid-cols-2">
-        <DegreeFiles
-          departmentId={department.id}
-          degree="bsc"
-          title={m.department_degree_bsc()}
-          documents={byDegree("bsc")}
-          tracks={[]}
-        />
-        <DegreeFiles
-          departmentId={department.id}
-          degree="msc"
-          title={m.department_degree_msc()}
-          documents={byDegree("msc")}
-          tracks={mscTracks}
-        />
+        {(["bsc", "msc"] as const).map((degree) => (
+          <DegreeFiles
+            key={degree}
+            departmentId={department.id}
+            degree={degree}
+            documents={department.documents.filter((document) => document.degree === degree)}
+            tracks={tracks.filter((track) => track.degree === degree)}
+          />
+        ))}
       </div>
     </section>
   );
@@ -68,42 +58,44 @@ export function Documents({ department }: { department: Department }) {
 
 /*===== Degree Files =====*/
 
-/** One degree's column; nothing when it has neither files nor specialisations with their own. */
+const DEGREE_TITLES = { bsc: m.department_degree_bsc, msc: m.department_degree_msc };
+
+/** One degree's column; nothing when no row has a file. */
 function DegreeFiles({
   departmentId,
   degree,
-  title,
   documents,
   tracks,
 }: {
   departmentId: string;
   degree: Degree;
-  title: string;
   documents: DepartmentDocument[];
   tracks: DepartmentTrack[];
 }) {
   const editing = useEditing();
-  if (documents.length === 0 && tracks.length === 0 && !editing) return null;
-  const current = documents.filter((document) => !document.archived);
-  const archived = documents.filter((document) => document.archived);
+  const shows = (row: { files: unknown[] }) => row.files.length > 0 || editing;
+  const current = documents.filter((document) => !document.archived && shows(document));
+  const archived = documents.filter((document) => document.archived && shows(document));
+  const shownTracks = tracks.filter(shows);
+  if (current.length === 0 && archived.length === 0 && shownTracks.length === 0 && !editing) return null;
 
   return (
     <div>
-      <h3 className="text-h4">{title}</h3>
+      <h3 className="text-h4">{DEGREE_TITLES[degree]()}</h3>
       <ItemGroup variant="ruled" className="mt-4">
         {current.map((document) => (
           <DocumentRow key={document.id} document={document} />
         ))}
-        {tracks.map((track) => (
+        {shownTracks.map((track) => (
           <TrackRow key={track.id} track={track} />
         ))}
       </ItemGroup>
       <div className="mt-3 empty:hidden">
         <AddFile
           formats={DOCUMENT_FORMATS}
-          add={({ title: fileTitle, file }) =>
-            orpc.department.addDocument.call({ departmentId, degree, title: fileTitle, file })
-          }
+          label={m.edit_row_add()}
+          titleLabel={m.edit_row_title()}
+          add={({ title, file }) => orpc.department.addDocument.call({ departmentId, degree, title, file })}
         />
       </div>
 
@@ -129,92 +121,125 @@ function DegreeFiles({
   );
 }
 
-/*===== Document Row =====*/
+/*===== Rows =====*/
 
 function DocumentRow({ document }: { document: DepartmentDocument }) {
-  const editing = useEditing();
-
   return (
-    <FileRow
-      title={<Editable target="document.title" id={document.id} value={document.title} />}
-      url={document.url}
-      format={document.format}
-      controls={
-        editing && (
-          <>
-            <EditableFile target="document.file" id={document.id} hasFile label={m.edit_file_change()} />
-            <RemoveFile name={document.title} remove={() => orpc.department.removeDocument.call({ id: document.id })} />
-          </>
-        )
-      }
+    <CurriculumRow
+      targets={DOCUMENT_TARGETS}
+      id={document.id}
+      title={document.title}
+      note={document.note}
+      files={document.files}
+      removeDetails={m.department_row_remove_details()}
+      remove={() => orpc.department.removeDocument.call({ id: document.id })}
     />
   );
 }
 
-/*===== Track Row =====*/
-
 function TrackRow({ track }: { track: DepartmentTrack }) {
+  return (
+    <CurriculumRow
+      targets={TRACK_TARGETS}
+      id={track.id}
+      title={track.name}
+      note={track.note}
+      files={track.files}
+      removeDetails={m.department_track_remove_details()}
+      remove={() => orpc.department.removeTrack.call({ id: track.id })}
+    />
+  );
+}
+
+const DOCUMENT_TARGETS = {
+  title: "document.title",
+  note: "document.note",
+  files: "document.files",
+  fileTitle: "document.fileTitle",
+} as const;
+
+const TRACK_TARGETS = {
+  title: "track.name",
+  note: "track.note",
+  files: "track.files",
+  fileTitle: "track.fileTitle",
+} as const;
+
+/*===== Curriculum Row =====*/
+
+function CurriculumRow({
+  targets,
+  id,
+  title,
+  note,
+  files,
+  removeDetails,
+  remove,
+}: {
+  targets: typeof DOCUMENT_TARGETS | typeof TRACK_TARGETS;
+  id: string;
+  title: string;
+  note: string | null;
+  files: CurriculumFile[];
+  removeDetails: string;
+  remove: () => Promise<unknown>;
+}) {
   const editing = useEditing();
 
   return (
     <li>
       <Item className="flex-wrap">
-        <ItemContent>
+        {/* Its own width to start from: with none, the title would be squeezed behind the files instead of them wrapping. */}
+        <ItemContent className="basis-48">
           <ItemTitle>
-            <Editable target="track.name" id={track.id} value={track.name} />
+            <Editable target={targets.title} id={id} value={title} />
           </ItemTitle>
-          {(track.note || editing) && (
+          {(note || editing) && (
             <ItemDescription>
-              <Editable target="track.note" id={track.id} value={track.note} />
+              <Editable target={targets.note} id={id} value={note} />
             </ItemDescription>
           )}
         </ItemContent>
-        <ItemActions>
+        <ItemActions className="max-w-full flex-wrap">
           {editing ? (
             <>
-              <EditableFile
-                target="track.plan"
-                id={track.id}
-                hasFile={Boolean(track.planUrl)}
-                label={m.department_track_plan()}
-                icon={FileTextIcon}
+              {files.map((file, index) => (
+                <EditableFileItem
+                  key={file.url}
+                  target={targets.files}
+                  titleTarget={targets.fileTitle}
+                  id={id}
+                  index={index}
+                  title={file.title}
+                  format={file.format}
+                />
+              ))}
+              <AddFile
+                iconOnly
+                formats={DOCUMENT_FORMATS}
+                label={m.edit_file_add()}
+                titleLabel={m.edit_file_title()}
+                add={({ title: fileTitle, file }) =>
+                  orpc.edit.file.call({ target: targets.files, id, index: files.length, title: fileTitle, file })
+                }
               />
-              <EditableFile
-                target="track.chart"
-                id={track.id}
-                hasFile={Boolean(track.chartUrl)}
-                label={m.department_track_chart()}
-                icon={DownloadIcon}
-              />
-              <RemoveFile
-                name={track.name}
-                details={m.department_track_remove_details()}
-                remove={() => orpc.department.removeTrack.call({ id: track.id })}
-              />
+              <RemoveFile name={title} details={removeDetails} remove={remove} />
             </>
           ) : (
-            <>
-              {track.planUrl && (
-                <SiteLink
-                  href={track.planUrl}
-                  aria-label={m.department_track_plan_label({ track: track.name })}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  <FileTextIcon data-icon="inline-start" />
-                  {m.department_track_plan()}
-                </SiteLink>
-              )}
-              {track.chartUrl && (
-                <SiteLink
-                  href={track.chartUrl}
-                  aria-label={m.department_track_chart_label({ track: track.name })}
-                  className={buttonVariants({ variant: "outline", size: "sm" })}
-                >
-                  <DownloadIcon data-icon="inline-start" />
-                  {m.department_track_chart()}
-                </SiteLink>
-              )}
-            </>
+            files.map((file) => (
+              <SiteLink
+                key={file.url}
+                href={file.url}
+                aria-label={m.department_file_label({ row: title, file: file.title })}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                <DownloadIcon data-icon="inline-start" />
+                {file.title}
+                <span dir="ltr" className="text-xs text-muted-foreground">
+                  {file.format.toUpperCase()}
+                </span>
+              </SiteLink>
+            ))
           )}
         </ItemActions>
       </Item>

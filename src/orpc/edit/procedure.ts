@@ -24,7 +24,7 @@ export const editFileProcedure = base.edit.file
   .use(requireRoleMiddleware("admin"))
   .use(provideDbMiddleware)
   .handler(async ({ context, input, errors }) => {
-    const result = await editFile({ db: context.db, userId: context.user.id, ...input });
+    const result = await editFile({ db: context.db, userId: context.user.id, locale: getLocale(), ...input });
 
     if (result.kind === "not-found") throw errors.NOT_FOUND({ data: { errors: [], fields: {} } });
     if (result.kind === "invalid") throw errors.INVALID_INPUT({ data: { errors: [result.message], fields: {} } });

@@ -25,6 +25,9 @@ export const DOCUMENT_FORMATS = ["pdf", "doc", "docx"] as const;
 
 export type DocumentFormat = (typeof DOCUMENT_FORMATS)[number];
 
+/** What a row's first file is called when it's added with the row: an admin named the row, and can rename this. */
+export const FIRST_FILE_TITLE = { fa: "دریافت", en: "Download" };
+
 /** On the labs page: a faculty member in charge of a lab, or staff who run them. */
 export const LAB_ROLES = ["supervisor", "expert"] as const;
 

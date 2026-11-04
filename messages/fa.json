@@ -506,10 +506,6 @@
   "department_labs_contact": "برای رزرو و هماهنگی",
   "department_labs_page": "صفحه آزمایشگاه‌های گروه",
   "department_documents_title": "چارت و برنامه درسی",
-  "department_track_plan": "برنامه درسی",
-  "department_track_chart": "چارت",
-  "department_track_plan_label": "برنامه درسی {track}",
-  "department_track_chart_label": "چارت درسی {track}",
   "department_others": "گروه‌های آموزشی دیگر",
   "department_updated": "آخرین به‌روزرسانی",
   "department_not_found_title": "این گروه آموزشی پیدا نشد",
@@ -1267,5 +1263,11 @@
       }
     }
   ],
-  "department_track_remove_details": "این گرایش از بخش گرایش‌ها و شمارش‌های صفحه هم حذف می‌شود و فایل‌هایش برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست."
+  "department_track_remove_details": "این گرایش از بخش گرایش‌ها و شمارش‌های صفحه هم حذف می‌شود و فایل‌هایش برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست.",
+  "edit_row_add": "افزودن ردیف",
+  "edit_row_title": "عنوان ردیف",
+  "edit_file_choose_new": "انتخاب فایل جدید",
+  "department_edit_label_row_note": "یادداشت",
+  "department_file_label": "{row}: {file}",
+  "department_row_remove_details": "فایل‌های آن هم برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست."
 }

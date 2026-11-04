@@ -42,7 +42,8 @@ The browser only ever names a target, such as `lab.name`, never a table or a col
 | Another row on the page | `referenceField`                                                  | `EditableReference`                                                             |
 | Photo                   | `photoField`                                                      | `EditablePhoto`                                                                 |
 | List of texts           | `textListField`, or `textListPartField` for one part of each item | `EditableListItem`, `AddListItem`                                               |
-| File                    | `fileField`                                                       | `EditableFile`; a row's add and remove are `AddFile`, `RemoveFile`              |
+| A row's only file       | `fileField`                                                       | `EditableFile`; a row's add and remove are `AddFile`, `RemoveFile`              |
+| A row's list of files   | `fileListField`, with `textListPartField` for their titles        | `EditableFileItem`, `AddFile`                                                   |
 
 Keep a list's rendered order the same as its stored order: an item is reached by its place in the list.
 
@@ -60,4 +61,4 @@ undo.
 Adding or removing a row isn't part of this write. It stays with its feature, as `department.addLab` does.
 
 A file can't travel in that write, so `edit.file` takes it, with the same lock, «last updated» and log. Storing it is in
-[media.md](../backend/media.md#files). `edit.field` with an empty value takes a file off, where `required` allows it.
+[media.md](../backend/media.md#files). In a list of files, `edit.field` with an empty value takes one off by its place.

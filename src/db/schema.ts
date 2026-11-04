@@ -145,6 +145,9 @@ export const note = pgTable(
 /** A dated step in the department's history, shown as the intro's timeline. */
 export type DepartmentMilestone = { on: string; label: LocalizedText };
 
+/** One of a curriculum row's files. `url` is what `src/lib/stored-file.server.ts` says a row's url holds. */
+export type CurriculumFile = { title: LocalizedText; url: string; format: string };
+
 export const department = pgTable("department", {
   id: uuid("id").primaryKey().defaultRandom(),
   slug: text("slug").notNull().unique(),
@@ -233,7 +236,11 @@ export const departmentTrack = pgTable(
     name: jsonb("name").$type<LocalizedText>().notNull(),
     /** A qualifier such as «ورودی ۹۸ به بعد». */
     note: jsonb("note").$type<LocalizedText>(),
+    /** Any number of them, reached by their place in the list. */
+    files: jsonb("files").$type<CurriculumFile[]>().notNull().default([]),
+    /** Moved to `files`; dropped by a later deploy, because the running version still reads them during an update. */
     planUrl: text("plan_url"),
+    /** Moved to `files`, as `planUrl`. */
     chartUrl: text("chart_url"),
     position: integer("position").notNull().default(0),
   },
@@ -273,7 +280,7 @@ export const departmentLabFile = pgTable(
   (table) => [index("department_lab_file_department_id_position_idx").on(table.departmentId, table.position)],
 );
 
-/** A curriculum file. `archived` ones are older editions, kept for students admitted under them. */
+/** A row of curriculum files with no track of its own. `archived` ones are older editions, kept for students admitted under them. */
 export const departmentDocument = pgTable(
   "department_document",
   {
@@ -283,8 +290,13 @@ export const departmentDocument = pgTable(
       .references(() => department.id, { onDelete: "cascade" }),
     degree: text("degree").notNull(),
     title: jsonb("title").$type<LocalizedText>().notNull(),
-    url: text("url").notNull(),
-    format: text("format").notNull(),
+    note: jsonb("note").$type<LocalizedText>(),
+    /** Any number of them, reached by their place in the list. */
+    files: jsonb("files").$type<CurriculumFile[]>().notNull().default([]),
+    /** Moved to `files`; dropped by a later deploy, because the running version still reads them during an update. */
+    url: text("url"),
+    /** Moved to `files`, as `url`. */
+    format: text("format"),
     archived: boolean("archived").notNull().default(false),
     position: integer("position").notNull().default(0),
   },

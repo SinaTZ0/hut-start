@@ -516,10 +516,6 @@
   "department_labs_contact": "For bookings and arrangements",
   "department_labs_page": "The department's labs page",
   "department_documents_title": "Curriculum",
-  "department_track_plan": "Curriculum",
-  "department_track_chart": "Course chart",
-  "department_track_plan_label": "{track} curriculum",
-  "department_track_chart_label": "{track} course chart",
   "department_others": "Other departments",
   "department_updated": "Last updated",
   "department_not_found_title": "Department not found",
@@ -1285,5 +1281,11 @@
       }
     }
   ],
-  "department_track_remove_details": "It also goes from the fields section and the page's counts, and its files are deleted. This can't be undone."
+  "department_track_remove_details": "It also goes from the fields section and the page's counts, and its files are deleted. This can't be undone.",
+  "edit_row_add": "Add row",
+  "edit_row_title": "Row title",
+  "edit_file_choose_new": "Choose a new file",
+  "department_edit_label_row_note": "Note",
+  "department_file_label": "{row}: {file}",
+  "department_row_remove_details": "Its files are deleted too. This can't be undone."
 }

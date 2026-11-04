@@ -1,11 +1,20 @@
 import { z } from "zod";
 
 import type { Database } from "#/db/client.server";
+import type { CurriculumFile } from "#/db/schema";
 import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
 import { normalizePersianText } from "#/lib/persian-text";
 import { discardFile, storeFile } from "#/lib/stored-file.server";
-import type { ChoiceField, EditField, Parsed, TextListField } from "#/orpc/edit/field";
+import {
+  type ChoiceField,
+  type EditField,
+  FILE_TITLE_MAX_LENGTH,
+  type FileField,
+  type FileListField,
+  type Parsed,
+  type TextListField,
+} from "#/orpc/edit/field";
 import { editFieldOf, type EditTarget } from "#/orpc/edit/fields";
 import { findOwnerId, lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
 import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
@@ -134,8 +143,11 @@ function parseField({ field, value }: { field: EditField; value: string }): Pars
     case "photo":
       return value ? parseRowId(value) : { kind: "ok", value: null };
     case "file":
-      // Only a forged request gets anything else: a new file comes through `editFile`, and the page offers no empty one.
-      return value || field.required ? { kind: "invalid", message: m.edit_failed() } : { kind: "ok", value: null };
+      // Only a forged request gets here: a new file comes through `editFile`, and these rows can't do without one.
+      return { kind: "invalid", message: m.edit_failed() };
+    case "fileList":
+      // Taking one off is all that comes through here. A new one comes through `editFile`.
+      return value ? { kind: "invalid", message: m.edit_failed() } : { kind: "ok", value: null };
   }
 }
 
@@ -189,6 +201,13 @@ export async function editField({
       });
     } else if (field.kind === "textList") {
       next = nextList({ field, current: current.value as unknown[], locale, value: parsed.value as string, index });
+    } else if (field.kind === "fileList") {
+      const files = current.value as CurriculumFile[];
+      const removed = index === undefined ? undefined : files[index];
+      // Only a forged request gets here: the page sends a place in the list it shows.
+      if (!removed) return { kind: "invalid", message: m.edit_failed() };
+      removedFile = removed.url;
+      next = { kind: "ok", value: files.filter((_file, place) => place !== index) };
     } else if (field.kind === "reference") {
       const owner = await findOwnerId({ db: tx, row: field.references, id: value });
       if (owner !== current.ownerId) return { kind: "invalid", message: m.edit_failed() };
@@ -207,8 +226,6 @@ export async function editField({
       }
     }
 
-    if (field.kind === "file" && typeof current.value === "string") removedFile = current.value;
-
     await writeFieldValue({ db: tx, field, id, ownerId: current.ownerId, value: next.value });
     log.info({ userId, target, id, index, locale, before: current.value, after: next.value }, "page value edited");
     return { kind: "success" };
@@ -221,58 +238,120 @@ export async function editField({
 
 /*===== Edit a File =====*/
 
+/** The row's new value with the stored file in place, or why it can't take it. */
+function nextFileValue({
+  field,
+  current,
+  stored,
+  index,
+  title,
+}: {
+  field: FileField | FileListField;
+  current: unknown;
+  stored: { key: string; format: string };
+  index: number | undefined;
+  title: LocalizedText | undefined;
+}): (Parsed<unknown> & { kind: "invalid" }) | { kind: "ok"; value: unknown; replaced: string | null } {
+  if (field.kind === "file") return { kind: "ok", value: stored.key, replaced: current as string };
+
+  const files = current as CurriculumFile[];
+  // Only a forged request gets these: the page sends a place in the list it shows, and a title with a new file.
+  if (index === undefined || index > files.length) return { kind: "invalid", message: m.edit_failed() };
+  if (index === files.length) {
+    if (!title) return { kind: "invalid", message: m.edit_failed() };
+    return {
+      kind: "ok",
+      value: [...files, { title, url: stored.key, format: stored.format }],
+      replaced: null,
+    };
+  }
+
+  const old = files[index] as CurriculumFile;
+  return {
+    kind: "ok",
+    value: files.map((file, place) => (place === index ? { ...file, url: stored.key, format: stored.format } : file)),
+    replaced: old.url,
+  };
+}
+
 /**
- * Puts a new file in a row's place, and deletes the one it replaces once that's saved. The upload comes first, so the row
- * isn't locked over the network, and it's deleted again if the row can't take it.
+ * Puts a new file in a row's place or a row's list, and deletes the one it replaces once that's saved. The upload comes
+ * first, so the row isn't locked over the network, and it's deleted again if the row can't take it.
  *
+ * @param index In a row's list, which file. One past the last adds a new one, which needs `title`.
+ * @param title A new file's title. Only in Persian, the text every language falls back to.
  * @returns `invalid` with a message for the admin, or `not-found` for a row that isn't there.
  * @throws When the bucket or the database fails.
  */
 export async function editFile({
   db,
   userId,
+  locale,
   target,
   id,
+  index,
+  title,
   file,
 }: {
   db: Database;
   userId: string;
+  locale: Locale;
   target: EditTarget;
   id: string;
+  index?: number;
+  title?: string;
   file: File;
 }): Promise<EditResult> {
   const field = editFieldOf(target);
   // Only a forged request gets here: the page sends files to file fields alone.
-  if (field.kind !== "file") return { kind: "invalid", message: m.edit_failed() };
+  if (field.kind !== "file" && field.kind !== "fileList") return { kind: "invalid", message: m.edit_failed() };
+
+  const cleanedTitle = title === undefined ? undefined : cleanText({ value: title });
+  if (cleanedTitle !== undefined) {
+    if (locale !== baseLocale) return { kind: "invalid", message: m.edit_persian_first() };
+    if (!cleanedTitle) return { kind: "invalid", message: m.edit_required() };
+    if (cleanedTitle.length > FILE_TITLE_MAX_LENGTH) {
+      return { kind: "invalid", message: m.edit_too_long({ max: FILE_TITLE_MAX_LENGTH }) };
+    }
+  }
 
   const stored = await storeFile({ file, formats: field.formats });
   if (stored.kind === "invalid") return stored;
 
-  const before = await db
-    .transaction(async (tx) => {
+  const outcome = await db
+    .transaction(async (tx): Promise<EditResult & { replaced?: string | null }> => {
       const current = await lockFieldValue({ db: tx, field, id });
-      if (!current) return undefined;
+      if (!current) return { kind: "not-found" };
+
+      const next = nextFileValue({
+        field,
+        current: current.value,
+        stored,
+        index,
+        title: cleanedTitle ? { [baseLocale]: cleanedTitle } : undefined,
+      });
+      if (next.kind === "invalid") return next;
 
       await writeFieldValue({
         db: tx,
         field,
         id,
         ownerId: current.ownerId,
-        value: stored.key,
-        also: field.formatColumn ? { [field.formatColumn]: stored.format } : undefined,
+        value: next.value,
+        also: field.kind === "file" ? { [field.formatColumn]: stored.format } : undefined,
       });
-      log.info({ userId, target, id, before: current.value, after: stored.key }, "page file edited");
-      return { value: current.value };
+      log.info({ userId, target, id, index, replaced: next.replaced, after: stored.key }, "page file edited");
+      return { kind: "success", replaced: next.replaced };
     })
     .catch(async (error: unknown) => {
       await discardFile(stored.key);
       throw error;
     });
 
-  if (!before) {
+  if (outcome.kind !== "success") {
     await discardFile(stored.key);
-    return { kind: "not-found" };
+    return outcome;
   }
-  if (typeof before.value === "string") await discardFile(before.value);
+  if (outcome.replaced) await discardFile(outcome.replaced);
   return { kind: "success" };
 }

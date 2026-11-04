@@ -102,6 +102,7 @@ Other things stay out wherever they appear:
 | Add or remove a row        | Button                                                     | Labs                                         |
 | File                       | Popup with an upload                                       | Curriculum files, track plans, lab files     |
 | List of texts              | Each item in place, emptying removes it, a button adds one | Duties, notes, lab equipment                 |
+| List of files              | Popup on each, with its title, and a button adds one       | Curriculum rows                              |
 
 ## Rank Names Stay in Paraglide
 
@@ -171,8 +172,11 @@ them. Step 7 moves them into SeaweedFS and lets the admin replace, add and delet
   can't be copied stays a link and gets listed, for you to re-upload or delete.
 - **Backups:** once the old sites are gone, the bucket holds the only copy, so media backups run weekly and copies go off
   the server.
-- **Tracks:** a master's track can be deleted from its row, with its files. Adding one needs a field and a degree too, so
-  it's left out, and so is deleting a bachelor's track, which has no row of its own in the files section.
+- **One kind of row:** every row in the curriculum section, bachelor's or master's, track or not, is a title, a note and any
+  number of files, and any of them can be deleted. A row with no files shows only while editing. Bachelor's tracks start
+  with no files, because all 9 they held are already that column's own rows, and showing them would list each twice.
+- **Adding a track:** left out, because it needs a field and a degree too. **+ Add row** adds a row of its own, which isn't
+  a track and doesn't change the page's counts.
 - **Out of scope:** the library stays out.
 
 ## Settled While Building
@@ -202,6 +206,11 @@ Each of these needs more than the rules above allow for now:
 | A link's icon                                                                      | A choice among 12 icons needs a picker that shows them                                                             |
 | Who counts as lab supervisor or expert                                             | An expert with no labs introduction on the page would vanish, with no place left to fix it                         |
 | The head when a department has none                                                | The picker is on the head's card. All eight departments have a head today                                          |
+
+## After the Next Deploy
+
+Drop the old `url` and `format` columns of `department_document`, and `plan_url` and `chart_url` of `department_track`. Their
+contents moved to `files`, but the running version still reads them during an update, so they go in a later deploy.
 
 ## Before Production
 

@@ -20,20 +20,20 @@ import {
   departmentMember,
   departmentTrack,
 } from "#/db/schema";
-import type { DepartmentMilestone } from "#/db/schema";
+import type { CurriculumFile, DepartmentMilestone } from "#/db/schema";
 import type { LocalizedText } from "#/lib/localized-text";
-import type { FileFormat } from "#/lib/stored-file";
 import { normalizePersianText } from "#/lib/persian-text";
 import {
   type AcademicRank,
   type Degree,
   DOCUMENT_FORMATS,
   type DocumentFormat,
+  FIRST_FILE_TITLE,
   type Honorific,
   LAB_FILE_FORMATS,
   type MemberKind,
 } from "#/orpc/department/constants";
-import { copyFile, uploadPhoto, systemUser } from "#/db/seed-media";
+import { copyFile, formatInUrl, uploadPhoto, systemUser } from "#/db/seed-media";
 import { discardFile, isStoredFile } from "#/lib/stored-file.server";
 import { attachMedia, deleteMedia } from "#/orpc/media/service";
 
@@ -124,79 +124,60 @@ function labPart({ labs, name }: { labs: LabsSeed | undefined; name: LocalizedTe
 }
 
 /*===== Files =====*/
-type FileRow = {
-  url: string;
-  name: string;
-  format?: string;
-  formats: readonly FileFormat[];
-  /** Points the row at the stored file, unless its link changed meanwhile. Returns whether it did. */
-  moveTo: (input: { key: string; format: string }) => Promise<boolean>;
-};
 
-/** A track's file in one of its two places, if it has one there. */
-function trackFile(
-  track: typeof departmentTrack.$inferSelect,
-  part: "planUrl" | "chartUrl",
-  suffix: string,
-): FileRow[] {
-  const url = track[part];
-  if (!url) return [];
+function linkedFile(url: string | undefined, title: LocalizedText): CurriculumFile[] {
+  return url ? [{ title, url, format: formatInUrl(url) ?? DOCUMENT_FORMATS[0] }] : [];
+}
+
+/**
+ * A track's files. A bachelor's track gets none: the data names the chart it follows, but every one of those is among
+ * the department's bachelor's rows too, and listing it again would show it twice.
+ */
+function trackFiles(track: DepartmentSeed["fields"][number]["tracks"][number]): CurriculumFile[] {
+  if (track.degree !== "msc") return [];
   return [
-    {
-      url,
-      name: `${track.name.fa} - ${suffix}`,
-      formats: DOCUMENT_FORMATS,
-      moveTo: async ({ key }) => {
-        const moved = await db
-          .update(departmentTrack)
-          .set({ [part]: key })
-          .where(and(eq(departmentTrack.id, track.id), eq(departmentTrack[part], url)))
-          .returning({ id: departmentTrack.id });
-        return moved.length > 0;
-      },
-    },
+    ...linkedFile(track.planUrl, { fa: "برنامه درسی", en: "Curriculum" }),
+    ...linkedFile(track.chartUrl, { fa: "چارت", en: "Course chart" }),
   ];
 }
 
-/** Every file on a department's page, whichever row and column it's on. */
-async function fileRows(departmentId: string): Promise<FileRow[]> {
+type StoredInRow = {
+  name: string;
+  files: CurriculumFile[];
+  /** Saves the row's files, unless they changed meanwhile. Returns whether it did. */
+  save: (files: CurriculumFile[]) => Promise<boolean>;
+};
+
+/** A department's rows that hold a list of files. */
+async function curriculumRows(departmentId: string): Promise<StoredInRow[]> {
   const documents = await db.select().from(departmentDocument).where(eq(departmentDocument.departmentId, departmentId));
-  const labFiles = await db.select().from(departmentLabFile).where(eq(departmentLabFile.departmentId, departmentId));
   const tracks = await db.select().from(departmentTrack).where(eq(departmentTrack.departmentId, departmentId));
 
   return [
     ...documents.map((row) => ({
-      url: row.url,
       name: row.title.fa,
-      format: row.format,
-      formats: DOCUMENT_FORMATS,
-      moveTo: async ({ key, format }: { key: string; format: string }) => {
-        const moved = await db
+      files: row.files,
+      save: async (files: CurriculumFile[]) => {
+        const saved = await db
           .update(departmentDocument)
-          .set({ url: key, format })
-          .where(and(eq(departmentDocument.id, row.id), eq(departmentDocument.url, row.url)))
+          .set({ files })
+          .where(and(eq(departmentDocument.id, row.id), eq(departmentDocument.files, row.files)))
           .returning({ id: departmentDocument.id });
-        return moved.length > 0;
+        return saved.length > 0;
       },
     })),
-    ...labFiles.map((row) => ({
-      url: row.url,
-      name: row.title.fa,
-      format: row.format,
-      formats: LAB_FILE_FORMATS,
-      moveTo: async ({ key, format }: { key: string; format: string }) => {
-        const moved = await db
-          .update(departmentLabFile)
-          .set({ url: key, format })
-          .where(and(eq(departmentLabFile.id, row.id), eq(departmentLabFile.url, row.url)))
-          .returning({ id: departmentLabFile.id });
-        return moved.length > 0;
+    ...tracks.map((row) => ({
+      name: row.name.fa,
+      files: row.files,
+      save: async (files: CurriculumFile[]) => {
+        const saved = await db
+          .update(departmentTrack)
+          .set({ files })
+          .where(and(eq(departmentTrack.id, row.id), eq(departmentTrack.files, row.files)))
+          .returning({ id: departmentTrack.id });
+        return saved.length > 0;
       },
     })),
-    ...tracks.flatMap((track) => [
-      ...trackFile(track, "planUrl", "برنامه درسی"),
-      ...trackFile(track, "chartUrl", "چارت"),
-    ]),
   ];
 }
 
@@ -210,17 +191,43 @@ async function moveFiles(departmentId: string): Promise<{ moved: number; failed:
   let moved = 0;
   const failed: string[] = [];
 
-  for (const row of await fileRows(departmentId)) {
-    if (isStoredFile(row.url)) continue;
+  /*------ Rows with a list ------*/
+  for (const row of await curriculumRows(departmentId)) {
+    const copied: string[] = [];
+    const files: CurriculumFile[] = [];
+    for (const file of row.files) {
+      const name = `${row.name} - ${file.title.fa}`;
+      const stored = isStoredFile(file.url)
+        ? null
+        : await copyFile({ url: file.url, name, format: file.format, formats: DOCUMENT_FORMATS });
+      if (stored?.kind === "invalid") failed.push(`${name} (${stored.message}): ${file.url}`);
+      if (stored?.kind === "ok") copied.push(stored.key);
+      files.push(stored?.kind === "ok" ? { ...file, url: stored.key, format: stored.format } : file);
+    }
+    if (copied.length === 0) continue;
+    if (await row.save(files)) moved += copied.length;
+    else for (const key of copied) await discardFile(key);
+  }
 
-    const stored = await copyFile({ url: row.url, name: row.name, format: row.format, formats: row.formats });
+  /*------ Labs files ------*/
+  const labFiles = await db.select().from(departmentLabFile).where(eq(departmentLabFile.departmentId, departmentId));
+  for (const row of labFiles) {
+    if (isStoredFile(row.url)) continue;
+    const name = row.title.fa;
+    const stored = await copyFile({ url: row.url, name, format: row.format, formats: LAB_FILE_FORMATS });
     if (stored.kind === "invalid") {
-      failed.push(`${row.name} (${stored.message}): ${row.url}`);
+      failed.push(`${name} (${stored.message}): ${row.url}`);
       continue;
     }
-    if (await row.moveTo({ key: stored.key, format: stored.format })) moved += 1;
+    const saved = await db
+      .update(departmentLabFile)
+      .set({ url: stored.key, format: stored.format })
+      .where(and(eq(departmentLabFile.id, row.id), eq(departmentLabFile.url, row.url)))
+      .returning({ id: departmentLabFile.id });
+    if (saved.length > 0) moved += 1;
     else await discardFile(stored.key);
   }
+
   return { moved, failed };
 }
 
@@ -234,11 +241,12 @@ async function removeDepartment({ slug }: { slug: string }): Promise<void> {
     .select({ id: departmentMember.photoMediaId })
     .from(departmentMember)
     .where(eq(departmentMember.departmentId, record.id));
-  const files = await fileRows(record.id);
+  const rows = await curriculumRows(record.id);
+  const labFiles = await db.select().from(departmentLabFile).where(eq(departmentLabFile.departmentId, record.id));
   await db.delete(department).where(eq(department.id, record.id));
 
   for (const { id } of photos) if (id) await deleteMedia({ db, mediaId: id });
-  for (const { url } of files) await discardFile(url);
+  for (const { url } of [...rows.flatMap((row) => row.files), ...labFiles]) await discardFile(url);
 }
 
 /*===== Insert =====*/
@@ -318,7 +326,15 @@ async function insertDepartment({
     if (!row) throw new Error(`Inserting the field ${field.key} returned no row`);
 
     for (const track of field.tracks) {
-      await tx.insert(departmentTrack).values({ departmentId, fieldId: row.id, ...track, position: trackPosition++ });
+      await tx.insert(departmentTrack).values({
+        departmentId,
+        fieldId: row.id,
+        degree: track.degree,
+        name: track.name,
+        note: track.note,
+        files: trackFiles(track),
+        position: trackPosition++,
+      });
     }
   }
 
@@ -340,9 +356,16 @@ async function insertDepartment({
       .values(labs.files.map((file, position) => ({ departmentId, ...file, position })));
   }
   if (seed.documents.length > 0) {
-    await tx
-      .insert(departmentDocument)
-      .values(seed.documents.map((document, position) => ({ departmentId, ...document, position })));
+    await tx.insert(departmentDocument).values(
+      seed.documents.map((document, position) => ({
+        departmentId,
+        degree: document.degree,
+        title: document.title,
+        archived: document.archived,
+        files: [{ title: FIRST_FILE_TITLE, url: document.url, format: document.format }],
+        position,
+      })),
+    );
   }
 }
 

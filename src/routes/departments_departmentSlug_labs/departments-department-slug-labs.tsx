@@ -188,7 +188,7 @@ function LabsPage() {
                     controls={
                       editing && (
                         <>
-                          <EditableFile target="labFile.file" id={file.id} hasFile label={m.edit_file_change()} />
+                          <EditableFile target="labFile.file" id={file.id} label={m.edit_file_change()} />
                           <RemoveFile
                             name={file.title}
                             remove={() => orpc.department.removeLabFile.call({ id: file.id })}
@@ -202,6 +202,8 @@ function LabsPage() {
               <div className="mt-3 empty:hidden">
                 <AddFile
                   formats={LAB_FILE_FORMATS}
+                  label={m.edit_file_add()}
+                  titleLabel={m.edit_file_title()}
                   add={({ title: fileTitle, file }) =>
                     orpc.department.addLabFile.call({ departmentId: department.id, title: fileTitle, file })
                   }
