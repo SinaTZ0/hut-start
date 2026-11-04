@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { editSearchParam } from "#/components/shared/editable/edit-mode";
 import { ACADEMIC_RANKS } from "#/orpc/department/constants";
 
 /*===== Search Params =====*/
@@ -14,6 +15,5 @@ export const departmentSearchDefaults = { rank: "all" } as const;
 
 export const departmentSearchSchema = z.object({
   rank: z.enum(RANK_FILTERS).default(departmentSearchDefaults.rank).catch(departmentSearchDefaults.rank),
-  /** Edit mode (`?edit=1`), kept in the URL so it survives a refresh. Only an admin's page reads it. */
-  edit: z.literal(1).optional().catch(undefined),
+  edit: editSearchParam,
 });

@@ -17,8 +17,8 @@ import type { Department } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import type { Drawings } from "#/lib/university/drawings";
 import { admitsStudents } from "../content";
-import { useEditing } from "../hooks/use-edit-mode";
-import { Editable } from "./editable";
+import { useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable } from "#/components/shared/editable/editable";
 
 /*===== Hero =====*/
 

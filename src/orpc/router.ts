@@ -2,12 +2,12 @@ import { createCaptchaChallengeProcedure } from "#/orpc/captcha/procedure";
 import { submitConsultationProcedure } from "#/orpc/consultation/procedure";
 import {
   addDepartmentLabProcedure,
-  editDepartmentFieldProcedure,
   getDepartmentProcedure,
   listDepartmentsProcedure,
   removeDepartmentLabProcedure,
 } from "#/orpc/department/procedure";
 import { getPhonebookProcedure } from "#/orpc/directory/procedure";
+import { editFieldProcedure } from "#/orpc/edit/procedure";
 import { submitFeedbackProcedure } from "#/orpc/feedback/procedure";
 import {
   getArticleProcedure,
@@ -36,9 +36,11 @@ export const router = implementer.router({
   department: {
     get: getDepartmentProcedure,
     list: listDepartmentsProcedure,
-    editField: editDepartmentFieldProcedure,
     addLab: addDepartmentLabProcedure,
     removeLab: removeDepartmentLabProcedure,
+  },
+  edit: {
+    field: editFieldProcedure,
   },
   directory: {
     phonebook: getPhonebookProcedure,

@@ -1183,14 +1183,14 @@
   "new_students_step_counselling_description": "Study and wellbeing counselling, online",
   "new_students_step_contact": "Address and contact",
   "new_students_step_contact_description": "The campus map and the offices' phone numbers",
-  "department_edit_required": "This can't be empty.",
-  "department_edit_persian_first": "Write this in Persian first.",
+  "edit_required": "This can't be empty.",
+  "edit_persian_first": "Write this in Persian first.",
   "department_edit_student_count": "Enter a whole number of students.",
-  "department_edit_phone": "Enter an 11-digit phone number, such as 08138411526.",
-  "department_edit_failed": "Couldn't save the change.",
-  "department_edit_saved": "Saved",
-  "department_edit_enter": "Edit page",
-  "department_edit_leave": "Done editing",
+  "edit_phone": "Enter an 11-digit phone number, such as 08138411526.",
+  "edit_failed": "Couldn't save the change.",
+  "edit_saved": "Saved",
+  "edit_enter": "Edit page",
+  "edit_leave": "Done editing",
   "department_edit_label_quote": "Quote",
   "department_edit_label_intro": "Introduction",
   "department_edit_label_student_count": "Number of students",
@@ -1210,7 +1210,7 @@
   "department_lab_remove_confirm": "Remove",
   "department_lab_remove_cancel": "Cancel",
   "department_lab_remove_failed": "Couldn't remove the lab.",
-  "department_edit_too_long": [
+  "edit_too_long": [
     {
       "declarations": ["input max", "local maxText = max: number"],
       "match": {

@@ -1,0 +1,165 @@
+import { randomUUID } from "node:crypto";
+
+import { call } from "@orpc/server";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { db } from "#/db/client.server";
+import { department, departmentMember } from "#/db/schema";
+import type { EditTarget } from "#/orpc/edit/fields";
+import { editFieldProcedure } from "#/orpc/edit/procedure";
+import { editField } from "#/orpc/edit/service";
+
+// The role check is what's under test here, so the session comes from the request's own test header.
+vi.mock("#/lib/auth.server", () => ({
+  getRequestSession: (headers: Headers) => {
+    const role = headers.get("x-test-role");
+    return Promise.resolve(role ? { user: { id: "test-user", role, status: "active" } } : null);
+  },
+}));
+
+/*===== Setup =====*/
+// Runs against the real database (`DATABASE_URL`, after `pnpm db:push`). The rows are created per run and go with their
+// department (cascade).
+
+const slug = `test-${randomUUID().slice(0, 8)}`;
+let departmentId = "";
+let facultyId = "";
+let staffId = "";
+
+beforeAll(async () => {
+  const [created] = await db
+    .insert(department)
+    .values({ slug, name: { fa: "آزمون" }, lede: { fa: "معرفی" }, intro: { fa: "یک\n\nدو" } })
+    .returning({ id: department.id });
+  if (!created) throw new Error("setup failed");
+  departmentId = created.id;
+
+  const members = await db
+    .insert(departmentMember)
+    .values([
+      { departmentId, kind: "faculty", rank: "lecturer", name: { fa: "مربی" }, position: 0 },
+      { departmentId, kind: "staff", name: { fa: "کارشناس" }, position: 1 },
+    ])
+    .returning({ id: departmentMember.id });
+  facultyId = members[0]?.id ?? "";
+  staffId = members[1]?.id ?? "";
+});
+
+afterAll(async () => {
+  await db.delete(department).where(eq(department.slug, slug));
+  await db.$client.end();
+});
+
+/*===== Helpers =====*/
+async function storedDepartment() {
+  const [row] = await db.select().from(department).where(eq(department.id, departmentId));
+  if (!row) throw new Error("expected the department");
+  return row;
+}
+
+async function storedMember(id: string) {
+  const [row] = await db.select().from(departmentMember).where(eq(departmentMember.id, id));
+  if (!row) throw new Error("expected the member");
+  return row;
+}
+
+function edit(input: { target: EditTarget; id?: string; value: string; locale?: "fa" | "en" }) {
+  return editField({ db, userId: "test-user", id: departmentId, locale: "fa", ...input });
+}
+
+function callAs(role: string | null) {
+  const headers = new Headers(role ? { "x-test-role": role } : {});
+  return { context: { headers } };
+}
+
+/*===== Access =====*/
+describe("who can edit", () => {
+  it("refuses visitors and plain users", async () => {
+    const input = { target: "department.intro", id: departmentId, value: "نفوذ" } as const;
+
+    await expect(call(editFieldProcedure, input, callAs(null))).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(call(editFieldProcedure, input, callAs("user"))).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect((await storedDepartment()).intro.fa).toBe("یک\n\nدو");
+  });
+
+  it("refuses a value that isn't declared, metadata included", async () => {
+    for (const target of ["user.role", "department.name", "department.lede"]) {
+      const input = { target, id: departmentId, value: "نفوذ" };
+      await expect(call(editFieldProcedure, input as never, callAs("admin"))).rejects.toMatchObject({
+        code: "INVALID_INPUT",
+      });
+    }
+    expect((await storedDepartment()).name.fa).toBe("آزمون");
+  });
+});
+
+/*===== Text =====*/
+describe("text", () => {
+  it("changes one language only and moves «last updated»", async () => {
+    const before = await storedDepartment();
+
+    expect(await edit({ target: "department.intro", value: "Test", locale: "en" })).toEqual({ kind: "success" });
+    const after = await storedDepartment();
+    expect(after.intro).toEqual({ fa: "یک\n\nدو", en: "Test" });
+    expect(after.updatedAt.getTime()).toBeGreaterThan(before.updatedAt.getTime());
+
+    // Emptying the translation brings the Persian back.
+    await edit({ target: "department.intro", value: "", locale: "en" });
+    expect((await storedDepartment()).intro).toEqual({ fa: "یک\n\nدو" });
+  });
+
+  it("keeps Persian: a required field can't be emptied, an optional one is cleared", async () => {
+    expect((await edit({ target: "department.intro", value: "  " })).kind).toBe("invalid");
+    expect((await storedDepartment()).intro.fa).toBe("یک\n\nدو");
+
+    expect((await edit({ target: "department.quote", value: "Only English", locale: "en" })).kind).toBe("invalid");
+    await edit({ target: "department.quote", value: "نقل" });
+    expect((await storedDepartment()).quote).toEqual({ fa: "نقل" });
+    await edit({ target: "department.quote", value: "" });
+    expect((await storedDepartment()).quote).toBeNull();
+  });
+
+  it("doesn't move «last updated» when nothing changed", async () => {
+    const before = await storedDepartment();
+    await edit({ target: "department.intro", value: "یک\n\nدو" });
+    expect((await storedDepartment()).updatedAt).toEqual(before.updatedAt);
+  });
+});
+
+/*===== Values =====*/
+describe("values", () => {
+  it("stores a phone as digits, refuses a malformed one, and clears on empty", async () => {
+    await edit({ target: "member.phone", id: facultyId, value: "۰۸۱-۳۸۴۱۱۵۲۶" });
+    expect((await storedMember(facultyId)).phone).toBe("08138411526");
+
+    expect((await edit({ target: "member.phone", id: facultyId, value: "526" })).kind).toBe("invalid");
+    expect((await edit({ target: "member.email", id: facultyId, value: "not-an-address" })).kind).toBe("invalid");
+    expect((await storedMember(facultyId)).phone).toBe("08138411526");
+
+    await edit({ target: "member.phone", id: facultyId, value: "" });
+    expect((await storedMember(facultyId)).phone).toBeNull();
+  });
+
+  it("takes a count in any digits, and refuses zero", async () => {
+    await edit({ target: "department.studentCount", value: "۵۰۰" });
+    expect((await storedDepartment()).studentCount).toBe(500);
+    expect((await edit({ target: "department.studentCount", value: "0" })).kind).toBe("invalid");
+  });
+});
+
+/*===== Choices =====*/
+describe("choices", () => {
+  it("changes a faculty member's rank, and only to a real rank", async () => {
+    expect((await edit({ target: "member.rank", id: facultyId, value: "dean" })).kind).toBe("invalid");
+    expect((await storedMember(facultyId)).rank).toBe("lecturer");
+
+    // Staff have no rank.
+    expect((await edit({ target: "member.rank", id: staffId, value: "professor" })).kind).toBe("not-found");
+    expect((await storedMember(staffId)).rank).toBeNull();
+
+    expect(await edit({ target: "member.rank", id: facultyId, value: "professor" })).toEqual({ kind: "success" });
+    expect((await storedMember(facultyId)).rank).toBe("professor");
+  });
+});

@@ -11,13 +11,13 @@ import {
   CardMedia,
   CardTitle,
 } from "#/components/primitive/card/card";
+import { useEditing } from "#/components/shared/editable/edit-mode";
+import { Editable, EditableChoice, EditableInPopup, EditablePersonName } from "#/components/shared/editable/editable";
 import { MediaImage } from "#/components/shared/media-image/media-image";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import type { DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { memberName } from "../content";
-import { useEditing } from "../hooks/use-edit-mode";
-import { Editable, EditableContactButton, EditableMemberName, EditableRank } from "./editable";
 import { formatPhone } from "#/lib/university/phone";
 
 /*===== Member Card =====*/
@@ -55,14 +55,14 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
           <CardKicker>
             {(member.rank || editing) && (
               <span>
-                <EditableRank id={member.id} rank={member.rank} />
+                <EditableChoice target="member.rank" id={member.id} value={member.rank} />
               </span>
             )}
             {isHead && <span>{m.department_head()}</span>}
           </CardKicker>
           <CardTitle>
             <h3>
-              <EditableMemberName member={member} />
+              <EditablePersonName target="member.name" id={member.id} person={member} />
             </h3>
           </CardTitle>
           {(member.office || editing) && (
@@ -75,13 +75,13 @@ export function MemberCard({ member, isHead }: { member: DepartmentMember; isHea
           <CardFooter className="justify-start">
             {editing && (
               <>
-                <EditableContactButton
+                <EditableInPopup
                   target="member.phone"
                   id={member.id}
                   value={member.phone && formatPhone(member.phone)}
                   icon={PhoneIcon}
                 />
-                <EditableContactButton target="member.email" id={member.id} value={member.email} icon={MailIcon} />
+                <EditableInPopup target="member.email" id={member.id} value={member.email} icon={MailIcon} />
               </>
             )}
             {contacts.map((contact) => (

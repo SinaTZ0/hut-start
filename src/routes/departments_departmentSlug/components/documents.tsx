@@ -16,7 +16,7 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import type { Department, DepartmentDocument, DepartmentTrack } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
-import { Editable } from "./editable";
+import { Editable } from "#/components/shared/editable/editable";
 
 /*===== Documents =====*/
 

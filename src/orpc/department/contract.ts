@@ -4,7 +4,6 @@ import { z } from "zod";
 import {
   ACADEMIC_RANKS,
   DEGREES,
-  DEPARTMENT_EDIT_TARGETS,
   DOCUMENT_FORMATS,
   HONORIFICS,
   LAB_FILE_FORMATS,
@@ -117,14 +116,6 @@ export type DepartmentSummary = z.infer<typeof departmentSummarySchema>;
 // Structure only. An unknown or malformed slug is a `NOT_FOUND`, decided by the service.
 const getDepartmentInputSchema = z.strictObject({ slug: z.string() });
 
-// Structure only. Clean-up, limits and what may be emptied are decided by the service, per target.
-const editDepartmentFieldInputSchema = z.strictObject({
-  target: z.enum(DEPARTMENT_EDIT_TARGETS),
-  /** The row the target's text is on: the department's, or the member's, field's, lab's or document's. */
-  id: z.uuid(),
-  value: z.string(),
-});
-
 const addDepartmentLabInputSchema = z.strictObject({ departmentId: z.uuid(), name: z.string() });
 
 const removeDepartmentLabInputSchema = z.strictObject({ id: z.uuid() });
@@ -143,12 +134,6 @@ export const getDepartmentContract = oc
 /** Every department with a page, for the sitemap and the departments index. */
 export const listDepartmentsContract = oc.errors(commonErrors).output(z.array(departmentSummarySchema));
 
-/** Changes one text or the student count, in the request's locale. Admin only. */
-export const editDepartmentFieldContract = oc
-  .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
-  .input(editDepartmentFieldInputSchema)
-  .output(z.void());
-
 /** Adds a lab at the end of the list. Admin only. */
 export const addDepartmentLabContract = oc
   .errors({ ...commonErrors, ...authErrors, ...roleErrors, ...notFoundErrors })
@@ -164,7 +149,6 @@ export const removeDepartmentLabContract = oc
 export const departmentContract = {
   get: getDepartmentContract,
   list: listDepartmentsContract,
-  editField: editDepartmentFieldContract,
   addLab: addDepartmentLabContract,
   removeLab: removeDepartmentLabContract,
 };

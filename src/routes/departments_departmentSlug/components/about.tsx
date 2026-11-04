@@ -10,9 +10,15 @@ import { formatDate } from "#/lib/locale";
 import { cn } from "#/lib/utils";
 import type { Department, DepartmentMember } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
+import { useEditing } from "#/components/shared/editable/edit-mode";
+import {
+  Editable,
+  EditableChoice,
+  EditableEmail,
+  EditablePersonName,
+  EditablePhone,
+} from "#/components/shared/editable/editable";
 import { isoToDate } from "../content";
-import { useEditing } from "../hooks/use-edit-mode";
-import { Editable, EditableMemberName, EditableRank, MemberEmail, MemberPhone } from "./editable";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 
 /*===== About =====*/
@@ -41,7 +47,7 @@ export function About({ department }: { department: Department }) {
           <div className="mt-10 flex flex-col gap-6 text-body-lg text-muted-foreground">
             {/* One block while editing: paragraphs have no ids, only the blank lines between them. */}
             {editing ? (
-              <Editable target="department.intro" id={department.id} value={department.intro.join("\n\n")} multiline />
+              <Editable target="department.intro" id={department.id} value={department.intro.join("\n\n")} />
             ) : (
               department.intro.map((paragraph) => <p key={paragraph}>{paragraph}</p>)
             )}
@@ -85,14 +91,19 @@ export function About({ department }: { department: Department }) {
               </ItemMedia>
               <ItemContent>
                 <ItemTitle>
-                  <EditableMemberName member={member} />
+                  <EditablePersonName target="member.name" id={member.id} person={member} />
                 </ItemTitle>
                 <ItemDescription>
                   <Editable target="member.jobTitle" id={member.id} value={member.jobTitle} className="inline-block" />
                   {(member.phone || editing) && (
                     <>
                       {" · "}
-                      <MemberPhone member={member} className="underline-offset-4 hover:underline" />
+                      <EditablePhone
+                        target="member.phone"
+                        id={member.id}
+                        value={member.phone}
+                        className="underline-offset-4 hover:underline"
+                      />
                     </>
                   )}
                 </ItemDescription>
@@ -140,11 +151,11 @@ function HeadCard({ head }: { head: DepartmentMember }) {
           )}
           <div>
             <h3 className="text-h3">
-              <EditableMemberName member={head} />
+              <EditablePersonName target="member.name" id={head.id} person={head} />
             </h3>
             {(head.rank || editing) && (
               <p className="mt-1 text-muted-foreground">
-                <EditableRank id={head.id} rank={head.rank} />
+                <EditableChoice target="member.rank" id={head.id} value={head.rank} />
               </p>
             )}
           </div>
@@ -159,7 +170,12 @@ function HeadCard({ head }: { head: DepartmentMember }) {
               <div>
                 <dt className="text-muted-foreground">{m.department_phone()}</dt>
                 <dd>
-                  <MemberPhone member={head} className="font-semibold underline-offset-4 hover:underline" />
+                  <EditablePhone
+                    target="member.phone"
+                    id={head.id}
+                    value={head.phone}
+                    className="font-semibold underline-offset-4 hover:underline"
+                  />
                 </dd>
               </div>
             )}
@@ -168,8 +184,10 @@ function HeadCard({ head }: { head: DepartmentMember }) {
                 <dt className="text-muted-foreground">{m.department_email()}</dt>
                 <dd className="min-w-0">
                   {/* Not cut short while editing, where the end of the address has to be seen and reached. */}
-                  <MemberEmail
-                    member={head}
+                  <EditableEmail
+                    target="member.email"
+                    id={head.id}
+                    value={head.email}
                     className={cn("block font-semibold underline-offset-4 hover:underline", !editing && "truncate")}
                   />
                 </dd>

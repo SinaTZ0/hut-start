@@ -22,9 +22,9 @@ import { m } from "#/paraglide/messages";
 import type { Drawings } from "#/lib/university/drawings";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
-import { useEditing, useRefreshDepartment } from "../hooks/use-edit-mode";
-import { Editable, EditableMemberName, MemberPhone } from "./editable";
-import { EditableText } from "./editable-text";
+import { useEditing, useRefreshAfterEdit } from "#/components/shared/editable/edit-mode";
+import { Editable, EditablePersonName, EditablePhone } from "#/components/shared/editable/editable";
+import { EditableText } from "#/components/shared/editable/editable-text";
 
 /*===== Labs =====*/
 
@@ -76,7 +76,7 @@ export function Labs({ department, drawings }: { department: Department; drawing
             <div className="self-start rounded-lg border border-band-line bg-band-hover p-7 lg:col-span-4">
               <p className="text-body-sm text-on-band-muted">{m.department_labs_contact()}</p>
               <p className="mt-2 text-h4 text-on-band">
-                <EditableMemberName member={contact} />
+                <EditablePersonName target="member.name" id={contact.id} person={contact} />
               </p>
               {(contact.jobTitle || editing) && (
                 <p className="mt-1 text-on-band-soft">
@@ -84,8 +84,10 @@ export function Labs({ department, drawings }: { department: Department; drawing
                 </p>
               )}
               {(contact.phone || editing) && (
-                <MemberPhone
-                  member={contact}
+                <EditablePhone
+                  target="member.phone"
+                  id={contact.id}
+                  value={contact.phone}
                   className="mt-6 block text-end text-stat-sm text-highlight underline-offset-8 hover:underline"
                 />
               )}
@@ -115,7 +117,7 @@ export function Labs({ department, drawings }: { department: Department; drawing
 
 /** A button that becomes a new row to type the lab's name in. Leaving it empty adds nothing. */
 function AddLab({ departmentId, number }: { departmentId: string; number: number }) {
-  const refresh = useRefreshDepartment();
+  const refresh = useRefreshAfterEdit();
   const [adding, setAdding] = useState(false);
   const add = useMutation(
     orpc.department.addLab.mutationOptions({
@@ -161,7 +163,7 @@ function AddLab({ departmentId, number }: { departmentId: string; number: number
 
 /** Asks first: there's no undo, and more than the name goes. */
 function RemoveLab({ id, name }: { id: string; name: string }) {
-  const refresh = useRefreshDepartment();
+  const refresh = useRefreshAfterEdit();
   const [open, setOpen] = useState(false);
   const remove = useMutation(
     orpc.department.removeLab.mutationOptions({

@@ -1,5 +1,4 @@
-import { and, asc, count, eq, max } from "drizzle-orm";
-import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
+import { asc, count, eq, max } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
 import type { LocalizedText } from "#/lib/localized-text";
@@ -13,7 +12,6 @@ import {
   departmentTrack,
   media,
 } from "#/db/schema";
-import type { AcademicRank, DepartmentTextTarget, MemberContactTarget } from "#/orpc/department/constants";
 import type { MediaRecord } from "#/orpc/media/repository";
 
 /*===== Types =====*/
@@ -155,181 +153,7 @@ export function findLabFiles({
     .orderBy(asc(departmentLabFile.position));
 }
 
-/*===== Editing =====*/
-// Every editable text in one table, so the one write below serves them all and the browser never names a column.
-
-type TextRow = { table: PgTable; id: AnyPgColumn; departmentId: AnyPgColumn<{ data: string; notNull: true }> };
-
-const DEPARTMENT_ROW: TextRow = { table: department, id: department.id, departmentId: department.id };
-const MEMBER_ROW: TextRow = {
-  table: departmentMember,
-  id: departmentMember.id,
-  departmentId: departmentMember.departmentId,
-};
-const FIELD_ROW: TextRow = {
-  table: departmentField,
-  id: departmentField.id,
-  departmentId: departmentField.departmentId,
-};
-const LAB_ROW: TextRow = { table: departmentLab, id: departmentLab.id, departmentId: departmentLab.departmentId };
-const DOCUMENT_ROW: TextRow = {
-  table: departmentDocument,
-  id: departmentDocument.id,
-  departmentId: departmentDocument.departmentId,
-};
-
-/** `key` is the column's name in the schema, which is what an update's `set` goes by. */
-const TEXT_COLUMNS: Record<
-  DepartmentTextTarget,
-  TextRow & { key: string; column: AnyPgColumn<{ data: LocalizedText }> }
-> = {
-  "department.quote": { ...DEPARTMENT_ROW, key: "quote", column: department.quote },
-  "department.intro": { ...DEPARTMENT_ROW, key: "intro", column: department.intro },
-  "member.name": { ...MEMBER_ROW, key: "name", column: departmentMember.name },
-  "member.jobTitle": { ...MEMBER_ROW, key: "jobTitle", column: departmentMember.jobTitle },
-  "member.office": { ...MEMBER_ROW, key: "office", column: departmentMember.office },
-  "field.name": { ...FIELD_ROW, key: "name", column: departmentField.name },
-  "field.summary": { ...FIELD_ROW, key: "summary", column: departmentField.summary },
-  "lab.name": { ...LAB_ROW, key: "name", column: departmentLab.name },
-  "document.title": { ...DOCUMENT_ROW, key: "title", column: departmentDocument.title },
-};
-
-/** Reads a text and locks its row until the transaction ends, so two edits can't overwrite each other's language. */
-export async function lockTextField({
-  db,
-  target,
-  id,
-}: {
-  db: Database;
-  target: DepartmentTextTarget;
-  id: string;
-}): Promise<{ text: LocalizedText | null; departmentId: string } | undefined> {
-  const { table, id: idColumn, departmentId, column } = TEXT_COLUMNS[target];
-  const [row] = await db
-    .select({ text: column, departmentId })
-    .from(table)
-    .where(eq(idColumn, id))
-    .limit(1)
-    .for("update");
-  return row;
-}
-
-export async function writeTextField({
-  db,
-  target,
-  id,
-  text,
-}: {
-  db: Database;
-  target: DepartmentTextTarget;
-  id: string;
-  text: LocalizedText | null;
-}): Promise<void> {
-  const { table, id: idColumn, key } = TEXT_COLUMNS[target];
-  await db
-    .update(table)
-    .set({ [key]: text })
-    .where(eq(idColumn, id));
-}
-
-/** Reads a department's student count and locks its row until the transaction ends. */
-export async function lockStudentCount({
-  db,
-  id,
-}: {
-  db: Database;
-  id: string;
-}): Promise<{ studentCount: number | null } | undefined> {
-  const [row] = await db
-    .select({ studentCount: department.studentCount })
-    .from(department)
-    .where(eq(department.id, id))
-    .limit(1)
-    .for("update");
-  return row;
-}
-
-export async function writeStudentCount({
-  db,
-  id,
-  studentCount,
-}: {
-  db: Database;
-  id: string;
-  studentCount: number;
-}): Promise<void> {
-  await db.update(department).set({ studentCount }).where(eq(department.id, id));
-}
-
-const CONTACT_COLUMNS = {
-  "member.phone": { key: "phone", column: departmentMember.phone },
-  "member.email": { key: "email", column: departmentMember.email },
-} as const;
-
-/** Reads a member's phone or email and locks their row until the transaction ends. */
-export async function lockMemberContact({
-  db,
-  target,
-  id,
-}: {
-  db: Database;
-  target: MemberContactTarget;
-  id: string;
-}): Promise<{ value: string | null; departmentId: string } | undefined> {
-  const [row] = await db
-    .select({ value: CONTACT_COLUMNS[target].column, departmentId: departmentMember.departmentId })
-    .from(departmentMember)
-    .where(eq(departmentMember.id, id))
-    .limit(1)
-    .for("update");
-  return row;
-}
-
-export async function writeMemberContact({
-  db,
-  target,
-  id,
-  value,
-}: {
-  db: Database;
-  target: MemberContactTarget;
-  id: string;
-  value: string | null;
-}): Promise<void> {
-  await db
-    .update(departmentMember)
-    .set({ [CONTACT_COLUMNS[target].key]: value })
-    .where(eq(departmentMember.id, id));
-}
-
-/** Reads a faculty member's rank and locks their row until the transaction ends. Staff have no rank to change. */
-export async function lockMemberRank({
-  db,
-  id,
-}: {
-  db: Database;
-  id: string;
-}): Promise<{ rank: string | null; departmentId: string } | undefined> {
-  const [row] = await db
-    .select({ rank: departmentMember.rank, departmentId: departmentMember.departmentId })
-    .from(departmentMember)
-    .where(and(eq(departmentMember.id, id), eq(departmentMember.kind, "faculty")))
-    .limit(1)
-    .for("update");
-  return row;
-}
-
-export async function writeMemberRank({
-  db,
-  id,
-  rank,
-}: {
-  db: Database;
-  id: string;
-  rank: AcademicRank;
-}): Promise<void> {
-  await db.update(departmentMember).set({ rank }).where(eq(departmentMember.id, id));
-}
+/*===== Labs =====*/
 
 /** Moves «last updated». Every write to a department or one of its children calls this in the same transaction. */
 export async function touchDepartment({ db, id }: { db: Database; id: string }): Promise<void> {

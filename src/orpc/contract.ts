@@ -2,6 +2,7 @@ import { captchaContract } from "#/orpc/captcha/contract";
 import { consultationContract } from "#/orpc/consultation/contract";
 import { departmentContract } from "#/orpc/department/contract";
 import { directoryContract } from "#/orpc/directory/contract";
+import { editContract } from "#/orpc/edit/contract";
 import { feedbackContract } from "#/orpc/feedback/contract";
 import { homeFeedContract } from "#/orpc/home-feed/contract";
 import { libraryContract } from "#/orpc/library/contract";
@@ -18,6 +19,7 @@ export const contract = {
   consultation: consultationContract,
   department: departmentContract,
   directory: directoryContract,
+  edit: editContract,
   feedback: feedbackContract,
   homeFeed: homeFeedContract,
   library: libraryContract,

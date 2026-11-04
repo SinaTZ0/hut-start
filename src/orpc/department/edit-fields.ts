@@ -1,0 +1,82 @@
+import { RANK_LABELS } from "#/lib/university/people";
+import { ACADEMIC_RANKS } from "#/orpc/department/constants";
+import { choiceField, countField, emailField, NAME_MAX_LENGTH, phoneField, textField } from "#/orpc/edit/field";
+import { m } from "#/paraglide/messages";
+
+/*===== Department Edit Fields =====*/
+// What an admin can change on a department's page. Anything left out stays locked. The department's name and lede are
+// left out on purpose: they're the page's title and search description, which aren't left to in-place edits.
+
+export const DEPARTMENT_EDIT_FIELDS = {
+  "department.quote": textField({ row: "department", column: "quote", label: m.department_edit_label_quote, max: 500 }),
+  "department.intro": textField({
+    row: "department",
+    column: "intro",
+    label: m.department_edit_label_intro,
+    max: 8000,
+    required: true,
+    multiline: true,
+  }),
+  "department.studentCount": countField({
+    row: "department",
+    column: "studentCount",
+    label: m.department_edit_label_student_count,
+    max: 1_000_000,
+    message: m.department_edit_student_count,
+  }),
+  "member.name": textField({
+    row: "member",
+    column: "name",
+    label: m.department_edit_label_member_name,
+    max: NAME_MAX_LENGTH,
+    required: true,
+  }),
+  "member.jobTitle": textField({
+    row: "member",
+    column: "jobTitle",
+    label: m.department_edit_label_job_title,
+    max: NAME_MAX_LENGTH,
+  }),
+  "member.office": textField({
+    row: "member",
+    column: "office",
+    label: m.department_edit_label_office,
+    max: NAME_MAX_LENGTH,
+  }),
+  "member.phone": phoneField({ row: "member", column: "phone", label: m.department_phone }),
+  "member.email": emailField({ row: "member", column: "email", label: m.department_email }),
+  "member.rank": choiceField({
+    row: "faculty",
+    column: "rank",
+    label: m.department_edit_label_rank,
+    options: ACADEMIC_RANKS.map((value) => ({ value, label: RANK_LABELS[value] })),
+  }),
+  "field.name": textField({
+    row: "field",
+    column: "name",
+    label: m.department_edit_label_field_name,
+    max: NAME_MAX_LENGTH,
+    required: true,
+  }),
+  "field.summary": textField({
+    row: "field",
+    column: "summary",
+    label: m.department_edit_label_field_summary,
+    max: 1000,
+    required: true,
+  }),
+  "lab.name": textField({
+    row: "lab",
+    column: "name",
+    label: m.department_edit_label_lab_name,
+    max: NAME_MAX_LENGTH,
+    required: true,
+  }),
+  "document.title": textField({
+    row: "document",
+    column: "title",
+    label: m.department_edit_label_document_title,
+    max: 200,
+    required: true,
+  }),
+};

@@ -1,0 +1,155 @@
+import { z } from "zod";
+
+import type {
+  department,
+  departmentDocument,
+  departmentField,
+  departmentLab,
+  departmentLabFile,
+  departmentMember,
+} from "#/db/schema";
+import { toLatinDigits } from "#/lib/digits";
+import type { LocalizedText } from "#/lib/localized-text";
+import { m } from "#/paraglide/messages";
+
+/*===== Edit Fields =====*/
+// How a value an admin can change from a page gets declared: where it's stored, what it's called, what it may hold. A
+// field is declared once, here and in a feature's `edit-fields.ts`; the shared write (`service.ts`) and the page's
+// controls (`src/components/shared/editable/`) both read that one declaration. This file reaches the browser, so the
+// schema is imported for its types only, and the server maps a row's name to its table (`repository.ts`).
+
+/** The tables a field can live on. `faculty` is the member table narrowed to faculty, who alone hold a rank. */
+export type EditRows = {
+  department: typeof department;
+  member: typeof departmentMember;
+  faculty: typeof departmentMember;
+  field: typeof departmentField;
+  lab: typeof departmentLab;
+  document: typeof departmentDocument;
+  labFile: typeof departmentLabFile;
+};
+
+export type EditRowName = keyof EditRows;
+
+/** A row's columns that hold `Data`, so a field can't be declared on a column that isn't there or holds something else. */
+type ColumnHolding<Row extends EditRowName, Data> = {
+  [Column in keyof EditRows[Row]["$inferSelect"]]: NonNullable<EditRows[Row]["$inferSelect"][Column]> extends Data
+    ? Column
+    : never;
+}[keyof EditRows[Row]["$inferSelect"]] &
+  string;
+
+type FieldBase = { row: EditRowName; column: string; label: () => string };
+
+/** Text in each language. What's typed changes the language the admin is viewing and leaves the other alone. */
+export type TextField = FieldBase & { kind: "text"; max: number; required: boolean; multiline: boolean };
+
+export type ParsedValue = { kind: "ok"; value: string | number | null } | { kind: "invalid"; message: string };
+
+/** One value for both languages. `parse` turns what's typed into what's stored, or says why it can't be. */
+export type ValueField = FieldBase & { kind: "value"; parse: (typed: string) => ParsedValue };
+
+export type ChoiceOption = { value: string; label: () => string };
+
+/** One of a fixed set, for both languages. `noneLabel` is what choosing nothing is called, where that's allowed. */
+export type ChoiceField = FieldBase & { kind: "choice"; options: readonly ChoiceOption[]; noneLabel?: () => string };
+
+export type EditField = TextField | ValueField | ChoiceField;
+
+/*===== Limits =====*/
+export const NAME_MAX_LENGTH = 120;
+
+/*===== Declaring =====*/
+export function textField<Row extends EditRowName>({
+  required = false,
+  multiline = false,
+  ...field
+}: {
+  row: Row;
+  column: ColumnHolding<Row, LocalizedText>;
+  label: () => string;
+  max: number;
+  required?: boolean;
+  multiline?: boolean;
+}): TextField {
+  return { kind: "text", required, multiline, ...field };
+}
+
+/** A whole number from 1 up. Zero is refused because the pages hide it: the number would be gone with no place to fix it. */
+export function countField<Row extends EditRowName>({
+  max,
+  message,
+  ...field
+}: {
+  row: Row;
+  column: ColumnHolding<Row, number>;
+  label: () => string;
+  max: number;
+  message: () => string;
+}): ValueField {
+  return {
+    kind: "value",
+    ...field,
+    parse: (typed) => {
+      const digits = toLatinDigits(typed.trim());
+      const count = Number(digits);
+      return /^\d+$/.test(digits) && count >= 1 && count <= max
+        ? { kind: "ok", value: count }
+        : { kind: "invalid", message: message() };
+    },
+  };
+}
+
+const PHONE_SEPARATORS = /[\s\-()]/g;
+const PHONE_FORMAT = /^0\d{10}$/;
+
+/**
+ * An 11-digit phone. The pages show «۰۸۱-۳۸۴۱۱۵۲۶» and link to `tel:08138411526`, so what's typed comes back to the
+ * stored digits. Empty clears it.
+ */
+export function phoneField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+}): ValueField {
+  return {
+    kind: "value",
+    ...field,
+    parse: (typed) => {
+      const phone = toLatinDigits(typed).replace(PHONE_SEPARATORS, "");
+      if (!phone) return { kind: "ok", value: null };
+      return PHONE_FORMAT.test(phone) ? { kind: "ok", value: phone } : { kind: "invalid", message: m.edit_phone() };
+    },
+  };
+}
+
+const EMAIL_FORMAT = z.email().max(254);
+
+/** An address, byte-exact apart from the trim: no Persian text normalization. Empty clears it. */
+export function emailField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+}): ValueField {
+  return {
+    kind: "value",
+    ...field,
+    parse: (typed) => {
+      const email = typed.trim();
+      if (!email) return { kind: "ok", value: null };
+      return EMAIL_FORMAT.safeParse(email).success
+        ? { kind: "ok", value: email }
+        : { kind: "invalid", message: m.form_error_email_invalid() };
+    },
+  };
+}
+
+export function choiceField<Row extends EditRowName>(field: {
+  row: Row;
+  column: ColumnHolding<Row, string>;
+  label: () => string;
+  options: readonly ChoiceOption[];
+  noneLabel?: () => string;
+}): ChoiceField {
+  return { kind: "choice", ...field };
+}

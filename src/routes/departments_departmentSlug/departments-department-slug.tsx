@@ -9,20 +9,22 @@ import { DEPARTMENTS_HREF } from "#/lib/university/navigation";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 import { localizeHref } from "#/paraglide/runtime";
+import { EditablePage, useEditing } from "#/components/shared/editable/edit-mode";
 import { departmentDrawings } from "#/lib/university/drawings";
 import { About } from "./components/about";
 import { Documents } from "./components/documents";
-import { EditButton } from "./components/edit-button";
 import { Faculty } from "./components/faculty";
 import { Fields } from "./components/fields";
 import { Hero } from "./components/hero";
 import { Labs } from "./components/labs";
 import { OtherDepartments } from "./components/others";
-import { useEditing } from "./hooks/use-edit-mode";
 import { departmentSearchDefaults, departmentSearchSchema, type RankFilter } from "./search-params";
 
 /*===== Query =====*/
 const departmentQuery = (slug: string) => orpc.department.get.queryOptions({ input: { slug } });
+
+/** What an edit here changes: this page and its labs page, and the departments index's counts. */
+const EDIT_RELOADS = [orpc.department.get.key(), orpc.department.list.key()];
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/departments/$departmentSlug")({
@@ -81,7 +83,7 @@ function DepartmentPage() {
     void navigate({ search: (prev) => ({ ...prev, rank: next }), replace: true, resetScroll: false });
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <Hero department={department} drawings={drawings} />
       <About department={department} />
       {department.fields.length > 0 && <Fields fields={department.fields} drawings={drawings} />}
@@ -90,8 +92,7 @@ function DepartmentPage() {
       {(department.labs.length > 0 || editing) && <Labs department={department} drawings={drawings} />}
       {department.documents.length > 0 && <Documents department={department} />}
       <OtherDepartments department={department} />
-      <EditButton />
-    </>
+    </EditablePage>
   );
 }
 
