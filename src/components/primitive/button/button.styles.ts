@@ -54,6 +54,12 @@ const twVariant = defineStyles({
     hover: "hover:bg-edit-hover",
     state: "aria-expanded:bg-edit-hover",
   },
+  // One of a writing tool's actions, beside toggles of the same look: the writing page's toolbar. Use with the `tool` size.
+  "edit-tool": {
+    appearance: "bg-transparent text-heading",
+    focus: "focus-visible:outline-edit-edge",
+    hover: "hover:bg-accent",
+  },
   // Something that can be changed or added on paper, with the dashed edge editable text has.
   "edit-outline": {
     appearance: "border-dashed border-edit-edge bg-transparent text-edit",
@@ -189,6 +195,13 @@ const twSize = defineStyles({
   "icon-lg": {
     geometry: "size-12",
     icon: "[&_svg:not([class*='size-'])]:size-6",
+  },
+  // The same size as the toggles in the writing page's toolbar.
+  tool: {
+    layout: "gap-1.5",
+    geometry: "h-9 min-w-9 px-2",
+    typography: "text-caption font-semibold",
+    icon: "[&_svg:not([class*='size-'])]:size-4.5",
   },
   // A phone tab bar item: icon over label, filling its cell and the bar's height.
   tab: {

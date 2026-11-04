@@ -59,6 +59,7 @@
     "@tanstack/react-start": "^1.169.4",
     "@tiptap/core": "3.32.2",
     "@tiptap/extension-list": "3.32.2",
+    "@tiptap/extension-table": "3.32.2",
     "@tiptap/extensions": "3.32.2",
     "@tiptap/pm": "3.32.2",
     "@tiptap/react": "3.32.2",

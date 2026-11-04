@@ -26,6 +26,11 @@ function articleFileUrl(value: string): string {
   return URL.canParse(value) ? value : objectUrl(value);
 }
 
+/** The size a card needs of a written article's photo, whose cover holds the `full` one. A mirrored one has just the one. */
+function cardPhotoUrl(value: string): string {
+  return articleFileUrl(URL.canParse(value) ? value : value.replace(/\/full\.webp$/, "/md.webp"));
+}
+
 /** The body with its photos' and files' places in the bucket turned into addresses. */
 export function bodyWithFileUrls(body: ArticleBody): ArticleBody {
   return {
@@ -88,7 +93,7 @@ function toItem({ article, kind, category }: { article: FeedArticleRecord; kind:
     summary: shortSummary(localizeOptional(article.summary)),
     publishedOn: article.publishedOn,
     url: articleHref(article),
-    imageUrl: article.imageUrl && articleFileUrl(article.imageUrl),
+    imageUrl: article.imageUrl && cardPhotoUrl(article.imageUrl),
   } satisfies FeedItem;
 }
 

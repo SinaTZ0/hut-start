@@ -1324,5 +1324,36 @@
   "article_editor_kind": "نوع مطلب",
   "article_editor_category": "بخش اطلاعیه‌ها",
   "article_editor_source": "منبع (اختیاری)",
-  "article_editor_choose": "انتخاب کنید"
+  "article_editor_choose": "انتخاب کنید",
+  "article_editor_table": "جدول",
+  "article_editor_photo": "عکس",
+  "article_editor_gallery": "مجموعه عکس",
+  "article_editor_file": "فایل",
+  "article_editor_uploading": "در حال بارگذاری…",
+  "article_editor_upload_failed": "بارگذاری نشد. دوباره تلاش کنید.",
+  "article_editor_block_tools": "ابزارهای این بخش",
+  "article_editor_move_up": "بالا",
+  "article_editor_move_down": "پایین",
+  "article_editor_replace": "تعویض",
+  "article_editor_remove": "حذف",
+  "article_editor_photo_description": "توضیح عکس برای کسی که آن را نمی‌بیند",
+  "article_editor_photo_description_short": "توضیح عکس",
+  "article_editor_file_name": "نام فایل",
+  "article_editor_add_row": "ردیف",
+  "article_editor_add_column": "ستون",
+  "article_editor_remove_row": "حذف ردیف",
+  "article_editor_remove_column": "حذف ستون",
+  "article_editor_add_photos": "افزودن عکس",
+  "article_editor_remove_photo": "حذف این عکس",
+  "article_editor_photo_earlier": "جلوتر بردن این عکس",
+  "article_editor_cover": "عکس اصلی",
+  "article_editor_cover_add": "افزودن عکس",
+  "article_editor_cover_limit": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} مگابایت"
+      }
+    }
+  ]
 }

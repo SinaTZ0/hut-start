@@ -19,6 +19,8 @@ export const articleDraftSchema = z.object({
   /** The day it went live, while it's live. ISO date (Gregorian). */
   publishedOn: z.iso.date().nullable(),
   updatedAt: z.date(),
+  /** Where the content's places in the bucket are, for the writing page to show them: this, then the place. */
+  filesUrl: z.string(),
 });
 
 export type ArticleDraft = z.infer<typeof articleDraftSchema>;
@@ -43,6 +45,31 @@ const versionedInputSchema = idInputSchema.extend({
   /** The version the page last had. An older one is refused, as a `CONFLICT`. */
   version: z.number().int(),
 });
+
+// Structure only. The size and the real format are checked when the file is read.
+const uploadInputSchema = idInputSchema.extend({ file: z.file() });
+
+/** What the body or cover holds for an uploaded photo. */
+export const articlePhotoSchema = z.object({
+  /** Its place in the bucket. */
+  src: z.string(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+
+export type ArticlePhoto = z.infer<typeof articlePhotoSchema>;
+
+/** What the body holds for an uploaded file. */
+export const articleFileSchema = z.object({
+  /** Its place in the bucket. */
+  href: z.string(),
+  /** The name it came with, to start from. */
+  label: z.string(),
+  ext: z.string(),
+  size: z.number().int().nonnegative(),
+});
+
+export type ArticleFile = z.infer<typeof articleFileSchema>;
 
 /*===== Errors =====*/
 const accessErrors = { ...commonErrors, ...authErrors, ...roleErrors };
@@ -104,6 +131,21 @@ export const deleteArticleDraftContract = oc
   .input(idInputSchema)
   .output(z.void());
 
+/**
+ * Stores a photo for this working copy and records it, in one request, so no upload waits for a form to save (the plan's
+ * Photos and Files). `INVALID_INPUT` says what's wrong with the file.
+ */
+export const uploadArticlePhotoContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors })
+  .input(uploadInputSchema)
+  .output(articlePhotoSchema);
+
+/** The same for a downloadable file. */
+export const uploadArticleFileContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors })
+  .input(uploadInputSchema)
+  .output(articleFileSchema);
+
 export const articleDraftContract = {
   list: listArticleDraftsContract,
   get: getArticleDraftContract,
@@ -113,4 +155,6 @@ export const articleDraftContract = {
   unpublish: unpublishArticleDraftContract,
   discard: discardArticleDraftContract,
   delete: deleteArticleDraftContract,
+  uploadPhoto: uploadArticlePhotoContract,
+  uploadFile: uploadArticleFileContract,
 };

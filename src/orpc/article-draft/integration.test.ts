@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 
 import { call } from "@orpc/server";
 import { eq, inArray } from "drizzle-orm";
+import sharp from "sharp";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { db } from "#/db/client.server";
-import { articleDraft, articleDraftAsset, feedArticle } from "#/db/schema";
+import { articleDraft, articleDraftAsset, feedArticle, media, user } from "#/db/schema";
 import { objectUrl } from "#/lib/storage.server";
 import type { ArticleContent } from "#/orpc/article-draft/content";
 import {
@@ -17,6 +18,8 @@ import {
   publishArticleDraftProcedure,
   saveArticleDraftProcedure,
   unpublishArticleDraftProcedure,
+  uploadArticleFileProcedure,
+  uploadArticlePhotoProcedure,
 } from "#/orpc/article-draft/procedure";
 import {
   createDraft,
@@ -26,6 +29,8 @@ import {
   publishDraft,
   saveDraft,
   unpublishDraft,
+  uploadDraftFile,
+  uploadDraftPhoto,
 } from "#/orpc/article-draft/service";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { getArticle, listArchive } from "#/orpc/home-feed/service";
@@ -122,6 +127,8 @@ describe("article drafts' access", () => {
     () => call(unpublishArticleDraftProcedure, { id }, callAs(role)),
     () => call(discardArticleDraftProcedure, { id, version: 1 }, callAs(role)),
     () => call(deleteArticleDraftProcedure, { id }, callAs(role)),
+    () => call(uploadArticlePhotoProcedure, { id, file: new File(["x"], "x.png") }, callAs(role)),
+    () => call(uploadArticleFileProcedure, { id, file: new File(["x"], "x.pdf") }, callAs(role)),
   ];
 
   it("turns away visitors and users who aren't admins, from every procedure", async () => {
@@ -206,7 +213,10 @@ describe("what visitors can read", () => {
       file(objectUrl(pdf)),
     ]);
     const { items } = await listArchive({ db, input: { q: word } });
-    expect(items).toMatchObject([{ url: `/articles/${draft.pageId}`, imageUrl: objectUrl(photo) }]);
+    // A card needs less of the photo than the page does.
+    expect(items).toMatchObject([
+      { url: `/articles/${draft.pageId}`, imageUrl: objectUrl(photo.replace("full", "md")) },
+    ]);
   });
 
   it("takes an article off the site and brings it back at the same address", async () => {
@@ -409,5 +419,65 @@ describe("an article's files", () => {
     expect(await deleteDraft({ db, userId, id: draft.id })).toEqual({ kind: "success" });
     expect(await getDraft({ db, id: draft.id })).toEqual({ kind: "not-found" });
     expect(await db.select().from(articleDraftAsset).where(eq(articleDraftAsset.draftId, draft.id))).toEqual([]);
+  });
+
+  it("are recorded by their upload, so a save keeps them and a delete takes them from storage too", async () => {
+    // A photo's row names who uploaded it, so this one needs a real user. Runs against the real bucket as well.
+    const uploader = { id: `test-${randomUUID()}`, role: "admin" as const };
+    await db.insert(user).values({ id: uploader.id, name: "آزمون", email: `${uploader.id}@test.local`, role: "admin" });
+    try {
+      const draft = await newDraft();
+      const png = await sharp({
+        create: { width: 2000, height: 1000, channels: 3, background: "#123456" },
+      })
+        .png()
+        .toBuffer();
+      const photo = await uploadDraftPhoto({
+        db,
+        user: uploader,
+        id: draft.id,
+        file: new File([new Uint8Array(png)], "photo.png"),
+      });
+      const pdf = await uploadDraftFile({
+        db,
+        id: draft.id,
+        file: new File(["%PDF-1.4 test"], "فرم نمونه.pdf"),
+      });
+      if (photo.kind !== "success" || pdf.kind !== "success") throw new Error("expected the uploads to work");
+      // Its size is the one it's shown at, never cropped.
+      expect(photo.photo).toMatchObject({ width: 1600, height: 800 });
+      expect(pdf.file).toMatchObject({ label: "فرم نمونه", ext: "pdf" });
+
+      const [record] = await db.select().from(media).where(eq(media.uploadedBy, uploader.id));
+      // Attached, or the orphan cleanup would delete it a day later.
+      expect(record?.attachedAt).toBeInstanceOf(Date);
+
+      const body: ArticleBody = {
+        type: "doc",
+        content: [
+          { type: "image", attrs: { ...photo.photo, alt: "" } },
+          { type: "attachment", attrs: pdf.file },
+        ],
+      };
+      const save = await saveDraft({ db, id: draft.id, version: draft.version, content: whole({ body }) });
+      if (save.kind !== "success") throw new Error("expected the save to work");
+      const reread = await getDraft({ db, id: draft.id });
+      if (reread.kind !== "success") throw new Error("expected the draft to be there");
+      expect(reread.draft.content.body).toEqual(body);
+
+      expect(await deleteDraft({ db, userId, id: draft.id })).toEqual({ kind: "success" });
+      expect(await db.select().from(media).where(eq(media.uploadedBy, uploader.id))).toEqual([]);
+    } finally {
+      await db.delete(user).where(eq(user.id, uploader.id));
+    }
+  });
+
+  it("are refused when they aren't what they claim, or the draft is gone", async () => {
+    const draft = await newDraft();
+    const outcome = await uploadDraftFile({ db, id: draft.id, file: new File(["not a pdf"], "x.pdf") });
+    expect(outcome).toMatchObject({ kind: "invalid" });
+    expect(await uploadDraftFile({ db, id: randomUUID(), file: new File(["%PDF-"], "x.pdf") })).toEqual({
+      kind: "not-found",
+    });
   });
 });

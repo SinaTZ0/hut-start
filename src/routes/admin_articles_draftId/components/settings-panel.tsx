@@ -6,6 +6,7 @@ import { KIND_LABELS } from "#/lib/university/feed";
 import { NOTICE_CATEGORIES, type ArticleContent } from "#/orpc/article-draft/content";
 import { FEED_KINDS } from "#/orpc/home-feed/constants";
 import { m } from "#/paraglide/messages";
+import { CoverField } from "./cover-field";
 
 /*===== What Can Be Chosen =====*/
 // An occasion poster needs its cover, so it joins the list with the hero's menu.
@@ -66,6 +67,8 @@ export function SettingsPanel({
           </Select>
         </Field>
       )}
+
+      <CoverField cover={content.cover} onChange={(cover) => onChange({ cover })} />
 
       <Field>
         <FieldLabel htmlFor="article-source">{m.article_editor_source()}</FieldLabel>

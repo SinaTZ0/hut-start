@@ -7,10 +7,15 @@ import {
   publishDraft,
   saveDraft,
   unpublishDraft,
+  uploadDraftFile,
+  uploadDraftPhoto,
 } from "#/orpc/article-draft/service";
+import { FILE_UPLOAD_RATE_LIMIT } from "#/lib/stored-file";
+import type { UserRole } from "#/lib/user-constants";
 import { base } from "#/orpc/implementer.server";
 import { requireRoleMiddleware } from "#/orpc/middleware/auth/auth.middleware";
 import { provideDbMiddleware } from "#/orpc/middleware/db/db.middleware";
+import { rateLimitMiddleware } from "#/orpc/middleware/rate-limit/rate-limit.middleware";
 import { m } from "#/paraglide/messages";
 
 /*===== Errors =====*/
@@ -95,4 +100,36 @@ export const deleteArticleDraftProcedure = base.articleDraft.delete
     const result = await deleteDraft({ db: context.db, userId: context.user.id, id: input.id });
     if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
     if (result.kind === "conflict") throw errors.CONFLICT({ data: conflictData() });
+  });
+
+/*===== Uploads =====*/
+// A photo set from an event can be dozens of photos, sent one after another, by an admin. Each is still real work for
+// sharp, so this stays well under the API's limit.
+const PHOTO_RATE_LIMIT = { name: "article-photo-upload", limit: 60, windowMs: 60_000 };
+
+export const uploadArticlePhotoProcedure = base.articleDraft.uploadPhoto
+  .use(rateLimitMiddleware(PHOTO_RATE_LIMIT))
+  .use(requireRoleMiddleware("admin"))
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await uploadDraftPhoto({
+      db: context.db,
+      // Better-Auth types additional fields as optional, but the column is NOT NULL with a default.
+      user: { id: context.user.id, role: context.user.role as UserRole },
+      ...input,
+    });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "invalid") throw errors.INVALID_INPUT({ data: { errors: [result.message], fields: {} } });
+    return result.photo;
+  });
+
+export const uploadArticleFileProcedure = base.articleDraft.uploadFile
+  .use(rateLimitMiddleware(FILE_UPLOAD_RATE_LIMIT))
+  .use(requireRoleMiddleware("admin"))
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await uploadDraftFile({ db: context.db, ...input });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "invalid") throw errors.INVALID_INPUT({ data: { errors: [result.message], fields: {} } });
+    return result.file;
   });

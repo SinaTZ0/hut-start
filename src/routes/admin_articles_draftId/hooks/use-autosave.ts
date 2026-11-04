@@ -113,7 +113,16 @@ function createSaver({ id, version: firstVersion, content, onStatus, onSaved }: 
  * Keeps the working copy saved as the admin types (the plan's rule 4). A closed tab is warned about while something isn't
  * saved yet, and leaving for another page saves on the way out.
  */
-export function useAutosave({ draft, content }: { draft: ArticleDraft; content: ArticleContent }) {
+export function useAutosave({
+  draft,
+  content,
+  uploading,
+}: {
+  draft: ArticleDraft;
+  content: ArticleContent;
+  /** A file on its way has nowhere to arrive once the page has gone. */
+  uploading: boolean;
+}) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
   const [state, setState] = useState(draft.state);
@@ -153,8 +162,8 @@ export function useAutosave({ draft, content }: { draft: ArticleDraft; content: 
 
   useBlocker({
     // Saving on the way out only works while saves are getting through. Asked the way the browser asks about a closed tab.
-    shouldBlockFn: () => saver.hasFailed() && !window.confirm(m.article_editor_leave_unsaved()),
-    enableBeforeUnload: () => saver.isDirty(),
+    shouldBlockFn: () => (saver.hasFailed() || uploading) && !window.confirm(m.article_editor_leave_unsaved()),
+    enableBeforeUnload: () => saver.isDirty() || uploading,
   });
 
   return { status, state };

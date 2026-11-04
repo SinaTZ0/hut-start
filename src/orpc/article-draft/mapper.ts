@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 
+import { objectUrl } from "#/lib/storage.server";
 import type { ArticleDraftState } from "#/orpc/article-draft/content";
 import type { ArticleDraft, ArticleDraftRow } from "#/orpc/article-draft/contract";
 import type { ArticleDraftRecord, ArticleDraftWithDate } from "#/orpc/article-draft/repository";
@@ -23,6 +24,7 @@ export function toArticleDraft(draft: ArticleDraftWithDate): ArticleDraft {
     publishAt: draft.publishAt,
     publishedOn: draft.publishedOn,
     updatedAt: draft.updatedAt,
+    filesUrl: objectUrl(""),
   };
 }
 

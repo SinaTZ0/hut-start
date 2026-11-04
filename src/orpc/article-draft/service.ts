@@ -2,10 +2,13 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
-import { discardFile } from "#/lib/stored-file.server";
+import { mediaKey } from "#/lib/storage.server";
+import { FILE_FORMATS } from "#/lib/stored-file";
+import { discardFile, storeFile } from "#/lib/stored-file.server";
+import type { UserRole } from "#/lib/user-constants";
 import { fromJalali, todayInTehran } from "#/lib/university/semester";
 import { EMPTY_CONTENT, KIND_CATEGORY } from "#/orpc/article-draft/content";
-import type { ArticleDraft, ArticleDraftRow } from "#/orpc/article-draft/contract";
+import type { ArticleDraft, ArticleDraftRow, ArticleFile, ArticlePhoto } from "#/orpc/article-draft/contract";
 import { draftState, toArticleDraft, toArticleDraftRow } from "#/orpc/article-draft/mapper";
 import {
   deleteDraftAssets,
@@ -15,6 +18,7 @@ import {
   findDraftAssets,
   findDrafts,
   insertDraft,
+  insertDraftAsset,
   insertLiveArticle,
   lockDraft,
   saveDraftContent,
@@ -24,7 +28,8 @@ import {
   type LiveArticleValues,
 } from "#/orpc/article-draft/repository";
 import { keepAllowed, parsePublishable, usedAssetKeys, type PublishableContent } from "#/orpc/article-draft/validation";
-import { discardMedia, releaseMedia } from "#/orpc/media/service";
+import { getMediaVariantSize, MEDIA_VARIANTS } from "#/orpc/media/constants";
+import { attachMedia, discardMedia, releaseMedia, uploadMedia } from "#/orpc/media/service";
 
 const log = createLogger("article-draft");
 
@@ -101,6 +106,89 @@ async function releaseAssets({ db, assets }: { db: Database; assets: ArticleDraf
   for (const asset of assets) {
     if (asset.mediaId) await releaseMedia({ db, mediaId: asset.mediaId });
   }
+}
+
+/** An upload the working copy can't take: what's wrong, for the admin. */
+type Refused = { kind: "invalid"; message: string };
+
+/**
+ * Stores a photo and records it on the working copy, so a save keeps it and a publish or delete can let it go. The body and
+ * cover show `full`, so that's the size they hold.
+ *
+ * @returns `not-found` when the draft is gone, also if it was deleted during the upload, which takes the photo with it.
+ * @throws When the bucket or the database fails.
+ */
+export async function uploadDraftPhoto({
+  db,
+  user,
+  id,
+  file,
+}: {
+  db: Database;
+  user: { id: string; role: UserRole };
+  id: string;
+  file: File;
+}): Promise<{ kind: "success"; photo: ArticlePhoto } | NotFound | Refused> {
+  if (!(await findDraft({ db, id }))) return { kind: "not-found" };
+
+  const uploaded = await uploadMedia({ db, user, kind: "article", file });
+  if (uploaded.kind === "forbidden") throw new Error("An admin was refused an article photo");
+  if (uploaded.kind === "invalid") return { kind: "invalid", message: uploaded.fields.file ?? "" };
+
+  const { media } = uploaded;
+  const key = mediaKey({ kind: "article", mediaId: media.id, variant: "full" });
+  const recorded = await db.transaction(async (tx) => {
+    if (!(await lockDraft({ db: tx, id }))) return false;
+    const attached = await attachMedia({ db: tx, mediaId: media.id, kind: "article", userId: user.id });
+    if (attached.kind !== "ok") throw new Error(`Could not attach article photo ${media.id}`);
+    await insertDraftAsset({ db: tx, values: { draftId: id, key, mediaId: media.id } });
+    return true;
+  });
+  if (!recorded) {
+    await discardMedia({ db, mediaId: media.id });
+    return { kind: "not-found" };
+  }
+
+  const { width, height } = getMediaVariantSize({
+    spec: MEDIA_VARIANTS.article.full,
+    mediaWidth: media.width,
+    mediaHeight: media.height,
+  });
+  return { kind: "success", photo: { src: key, width, height } };
+}
+
+/**
+ * Stores a downloadable file and records it on the working copy.
+ *
+ * @returns `not-found` when the draft is gone, also if it was deleted during the upload, which takes the file with it.
+ * @throws When the bucket or the database fails.
+ */
+export async function uploadDraftFile({
+  db,
+  id,
+  file,
+}: {
+  db: Database;
+  id: string;
+  file: File;
+}): Promise<{ kind: "success"; file: ArticleFile } | NotFound | Refused> {
+  if (!(await findDraft({ db, id }))) return { kind: "not-found" };
+
+  const stored = await storeFile({ file, formats: FILE_FORMATS });
+  if (stored.kind === "invalid") return stored;
+
+  const recorded = await db.transaction(async (tx) => {
+    if (!(await lockDraft({ db: tx, id }))) return false;
+    await insertDraftAsset({ db: tx, values: { draftId: id, key: stored.key, mediaId: null } });
+    return true;
+  });
+  if (!recorded) {
+    await discardFile(stored.key);
+    return { kind: "not-found" };
+  }
+
+  const label = file.name.replace(/\.[^.]+$/, "");
+  return { kind: "success", file: { href: stored.key, label, ext: stored.format, size: file.size } };
 }
 
 /** Deletes released files, once the transaction has committed. A failure is logged by each, and nothing is undone. */

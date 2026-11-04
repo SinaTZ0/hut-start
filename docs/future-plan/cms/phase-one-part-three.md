@@ -1,6 +1,6 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5). Publishing from the page comes with step 7. Last updated 2026-11-05.
+Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), and with photos, photo sets, files, tables and a cover (step 6). Publishing from the page comes with step 7. Last updated 2026-11-05.
 
 ## Why
 
@@ -300,7 +300,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 3. Move the article page's parts to `components/shared/`, draw written articles publicly           | Done        |
 | 4. Mix written articles into the home page                                                         | Done        |
 | 5. List and writing page: text, headings, lists, links, autosave                                   | Done        |
-| 6. Photos, photo sets, files, tables, cover                                                        | Not started |
+| 6. Photos, photo sets, files, tables, cover                                                        | Done        |
 | 7. Preview and the states' buttons                                                                 | Not started |
 | 8. Scheduling                                                                                      | Not started |
 | 9. English version                                                                                 | Not started |
@@ -330,19 +330,22 @@ when committing.
   Also, a Persian sentence that starts with a Latin word («HTML یک زبان است») reads left to right in the editor but right to
   left on the page. To test in step 7 against the preview, by your word, and then decide which of the two should change.
 
+- **A pasted table with merged cells:** it comes in as a plain rectangle, and the row is filled out with empty cells, which can land before the text rather than after it. Several paragraphs in a cell become one with line breaks. Tried with Word-like HTML in step 6; a real Word clipboard still needs your hands.
+
 ## Left Out
 
-| Left out                                        | Why                                                                                       |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Blog                                            | The home page has none                                                                    |
-| A notice under two tabs                         | The crawler can do this, but one category is simpler. Easy to add if it's missed          |
-| Changing an article's date                      | It's the day it went live, which keeps the home page's order honest                       |
-| A scheduled take-down                           | You asked for scheduled release. Unpublish is by hand                                     |
-| Quote blocks, italics, colors, alignment        | The article page doesn't draw them (rule 2)                                               |
-| Turning Telegram's ✳️ and ◀️ into structure     | The crawler does this, but the admin can use headings and lists. Could be added on paste  |
-| Article history                                 | Part two's "before production" item covers all editing. Each publish is logged until then |
-| Articles in `sitemap.xml`                       | It lists no articles today, mirrored or written. Worth doing on its own                   |
-| Moving old photos and files, ending the crawler | That's the cutover, a later part                                                          |
+| Left out                                        | Why                                                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Blog                                            | The home page has none                                                                                                                |
+| A notice under two tabs                         | The crawler can do this, but one category is simpler. Easy to add if it's missed                                                      |
+| Changing an article's date                      | It's the day it went live, which keeps the home page's order honest                                                                   |
+| A scheduled take-down                           | You asked for scheduled release. Unpublish is by hand                                                                                 |
+| Quote blocks, italics, colors, alignment        | The article page doesn't draw them (rule 2)                                                                                           |
+| Turning Telegram's ✳️ and ◀️ into structure     | The crawler does this, but the admin can use headings and lists. Could be added on paste                                              |
+| Article history                                 | Part two's "before production" item covers all editing. Each publish is logged until then                                             |
+| Articles in `sitemap.xml`                       | It lists no articles today, mirrored or written. Worth doing on its own                                                               |
+| Copying or cutting one selected photo or file   | Chromium doesn't hand those keys to the editor while only a block is selected. Copying it along with text works, and the bar moves it |
+| Moving old photos and files, ending the crawler | That's the cutover, a later part                                                                                                      |
 
 ## What This Settles in the Older Docs
 

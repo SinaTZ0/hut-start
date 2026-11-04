@@ -11,13 +11,20 @@ const bulletList = (content: unknown[]) => ({ type: "bulletList", content: [{ ty
 describe("the editor and the article page", () => {
   it("offers nothing the page can't draw", () => {
     expect(Object.keys(schema.nodes).toSorted()).toEqual([
+      "attachment",
       "bulletList",
       "doc",
+      "gallery",
       "hardBreak",
       "heading",
+      "image",
       "listItem",
       "orderedList",
       "paragraph",
+      "table",
+      "tableCell",
+      "tableHeader",
+      "tableRow",
       "text",
     ]);
     expect(Object.keys(schema.marks).toSorted()).toEqual(["bold", "link"]);
@@ -39,6 +46,16 @@ describe("the editor and the article page", () => {
         {
           type: "orderedList",
           content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "یک" }] }] }],
+        },
+        { type: "image", attrs: { src: "article/1/full.webp", alt: "توضیح", width: 800, height: 600 } },
+        { type: "gallery", attrs: { images: [{ src: "article/2/full.webp", alt: "" }] } },
+        { type: "attachment", attrs: { href: "file/3.pdf", label: "فرم", ext: "pdf", size: 1024 } },
+        {
+          type: "table",
+          content: [
+            { type: "tableRow", content: [{ type: "tableHeader", content: [{ type: "paragraph" }] }] },
+            { type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph" }] }] },
+          ],
         },
       ],
     };

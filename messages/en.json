@@ -1342,5 +1342,36 @@
   "article_editor_kind": "Kind",
   "article_editor_category": "Notices section",
   "article_editor_source": "Source (optional)",
-  "article_editor_choose": "Choose"
+  "article_editor_choose": "Choose",
+  "article_editor_table": "Table",
+  "article_editor_photo": "Photo",
+  "article_editor_gallery": "Photo set",
+  "article_editor_file": "File",
+  "article_editor_uploading": "Uploading…",
+  "article_editor_upload_failed": "The upload failed. Please try again.",
+  "article_editor_block_tools": "Tools for this block",
+  "article_editor_move_up": "Up",
+  "article_editor_move_down": "Down",
+  "article_editor_replace": "Replace",
+  "article_editor_remove": "Remove",
+  "article_editor_photo_description": "Describe the photo for someone who can't see it",
+  "article_editor_photo_description_short": "Photo description",
+  "article_editor_file_name": "File name",
+  "article_editor_add_row": "Row",
+  "article_editor_add_column": "Column",
+  "article_editor_remove_row": "Remove row",
+  "article_editor_remove_column": "Remove column",
+  "article_editor_add_photos": "Add photos",
+  "article_editor_remove_photo": "Remove this photo",
+  "article_editor_photo_earlier": "Move this photo earlier",
+  "article_editor_cover": "Cover photo",
+  "article_editor_cover_add": "Add a photo",
+  "article_editor_cover_limit": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "Up to {maxText} MB"
+      }
+    }
+  ]
 }

@@ -4,7 +4,7 @@ import type { UserRole } from "#/lib/user-constants";
 // Browser-safe values shared by the upload API, the image component and the forms. See docs/backend/media.md.
 
 /*===== Kinds =====*/
-export const MEDIA_KINDS = ["avatar", "image", "portrait"] as const;
+export const MEDIA_KINDS = ["avatar", "image", "portrait", "article"] as const;
 
 export type MediaKind = (typeof MEDIA_KINDS)[number];
 
@@ -34,6 +34,12 @@ export const MEDIA_VARIANTS = {
   portrait: {
     thumb: { mode: "cover", width: 192, height: 240 },
     md: { mode: "cover", width: 480, height: 600 },
+  },
+  // A written article's photo, never cropped: the media team's banners and posters carry text to their edges. Cards show
+  // `md`, and the article page `full`.
+  article: {
+    md: { mode: "inside", width: 800, height: 800 },
+    full: { mode: "inside", width: 1600, height: 1600 },
   },
 } as const satisfies Record<MediaKind, Record<string, MediaVariantSpec>>;
 

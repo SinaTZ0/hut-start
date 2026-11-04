@@ -523,6 +523,11 @@
   }
 }
 
+/* A photo set as the writing page lays it out: as many as fit, each big enough to tell apart. */
+@utility grid-cols-photo-set {
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+}
+
 @utility grid-cols-footer {
   grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)) minmax(0, 1.3fr);
 }
@@ -735,7 +740,77 @@
 /* The body as it's being written. Tiptap draws plain elements, so this sets on them what `ArticleBody` sets with classes. The
    writing page only has to look close to the article (the preview is the exact one), but its type and spacing should match. */
 @utility article-writing {
-  @apply grid gap-5 text-prose text-foreground outline-none;
+  @apply grid grid-cols-2 gap-5 text-prose text-foreground outline-none;
+
+  /* Every block has the whole column but a photo of a pair, as on the page. */
+  & > * {
+    grid-column: 1 / -1;
+  }
+
+  & > .article-paired {
+    grid-column: auto;
+    align-self: start;
+  }
+
+  /* What's chosen as one thing: its edge shows it can be, and firms up once it is. */
+  & > .react-renderer {
+    @apply cursor-pointer rounded-lg;
+
+    &:hover {
+      outline: 1px dashed var(--edit-edge);
+      outline-offset: 3px;
+    }
+
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--edit-edge);
+      outline-offset: 3px;
+    }
+
+    /* A press on a photo selects the block. On the image itself, the browser would start dragging its address. */
+    & img {
+      @apply pointer-events-none;
+    }
+  }
+
+  /* A table's own outline ignores its rounded corners, which its ring follows. */
+  & > .article-selected-table {
+    box-shadow:
+      0 0 0 3px var(--background),
+      0 0 0 5px var(--edit-edge);
+  }
+
+  /* Files in a row are one list. The grid's gap would space them as separate blocks. */
+  & > .node-attachment + .node-attachment {
+    margin-top: -0.75rem;
+  }
+
+  & > .article-uploading {
+    @apply relative grid min-h-24 place-items-center overflow-hidden rounded-lg bg-muted;
+
+    & img {
+      @apply block max-h-96 w-auto max-w-full opacity-45;
+    }
+
+    & span {
+      @apply absolute start-3 bottom-3 rounded-full bg-edit px-2.5 py-0.5 text-caption font-bold text-edit-foreground;
+    }
+  }
+
+  & table {
+    @apply w-full border-collapse overflow-hidden rounded-lg bg-card text-body-sm ring-1 ring-border;
+  }
+
+  & th {
+    @apply bg-muted px-4 py-2.5 text-start font-extrabold text-heading;
+  }
+
+  & td {
+    @apply border-t px-4 py-3 align-top first:font-bold first:text-heading;
+  }
+
+  & .selectedCell {
+    @apply bg-edit-surface;
+  }
 
   & p,
   & h2,

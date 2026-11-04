@@ -1,8 +1,9 @@
 import { Link } from "@tanstack/react-router";
+import { NodeSelection, Selection } from "@tiptap/pm/state";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
@@ -15,8 +16,10 @@ import { articleContentSchema, KIND_CATEGORY, type ArticleContent } from "#/orpc
 import type { ArticleDraft } from "#/orpc/article-draft/contract";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { m } from "#/paraglide/messages";
-import { ARTICLE_EXTENSIONS, storableBody } from "../article-extensions";
+import { ARTICLE_EXTENSIONS, flattenPastedCells, storableBody } from "../article-extensions";
+import { ArticleFileInput, ArticleFilesContext, createArticleUploads } from "../article-uploads";
 import { useAutosave, type SaveStatus } from "../hooks/use-autosave";
+import { BlockBar } from "./block-bar";
 import { EditorToolbar } from "./editor-toolbar";
 import { SettingsPanel } from "./settings-panel";
 
@@ -45,9 +48,18 @@ function oneLine(text: string): string {
 export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
   // Through the schema, so its keys are in the order everything after this writes them, not in the order the database does.
   const [content, setContent] = useState(() => articleContentSchema.parse(draft.content));
-  const { status, state } = useAutosave({ draft, content });
+  const [uploading, setUploading] = useState(false);
+  const { status, state } = useAutosave({ draft, content, uploading });
   const [inTextField, setInTextField] = useState(false);
   const readOnly = status.kind === "stale";
+  const article = useRef<HTMLElement>(null);
+
+  /*------ Files ------*/
+  const [uploads] = useState(() => createArticleUploads({ draftId: draft.id, onBusy: setUploading }));
+  const files = useMemo(
+    () => ({ fileUrl: (key: string) => `${draft.filesUrl}${key}`, uploads, readOnly }),
+    [draft.filesUrl, uploads, readOnly],
+  );
 
   const change = (patch: Partial<ArticleContent>) => setContent((old) => ({ ...old, ...patch }));
 
@@ -55,13 +67,21 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
   const changeBody = (body: ArticleBody) =>
     setContent((old) => (JSON.stringify(old.body) === JSON.stringify(body) ? old : { ...old, body }));
 
+  // Once, since the editor would have to rebuild its plugins for new ones.
+  const [extensions] = useState(() => [
+    ...ARTICLE_EXTENSIONS,
+    Placeholder.configure({ placeholder: m.article_editor_body_placeholder() }),
+    ArticleFileInput.configure({ uploads }),
+  ]);
+
   const editor = useEditor({
-    extensions: [...ARTICLE_EXTENSIONS, Placeholder.configure({ placeholder: m.article_editor_body_placeholder() })],
+    extensions,
     // The server draws no editor: without this, the first render in the browser wouldn't match what it sent.
     immediatelyRender: false,
     // An empty document isn't valid to the editor, which starts its own empty line when given nothing.
     content: content.body.content.length > 0 ? content.body : undefined,
     editorProps: {
+      transformPastedHTML: flattenPastedCells,
       attributes: {
         class: "article-writing min-h-48",
         role: "textbox",
@@ -84,7 +104,14 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
     rows: 1,
     disabled: readOnly,
     spellCheck: false,
-    onFocus: () => setInTextField(true),
+    onFocus: () => {
+      setInTextField(true);
+      // A selected block would keep its edge with the focus somewhere else.
+      if (editor?.state.selection instanceof NodeSelection) {
+        const { doc, selection, tr } = editor.state;
+        editor.view.dispatch(tr.setSelection(Selection.near(doc.resolve(selection.to))));
+      }
+    },
     onBlur: () => setInTextField(false),
   } as const;
 
@@ -100,48 +127,51 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
           {m.article_admin_title()}
         </Link>
         <ArticleStateBadge state={state} />
-        <SaveLine status={status} />
+        <SaveLine status={status} uploading={uploading} />
       </header>
 
       <SaveBand status={status} />
 
-      <div className="grid grid-cols-writer items-start justify-center gap-6 px-gutter pt-6 xl:gap-10">
-        {/*===== Writing Column =====*/}
-        <div className="min-w-0">
-          <h1 className="sr-only">{m.article_editor_page_title()}</h1>
-          <EditorToolbar editor={editor} disabled={inTextField || readOnly} />
+      <ArticleFilesContext.Provider value={files}>
+        <div className="grid grid-cols-writer items-start justify-center gap-6 px-gutter pt-6 xl:gap-10">
+          {/*===== Writing Column =====*/}
+          <div className="min-w-0">
+            <h1 className="sr-only">{m.article_editor_page_title()}</h1>
+            <EditorToolbar editor={editor} disabled={inTextField || readOnly} />
 
-          <article dir="rtl" lang="fa" className="grid gap-3 caret-edit">
-            <Kicker content={content} />
-            <div className="text-h2 text-heading">
-              <Textarea
-                {...textFieldProps}
-                aria-label={m.article_editor_title_placeholder()}
-                placeholder={m.article_editor_title_placeholder()}
-                value={content.title}
-                onChange={(event) => change({ title: oneLine(event.target.value) })}
-                onKeyDown={nextOnEnter(() => document.querySelector<HTMLElement>("#article-summary")?.focus())}
-              />
-            </div>
-            <div className="mt-2 text-body-lg">
-              <Textarea
-                {...textFieldProps}
-                id="article-summary"
-                aria-label={m.article_editor_summary_placeholder()}
-                placeholder={m.article_editor_summary_placeholder()}
-                value={content.summary}
-                onChange={(event) => change({ summary: oneLine(event.target.value) })}
-                onKeyDown={nextOnEnter(() => editor?.commands.focus("start"))}
-              />
-            </div>
-            <Separator className="my-2" />
-            <EditorContent editor={editor} />
-          </article>
+            <article ref={article} dir="rtl" lang="fa" className="relative grid gap-3 caret-edit">
+              <Kicker content={content} />
+              <div className="text-h2 text-heading">
+                <Textarea
+                  {...textFieldProps}
+                  aria-label={m.article_editor_title_placeholder()}
+                  placeholder={m.article_editor_title_placeholder()}
+                  value={content.title}
+                  onChange={(event) => change({ title: oneLine(event.target.value) })}
+                  onKeyDown={nextOnEnter(() => document.querySelector<HTMLElement>("#article-summary")?.focus())}
+                />
+              </div>
+              <div className="mt-2 text-body-lg">
+                <Textarea
+                  {...textFieldProps}
+                  id="article-summary"
+                  aria-label={m.article_editor_summary_placeholder()}
+                  placeholder={m.article_editor_summary_placeholder()}
+                  value={content.summary}
+                  onChange={(event) => change({ summary: oneLine(event.target.value) })}
+                  onKeyDown={nextOnEnter(() => editor?.commands.focus("start"))}
+                />
+              </div>
+              <Separator className="my-2" />
+              <EditorContent editor={editor} />
+              <BlockBar editor={editor} articleRef={article} hidden={inTextField} />
+            </article>
+          </div>
+
+          {/*===== Settings =====*/}
+          <SettingsPanel content={content} disabled={readOnly} onChange={change} />
         </div>
-
-        {/*===== Settings =====*/}
-        <SettingsPanel content={content} disabled={readOnly} onChange={change} />
-      </div>
+      </ArticleFilesContext.Provider>
     </div>
   );
 }
@@ -171,11 +201,14 @@ function Kicker({ content }: { content: ArticleContent }) {
 
 /*===== Save Status =====*/
 
-function SaveLine({ status }: { status: SaveStatus }) {
+function SaveLine({ status, uploading }: { status: SaveStatus; uploading: boolean }) {
+  const saved = status.kind === "saved" && !uploading;
+
   return (
     <span aria-live="polite" className="inline-flex items-center gap-1 text-body-sm text-muted-foreground">
-      {status.kind === "saved" && <CheckIcon aria-hidden className="size-4" />}
-      {status.kind === "saved" && m.article_editor_saved()}
+      {saved && <CheckIcon aria-hidden className="size-4" />}
+      {saved && m.article_editor_saved()}
+      {status.kind === "saved" && uploading && m.article_editor_uploading()}
       {status.kind === "saving" && m.article_editor_saving()}
       {status.kind === "failed" && m.article_editor_not_saved()}
     </span>

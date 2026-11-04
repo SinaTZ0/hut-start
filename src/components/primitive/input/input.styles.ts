@@ -21,6 +21,14 @@ const twInputStyles = defineStyles({
   invalid: "aria-invalid:border-destructive",
 });
 
-const inputClasses = joinStyles(twInputStyles);
+// A small field inside a desktop tool, where its label is nearby and iOS's zoom doesn't apply.
+const twCompactStyles = defineStyles({
+  geometry: "h-8 px-2",
+  typography: "text-caption",
+  appearance: "text-foreground",
+});
 
-export { inputClasses };
+const inputClasses = joinStyles(twInputStyles);
+const compactInputClasses = joinStyles(twCompactStyles);
+
+export { inputClasses, compactInputClasses };

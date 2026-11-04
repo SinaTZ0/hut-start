@@ -50,6 +50,11 @@ export const Invalid: Story = {
   args: { defaultValue: "۰۹۱۲", "aria-invalid": true },
 };
 
+/** A small field inside a desktop tool: the writing page's photo description. */
+export const Compact: Story = {
+  args: { variant: "compact" },
+};
+
 export const Disabled: Story = {
   args: { disabled: true, defaultValue: "سارا احمدی" },
 };

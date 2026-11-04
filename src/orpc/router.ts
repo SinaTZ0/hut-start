@@ -7,6 +7,8 @@ import {
   publishArticleDraftProcedure,
   saveArticleDraftProcedure,
   unpublishArticleDraftProcedure,
+  uploadArticleFileProcedure,
+  uploadArticlePhotoProcedure,
 } from "#/orpc/article-draft/procedure";
 import { createCaptchaChallengeProcedure } from "#/orpc/captcha/procedure";
 import { submitConsultationProcedure } from "#/orpc/consultation/procedure";
@@ -51,6 +53,8 @@ export const router = implementer.router({
     unpublish: unpublishArticleDraftProcedure,
     discard: discardArticleDraftProcedure,
     delete: deleteArticleDraftProcedure,
+    uploadPhoto: uploadArticlePhotoProcedure,
+    uploadFile: uploadArticleFileProcedure,
   },
   captcha: {
     createChallenge: createCaptchaChallengeProcedure,

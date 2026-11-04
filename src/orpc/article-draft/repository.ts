@@ -112,6 +112,16 @@ export function findDraftAssets({
   return db.select().from(articleDraftAsset).where(eq(articleDraftAsset.draftId, draftId));
 }
 
+export async function insertDraftAsset({
+  db,
+  values,
+}: {
+  db: Database;
+  values: Pick<typeof articleDraftAsset.$inferInsert, "draftId" | "key" | "mediaId">;
+}): Promise<void> {
+  await db.insert(articleDraftAsset).values(values);
+}
+
 export async function deleteDraftAssets({ db, ids }: { db: Database; ids: string[] }): Promise<void> {
   if (ids.length === 0) return;
   await db.delete(articleDraftAsset).where(inArray(articleDraftAsset.id, ids));
