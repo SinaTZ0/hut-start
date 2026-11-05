@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRightIcon, PlusIcon } from "lucide-react";
+import { ArrowRightIcon, GalleryHorizontalIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "#/components/primitive/button/button";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
@@ -50,7 +50,13 @@ function ArticlesPage() {
 
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-h2 text-heading">{m.article_admin_title()}</h1>
-        <NewArticleButton />
+        <div className="flex items-center gap-2.5">
+          <Link to="/admin/hero" className={buttonVariants({ variant: "edit-outline" })}>
+            <GalleryHorizontalIcon data-icon="inline-start" />
+            {m.nav_admin_hero()}
+          </Link>
+          <NewArticleButton />
+        </div>
       </div>
 
       {drafts.length > 0 ? <ArticlesTable drafts={drafts} /> : <NoArticles />}

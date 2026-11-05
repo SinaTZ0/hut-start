@@ -12,6 +12,7 @@ import { cn } from "#/lib/utils";
 import type { FeedItem } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
 import { fromJalali, SEMESTER, type EventWithStatus } from "#/lib/university/semester";
+import { HeroCarousel } from "./hero-carousel";
 
 /*===== Constants =====*/
 
@@ -54,33 +55,6 @@ function eventTiming(event: EventWithStatus): string {
 }
 
 /**
- * The occasion the old homepage pins over its photo (a mourning, a holiday), as a link to its page: a thumbnail beside
- * the title on phones; on wide screens a poster card at the photo's end side, over the link to the calendar, in the
- * rail's glass.
- */
-function Occasion({ item }: { item: FeedItem }) {
-  return (
-    <SiteLink
-      href={item.url}
-      className="flex items-center gap-3 rounded-md border border-band-line bg-band-deep/45 p-2 shadow-glass backdrop-blur-xl backdrop-saturate-150 transition-colors duration-200 hover:bg-band-deep/65 motion-reduce:transition-none md:ms-auto md:w-64 md:flex-col md:items-stretch md:gap-0"
-    >
-      {item.imageUrl && (
-        // Hotlinked from the old site; no referrer, so its server never sees where it's shown.
-        <img
-          src={item.imageUrl}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="aspect-5/3 w-24 shrink-0 rounded-sm object-cover md:w-full"
-        />
-      )}
-      <span className="line-clamp-2 min-w-0 text-body-sm font-semibold text-balance md:px-2 md:pt-2.5 md:pb-1.5">
-        {item.title}
-      </span>
-    </SiteLink>
-  );
-}
-
-/**
  * The two calls to action, side by side. On phones (`compact`) they are the default height and share the width, so the
  * pair takes one row of the foot rather than two full-width bars; where both labels don't fit (English on the
  * narrowest phones) the second wraps to a row of its own, and each still fills its row.
@@ -112,20 +86,21 @@ function HeroActions({ compact = false }: { compact?: boolean }) {
  * the sky (`hero-astronomy`). The drawings keep to the photo's right side in both languages: behind the name in
  * Persian, across from it in English. The campus drawing takes the photo's crop; the glider and the sky are measured
  * from the name, so they keep their place against it. The name sits at the top; the next academic milestone and the
- * systems rail stand along its foot (the place too, on phones), under the old homepage's occasion poster when it shows
- * one. The year's slogan heads the name. The two actions follow the name on wide screens.
+ * systems rail stand along its foot (the place too, on phones), under the carousel of chosen articles (`HeroCarousel`)
+ * when there's anything to show. The year's slogan heads the name. The two actions follow the name on wide screens.
  *
  * Phones get a shorter photo, wide enough to show the whole building, and one compact foot on the pine it fades into:
- * the actions as one row, the occasion, the milestone as one card, and the systems as a 3 × 2 grid, so the name, the
+ * the actions as one row, the carousel, the milestone as one card, and the systems as a 3 × 2 grid, so the name, the
  * campus and the daily systems all fit on the first screen above the tab bar.
  */
 export function Hero({
   next,
-  occasion,
+  slides,
   children,
 }: {
   next?: EventWithStatus;
-  occasion: FeedItem | null;
+  /** The carousel's, in order; empty for none. */
+  slides: FeedItem[];
   children: ReactNode;
 }) {
   return (
@@ -190,7 +165,15 @@ export function Hero({
             <HeroActions compact />
           </div>
 
-          {occasion && <Occasion item={occasion} />}
+          {/* On wide screens the carousel stands over the milestone row's end, taking no height of its own, so the systems
+              rail stays on the first screen; on phones it's a row of the foot. */}
+          {slides.length > 0 && (
+            <div className="md:relative md:h-0">
+              <div className="md:absolute md:end-0 md:bottom-3">
+                <HeroCarousel slides={slides} />
+              </div>
+            </div>
+          )}
 
           {/*------ Next Milestone ------*/}
           {/* On phones one glass card: the label row closes with the link to the calendar, and the milestone runs under

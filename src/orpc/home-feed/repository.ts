@@ -65,6 +65,16 @@ export function findPlacedArticles({ db }: { db: Database }): Promise<PlacedArti
     .orderBy(asc(feedPlacement.kind), asc(feedPlacement.category), asc(feedPlacement.position));
 }
 
+/** The old homepage's occasion slider, in its order. */
+export function findPlacedPosters({ db }: { db: Database }): Promise<PlacedArticle[]> {
+  return db
+    .select({ placement: feedPlacement, article: feedArticle })
+    .from(feedPlacement)
+    .innerJoin(feedArticle, eq(feedPlacement.articleId, feedArticle.id))
+    .where(eq(feedPlacement.kind, "occasion"))
+    .orderBy(asc(feedPlacement.position));
+}
+
 /**
  * The newest written articles of each kind and category, newest first, for mixing into the home page's blocks. Occasion
  * posters are left out: those reach the hero only by being chosen for it.
@@ -207,6 +217,11 @@ const SEARCHED_TEXT = sql`translate(
   '۰۱۲۳۴۵۶۷۸۹ '
 )`;
 
+/** One condition per word: the article's titles and leads contain it (`archiveWords` normalizes them). */
+export function containsWords(words: string[]): SQL[] {
+  return words.map((word) => sql`${SEARCHED_TEXT} like ${`%${likeLiteral(word)}%`}`);
+}
+
 /** The conditions of `filter`, leaving out `except`'s. */
 export function archiveWhere({ filter, except }: { filter: ArchiveFilter; except?: ArchiveFacet }): SQL | undefined {
   const { kind, category, words, published } = filter;
@@ -220,7 +235,7 @@ export function archiveWhere({ filter, except }: { filter: ArchiveFilter; except
     published && except !== "published"
       ? and(gte(feedArticle.publishedOn, published.from), lt(feedArticle.publishedOn, published.to))
       : undefined,
-    ...words.map((word) => sql`${SEARCHED_TEXT} like ${`%${likeLiteral(word)}%`}`),
+    ...containsWords(words),
   );
 }
 

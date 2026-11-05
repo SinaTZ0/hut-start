@@ -31,6 +31,13 @@ import { getPhonebookProcedure } from "#/orpc/directory/procedure";
 import { editFieldProcedure, editFileProcedure } from "#/orpc/edit/procedure";
 import { submitFeedbackProcedure } from "#/orpc/feedback/procedure";
 import {
+  addHeroSlideProcedure,
+  listHeroSlidesProcedure,
+  moveHeroSlideProcedure,
+  removeHeroSlideProcedure,
+  searchHeroCandidatesProcedure,
+} from "#/orpc/hero-slide/procedure";
+import {
   getArticleProcedure,
   getHomeFeedProcedure,
   listArchiveProcedure,
@@ -90,6 +97,13 @@ export const router = implementer.router({
   },
   feedback: {
     submit: submitFeedbackProcedure,
+  },
+  heroSlide: {
+    list: listHeroSlidesProcedure,
+    search: searchHeroCandidatesProcedure,
+    add: addHeroSlideProcedure,
+    move: moveHeroSlideProcedure,
+    remove: removeHeroSlideProcedure,
   },
   homeFeed: {
     get: getHomeFeedProcedure,

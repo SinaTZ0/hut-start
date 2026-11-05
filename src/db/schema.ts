@@ -580,6 +580,26 @@ export const feedPlacement = pgTable(
   ],
 );
 
+// The hero's carousel (src/orpc/hero-slide/): live articles the admin chose, each with one of its photos, in order. A
+// choice, not a property of the article (the editor plan's rule 9), so choosing a mirrored one never touches its row.
+// Taking an article off the site takes its slide with it.
+export const heroSlide = pgTable(
+  "hero_slide",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    articleId: uuid("article_id")
+      .notNull()
+      .references(() => feedArticle.id, { onDelete: "cascade" }),
+    /** One of the article's photos, as the article holds it: the old site's address, or a place in our bucket. */
+    photo: text("photo").notNull(),
+    /** The order in the carousel, first slide lowest. Gaps are fine. */
+    position: integer("position").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  // One slide per article: two of the same story in five slides would only crowd the others out.
+  (table) => [uniqueIndex("hero_slide_article_id_idx").on(table.articleId)],
+);
+
 /*===== Article Editor =====*/
 // What the admin writes (docs/future-plan/cms/phase-one-part-three.md). Drafts and scheduled articles live only here, and
 // `feed_article` only ever holds what's live, so no list that reads it can show one by forgetting a filter.

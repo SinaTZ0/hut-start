@@ -48,6 +48,8 @@ import {
   type MirroredArticleRecord,
   type NewFeedArticle,
 } from "#/orpc/home-feed/repository";
+import { findSlides } from "#/orpc/hero-slide/repository";
+import { carouselSlides } from "#/orpc/hero-slide/slides";
 import { getLocale } from "#/paraglide/runtime";
 import {
   type FeedArticleInput,
@@ -94,12 +96,13 @@ const inBlock = (kind: FeedKind, category?: FeedCategory) => (item: FeedItem) =>
 
 /**
  * Everything the home page's feed blocks show, in the request's locale: what the old homepage shows, with written articles
- * mixed in. With nothing synced or written yet every list is empty, and the spotlight and the occasion null.
+ * mixed in, and the hero's carousel. With nothing synced, written or chosen yet every list is empty, and the spotlight null.
  */
 export async function getHomeFeed({ db }: { db: Database }): Promise<HomeFeed> {
-  const [placed, newest] = await Promise.all([
+  const [placed, newest, chosen] = await Promise.all([
     findPlacedArticles({ db }),
     findNewestWrittenArticles({ db, perBlock: LATEST_NOTICES_SHOWN }),
+    findSlides({ db }),
   ]);
   const mirrored = placed.map(toFeedItem);
   const written = newest.map(toListedItem);
@@ -127,8 +130,9 @@ export async function getHomeFeed({ db }: { db: Database }): Promise<HomeFeed> {
     achievements: block("achievement").slice(0, ACHIEVEMENTS_SHOWN),
     growth: block("growth").slice(0, GROWTH_SHOWN),
     courses: block("event").slice(0, COURSES_SHOWN),
-    // The old slider's first slide is the one it opens on: the newest occasion.
-    occasion: block("occasion")[0] ?? null,
+    // The old slider's slides, in its order. Written posters reach the hero only by being chosen, so this block is the
+    // mirrored one alone.
+    heroSlides: carouselSlides({ chosen, posters: block("occasion") }),
   };
 }
 
@@ -185,7 +189,7 @@ function yearRange({ year, calendar }: { year: number; calendar: Calendar }): { 
 }
 
 /** A search's words as the stored text has them: Persian digits, ZWNJs read as spaces (`searchWords`). */
-function archiveWords(query: string | undefined): string[] {
+export function archiveWords(query: string | undefined): string[] {
   return searchWords(query ?? "").map((word) =>
     word.replace(/[0-9]/g, (digit) => String.fromCharCode(0x06f0 + Number(digit))),
   );

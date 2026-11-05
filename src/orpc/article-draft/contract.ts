@@ -132,11 +132,14 @@ export const saveArticleDraftContract = oc
   .input(versionedInputSchema.extend({ content: articleContentSchema }))
   .output(articleDraftSchema.pick({ version: true, state: true, updatedAt: true }));
 
-/** Puts the saved working copy on the site. `INVALID_INPUT`'s `fields` say what's still missing. */
+/**
+ * Puts the saved working copy on the site. `INVALID_INPUT`'s `fields` say what's still missing. `heroSlideDropped` says the
+ * article's slide left the hero's carousel, because its photo isn't in what went out.
+ */
 export const publishArticleDraftContract = oc
   .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors })
   .input(versionedInputSchema)
-  .output(articleDraftSchema);
+  .output(articleDraftSchema.extend({ heroSlideDropped: z.boolean() }));
 
 /**
  * Sets when the saved working copy goes live by itself, or moves that time. Whatever is saved by then is what goes out.

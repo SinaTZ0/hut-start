@@ -5,11 +5,12 @@ import { eq, inArray, isNotNull } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "#/db/client.server";
-import { articleDraft, articleDraftAsset, feedArticle, feedPlacement } from "#/db/schema";
+import { articleDraft, articleDraftAsset, feedArticle, feedPlacement, heroSlide } from "#/db/schema";
 import { EMPTY_CONTENT, type ArticleContent } from "#/orpc/article-draft/content";
 import { createDraft, publishDraft, saveDraft } from "#/orpc/article-draft/service";
 import { SOURCE_ORIGIN } from "#/orpc/home-feed/constants";
 import type { FeedItem } from "#/orpc/home-feed/contract";
+import { findSlides } from "#/orpc/hero-slide/repository";
 import { findNewestWrittenArticles } from "#/orpc/home-feed/repository";
 import {
   getArticle,
@@ -23,11 +24,14 @@ import {
 // The sync's checks are about what's mirrored, so they turn off the written articles mixed into the feed: the article
 // editor's tests publish some while these run, and a developer's database may hold others.
 vi.mock("#/orpc/home-feed/repository", { spy: true });
+// So do the hero's slides, which the hero's tests choose while these run.
+vi.mock("#/orpc/hero-slide/repository", { spy: true });
 
 /*===== Home Feed Sync =====*/
 // Runs against the real database (`DATABASE_URL`, after `pnpm db:push`), with the old site replaced by the fixtures.
 // A sync replaces the whole feed, so the mirrored feed already there is saved first and put back afterwards. Written
-// articles have their drafts pointing at them and a sync doesn't touch them, so they're left where they are.
+// articles have their drafts pointing at them and a sync doesn't touch them, so they're left where they are. The hero's
+// slides of mirrored articles go with them when they're deleted, so those are put back too.
 
 const homePage = readFileSync(new URL("fixtures/home.html", import.meta.url), "utf8");
 const articlePage = readFileSync(new URL("fixtures/article.html", import.meta.url), "utf8");
@@ -60,9 +64,15 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db.transaction(async (tx) => {
+    // Read now, not when the run began: the hero's tests set slides aside and put them back while this one runs.
+    const slides = await tx.select().from(heroSlide);
     await tx.delete(feedArticle).where(isNotNull(feedArticle.url));
     if (saved.articles.length > 0) await tx.insert(feedArticle).values(saved.articles);
     if (saved.placements.length > 0) await tx.insert(feedPlacement).values(saved.placements);
+    // Only the mirrored articles' slides went with them: a written article's was never touched.
+    const mirrored = new Set(saved.articles.map((article) => article.id));
+    const gone = slides.filter((slide) => mirrored.has(slide.articleId));
+    if (gone.length > 0) await tx.insert(heroSlide).values(gone).onConflictDoNothing();
   });
   await db.$client.end();
 });
@@ -70,9 +80,11 @@ afterAll(async () => {
 describe("home feed sync", () => {
   beforeEach(() => {
     vi.mocked(findNewestWrittenArticles).mockResolvedValue([]);
+    vi.mocked(findSlides).mockResolvedValue([]);
   });
   afterEach(() => {
     vi.mocked(findNewestWrittenArticles).mockReset();
+    vi.mocked(findSlides).mockReset();
   });
 
   it("mirrors the old homepage, reading a new article's page once for its full title", async () => {
@@ -225,7 +237,7 @@ describe("written articles on the home page", () => {
       expect(titles(feed.notices.industry)).toEqual([`live ${word}`]);
       expect(titles(feed.notices.latest)).toEqual([`live ${word}`]);
       expect(titles(feed.notices.graduate)).toEqual([]);
-      expect(feed.occasion?.title ?? "").not.toContain(word);
+      expect(titles(feed.heroSlides)).toEqual([]);
     } finally {
       const rows = await db.select().from(articleDraft).where(inArray(articleDraft.id, drafts));
       const live = rows.flatMap((row) => row.feedArticleId ?? []);

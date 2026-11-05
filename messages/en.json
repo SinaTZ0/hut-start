@@ -1442,5 +1442,56 @@
   "article_preview_visitors_nothing": "Preview: visitors can't see this page yet.",
   "article_preview_visitors_older": "Preview: this is your saved version, not what's on the site now.",
   "article_preview_visitors_this": "Preview: this is the version that's on the site now.",
-  "article_preview_close": "Close preview"
+  "article_preview_close": "Close preview",
+  "nav_admin_hero": "Home page slides",
+  "hero_admin_title": "Home page slides",
+  "hero_admin_lead": "The articles that turn in the card at the top of the home page, in this order. Each slide is a live article with one of its photos.",
+  "hero_admin_count": [
+    {
+      "declarations": ["input count", "input max", "local countText = count: number", "local maxText = max: number"],
+      "match": {
+        "": "{countText} of {maxText}"
+      }
+    }
+  ],
+  "hero_admin_add": "Add a slide",
+  "hero_admin_full": "Every place in the card is chosen. Remove a slide to add another.",
+  "hero_admin_empty_title": "No slides chosen yet",
+  "hero_admin_empty_body": "Until one is chosen, the card shows the old site's slides.",
+  "hero_admin_not_shown": "Not shown: the article no longer has this photo",
+  "hero_admin_move_up": "Move up",
+  "hero_admin_move_down": "Move down",
+  "hero_admin_remove": "Remove",
+  "hero_admin_added": "Slide added.",
+  "hero_admin_removed": "Slide removed.",
+  "hero_admin_failed": "That didn't work. Please try again.",
+  "hero_admin_dialog_description": "Find a live article, then pick one of its photos for the slide.",
+  "hero_admin_search_label": "Search articles",
+  "hero_admin_search_placeholder": "Title or words from the lead",
+  "hero_admin_search_empty": "No article with a photo matches.",
+  "hero_admin_chosen": "Already a slide",
+  "hero_admin_pick_photo": "Pick the slide's photo",
+  "hero_admin_photo_label": [
+    {
+      "declarations": ["input index", "local indexText = index: number"],
+      "match": {
+        "": "Photo {indexText}"
+      }
+    }
+  ],
+  "hero_admin_error_already": "This article is already a slide.",
+  "hero_admin_error_photo": "That photo isn't one of the article's.",
+  "article_done_hero_slide_dropped": "This article's slide left the home page, because its photo is no longer in the article.",
+  "home_hero_slides": "Featured",
+  "home_hero_go_to_slide": [
+    {
+      "declarations": ["input index", "local indexText = index: number"],
+      "match": {
+        "": "Slide {indexText}"
+      }
+    }
+  ],
+  "hero_admin_posters": "From the old site's slider",
+  "hero_admin_posters_note": "Added by themselves, in the old site's order, they fill the places your choices leave, until the move to this site.",
+  "hero_admin_poster_no_room": "Not shown: no place left"
 }

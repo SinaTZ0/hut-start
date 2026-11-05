@@ -37,6 +37,8 @@ export function useArticleActions({
     Promise.all([
       queryClient.invalidateQueries({ queryKey: orpc.homeFeed.key() }),
       queryClient.invalidateQueries({ queryKey: orpc.office.key() }),
+      // Publishing or unpublishing can take the article's slide out of the hero's carousel.
+      queryClient.invalidateQueries({ queryKey: orpc.heroSlide.key() }),
     ]);
 
   async function act(work: () => Promise<void>) {
@@ -78,7 +80,14 @@ export function useArticleActions({
 
     publish: () =>
       changeState({
-        send: () => client.articleDraft.publish({ id: draftId, version: saver.version() }),
+        send: async () => {
+          const { heroSlideDropped, ...draft } = await client.articleDraft.publish({
+            id: draftId,
+            version: saver.version(),
+          });
+          if (heroSlideDropped) toast.add({ title: m.article_done_hero_slide_dropped(), type: "warning" });
+          return draft;
+        },
         done: m.article_done_published(),
       }),
 

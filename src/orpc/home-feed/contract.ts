@@ -52,8 +52,11 @@ export const homeFeedSchema = z.object({
   growth: z.array(feedItemSchema),
   /** The open-education center's newest courses and workshops. */
   courses: z.array(feedItemSchema),
-  /** The old homepage's current occasion poster, if it shows one. */
-  occasion: feedItemSchema.nullable(),
+  /**
+   * The hero's carousel: the articles the admin chose, each with its chosen photo as `imageUrl`, then the old homepage's
+   * occasion slides in the places left, until the cutover. Five at most; empty when there's nothing to show.
+   */
+  heroSlides: z.array(feedItemSchema),
 });
 
 export type HomeFeed = z.infer<typeof homeFeedSchema>;

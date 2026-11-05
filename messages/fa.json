@@ -1424,5 +1424,56 @@
   "article_preview_visitors_nothing": "پیش‌نمایش: این صفحه هنوز به بازدیدکنندگان نشان داده نمی‌شود.",
   "article_preview_visitors_older": "پیش‌نمایش: این نسخه ذخیره‌شده شماست، نه آنچه الان روی سایت است.",
   "article_preview_visitors_this": "پیش‌نمایش: این همان نسخه‌ای است که الان روی سایت است.",
-  "article_preview_close": "بستن پیش‌نمایش"
+  "article_preview_close": "بستن پیش‌نمایش",
+  "nav_admin_hero": "اسلایدهای صفحه اصلی",
+  "hero_admin_title": "اسلایدهای صفحه اصلی",
+  "hero_admin_lead": "مطالبی که در کارت بالای صفحه اصلی می‌چرخند، به همین ترتیب. هر اسلاید یک مطلب منتشرشده است با یکی از تصاویرش.",
+  "hero_admin_count": [
+    {
+      "declarations": ["input count", "input max", "local countText = count: number", "local maxText = max: number"],
+      "match": {
+        "": "{countText} از {maxText}"
+      }
+    }
+  ],
+  "hero_admin_add": "افزودن اسلاید",
+  "hero_admin_full": "همه جاهای کارت انتخاب شده‌اند. برای افزودن، یکی از اسلایدها را بردارید.",
+  "hero_admin_empty_title": "هنوز اسلایدی انتخاب نشده است",
+  "hero_admin_empty_body": "تا وقتی اسلایدی انتخاب نشود، کارت اسلایدهای سایت قدیم را نشان می‌دهد.",
+  "hero_admin_not_shown": "نمایش داده نمی‌شود: این تصویر دیگر در مطلب نیست",
+  "hero_admin_move_up": "انتقال به بالا",
+  "hero_admin_move_down": "انتقال به پایین",
+  "hero_admin_remove": "برداشتن",
+  "hero_admin_added": "اسلاید افزوده شد.",
+  "hero_admin_removed": "اسلاید برداشته شد.",
+  "hero_admin_failed": "انجام نشد. دوباره تلاش کنید.",
+  "hero_admin_dialog_description": "مطلبی منتشرشده را بیابید، سپس یکی از تصاویرش را برای اسلاید برگزینید.",
+  "hero_admin_search_label": "جستجو در مطالب",
+  "hero_admin_search_placeholder": "عنوان یا واژه‌ای از خلاصه",
+  "hero_admin_search_empty": "مطلبی با تصویر پیدا نشد.",
+  "hero_admin_chosen": "از پیش اسلاید است",
+  "hero_admin_pick_photo": "تصویر اسلاید را برگزینید",
+  "hero_admin_photo_label": [
+    {
+      "declarations": ["input index", "local indexText = index: number"],
+      "match": {
+        "": "تصویر {indexText}"
+      }
+    }
+  ],
+  "hero_admin_error_already": "این مطلب از پیش یک اسلاید است.",
+  "hero_admin_error_photo": "این تصویر از آن مطلب نیست.",
+  "article_done_hero_slide_dropped": "اسلاید این مطلب از صفحه اصلی برداشته شد، چون تصویرش دیگر در مطلب نیست.",
+  "home_hero_slides": "برگزیده‌ها",
+  "home_hero_go_to_slide": [
+    {
+      "declarations": ["input index", "local indexText = index: number"],
+      "match": {
+        "": "اسلاید {indexText}"
+      }
+    }
+  ],
+  "hero_admin_posters": "اسلایدهای سایت قدیم",
+  "hero_admin_posters_note": "خودکار، به ترتیب سایت قدیم، جاهایی را که انتخاب‌های شما خالی می‌گذارند پر می‌کنند، تا انتقال کامل به این سایت.",
+  "hero_admin_poster_no_room": "نمایش داده نمی‌شود: جایی نمانده است"
 }

@@ -85,7 +85,7 @@ export const publishArticleDraftProcedure = base.articleDraft.publish
     if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
     if (result.kind === "conflict") throw errors.CONFLICT({ data: conflictData() });
     if (result.kind === "invalid") throw errors.INVALID_INPUT({ data: { errors: [], fields: result.fields } });
-    return result.draft;
+    return { ...result.draft, heroSlideDropped: result.heroSlideDropped };
   });
 
 /*===== Schedule =====*/

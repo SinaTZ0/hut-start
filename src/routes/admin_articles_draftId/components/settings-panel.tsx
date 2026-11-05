@@ -10,10 +10,6 @@ import { FEED_KINDS } from "#/orpc/home-feed/constants";
 import { m } from "#/paraglide/messages";
 import { CoverField } from "./cover-field";
 
-/*===== What Can Be Chosen =====*/
-// An occasion poster needs its cover, so it joins the list with the hero's menu.
-const WRITABLE_KINDS = FEED_KINDS.filter((kind) => kind !== "occasion");
-
 /*===== Settings Panel =====*/
 
 /** What the article is, beside its text. Only a notice asks for a category, because every other kind has just one. */
@@ -28,7 +24,7 @@ export function SettingsPanel({
   onChange: (patch: Partial<ArticleContent>) => void;
   children: ReactNode;
 }) {
-  const kinds = Object.fromEntries(WRITABLE_KINDS.map((kind) => [kind, KIND_LABELS[kind].one()]));
+  const kinds = Object.fromEntries(FEED_KINDS.map((kind) => [kind, KIND_LABELS[kind].one()]));
   const categories = Object.fromEntries(NOTICE_CATEGORIES.map((category) => [category, CATEGORY_LABELS[category]()]));
 
   return (
@@ -40,7 +36,7 @@ export function SettingsPanel({
             <SelectValue placeholder={m.article_editor_choose()} />
           </SelectTrigger>
           <SelectContent>
-            {WRITABLE_KINDS.map((kind) => (
+            {FEED_KINDS.map((kind) => (
               <SelectItem key={kind} value={kind}>
                 {kinds[kind]}
               </SelectItem>

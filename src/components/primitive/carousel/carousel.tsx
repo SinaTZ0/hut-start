@@ -1,3 +1,4 @@
+import type { VariantProps } from "class-variance-authority";
 import useEmblaCarousel, { type UseEmblaCarouselType } from "embla-carousel-react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import {
@@ -17,11 +18,11 @@ import { Button } from "../button/button";
 import { useDirection } from "../direction/direction";
 import {
   carouselArrowIconClasses,
-  carouselClasses,
   carouselItemClasses,
   carouselNextClasses,
   carouselPreviousClasses,
   carouselTrackClasses,
+  carouselVariants,
   carouselViewportClasses,
 } from "./carousel.styles";
 
@@ -67,13 +68,14 @@ function useCarousel() {
  */
 function Carousel({
   orientation = "horizontal",
+  variant,
   opts,
   setApi,
   plugins,
   className,
   children,
   ...props
-}: ComponentProps<"section"> & CarouselProps) {
+}: ComponentProps<"section"> & CarouselProps & VariantProps<typeof carouselVariants>) {
   const direction = useDirection();
   const [carouselRef, api] = useEmblaCarousel(
     { direction, ...opts, axis: orientation === "horizontal" ? "x" : "y" },
@@ -132,7 +134,7 @@ function Carousel({
     >
       <section
         onKeyDownCapture={handleKeyDown}
-        className={cn(carouselClasses, className)}
+        className={cn(carouselVariants({ variant }), className)}
         aria-roledescription={m.common_carousel()}
         data-slot="carousel"
         data-orientation={orientation}

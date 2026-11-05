@@ -58,7 +58,7 @@ function Home() {
 
   return (
     <>
-      <Hero next={semester.nextMilestone} occasion={feed.occasion}>
+      <Hero next={semester.nextMilestone} slides={feed.heroSlides}>
         <ServiceRail />
       </Hero>
 

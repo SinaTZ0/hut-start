@@ -42,5 +42,8 @@ type Story = StoryObj<typeof meta>;
 /*===== Stories =====*/
 export const Playground: Story = {};
 
+/** A tall panel for picking among many: the list inside it takes the rest of the height and scrolls. */
+export const Wide: Story = { args: { size: "wide" } };
+
 // The photo viewer's ground: the whole screen, dark in both themes, with a glass close button.
 export const Fullscreen: Story = { args: { size: "fullscreen" } };

@@ -21,11 +21,20 @@ const twContentStyles = defineStyles({
   motion: "motion-reduce:transition-none",
 });
 
-// `default` is a centred panel; `fullscreen` covers the screen on the dark viewer ground (a photo viewer), with its
-// own overlay colour, so the page under it doesn't show through.
+// `default` is a centred panel. `wide` is a tall one for picking among many (a search with photos): it keeps its height
+// as results come and go, and the list inside it fills the rest and scrolls (`min-h-0 flex-1 overflow-y-auto` on it).
+// `fullscreen` covers the screen on the dark viewer ground (a photo viewer), with its own overlay colour, so the page
+// under it doesn't show through.
 const twSize = defineStyles({
   default: {
     layout: "inset-x-4 top-1/2 mx-auto max-w-md -translate-y-1/2 gap-6",
+    geometry: "rounded-lg p-6",
+    appearance: "bg-popover text-popover-foreground shadow-md ring-1 ring-border",
+    typography: "text-body-sm",
+    state: "data-ending-style:scale-95 data-starting-style:scale-95",
+  },
+  wide: {
+    layout: "inset-x-4 inset-y-12 mx-auto flex max-w-2xl flex-col gap-5",
     geometry: "rounded-lg p-6",
     appearance: "bg-popover text-popover-foreground shadow-md ring-1 ring-border",
     typography: "text-body-sm",

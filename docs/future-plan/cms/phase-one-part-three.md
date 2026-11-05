@@ -214,17 +214,17 @@ it into a carousel of articles the admin chooses.
 least one photo. Picking an article shows its photos, and clicking one makes the slide. Slides can be moved up or down and
 removed. That's all the menu does.
 
-| Question                    | Answer                                                                                                  |
-| --------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Which articles?             | Any live one with a photo, written or mirrored. Most content is mirrored for now                        |
-| Which photos count?         | The cover, and the photos and photo sets in the Persian body                                            |
-| What does a slide open?     | The article's page                                                                                      |
-| What does a slide say?      | The article's title, so `/en` follows the article's English version when it has one                     |
-| How many?                   | Five at most, the old site's poster included, because a hero carousel gets worse with every extra slide |
-| The old site's poster?      | Until the cutover it stays as the last slide, added by itself. After that, only choices                 |
-| The chosen photo is removed | Publishing the article without that photo drops the slide, and says so                                  |
-| The article is unpublished  | Its slide goes too. Publishing it again doesn't bring the slide back                                    |
-| An occasion poster?         | Still a kind to write, for a poster that isn't a post in `/news`. It's chosen like any other            |
+| Question                    | Answer                                                                                                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Which articles?             | Any live one with a photo, written or mirrored. Most content is mirrored for now                       |
+| Which photos count?         | The cover, and the photos and photo sets in the Persian body                                           |
+| What does a slide open?     | The article's page                                                                                     |
+| What does a slide say?      | The article's title, so `/en` follows the article's English version when it has one                    |
+| How many?                   | Five at most, because a hero carousel gets worse with every extra slide. The admin can choose all five |
+| The old site's slides?      | Until the cutover they follow the choices, in the old slider's order, in the places left. Then none    |
+| The chosen photo is removed | Publishing the article without that photo drops the slide, and says so                                 |
+| The article is unpublished  | Its slide goes too. Publishing it again doesn't bring the slide back                                   |
+| An occasion poster?         | Still a kind to write, for a poster that isn't a post in `/news`. It's chosen like any other           |
 
 The server checks that a slide's photo is really one of its article's, so the menu can't show a picture from anywhere else.
 At the cutover, copying the old photos into storage has to update `hero_slide` too.
@@ -325,7 +325,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 8. Scheduling                                                                                      | Done        |
 | 9. English version                                                                                 | Done        |
 | 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Done        |
-| 11. `hero_slide`, the `/admin/hero` menu, the carousel, and occasion posters in the editor         | Not started |
+| 11. `hero_slide`, the `/admin/hero` menu, the carousel, and occasion posters in the editor         | Done        |
 | 12. Docs: `home-feed.md`, `media.md`, a guide for the editor                                       | Not started |
 
 Tests stay few and cover what matters: only an admin reaches any of this, a draft or scheduled article is never readable
@@ -351,6 +351,11 @@ when committing.
   [The Editor](#the-editor), and the English version uses it the other way round.
 - **Digits in an English line:** cleaning turns all digits in the Persian body into Persian ones, so «Version 3.12» goes out as
   «Version ۳.۱۲». Imports do the same. Left as it is unless you want a line with no Persian letters to keep its digits.
+
+- **The hero's slides, built in step 11:** the old site's occasion slider held four slides, not one, so by your word the
+  crawler keeps up to five and they fill the places the admin's choices leave, never taking one. If the old site changes a mirrored article and its chosen photo goes, the home page leaves that slide out
+  and the menu marks it, since the crawler knows nothing of the hero. Slides of different title lengths share the tallest
+  one's height, so the card doesn't jump as it turns, at the cost of a gap under a one-line title.
 
 - **A pasted table with merged cells:** it comes in as a plain rectangle, and the row is filled out with empty cells, which can land before the text rather than after it. Several paragraphs in a cell become one with line breaks. Tried with Word-like HTML in step 6; a real Word clipboard still needs your hands.
 

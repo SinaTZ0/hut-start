@@ -29,7 +29,8 @@ export const BLOCKS: readonly Block[] = [
   { instance: "djmo", kind: "achievement", category: "university", keep: 3 },
   { instance: "smis", kind: "growth", category: "growth", keep: 3 },
   { instance: "qill", kind: "event", category: "openEducation", keep: 3 },
-  { instance: "jclk", kind: "occasion", category: "university", keep: 1, optional: true },
+  // Every slide the hero's carousel could show (`MAX_SLIDES`): they fill the places the admin's choices leave.
+  { instance: "jclk", kind: "occasion", category: "university", keep: 5, optional: true },
 ];
 
 const PORTLET_ID_PREFIX = "p_p_id_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_";

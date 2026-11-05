@@ -33,6 +33,7 @@ import {
 import { keepAllowed, parsePublishable, usedAssetKeys, type PublishableContent } from "#/orpc/article-draft/validation";
 import type { Article } from "#/orpc/home-feed/contract";
 import { drawnArticle } from "#/orpc/home-feed/service";
+import { dropSlidesWithoutPhoto } from "#/orpc/hero-slide/service";
 import { getMediaVariantSize, MEDIA_VARIANTS } from "#/orpc/media/constants";
 import { attachMedia, discardMedia, releaseMedia, uploadMedia } from "#/orpc/media/service";
 
@@ -302,8 +303,11 @@ async function goLive({
   /*------ The Live Row ------*/
   const values = liveValues(content);
   let feedArticleId = draft.feedArticleId;
+  // Only an article that was live already can be a slide of the hero's carousel.
+  let heroSlideDropped = false;
   if (feedArticleId) {
     await updateLiveArticle({ db, id: feedArticleId, values, now });
+    heroSlideDropped = (await dropSlidesWithoutPhoto({ db, articleId: feedArticleId, article: values })) > 0;
   } else {
     feedArticleId = await insertLiveArticle({ db, pageId: draft.pageId, publishedOn: todayInIran(), values });
   }
@@ -328,7 +332,7 @@ async function goLive({
   await releaseAssets({ db, assets: unused });
   await deleteDraftAssets({ db, ids: unused.map((asset) => asset.id) });
 
-  return { kind: "success", unused, feedArticleId, pageId: draft.pageId } as const;
+  return { kind: "success", unused, feedArticleId, pageId: draft.pageId, heroSlideDropped } as const;
 }
 
 /** After the commit: deletes what `goLive` left unused, and records who sent it out. */
@@ -352,6 +356,7 @@ async function finishPublish({
       pageId: outcome.pageId,
       feedArticleId: outcome.feedArticleId,
       filesRemoved: outcome.unused.length,
+      heroSlideDropped: outcome.heroSlideDropped,
     },
     "article published",
   );
@@ -361,7 +366,8 @@ async function finishPublish({
  * Puts the saved working copy on the site, in one transaction, then deletes the files it no longer uses (rule 7).
  *
  * @param version The version the admin was looking at, so what goes out is what they saw.
- * @returns `invalid` with what's still missing as field messages.
+ * @returns `invalid` with what's still missing as field messages. `heroSlideDropped` when the article was a slide of the
+ * hero's carousel and its photo is gone from it, which takes the slide out (the plan's hero table).
  */
 export async function publishDraft({
   db,
@@ -375,7 +381,9 @@ export async function publishDraft({
   id: string;
   version: number;
   now?: Date;
-}): Promise<Done | NotFound | Conflict | { kind: "invalid"; fields: Record<string, string> }> {
+}): Promise<
+  (Done & { heroSlideDropped: boolean }) | NotFound | Conflict | { kind: "invalid"; fields: Record<string, string> }
+> {
   const outcome = await db.transaction(async (tx) => {
     const draft = await lockDraft({ db: tx, id });
     if (!draft) return { kind: "not-found" } as const;
@@ -390,7 +398,7 @@ export async function publishDraft({
   if (outcome.kind !== "success") return outcome;
 
   await finishPublish({ db, id, by: userId, outcome });
-  return freshDraft({ db, id });
+  return { ...(await freshDraft({ db, id })), heroSlideDropped: outcome.heroSlideDropped };
 }
 
 /*===== Schedule =====*/

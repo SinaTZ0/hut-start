@@ -28,7 +28,7 @@ function articleFileUrl(value: string): string {
 }
 
 /** The size a card needs of a written article's photo, whose cover holds the `full` one. A mirrored one has just the one. */
-function cardPhotoUrl(value: string): string {
+export function cardPhotoUrl(value: string): string {
   return articleFileUrl(URL.canParse(value) ? value : value.replace(/\/full\.webp$/, "/md.webp"));
 }
 
@@ -85,7 +85,7 @@ function articleHref(article: FeedArticleRecord): string {
 }
 
 /** An article as a card shows it, in the request's locale, filed under `kind` and `category`. */
-function toItem({ article, kind, category }: { article: FeedArticleRecord; kind: string; category: string }) {
+export function toItem({ article, kind, category }: { article: FeedArticleRecord; kind: string; category: string }) {
   return {
     id: article.id,
     kind: oneOf({ allowed: FEED_KINDS, value: kind }),

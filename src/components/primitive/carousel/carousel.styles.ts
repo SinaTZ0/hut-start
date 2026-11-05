@@ -1,9 +1,21 @@
-import { defineStyles, joinStyles } from "../styles";
+import { cva } from "class-variance-authority";
+
+import { composeStyles, defineStyles, joinStyles } from "../styles";
 
 /*===== Carousel =====*/
 
 const twCarouselStyles = defineStyles({
   layout: "group/carousel relative",
+});
+
+// `plain` is only the slides, on whatever is behind them. `glass` is a card of the hero's pine glass, the systems rail's,
+// for a carousel standing over a photo: the hero's chosen articles.
+export const twVariant = defineStyles({
+  plain: {},
+  glass: {
+    geometry: "rounded-md border p-2",
+    appearance: "border-band-line bg-band-deep/45 shadow-glass backdrop-blur-xl backdrop-saturate-150",
+  },
 });
 
 // The viewport clips the track; the track pulls back by the slides' gap so the first slide sits flush with the edge.
@@ -43,7 +55,10 @@ const twArrowIconStyles = defineStyles({
 
 /*===== Class Composition =====*/
 
-export const carouselClasses = joinStyles(twCarouselStyles);
+export const carouselVariants = cva(joinStyles(twCarouselStyles), {
+  variants: { variant: composeStyles(twVariant) },
+  defaultVariants: { variant: "plain" },
+});
 export const carouselViewportClasses = joinStyles(twViewportStyles);
 export const carouselTrackClasses = joinStyles(twTrackStyles);
 export const carouselItemClasses = joinStyles(twItemStyles);
