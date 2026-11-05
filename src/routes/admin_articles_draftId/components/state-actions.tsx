@@ -8,6 +8,7 @@ import { toast } from "#/components/primitive/toast/toast";
 import { formatDate, isoToDate } from "#/lib/locale";
 import { KIND_CATEGORY, type ArticleContent, type ArticleDraftState } from "#/orpc/article-draft/content";
 import { m } from "#/paraglide/messages";
+import type { Locale } from "#/paraglide/runtime";
 import type { useArticleActions } from "../hooks/use-article-actions";
 import { ConfirmAction } from "./confirm-action";
 import { PublishButton } from "./publish-button";
@@ -25,23 +26,28 @@ export function TopActions({
   content,
   publishAt,
   publishedOn,
+  language,
   disabled,
   actions,
+  onShowLanguage,
 }: {
   state: ArticleDraftState;
   pageId: string;
   content: ArticleContent;
   publishAt: Date | null;
   publishedOn: string | null;
+  /** The version being written. */
+  language: Locale;
   disabled: boolean;
   actions: Actions;
+  onShowLanguage: (language: Locale) => void;
 }) {
   // By its date, since an article already on the site can be scheduled too, with changes waiting to go out.
   const live = publishedOn !== null;
 
   const preview = () => {
     // The page can't be drawn without what it's filed under. A preview tab would have nothing else to say.
-    if (content.kind && (KIND_CATEGORY[content.kind] ?? content.category)) actions.preview();
+    if (content.kind && (KIND_CATEGORY[content.kind] ?? content.category)) actions.preview(language);
     else {
       toast.add({ title: m.article_preview_needs_kind(), type: "warning" });
       document.querySelector<HTMLElement>(content.kind ? "#article-category" : "#article-kind")?.focus();
@@ -71,9 +77,16 @@ export function TopActions({
           content={content}
           disabled={disabled}
           onSchedule={(at) => void actions.schedule(at)}
+          onShowLanguage={onShowLanguage}
         />
       )}
-      <PublishButton state={state} content={content} disabled={disabled} onPublish={() => void actions.publish()} />
+      <PublishButton
+        state={state}
+        content={content}
+        disabled={disabled}
+        onPublish={() => void actions.publish()}
+        onShowLanguage={onShowLanguage}
+      />
     </div>
   );
 }

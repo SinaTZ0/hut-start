@@ -127,8 +127,27 @@ function cleanPersianBody(body: ArticleBody): ArticleBody {
   return { type: "doc", content: body.content.map(cleanPersianBlock).filter((block) => !isEmptyTextBlock(block)) };
 }
 
-// The Persian text is checked after cleaning, so a title of only invisible characters counts as none. English text only
-// loses its outer spaces.
+// English text only loses its outer spaces.
+const publishableEnglishSchema = z.object({
+  title: z
+    .string()
+    .trim()
+    .min(1, { error: () => m.article_draft_error_en_title() }),
+  summary: z
+    .string()
+    .trim()
+    .min(1, { error: () => m.article_draft_error_en_summary() }),
+  body: articleBodySchema.refine((body) => body.content.some(blockHasContent), {
+    error: () => m.article_draft_error_en_body(),
+  }),
+});
+
+/** Whether an English version has all it needs to go out, which its tab says as it's written. */
+export function isEnglishWhole(en: NonNullable<ArticleContent["en"]>): boolean {
+  return publishableEnglishSchema.safeParse(en).success;
+}
+
+// The Persian text is checked after cleaning, so a title of only invisible characters counts as none.
 const publishableSchema = articleContentSchema.extend({
   kind: z.enum(FEED_KINDS, { error: () => m.article_draft_error_kind() }),
   title: z
@@ -141,21 +160,7 @@ const publishableSchema = articleContentSchema.extend({
     .min(1, { error: () => m.article_draft_error_summary() }),
   body: articleBodySchema.transform(cleanPersianBody),
   source: z.string().overwrite(cleanLine),
-  en: z
-    .object({
-      title: z
-        .string()
-        .trim()
-        .min(1, { error: () => m.article_draft_error_en_title() }),
-      summary: z
-        .string()
-        .trim()
-        .min(1, { error: () => m.article_draft_error_en_summary() }),
-      body: articleBodySchema.refine((body) => body.content.some(blockHasContent), {
-        error: () => m.article_draft_error_en_body(),
-      }),
-    })
-    .nullable(),
+  en: publishableEnglishSchema.nullable(),
 });
 
 export type PublishableContent = z.output<typeof publishableSchema>;

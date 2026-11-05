@@ -9,7 +9,9 @@ import {
   CarouselPrevious,
   type CarouselApi,
 } from "#/components/primitive/carousel/carousel";
+import { articleDirection } from "#/lib/persian-text";
 import { m } from "#/paraglide/messages";
+import type { Locale } from "#/paraglide/runtime";
 import { useOpenPhoto } from "./photo-viewer";
 
 /*===== Article Gallery =====*/
@@ -17,10 +19,10 @@ import { useOpenPhoto } from "./photo-viewer";
 /**
  * The article's photo set as a peek strip: two slides and the edge of a third on a wide column, one and a peek on a
  * phone, so it's plain there are more. Slides are cropped to one landscape shape (a set is the event's photos, not its
- * posters); each opens whole in the page's viewer. It sits in the Persian body on the English page too, so it runs
- * right to left there as well, and its labels (in the page's language) keep their own direction.
+ * posters); each opens whole in the page's viewer. It runs the way its article reads, which on the English page can still be
+ * right to left, and its labels (in the page's language) keep their own direction.
  */
-export function ArticleGallery({ images }: { images: { src: string; alt: string }[] }) {
+export function ArticleGallery({ images, language }: { images: { src: string; alt: string }[]; language: Locale }) {
   const openPhoto = useOpenPhoto();
   const [current, setCurrent] = useState(0);
 
@@ -29,7 +31,7 @@ export function ArticleGallery({ images }: { images: { src: string; alt: string 
   }, []);
 
   return (
-    <Carousel opts={{ align: "start", direction: "rtl" }} setApi={trackSelection}>
+    <Carousel opts={{ align: "start", direction: articleDirection(language) }} setApi={trackSelection}>
       {/*------ Head ------*/}
       <div className="flex items-center justify-between gap-3">
         <h2 className="inline-flex items-center gap-2 text-body-sm font-bold text-heading">

@@ -10,7 +10,7 @@ import {
 } from "#/components/primitive/breadcrumb/breadcrumb";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { formatDate, formatRelativeDays, isoToDate } from "#/lib/locale";
-import { persianLineDirection } from "#/lib/persian-text";
+import { lineDirection } from "#/lib/persian-text";
 import { archiveHref, KIND_LABELS } from "#/lib/university/feed";
 import { ARCHIVE_KINDS, type ArchiveKind } from "#/orpc/home-feed/constants";
 import type { Article } from "#/orpc/home-feed/contract";
@@ -35,8 +35,8 @@ function daysAgo(iso: string): number | null {
 
 /**
  * The article's head: the trail back home, the kicker (kind and category), the title, the date and reading time with
- * the page's actions, the lead, and the cover shown whole. The old site's articles are Persian only, so on the English
- * page the title and lead read in their own direction, under a line that says so.
+ * the page's actions, the lead, and the cover shown whole. An article with no English version is Persian on the English page,
+ * so the title and lead are marked with the language they're in and read in their own direction, under a line that says so.
  */
 export function ArticleHeader({ article }: { article: Article }) {
   const kind = KIND_LABELS[article.kind];
@@ -97,7 +97,12 @@ export function ArticleHeader({ article }: { article: Article }) {
             </>
           )}
         </p>
-        <h1 id="article-title" dir={persianLineDirection(article.title)} className="text-h2 text-balance text-heading">
+        <h1
+          id="article-title"
+          dir={lineDirection({ line: article.title, language: article.language })}
+          lang={article.language}
+          className="text-h2 text-balance text-heading"
+        >
           {article.title}
         </h1>
       </div>
@@ -121,9 +126,15 @@ export function ArticleHeader({ article }: { article: Article }) {
       </div>
 
       {/*===== Lead =====*/}
-      {getLocale() !== "fa" && <p className="text-body-sm text-muted-foreground">{m.article_persian_only()}</p>}
+      {article.language !== getLocale() && (
+        <p className="text-body-sm text-muted-foreground">{m.article_persian_only()}</p>
+      )}
       {article.summary && (
-        <p dir={persianLineDirection(article.summary)} lang="fa" className="text-body-lg text-foreground">
+        <p
+          dir={lineDirection({ line: article.summary, language: article.language })}
+          lang={article.language}
+          className="text-body-lg text-foreground"
+        >
           {article.summary}
         </p>
       )}

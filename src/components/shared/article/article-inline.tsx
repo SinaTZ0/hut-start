@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
 import { SiteLink } from "#/components/shared/site-link/site-link";
-import { persianLineDirection } from "#/lib/persian-text";
+import { lineDirection } from "#/lib/persian-text";
 import type { ArticleInline as ArticleInlineNode } from "#/orpc/home-feed/article-body";
+import type { Locale } from "#/paraglide/runtime";
 
 /*===== Text =====*/
 
@@ -46,9 +47,9 @@ export function ArticleInline({ nodes }: { nodes: ArticleInlineNode[] | undefine
  * A list item's or table cell's text, reading in its own direction («C++») while what holds it keeps the article's, so a list
  * keeps its markers on one side and a column stays lined up with its header.
  */
-export function ArticleLine({ nodes }: { nodes: ArticleInlineNode[] | undefined }) {
+export function ArticleLine({ nodes, language }: { nodes: ArticleInlineNode[] | undefined; language: Locale }) {
   return (
-    <span dir={persianLineDirection(inlineText(nodes))}>
+    <span dir={lineDirection({ line: inlineText(nodes), language })}>
       <ArticleInline nodes={nodes} />
     </span>
   );

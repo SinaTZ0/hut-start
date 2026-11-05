@@ -1,6 +1,6 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7), and schedule it to go live by itself (step 8). The English version comes with step 9. Last updated 2026-11-05.
+Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7), and schedule it to go live by itself (step 8), and give it a whole English version (step 9). Last updated 2026-11-05.
 
 ## Why
 
@@ -271,9 +271,10 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 - **Cleaning:** on publish, Persian text goes through the same cleaning as imports (`normalizePersianText`, Persian digits),
   and the English version doesn't. That code moves out of `validation.ts`, which is deleted at the cutover.
 - **Direction:** the Persian tab is right to left and the English tab left to right. In the Persian one, a line reads right to
-  left if it has any Persian letter, whatever word it starts with, and left to right if it has none (`persianLineDirection`).
-  A line with no letters follows the article. The page and the editor use the same function, for mirrored articles too. A list
-  keeps its markers and a table its columns on the article's side: only the text inside turns.
+  left if it has any Persian letter, whatever word it starts with, and left to right if it has none. The English one is the
+  other way round: left to right if it has any Latin letter, and right to left if it's only Persian (`lineDirection`). A line
+  with no letters follows the article. The page and the editor use the same function, for mirrored articles too. A list keeps
+  its markers and a table its columns on the article's side: only the text inside turns.
 - **Undo:** stops at a publish or a discard. A publish may have deleted the files of what undo would bring back, and a discard
   has already asked.
 - **Page weight:** visitors must not download the editor. It sits only in the writing page's route, and the build confirms it.
@@ -286,6 +287,10 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 - The archive's search reads only the Persian text today (`repository.ts:154`), so it needs to read the English too.
 - The cover is shared. Everything in the body is the version's own, and **Copy from Persian** gives a starting point.
 - **Remove English version** deletes it, because a half-written version would otherwise block publishing for good.
+- **Each version has its own editor,** so undo, the caret and an upload on its way stay with it.
+- **Preview follows the tab:** the English tab opens the `/en` page and the Persian tab the Persian one, whatever language the
+  admin's own page is in. With half a version it shows what's written so far, which can't go out.
+- **Shared with the Persian:** the cover, as above, and the source, which is one line and shows as written on both pages.
 
 ## Scheduling
 
@@ -314,7 +319,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 6. Photos, photo sets, files, tables, cover                                                        | Done        |
 | 7. Preview and the states' buttons                                                                 | Done        |
 | 8. Scheduling                                                                                      | Done        |
-| 9. English version                                                                                 | Not started |
+| 9. English version                                                                                 | Done        |
 | 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Not started |
 | 11. `hero_slide`, the `/admin/hero` menu, the carousel, and occasion posters in the editor         | Not started |
 | 12. Docs: `home-feed.md`, `media.md`, a guide for the editor                                       | Not started |
@@ -339,7 +344,7 @@ when committing.
 - **A line in the other language:** settled in step 7. Tested against the preview, neither side was right alone: the editor
   went by a line's first letter, so «HTML یک زبان است» read left to right, and the page set everything right to left, so a pure
   English line sat on the right with its full stop on the wrong side. By your word, both now use one rule, under
-  [The Editor](#the-editor). The English version in step 9 needs the same rule the other way round.
+  [The Editor](#the-editor), and the English version uses it the other way round.
 - **Digits in an English line:** cleaning turns all digits in the Persian body into Persian ones, so «Version 3.12» goes out as
   «Version ۳.۱۲». Imports do the same. Left as it is unless you want a line with no Persian letters to keep its digits.
 

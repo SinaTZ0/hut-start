@@ -1,10 +1,11 @@
+import type { PlainMessage } from "#/lib/locale";
 import type { ArchiveKind, FeedCategory, FeedKind } from "#/orpc/home-feed/constants";
 import { m } from "#/paraglide/messages";
 
 /*===== Feed Kinds =====*/
 
 /** What an item is, as a kicker (singular) and as a breadcrumb or filter (plural) name it. */
-export const KIND_LABELS: Record<FeedKind, { one: () => string; many: () => string }> = {
+export const KIND_LABELS: Record<FeedKind, { one: PlainMessage; many: PlainMessage }> = {
   news: { one: m.article_kind_news, many: m.article_kinds_news },
   notice: { one: m.article_kind_notice, many: m.article_kinds_notice },
   achievement: { one: m.article_kind_achievement, many: m.article_kinds_achievement },

@@ -9,9 +9,10 @@ import { ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import type { ComponentType } from "react";
 
-import { persianLineDirection } from "#/lib/persian-text";
+import { articleDirection, lineDirection } from "#/lib/persian-text";
 import { isEmptyTextBlock } from "#/orpc/article-draft/validation";
 import { articleBodySchema, isAllowedArticleLink, type ArticleBody } from "#/orpc/home-feed/article-body";
+import type { Locale } from "#/paraglide/runtime";
 import { FileNode, GalleryNode, PhotoNode } from "./components/block-nodes";
 
 /*===== Photos, Photo Sets, Files =====*/
@@ -135,20 +136,20 @@ const BlockRuns = Extension.create({
 /*===== Line Direction =====*/
 
 /**
- * Each line as the page will set it (`persianLineDirection`), on what the page sets it on. Only left to right needs saying,
- * since everything around is right to left. Nothing is stored: the page works it out from the text too.
+ * Each line as the page will set it (`lineDirection`), on what the page sets it on. Only a line against the article's own
+ * direction needs saying. Nothing is stored: the page works it out from the text too.
  */
-function directionDecorations(doc: ProseMirrorNode): DecorationSet {
+function directionDecorations({ doc, language }: { doc: ProseMirrorNode; language: Locale }): DecorationSet {
+  const around = articleDirection(language);
   const decorations: Decoration[] = [];
   doc.descendants((node, pos, parent) => {
     if (!node.isTextblock) return;
-    if (persianLineDirection(node.textContent) === "ltr") {
+    const dir = lineDirection({ line: node.textContent, language });
+    if (dir && dir !== around) {
       const end = pos + node.nodeSize;
       // A list keeps its markers on one side and a column stays lined up, so only the text inside turns.
       const inline = parent?.type.name !== "doc";
-      decorations.push(
-        inline ? Decoration.inline(pos + 1, end - 1, { dir: "ltr" }) : Decoration.node(pos, end, { dir: "ltr" }),
-      );
+      decorations.push(inline ? Decoration.inline(pos + 1, end - 1, { dir }) : Decoration.node(pos, end, { dir }));
     }
     return false;
   });
@@ -157,18 +158,23 @@ function directionDecorations(doc: ProseMirrorNode): DecorationSet {
 
 const lineDirectionKey = new PluginKey<DecorationSet>("articleLineDirection");
 
-const LineDirection = Extension.create({
+/** Apart from `ARTICLE_EXTENSIONS`, since it's told which version of the article its editor holds. */
+export const LineDirection = Extension.create<{ language: Locale }>({
   name: "articleLineDirection",
-  addProseMirrorPlugins: () => [
-    new Plugin<DecorationSet>({
-      key: lineDirectionKey,
-      state: {
-        init: (_, state) => directionDecorations(state.doc),
-        apply: (tr, old) => (tr.docChanged ? directionDecorations(tr.doc) : old),
-      },
-      props: { decorations: (state: EditorState) => lineDirectionKey.getState(state) },
-    }),
-  ],
+  addOptions: () => ({ language: "fa" }),
+  addProseMirrorPlugins() {
+    const { language } = this.options;
+    return [
+      new Plugin<DecorationSet>({
+        key: lineDirectionKey,
+        state: {
+          init: (_, state) => directionDecorations({ doc: state.doc, language }),
+          apply: (tr, old) => (tr.docChanged ? directionDecorations({ doc: tr.doc, language }) : old),
+        },
+        props: { decorations: (state: EditorState) => lineDirectionKey.getState(state) },
+      }),
+    ];
+  },
 });
 
 /** A table has its caret inside, not a selection of the whole, so it gets its selected edge this way. */
@@ -301,7 +307,6 @@ export const ARTICLE_EXTENSIONS = [
   FileBlock,
   TypingBelowBlocks,
   BlockRuns,
-  LineDirection,
   SelectedTable,
   Table.configure({ allowTableNodeSelection: false }),
   TableRow,

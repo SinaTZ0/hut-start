@@ -42,6 +42,7 @@ import {
 } from "#/orpc/article-draft/service";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { getArticle, listArchive } from "#/orpc/home-feed/service";
+import { overwriteGetLocale } from "#/paraglide/runtime";
 
 // The role check is under test too, so the session comes from the request's own test header.
 vi.mock("#/lib/auth.server", () => ({
@@ -384,6 +385,61 @@ describe("scheduling", () => {
     const base = { db, userId, id: incomplete.id, version: incomplete.version };
     expect(await scheduleDraft({ ...base, publishAt: new Date(Date.now() - MINUTE) })).toEqual({ kind: "past" });
     expect(await scheduleDraft({ ...base, publishAt: future })).toMatchObject({ kind: "invalid" });
+  });
+});
+
+const asEnglishVisitor = async <Result>(read: () => Promise<Result>) => {
+  overwriteGetLocale(() => "en");
+  try {
+    return await read();
+  } finally {
+    overwriteGetLocale(() => "fa");
+  }
+};
+
+describe("an English version", () => {
+  it("is all an English visitor gets, and without one they get all of the Persian", async () => {
+    const word = randomUUID().replace(/[^a-f]/g, "");
+    const draft = await published(
+      whole({
+        en: { title: `Festival ${word}`, summary: "Room for 30", body: text("The whole text, 1405") },
+      }),
+    );
+
+    expect(await asEnglishVisitor(() => publicPage(draft.pageId))).toMatchObject({
+      language: "en",
+      title: `Festival ${word}`,
+      summary: "Room for 30",
+      // Not cleaned as Persian is, so its digits stay.
+      body: { content: [{ content: [{ text: "The whole text, 1405" }] }] },
+    });
+    expect(await publicPage(draft.pageId)).toMatchObject({ language: "fa", title: "عنوان آزمون" });
+    expect((await asEnglishVisitor(() => listArchive({ db, input: { q: word.toUpperCase() } }))).total).toBe(1);
+    expect((await asEnglishVisitor(() => listArchive({ db, input: { q: word } }))).items[0]?.title).toBe(
+      `Festival ${word}`,
+    );
+
+    const persianOnly = await published(whole());
+    expect(await asEnglishVisitor(() => publicPage(persianOnly.pageId))).toMatchObject({
+      language: "fa",
+      title: "عنوان آزمون",
+      summary: "خلاصه آزمون",
+    });
+  });
+
+  it("is gone from the site once removed and published", async () => {
+    const draft = await published(whole({ en: { title: "A title", summary: "A summary", body: text("The text") } }));
+    const removed = await saveDraft({ db, id: draft.id, version: draft.version, content: whole() });
+    if (removed.kind !== "success") throw new Error("expected the save to work");
+    expect(removed.state).toBe("changed");
+    // Still there until the removal goes out, like any edit.
+    expect(await asEnglishVisitor(() => publicPage(draft.pageId))).toMatchObject({ language: "en" });
+
+    await publishDraft({ db, userId, id: draft.id, version: removed.version });
+    expect(await asEnglishVisitor(() => publicPage(draft.pageId))).toMatchObject({
+      language: "fa",
+      title: "عنوان آزمون",
+    });
   });
 });
 

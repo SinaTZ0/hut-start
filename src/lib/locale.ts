@@ -21,6 +21,9 @@ export const OG_LOCALE: Record<Locale, string> = {
  */
 export const LOCALE_HEADER = "x-locale";
 
+/** A message with no inputs, which can be asked for in another language than the page's. */
+export type PlainMessage = (inputs?: Record<string, never>, options?: { locale?: Locale }) => string;
+
 /*===== Dates =====*/
 
 /** A publication date (ISO, Gregorian) as a `Date` at UTC noon, so it's the same day in every time zone. */

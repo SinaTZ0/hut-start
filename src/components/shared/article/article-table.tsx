@@ -1,4 +1,5 @@
 import type { ArticleTable as ArticleTableNode } from "#/orpc/home-feed/article-body";
+import type { Locale } from "#/paraglide/runtime";
 import { ArticleLine, inlineText } from "./article-inline";
 
 /*===== Article Table =====*/
@@ -8,7 +9,7 @@ import { ArticleLine, inlineText } from "./article-inline";
  * whose cells are labelled by the header row, so a five-column timetable reads on a phone without scrolling sideways.
  * The labels are hidden from screen readers, which read the table's own headers.
  */
-export function ArticleTable({ table }: { table: ArticleTableNode }) {
+export function ArticleTable({ table, language }: { table: ArticleTableNode; language: Locale }) {
   const [head, ...rows] = table.content;
   if (!head) return null;
   const labels = head.content.map((cell) => cell.content.map((paragraph) => inlineText(paragraph.content)).join(" "));
@@ -21,7 +22,7 @@ export function ArticleTable({ table }: { table: ArticleTableNode }) {
             {head.content.map((cell, index) => (
               <th key={index} scope="col" className="bg-muted px-4 py-2.5 text-start font-extrabold text-heading">
                 {cell.content.map((paragraph, at) => (
-                  <ArticleLine key={at} nodes={paragraph.content} />
+                  <ArticleLine key={at} nodes={paragraph.content} language={language} />
                 ))}
               </th>
             ))}
@@ -42,7 +43,7 @@ export function ArticleTable({ table }: { table: ArticleTableNode }) {
                     {labels[index]}
                   </span>
                   {cell.content.map((paragraph, at) => (
-                    <ArticleLine key={at} nodes={paragraph.content} />
+                    <ArticleLine key={at} nodes={paragraph.content} language={language} />
                   ))}
                 </td>
               ))}

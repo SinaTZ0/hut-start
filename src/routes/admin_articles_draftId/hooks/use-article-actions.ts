@@ -7,7 +7,7 @@ import { describeApiFailure } from "#/lib/api-error";
 import type { ArticleDraft } from "#/orpc/article-draft/contract";
 import { client, orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
-import { localizeHref } from "#/paraglide/runtime";
+import { localizeHref, type Locale } from "#/paraglide/runtime";
 import { isMovedOn, movedOnMessage, type useAutosave } from "./use-autosave";
 
 /*===== Hook =====*/
@@ -118,8 +118,10 @@ export function useArticleActions({
     /**
      * Opens the preview after saving, in its own tab, one per article, so pressing it again refreshes that tab. The tab has
      * to be opened by the click itself, because a browser blocks one opened after waiting for a save.
+     *
+     * @param language The version being written: its visitors' page is what's shown, whatever language the admin's page is in.
      */
-    preview: () => {
+    preview: (language: Locale) => {
       const tab = window.open("", `article-preview-${draftId}`);
       if (!tab) {
         toast.add({ title: m.article_preview_blocked(), type: "error" });
@@ -127,7 +129,7 @@ export function useArticleActions({
       }
       void saver.saveNow().then((saved) => {
         if (saved) {
-          tab.location.href = localizeHref(`/admin/articles/${draftId}/preview`);
+          tab.location.href = localizeHref(`/admin/articles/${draftId}/preview`, { locale: language });
           tab.focus();
         } else {
           tab.close();

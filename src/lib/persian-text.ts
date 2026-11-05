@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { toLatinDigits } from "#/lib/digits";
+import type { Locale } from "#/paraglide/runtime";
 
 /*===== Persian Text =====*/
 // Persian text that looks identical can differ underneath: Arabic yeh and kaf from an Arabic keyboard layout,
@@ -84,16 +85,27 @@ export function matchesSearch(words: string[], texts: (string | null | undefined
 // A letter of the Arabic script, which Persian is written in. Digits aren't letters: cleaning turns a line's Latin digits into
 // Persian ones, and that mustn't change which way it reads.
 const PERSIAN_LETTER = /(?=\p{Script=Arabic})\p{L}/u;
+const LATIN_LETTER = /(?=\p{Script=Latin})\p{L}/u;
 const ANY_LETTER = /\p{L}/u;
 
 /**
- * The direction a line of a Persian article reads in. A sentence is Persian if it has any Persian in it, whatever word it
- * starts with («HTML یک زبان است»), and only a line with no Persian letters at all reads left to right. The editor and the
- * article page both use this, so a line sits where it will end up.
+ * The direction a line of an article reads in, by the language the article is in. A sentence belongs to the article if it has
+ * any of its language in it, whatever word it starts with («HTML یک زبان است», "The word دانشگاه means university"), and only
+ * a line with none of it reads the other way. The editor and the article page both use this, so a line sits where it will end
+ * up.
  *
  * @returns Undefined for a line with no letters (empty, or only digits), which follows whatever is around it.
  */
-export function persianLineDirection(line: string): "rtl" | "ltr" | undefined {
-  if (PERSIAN_LETTER.test(line)) return "rtl";
-  return ANY_LETTER.test(line) ? "ltr" : undefined;
+export function lineDirection({ line, language }: { line: string; language: Locale }): "rtl" | "ltr" | undefined {
+  if (language === "fa") {
+    if (PERSIAN_LETTER.test(line)) return "rtl";
+    return ANY_LETTER.test(line) ? "ltr" : undefined;
+  }
+  if (LATIN_LETTER.test(line)) return "ltr";
+  return PERSIAN_LETTER.test(line) ? "rtl" : undefined;
+}
+
+/** The direction a whole article reads in. */
+export function articleDirection(language: Locale): "rtl" | "ltr" {
+  return language === "fa" ? "rtl" : "ltr";
 }

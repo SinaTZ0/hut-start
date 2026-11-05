@@ -13,20 +13,43 @@ import {
 import type { ArticleContent, ArticleDraftState } from "#/orpc/article-draft/content";
 import { parsePublishable } from "#/orpc/article-draft/validation";
 import { m } from "#/paraglide/messages";
+import type { Locale } from "#/paraglide/runtime";
 
 /*===== What Publishing Asks For =====*/
 
-/** The field each check takes the admin to: `field` is its key in `parsePublishable`'s answer, `target` what gets focus. */
-function publishChecks(content: ArticleContent) {
+type PublishCheck = {
+  /** Its key in `parsePublishable`'s answer. */
+  field: string;
+  label: string;
+  /** What gets focus. */
+  target: string;
+  /** The version it's in, for what has one each. */
+  language?: Locale;
+};
+
+/** The field each check takes the admin to. An English version that's been started has to be whole (the plan's rule 6). */
+function publishChecks(content: ArticleContent): PublishCheck[] {
   return [
-    { field: "title", label: m.article_check_title(), target: "#article-title" },
-    { field: "summary", label: m.article_check_summary(), target: "#article-summary" },
+    { field: "title", label: m.article_check_title(), target: "#article-title", language: "fa" },
+    { field: "summary", label: m.article_check_summary(), target: "#article-summary", language: "fa" },
     { field: "kind", label: m.article_check_kind(), target: "#article-kind" },
     ...(content.kind === "notice"
       ? [{ field: "category", label: m.article_check_category(), target: "#article-category" }]
       : []),
     ...(content.kind === "occasion"
       ? [{ field: "cover", label: m.article_check_cover(), target: "#article-cover button" }]
+      : []),
+    ...(content.en
+      ? ([
+          { field: "en.title", label: m.article_check_en_title(), target: "#article-title", language: "en" },
+          { field: "en.summary", label: m.article_check_en_summary(), target: "#article-summary", language: "en" },
+          {
+            field: "en.body",
+            label: m.article_check_en_body(),
+            target: "#article-body-en .ProseMirror",
+            language: "en",
+          },
+        ] satisfies PublishCheck[])
       : []),
   ];
 }
@@ -36,14 +59,16 @@ export function PublishChecks({
   content,
   missing,
   onClose,
+  onShowLanguage,
 }: {
   content: ArticleContent;
   missing: Record<string, string>;
   onClose: () => void;
+  onShowLanguage: (language: Locale) => void;
 }) {
   return (
     <ul className="grid gap-1 text-body-sm">
-      {publishChecks(content).map(({ field, label, target }) => (
+      {publishChecks(content).map(({ field, label, target, language }) => (
         <li key={field}>
           {field in missing ? (
             <Button
@@ -51,6 +76,7 @@ export function PublishChecks({
               size="xs"
               onClick={() => {
                 onClose();
+                if (language) onShowLanguage(language);
                 // After the popup has closed, since it puts the focus back on its button as it goes.
                 requestAnimationFrame(() => document.querySelector<HTMLElement>(target)?.focus());
               }}
@@ -87,11 +113,13 @@ export function PublishButton({
   content,
   disabled,
   onPublish,
+  onShowLanguage,
 }: {
   state: ArticleDraftState;
   content: ArticleContent;
   disabled: boolean;
   onPublish: () => void;
+  onShowLanguage: (language: Locale) => void;
 }) {
   const [open, setOpen] = useState(false);
   const label = LABELS[state];
@@ -104,13 +132,14 @@ export function PublishButton({
         {label()}
       </PopoverTrigger>
       <PopoverContent align="end">
-        <PublishCheck
+        <PublishPopup
           label={label()}
           changes={state === "changed"}
           content={content}
           disabled={disabled}
           onClose={() => setOpen(false)}
           onPublish={onPublish}
+          onShowLanguage={onShowLanguage}
         />
       </PopoverContent>
     </Popover>
@@ -118,13 +147,14 @@ export function PublishButton({
 }
 
 /** The popup's inside, its own component so the whole article is only checked while it's open, not with every letter. */
-function PublishCheck({
+function PublishPopup({
   label,
   changes,
   content,
   disabled,
   onClose,
   onPublish,
+  onShowLanguage,
 }: {
   label: string;
   changes: boolean;
@@ -132,6 +162,7 @@ function PublishCheck({
   disabled: boolean;
   onClose: () => void;
   onPublish: () => void;
+  onShowLanguage: (language: Locale) => void;
 }) {
   const parsed = parsePublishable(content);
   const missing = parsed.ok ? {} : parsed.fields;
@@ -143,7 +174,7 @@ function PublishCheck({
         <PopoverDescription>{changes ? m.article_publish_changes_body() : m.article_publish_body()}</PopoverDescription>
       </PopoverHeader>
 
-      <PublishChecks content={content} missing={missing} onClose={onClose} />
+      <PublishChecks content={content} missing={missing} onClose={onClose} onShowLanguage={onShowLanguage} />
 
       <Button
         variant="edit"

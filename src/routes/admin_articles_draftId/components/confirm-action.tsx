@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "#/components/primitive/button/button";
 import {
@@ -21,13 +21,15 @@ export function ConfirmAction({
   question,
   detail,
   variant,
+  icon,
   disabled,
   onConfirm,
 }: {
   label: string;
   question: string;
   detail: string;
-  variant: "destructive" | "secondary";
+  variant: "destructive" | "secondary" | "ghost";
+  icon?: ReactNode;
   disabled: boolean;
   onConfirm: () => void;
 }) {
@@ -35,7 +37,10 @@ export function ConfirmAction({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant={variant} size="xs" disabled={disabled} />}>{label}</DialogTrigger>
+      <DialogTrigger render={<Button variant={variant} size="xs" disabled={disabled} />}>
+        {icon}
+        {label}
+      </DialogTrigger>
       <DialogContent showCloseButton={false}>
         <DialogHeader>
           <DialogTitle>{question}</DialogTitle>

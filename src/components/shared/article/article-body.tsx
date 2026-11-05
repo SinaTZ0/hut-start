@@ -1,7 +1,8 @@
-import { persianLineDirection } from "#/lib/persian-text";
+import { articleDirection, lineDirection } from "#/lib/persian-text";
 import type { ArticleAttachment, ArticleBlock, ArticleImage } from "#/orpc/home-feed/article-body";
 import type { Article } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
+import type { Locale } from "#/paraglide/runtime";
 import { ArticleAttachments } from "./article-attachments";
 import { ArticleFigure } from "./article-figure";
 import { ArticleGallery } from "./article-gallery";
@@ -40,11 +41,11 @@ function rowsOfTwo<T>(items: T[]): T[][] {
 
 /*===== Blocks =====*/
 
-function Block({ block }: { block: Group }) {
+function Block({ block, language }: { block: Group; language: Locale }) {
   switch (block.type) {
     case "paragraph":
       return (
-        <p dir={persianLineDirection(inlineText(block.content))}>
+        <p dir={lineDirection({ line: inlineText(block.content), language })}>
           <ArticleInline nodes={block.content} />
         </p>
       );
@@ -52,7 +53,7 @@ function Block({ block }: { block: Group }) {
       const Heading = block.attrs.level === 2 ? "h2" : "h3";
       return (
         <Heading
-          dir={persianLineDirection(inlineText(block.content))}
+          dir={lineDirection({ line: inlineText(block.content), language })}
           className={
             block.attrs.level === 2 ? "mt-5 text-h4 text-heading" : "mt-3 text-prose font-extrabold text-heading"
           }
@@ -71,7 +72,7 @@ function Block({ block }: { block: Group }) {
           {block.content.map((item, index) => (
             <li key={index} className="text-justify hyphens-auto">
               {item.content.map((paragraph, at) => (
-                <ArticleLine key={at} nodes={paragraph.content} />
+                <ArticleLine key={at} nodes={paragraph.content} language={language} />
               ))}
             </li>
           ))}
@@ -79,7 +80,7 @@ function Block({ block }: { block: Group }) {
       );
     }
     case "table":
-      return <ArticleTable table={block} />;
+      return <ArticleTable table={block} language={language} />;
     case "images":
       return rowsOfTwo(block.items).map((row) =>
         row.length === 1 && row[0] ? (
@@ -95,22 +96,26 @@ function Block({ block }: { block: Group }) {
     case "files":
       return <ArticleAttachments files={block.items} />;
     case "gallery":
-      return <ArticleGallery images={block.attrs.images} />;
+      return <ArticleGallery images={block.attrs.images} language={language} />;
   }
 }
 
 /*===== Article Body =====*/
 
 /**
- * The article's body, from its Tiptap JSON, in one reading column. It's Persian on the English page too (the old site
- * has no translations), so it's marked as such and keeps its own direction, with each line reading as `persianLineDirection`
- * says. The sign-off closes it.
+ * The article's body, from its Tiptap JSON, in one reading column. It's marked with the language it's in and keeps that
+ * language's direction, since an article with no English version is Persian on the English page too, with each line reading
+ * as `lineDirection` says. The sign-off closes it.
  */
 export function ArticleBody({ article }: { article: Article }) {
   return (
-    <div dir="rtl" lang="fa" className="mt-2 grid gap-5 text-prose text-foreground">
+    <div
+      dir={articleDirection(article.language)}
+      lang={article.language}
+      className="mt-2 grid gap-5 text-prose text-foreground"
+    >
       {grouped(article.body.content).map((block, index) => (
-        <Block key={index} block={block} />
+        <Block key={index} block={block} language={article.language} />
       ))}
       {article.source && (
         <p dir="auto" className="text-body-sm text-muted-foreground">

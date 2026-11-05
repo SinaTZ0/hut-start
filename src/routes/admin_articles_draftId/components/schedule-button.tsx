@@ -17,7 +17,7 @@ import { fromJalali, todayInTehran, toJalali, type JDate } from "#/lib/universit
 import type { ArticleContent } from "#/orpc/article-draft/content";
 import { parsePublishable } from "#/orpc/article-draft/validation";
 import { m } from "#/paraglide/messages";
-import { getLocale } from "#/paraglide/runtime";
+import { getLocale, type Locale } from "#/paraglide/runtime";
 import { JalaliCalendar } from "./jalali-calendar";
 import { PublishChecks } from "./publish-button";
 
@@ -29,11 +29,13 @@ export function ScheduleButton({
   content,
   disabled,
   onSchedule,
+  onShowLanguage,
 }: {
   publishAt: Date | null;
   content: ArticleContent;
   disabled: boolean;
   onSchedule: (at: Date) => void;
+  onShowLanguage: (language: Locale) => void;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -50,6 +52,7 @@ export function ScheduleButton({
           disabled={disabled}
           onClose={() => setOpen(false)}
           onSchedule={onSchedule}
+          onShowLanguage={onShowLanguage}
         />
       </PopoverContent>
     </Popover>
@@ -75,12 +78,14 @@ function ScheduleForm({
   disabled,
   onClose,
   onSchedule,
+  onShowLanguage,
 }: {
   publishAt: Date | null;
   content: ArticleContent;
   disabled: boolean;
   onClose: () => void;
   onSchedule: (at: Date) => void;
+  onShowLanguage: (language: Locale) => void;
 }) {
   const [{ date: firstDate, hour: firstHour, minute: firstMinute }] = useState(() => firstChoice(publishAt));
   const [date, setDate] = useState<JDate>(firstDate);
@@ -126,7 +131,7 @@ function ScheduleForm({
       {!parsed.ok && (
         <>
           <p className="text-muted-foreground">{m.article_schedule_missing()}</p>
-          <PublishChecks content={content} missing={missing} onClose={onClose} />
+          <PublishChecks content={content} missing={missing} onClose={onClose} onShowLanguage={onShowLanguage} />
         </>
       )}
 

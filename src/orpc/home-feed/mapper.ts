@@ -4,6 +4,7 @@ import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { FEED_CATEGORIES, FEED_KINDS } from "#/orpc/home-feed/constants";
 import type { Article, FeedItem } from "#/orpc/home-feed/contract";
 import type { FeedArticleRecord, PlacedArticle } from "#/orpc/home-feed/repository";
+import { getLocale } from "#/paraglide/runtime";
 
 /*===== Allowed Values =====*/
 /**
@@ -130,19 +131,22 @@ export function toArticle({ article, related }: { article: FeedArticleRecord; re
   }
   const kind = oneOf({ allowed: FEED_KINDS, value: article.kind });
   const category = oneOf({ allowed: FEED_CATEGORIES, value: article.category });
+  // A whole version or none, so unlike a card's `localize` this never takes one field from each.
+  const english = getLocale() === "en" ? article.bodyEn : null;
 
   return {
     id: address,
     kind,
     category,
-    title: localize(article.title),
-    summary: localizeOptional(article.summary),
+    language: english ? "en" : "fa",
+    title: english ? (article.title.en ?? "") : article.title.fa,
+    summary: (english ? article.summary?.en : article.summary?.fa) ?? null,
     publishedOn: article.publishedOn,
     cover:
       article.imageUrl && !coverInBody(article)
         ? { src: articleFileUrl(article.imageUrl), width: article.imageWidth, height: article.imageHeight }
         : null,
-    body: bodyWithFileUrls(article.body),
+    body: bodyWithFileUrls(english ?? article.body),
     source: article.source,
     related: related.map((other) => toItem({ article: other, kind, category })),
   };

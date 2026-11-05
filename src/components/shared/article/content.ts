@@ -1,3 +1,4 @@
+import type { PlainMessage } from "#/lib/locale";
 import type { ArticleBlock, ArticleBody, ArticleInline } from "#/orpc/home-feed/article-body";
 import type { FeedCategory } from "#/orpc/home-feed/constants";
 import { m } from "#/paraglide/messages";
@@ -5,7 +6,7 @@ import { m } from "#/paraglide/messages";
 /*===== Labels =====*/
 
 /** The same names the home page's kickers use. */
-export const CATEGORY_LABELS: Record<FeedCategory, () => string> = {
+export const CATEGORY_LABELS: Record<FeedCategory, PlainMessage> = {
   university: m.home_category_university,
   education: m.home_category_education,
   graduate: m.home_category_graduate,

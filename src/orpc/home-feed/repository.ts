@@ -196,10 +196,13 @@ function likeLiteral(value: string): string {
   return value.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
-// Titles and leads are stored with Persian digits, but an editor sometimes kept Latin ones in a code (B2B): both are
-// read as Persian for searching, like the words.
+// Titles and leads are stored with Persian digits, but an editor sometimes kept Latin ones in a code (B2B), and an English
+// version keeps all of its own: all are read as Persian for searching, like the words.
 const SEARCHED_TEXT = sql`translate(
-  lower(coalesce(${feedArticle.title} ->> 'fa', '') || ' ' || coalesce(${feedArticle.summary} ->> 'fa', '')),
+  lower(
+    coalesce(${feedArticle.title} ->> 'fa', '') || ' ' || coalesce(${feedArticle.summary} ->> 'fa', '') || ' ' ||
+    coalesce(${feedArticle.title} ->> 'en', '') || ' ' || coalesce(${feedArticle.summary} ->> 'en', '')
+  ),
   '0123456789‌',
   '۰۱۲۳۴۵۶۷۸۹ '
 )`;

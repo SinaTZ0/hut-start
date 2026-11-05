@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizePersianText, persianLineDirection } from "#/lib/persian-text";
+import { lineDirection, normalizePersianText } from "#/lib/persian-text";
 
 /*===== Persian Text =====*/
 // Text that looks the same must be stored the same, or searches and comparisons miss it. What carries meaning (a ZWNJ
@@ -26,20 +26,30 @@ describe("normalizePersianText", () => {
   });
 });
 
-describe("persianLineDirection", () => {
-  it("reads a line right to left if it has any Persian, whatever word it starts with", () => {
-    expect(persianLineDirection("HTML یک زبان است")).toBe("rtl");
-    expect(persianLineDirection("زبان HTML را همه می‌شناسند")).toBe("rtl");
+const persian = (line: string) => lineDirection({ line, language: "fa" });
+const english = (line: string) => lineDirection({ line, language: "en" });
+
+describe("lineDirection", () => {
+  it("reads a line of a Persian article right to left if it has any Persian, whatever word it starts with", () => {
+    expect(persian("HTML یک زبان است")).toBe("rtl");
+    expect(persian("زبان HTML را همه می‌شناسند")).toBe("rtl");
   });
 
-  it("reads a line with no Persian letters left to right, its digits Persian or not", () => {
-    expect(persianLineDirection("This is English.")).toBe("ltr");
-    expect(persianLineDirection("Python ۳.۱۲")).toBe("ltr");
+  it("reads a line of a Persian article with no Persian letters left to right, its digits Persian or not", () => {
+    expect(persian("This is English.")).toBe("ltr");
+    expect(persian("Python ۳.۱۲")).toBe("ltr");
+  });
+
+  it("reads a line of an English article the other way round", () => {
+    expect(english("The word دانشگاه means university")).toBe("ltr");
+    expect(english("دانشگاه is a word")).toBe("ltr");
+    expect(english("دانشگاه صنعتی همدان")).toBe("rtl");
   });
 
   it("leaves a line with no letters to what's around it", () => {
-    expect(persianLineDirection("")).toBeUndefined();
-    expect(persianLineDirection("۱۴۰۵/۰۸/۱۴")).toBeUndefined();
-    expect(persianLineDirection("2026 - 11")).toBeUndefined();
+    for (const line of ["", "۱۴۰۵/۰۸/۱۴", "2026 - 11"]) {
+      expect(persian(line)).toBeUndefined();
+      expect(english(line)).toBeUndefined();
+    }
   });
 });

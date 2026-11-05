@@ -11,6 +11,7 @@ import {
   FEED_CATEGORIES,
   FEED_KINDS,
 } from "#/orpc/home-feed/constants";
+import { locales } from "#/paraglide/runtime";
 
 /*===== Schemas =====*/
 // Text arrives in the request's locale (`localize`), falling back to Persian, which is all the old site has.
@@ -62,6 +63,8 @@ export const articleSchema = z.object({
   id: z.string(),
   kind: z.enum(FEED_KINDS),
   category: z.enum(FEED_CATEGORIES),
+  /** What its text is in: the request's language when it has a version in it (rule 6 of the editor's plan), or else Persian. */
+  language: z.enum(locales),
   title: z.string(),
   /** The lead paragraph, whole. */
   summary: z.string().nullable(),

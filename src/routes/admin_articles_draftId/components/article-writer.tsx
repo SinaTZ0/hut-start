@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { EditorState, NodeSelection, Selection } from "@tiptap/pm/state";
-import { Placeholder } from "@tiptap/extensions";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { EditorContent } from "@tiptap/react";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -10,7 +9,7 @@ import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { Separator } from "#/components/primitive/separator/separator";
 import { Textarea } from "#/components/primitive/textarea/textarea";
 import { CATEGORY_LABELS } from "#/components/shared/article/content";
-import { persianLineDirection } from "#/lib/persian-text";
+import { articleDirection, lineDirection } from "#/lib/persian-text";
 import { ArticleStateBadge } from "#/components/shared/article-state/article-state";
 import { KIND_LABELS } from "#/lib/university/feed";
 import { formatIranClock, formatIranDate } from "#/lib/iran-time";
@@ -21,14 +20,16 @@ import {
   type ArticleDraftState,
 } from "#/orpc/article-draft/content";
 import type { ArticleDraft } from "#/orpc/article-draft/contract";
-import type { ArticleBody } from "#/orpc/home-feed/article-body";
+import { EMPTY_BODY, type ArticleBody } from "#/orpc/home-feed/article-body";
 import { m } from "#/paraglide/messages";
-import { ARTICLE_EXTENSIONS, flattenPastedCells, storableBody } from "../article-extensions";
-import { ArticleFileInput, ArticleFilesContext, createArticleUploads } from "../article-uploads";
+import type { Locale } from "#/paraglide/runtime";
+import { ArticleFilesContext, createArticleUploads } from "../article-uploads";
 import { useArticleActions } from "../hooks/use-article-actions";
 import { useAutosave, type SaveStatus } from "../hooks/use-autosave";
+import { showBody, useBodyEditor } from "../hooks/use-body-editor";
 import { BlockBar } from "./block-bar";
 import { EditorToolbar } from "./editor-toolbar";
+import { EnglishStart, LanguageTabs } from "./language-tabs";
 import { SettingsPanel } from "./settings-panel";
 import { PanelActions, TopActions } from "./state-actions";
 
@@ -48,6 +49,8 @@ function oneLine(text: string): string {
   return text.replaceAll(/\s*\n\s*/g, " ");
 }
 
+const sameBody = (one: ArticleBody, other: ArticleBody) => JSON.stringify(one) === JSON.stringify(other);
+
 /*===== Article Writer =====*/
 
 /**
@@ -58,6 +61,7 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
   // Through the schema, so its keys are in the order everything after this writes them, not in the order the database does.
   const [content, setContent] = useState(() => articleContentSchema.parse(draft.content));
   const [uploading, setUploading] = useState(false);
+  const [language, setLanguage] = useState<Locale>("fa");
   const autosave = useAutosave({ draft, content, uploading });
   const { status, standing } = autosave;
   const [inTextField, setInTextField] = useState(false);
@@ -68,35 +72,44 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
 
   const change = (patch: Partial<ArticleContent>) => setContent((old) => ({ ...old, ...patch }));
 
-  /*------ Body ------*/
-  const changeBody = (body: ArticleBody) =>
-    setContent((old) => (JSON.stringify(old.body) === JSON.stringify(body) ? old : { ...old, body }));
+  /*------ The Version Being Written ------*/
+  // Null on the English tab of an article with no English version.
+  const version = language === "fa" ? content : content.en;
 
-  // Once, since the editor would have to rebuild its plugins for new ones.
-  const [extensions] = useState(() => [
-    ...ARTICLE_EXTENSIONS,
-    Placeholder.configure({ placeholder: m.article_editor_body_placeholder() }),
-    ArticleFileInput.configure({ uploads }),
-  ]);
+  const changeText = (patch: { title: string } | { summary: string }) =>
+    setContent((old) => {
+      if (language === "fa") return { ...old, ...patch };
+      return old.en ? { ...old, en: { ...old.en, ...patch } } : old;
+    });
 
-  const editor = useEditor({
-    extensions,
-    // The server draws no editor: without this, the first render in the browser wouldn't match what it sent.
-    immediatelyRender: false,
-    // An empty document isn't valid to the editor, which starts its own empty line when given nothing.
-    content: content.body.content.length > 0 ? content.body : undefined,
-    editorProps: {
-      transformPastedHTML: flattenPastedCells,
-      attributes: {
-        class: "article-writing min-h-48",
-        role: "textbox",
-        "aria-multiline": "true",
-        "aria-label": m.article_editor_body_placeholder(),
-        spellcheck: "false",
-      },
-    },
-    onUpdate: ({ editor: updated }) => changeBody(storableBody(updated.getJSON())),
+  /*------ Bodies ------*/
+  // An editor each, so undo, the caret and an upload on its way stay with their own version.
+  const persian = useBodyEditor({
+    language: "fa",
+    body: content.body,
+    uploads,
+    onChange: (body) => setContent((old) => (sameBody(old.body, body) ? old : { ...old, body })),
   });
+  const english = useBodyEditor({
+    language: "en",
+    body: content.en?.body ?? EMPTY_BODY,
+    uploads,
+    onChange: (body) =>
+      setContent((old) => (!old.en || sameBody(old.en.body, body) ? old : { ...old, en: { ...old.en, body } })),
+  });
+  const editor = language === "fa" ? persian : english;
+
+  /*------ The English Version ------*/
+  const startEnglish = (en: NonNullable<ArticleContent["en"]>) => {
+    change({ en });
+    if (english) showBody({ editor: english, body: en.body });
+    requestAnimationFrame(() => document.querySelector<HTMLElement>("#article-title")?.focus());
+  };
+
+  const removeEnglish = () => {
+    change({ en: null });
+    if (english) showBody({ editor: english, body: EMPTY_BODY });
+  };
 
   /*------ Moving Between States ------*/
   const actions = useArticleActions({
@@ -105,15 +118,8 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
     onAnswer: (answer) => {
       const next = autosave.adopt(answer);
       setContent(next);
-      if (!editor) return;
-      // The same text, unless a publish cleaned it or changes were discarded. Left alone, it keeps its caret.
-      if (JSON.stringify(storableBody(editor.getJSON())) !== JSON.stringify(next.body)) {
-        editor.commands.setContent(next.body.content.length > 0 ? next.body : "", { emitUpdate: false });
-      }
-      // A new state with the same plugins is how undo's history is emptied. Undo stops here, because the publish has deleted
-      // the files of what it would bring back (rule 7), and a discard is what the admin was asked about.
-      const { doc, selection, plugins } = editor.state;
-      editor.view.updateState(EditorState.create({ doc, selection, plugins }));
+      if (persian) showBody({ editor: persian, body: next.body });
+      if (english) showBody({ editor: english, body: next.en?.body ?? EMPTY_BODY });
     },
   });
   // Once this page can't save any more, its text stays to be read and copied. During an action it's only for a moment.
@@ -126,8 +132,9 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
   );
 
   useEffect(() => {
-    editor?.setEditable(!readOnly, false);
-  }, [editor, readOnly]);
+    persian?.setEditable(!readOnly, false);
+    english?.setEditable(!readOnly, false);
+  }, [persian, english, readOnly]);
 
   /*------ Title and Summary ------*/
   const textFieldProps = {
@@ -165,8 +172,10 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
           content={content}
           publishAt={standing.publishAt}
           publishedOn={standing.publishedOn}
+          language={language}
           disabled={!canAct}
           actions={actions}
+          onShowLanguage={setLanguage}
         />
       </header>
 
@@ -178,38 +187,69 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
           {/*===== Writing Column =====*/}
           <div className="min-w-0">
             <h1 className="sr-only">{m.article_editor_page_title()}</h1>
-            <EditorToolbar editor={editor} disabled={inTextField || readOnly} />
+            <LanguageTabs
+              language={language}
+              en={content.en}
+              disabled={readOnly}
+              onChange={setLanguage}
+              onRemoveEnglish={removeEnglish}
+            >
+              {version ? (
+                // Its own for each version, like its editor below: what's undone in one has no place in the other.
+                <EditorToolbar key={language} editor={editor} disabled={inTextField || readOnly} />
+              ) : (
+                <EnglishStart
+                  disabled={readOnly}
+                  onWrite={() => startEnglish({ title: "", summary: "", body: EMPTY_BODY })}
+                  onCopy={() => startEnglish({ title: content.title, summary: content.summary, body: content.body })}
+                />
+              )}
 
-            <article ref={article} dir="rtl" lang="fa" className="relative grid gap-3 caret-edit">
-              <Kicker content={content} />
-              <div className="text-h2 text-heading">
-                <Textarea
-                  {...textFieldProps}
-                  id="article-title"
-                  dir={persianLineDirection(content.title)}
-                  aria-label={m.article_editor_title_placeholder()}
-                  placeholder={m.article_editor_title_placeholder()}
-                  value={content.title}
-                  onChange={(event) => change({ title: oneLine(event.target.value) })}
-                  onKeyDown={nextOnEnter(() => document.querySelector<HTMLElement>("#article-summary")?.focus())}
-                />
-              </div>
-              <div className="mt-2 text-body-lg">
-                <Textarea
-                  {...textFieldProps}
-                  id="article-summary"
-                  dir={persianLineDirection(content.summary)}
-                  aria-label={m.article_editor_summary_placeholder()}
-                  placeholder={m.article_editor_summary_placeholder()}
-                  value={content.summary}
-                  onChange={(event) => change({ summary: oneLine(event.target.value) })}
-                  onKeyDown={nextOnEnter(() => editor?.commands.focus("start"))}
-                />
-              </div>
-              <Separator className="my-2" />
-              <EditorContent editor={editor} />
-              <BlockBar editor={editor} articleRef={article} hidden={inTextField} />
-            </article>
+              {/* The editors stay put under an English version that doesn't exist yet, so neither has to start over. */}
+              <article
+                ref={article}
+                hidden={!version}
+                dir={articleDirection(language)}
+                lang={language}
+                className="relative grid gap-3 caret-edit"
+              >
+                <Kicker content={content} language={language} />
+                <div className="text-h2 text-heading">
+                  <Textarea
+                    {...textFieldProps}
+                    key={language}
+                    id="article-title"
+                    dir={lineDirection({ line: version?.title ?? "", language })}
+                    aria-label={m.article_editor_title_placeholder({}, { locale: language })}
+                    placeholder={m.article_editor_title_placeholder({}, { locale: language })}
+                    value={version?.title ?? ""}
+                    onChange={(event) => changeText({ title: oneLine(event.target.value) })}
+                    onKeyDown={nextOnEnter(() => document.querySelector<HTMLElement>("#article-summary")?.focus())}
+                  />
+                </div>
+                <div className="mt-2 text-body-lg">
+                  <Textarea
+                    {...textFieldProps}
+                    key={language}
+                    id="article-summary"
+                    dir={lineDirection({ line: version?.summary ?? "", language })}
+                    aria-label={m.article_editor_summary_placeholder({}, { locale: language })}
+                    placeholder={m.article_editor_summary_placeholder({}, { locale: language })}
+                    value={version?.summary ?? ""}
+                    onChange={(event) => changeText({ summary: oneLine(event.target.value) })}
+                    onKeyDown={nextOnEnter(() => editor?.commands.focus("start"))}
+                  />
+                </div>
+                <Separator className="my-2" />
+                <div hidden={language !== "fa"}>
+                  <EditorContent editor={persian} />
+                </div>
+                <div id="article-body-en" hidden={language !== "en"}>
+                  <EditorContent editor={english} />
+                </div>
+                <BlockBar key={language} editor={editor} articleRef={article} hidden={inTextField || !version} />
+              </article>
+            </LanguageTabs>
           </div>
 
           {/*===== Settings =====*/}
@@ -229,18 +269,19 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
 
 /*===== Kicker =====*/
 
-/** What the article will be filed under, set as the article page sets it. */
-function Kicker({ content }: { content: ArticleContent }) {
+/** What the article will be filed under, set as the article page sets it, in the language of the version being written. */
+function Kicker({ content, language }: { content: ArticleContent; language: Locale }) {
   if (!content.kind) return null;
 
+  const inLanguage = { locale: language };
   const kind = KIND_LABELS[content.kind];
   const category = content.kind === "notice" ? content.category : KIND_CATEGORY[content.kind];
-  const categoryName = category ? CATEGORY_LABELS[category]() : "";
+  const categoryName = category ? CATEGORY_LABELS[category]({}, inLanguage) : "";
 
   return (
     <p className="flex items-center gap-2 text-kicker font-bold text-brand-text before:block before:h-1 before:w-4 before:rounded-xs before:bg-highlight">
-      <span>{kind.one()}</span>
-      {categoryName && categoryName !== kind.many() && (
+      <span>{kind.one({}, inLanguage)}</span>
+      {categoryName && categoryName !== kind.many({}, inLanguage) && (
         <>
           <span aria-hidden className="size-1 rounded-full bg-current opacity-50" />
           <span>{categoryName}</span>

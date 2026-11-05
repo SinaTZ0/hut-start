@@ -47,7 +47,7 @@ export const Route = createFileRoute("/_site-layout/articles/$articleId")({
           description: article.summary ?? undefined,
           datePublished: article.publishedOn ?? undefined,
           image: article.cover ? [absoluteUrl({ matches: args.matches, path: article.cover.src })] : undefined,
-          inLanguage: "fa",
+          inLanguage: article.language,
           url: absoluteUrl({ matches: args.matches, path: localizeHref(`/articles/${article.id}`) }),
           publisher: { "@type": "CollegeOrUniversity", name: m.site_name() },
         }),
