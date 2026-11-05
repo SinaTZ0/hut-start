@@ -7,6 +7,9 @@
    docs/frontend/reference/kaj/normalization.md. Names follow shadcn; the one call to action per view is `highlight`,
    and shadcn's `accent` is the quiet wash for hover and selected states. */
 
+/* Tailwind skips gitignored files, and design studies are gitignored (the `design-study` skill). */
+@source "./routes/design_study";
+
 @custom-variant dark (&:is(.dark *));
 
 /*===== Type =====*/

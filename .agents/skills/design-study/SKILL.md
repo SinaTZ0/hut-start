@@ -1,132 +1,175 @@
 ---
 name: design-study
-description: How this project compares design directions before building one. Use whenever the user asks for an "EXAMPLE STUDY" ("give me 4 EXAMPLE STUDY", "a study for the footer"), for several designs or options for a part of the site ("give me 4 different designs for X", "like you did with hero and nav"), for more options in a running study ("give me four more"), or for versions of one option ("give me three other versions of Broadsheet"). Produces a standalone comparison page in .tmp-claude/<topic>-study/ built from the live site's real content, with the current design as option 0, toggles for device, language and theme, notes per option and checked screenshots, then builds only the option the user picks. Never builds variants inside the app and never publishes to claude.ai.
+description: How this project compares design directions before building one. Use whenever the user asks for an "EXAMPLE STUDY" ("give me 4 EXAMPLE STUDY", "a study for the footer"), for several designs or options for a part of the site ("give me 4 different designs for X", "like you did with hero and nav"), for more options in a running study ("give me four more"), or for versions of one option ("give me three other versions of Broadsheet"). Produces a gitignored study route at /design-study/<topic> built from the real components and live data, Persian first, with the current design as option 0, a study bar with notes per option and checked screenshots on desktop and phone, then builds only the option the user picks and removes the study's files, keeping its screenshots. Never changes the app for a study and never publishes to claude.ai.
 ---
 
 # Design Study
 
-A design study answers "what should this part of the site look like?" by putting the current design next to a few
-real alternatives the user can flip through, before any of them touches `src/`. The hero, the header, the main menu
-and the home page's news and achievements cards were all decided this way. Each one ended in a single build of the
-chosen option. The past studies are in `.tmp-claude/hero-study/`, `.tmp-claude/header-study/` and
-`.tmp-claude/card-study/`; read the last of these for a full example.
+A design study answers "what should this part of the site look like?" by putting the current design next to a few real
+alternatives the user can flip through, before any of them touches the app. The hero, the header, the main menu and the
+home page's cards were all decided this way, each ending in a single build of the chosen option. A study is a gitignored
+route: real components, real data, real popups and carousels, opened at `/design-study/<topic>`.
+
+Studies before this skill moved to routes were standalone HTML pages; they stay in `.tmp-claude/*-study/` and their notes
+are still worth reading (`card-study/` for a full one, `calendar-study/` for colours).
 
 ## Hard rules
 
-- **Local only.** The study is a standalone HTML file in `.tmp-claude/<topic>-study/`, opened in the user's own
-  browser. Never use the Artifact tool or Claude Docs for it, never open anything on claude.ai.
-- **Never in the app.** Don't build options behind a switch, flag, cookie or preview widget in `src/`. A variant
-  switch spreads into primitives, props and CSS, and every later change has to be made once per variant. That was
-  tried with the header and removed (7b0df11).
-- **Nothing in `src/` until the user picks.** No commit until the user says so.
-- **Real content.** Use the live page's real text, photos and data, Persian first. Placeholder text hides the very
-  problems the study is for (long Persian titles, banners with text to their edges, landscape photos).
+- **Gitignored route only.** A study lives in `src/routes/design_study/<topic>/`. `src/routes.ts` finds it on disk and
+  never mounts it in a production build; `.gitignore` and `.dockerignore` keep it out of the repo and off the server. It
+  exists only on this machine.
+- **The app never imports from a study.** A study may import anything from the app; nothing in the app may know about it.
+  No switch, flag, cookie or preview widget in tracked code: a variant switch spreads into primitives, props and CSS, and
+  every later change has to be made once per variant. That was tried with the header and removed (7b0df11).
+- **No tracked file changes until the user picks.** A variant or token an option needs stays in the study folder (a
+  `className`, a local component). Study-only words stay there too, never in `messages/*.json`: a tracked key would outlive
+  the study. Real messages are fine to read with `m.*`.
+- **Local only.** Never use the Artifact tool or Claude Docs for a study, never open anything on claude.ai. Outside
+  reviewers get the screenshots.
+- **Real content.** Use the live page's real data, Persian first. Placeholder text hides the very problems the study is for
+  (long Persian titles, banners with text to their edges, landscape photos).
+- **No commit** until the user says so.
+
+A page that doesn't exist yet, or an option that needs a library the app doesn't have, can't be a route. That one gets a
+standalone HTML mockup in `.tmp-claude/<topic>/`, as the article editor's writing page did (`.tmp-claude/article-editor/`).
 
 ## 1. Find the actual problem
 
 Before drawing anything, look at the current design and work out what is wrong with it. Write it down in one or two
-sentences; it becomes the study's subtitle and the first thing in your reply.
+sentences; it becomes the first thing in your reply.
 
-- Screenshot the current design (it becomes option 0). Copy `scripts/shoot-base.mjs` into the study folder and set
-  its pages, sections and output names. It shoots desktop (1440) and phone (390) × fa/en × light/dark with the site's
-  header hidden.
-- Measure what you can: the photos' real shapes (`identify`, or `naturalWidth` in Playwright), title lengths, how
-  many items the feed has. The card study only made sense once it was clear that every photo was landscape (2:1
-  banners, 3:2, 4:3) while the frames were tall or square.
-- Save the content the options will use: the procedure output (`curl -X POST localhost:3000/rpc/<feature>/<proc>
-  -d '{}'`) as JSON, and the images in `assets/`. Copy the fonts from the app (`public/` or `node_modules`) into
-  `assets/` so the page renders with Vazirmatn.
-- Read `docs/frontend/app-identity.md` and look at the hero and the menu: options should feel like this site (pine,
-  gold highlight, paper, Da Vinci notebook drawings, rulers), not like a template.
+- Screenshot it on desktop (1440) and phone (390), and measure what you can in Playwright: heights, where the content
+  starts, edges that should line up, title lengths, how many items a list has, the photos' real shapes (`naturalWidth`,
+  or `identify` on a download). A number beats an impression. The card study only made sense once it was clear that every
+  photo was landscape (2:1 banners, 3:2, 4:3) while the frames were tall or square.
+- Read `docs/frontend/app-identity.md` and look at the hero and the menu: options should feel like this site (pine, gold
+  highlight, paper, Da Vinci notebook drawings, rulers), not like a template.
 
 ## 2. Choose the options
 
-The default is **four** options, numbered 1–4 after the current design (0). They must differ in **concept**, not in
-colour or radius. Good studies have spread across:
+The default is **four** options, numbered 1–4 after the current design (0). They must differ in **concept**, not in colour
+or radius. Good studies have spread across:
 
 - the safe fix: the smallest change that solves the problem, and that looks like the rest of the site;
 - one that leans hardest into the site's identity (the notebook, the drawings, the pine band);
 - one that changes the structure (a list instead of cards, a rail, an index with a preview, a band);
 - one that is bold or photo-led, with its risk named honestly.
 
-For each option write: a name of one to three words, a one-line tag, a short lead paragraph saying what it is and
-why, and three lists: **Good**, **Watch** (real risks: hidden content, text covered, dark mode, phone length) and
-**Build** (what it would cost in this codebase: which components, primitives, tokens, and any backend change such as
-image sizes stored at crawl time).
+For each option write: a name of one to three words, a lead saying what it is and why, and three lists: **Good**,
+**Watch** (real risks: hidden content, text covered, dark mode, phone length, a long Persian title) and **Build** (what it
+would cost in this codebase: which components, primitives and tokens, and any backend change such as image sizes stored
+at crawl time).
 
-## 3. Build the comparison page
+## 3. Build the route
 
-Copy `assets/viewer.html` to `.tmp-claude/<topic>-study/index.html` and fill in its marked parts. It already has:
+```text
+src/routes/design_study/<topic>/      # folder name with `_`; URL and file name with `-`
+  design-study-<topic>.tsx            # the route: loader, the page, the study bar
+  options.tsx                         # one component per option; option 0 is the current design
+  parts.tsx                           # what the options share
+  notes.ts                            # the options' notes (`StudyOption[]`)
+  study-bar.tsx                       # copy of assets/study-bar.tsx
+```
 
-- the notes panel at the top, above the option buttons, so the reader knows what an option is (its lead, **Good**,
-  **Watch** and **Build**) before comparing it; keep it there;
-- the option buttons (keys 0–9), a row of version pills for an option's versions (keys a–d), and the toggles: device
-  (desk 1440 / phone 390), language (fa rtl / en ltr), theme (light / dark), plus any toggles the topic needs
-  (section, state such as "scrolled" or "menu open");
-- the state saved in `localStorage`, so a reload keeps the view;
-- a desktop frame that zooms to fit the window, and a phone frame at 390;
-- option 0 drawn from the baseline screenshots in `base/`.
-
-Rules for the mock itself:
-
-- Copy the tokens from `src/styles.css` (light and dark) into the page's `:root` and `:root.dark`. Don't invent
-  colours; add a new token only when the option needs one, and say so under **Build**.
-- Mock the page's surroundings too (the section head, the panel beside it), so each option is judged in place.
-- Use container queries on the mock (`.site { container: site / inline-size }`) for phone layouts, not media
-  queries: the phone frame is 390 wide inside a wide window.
-- Use logical properties (`inset-inline-start`, `margin-inline`, `border-inline-start`) so both directions work, and
-  `dir="auto"` on text that comes from the feed.
-- Labels that only help the comparison (a photo's measured ratio, say) are allowed but must be called study-only.
+- **Where it's mounted** comes from the route file's name: `design-study-<topic>.tsx` inside the site's layout (id
+  `/_site-layout/design-study/<topic>`, with the real header and footer); `design-study-<topic>.bare.tsx` outside every
+  layout (id `/design-study/<topic>`), for a header or footer study that draws its own; `design-study-<topic>.admin.tsx`
+  in the admin layout (id `/_admin-layout/design-study/<topic>`), signed in as an admin.
+- **Restart the dev server after adding or removing a study folder.** It reads `src/routes.ts` once at startup, and until
+  then it answers 404. This repo's dev server is `pnpm -s exec vite dev --port 3210 --strictPort`. Port 3000 belongs to
+  another project: never use it or kill what's on it. Stop the old server by its exact PID after checking its folder
+  (`ss -ltnp`, `readlink /proc/<pid>/cwd`), never with `pkill -f`.
+- Keep the option in the URL (`?opt=2`, `?opt=3b`), extending the page's own search schema, so filters and other state
+  keep working and a view can be linked. The router reads `?opt=2` as a number and writes back what the schema returns, so
+  keep both types (`z.union([z.string(), z.number()]).optional().catch(undefined)`, read with `String(opt ?? 0)`) and
+  navigate with a number for a plain digit; a digit as a string comes out as `?opt=%222%22`.
+- Reuse the page's real wiring: the same loader, queries and components. Copy into the study what the option must reshape;
+  option 0 is the live component, or a copy of it when the page writes it inline.
+- Keep the page's surroundings (the section head, the panel beside it), so each option is judged in place.
+- Write with Tailwind classes and logical properties (`ms-`, `start-`, `text-start`), so a picked option moves to `src/`
+  nearly as it is and works in both directions. `@source` in `src/styles.css` scans the study folder, which Tailwind would
+  otherwise skip as gitignored; it can only reach it by that literal path, which is why this is the one nested folder
+  under `src/routes/`.
+- Language, theme and width are the app's own: the header's switches and the browser window. No toggles to build.
+- Use only the app's tokens (`src/styles.css`). An option that needs a new one sets it on the study's own element and says
+  so under **Build**.
 - When colour tells kinds apart (dates in a calendar, series, statuses), pick the hues with the `dataviz` skill's
-  validator, not by eye (all pairs when every kind can be on screen at once, in both modes), check each ink's
-  contrast on its tint, and give every kind a second cue (a shape, a label), so colour is never the only one. The
-  calendar study (`.tmp-claude/calendar-study/`) is the worked example.
+  validator, not by eye (all pairs when every kind can be on screen at once, in both modes), check each ink's contrast on
+  its tint, and give every kind a second cue (a shape, a label), so colour is never the only one.
+- Keep the study bar's keys off anything the page already uses (a carousel's arrows), and keep the page's last content
+  clear of the bar's height.
 
 ## 4. Check it before handing over
 
-Shoot every option with `scripts/shoot-study.mjs` (copy it into the study folder). Look at every image yourself. At
-the least, check every option on desktop fa light and phone fa light, and the new ones on en dark. Fix what you find:
-overflow, text over a banner's text, uneven columns, a rule running past its column, a dark-mode surface that
-disappears. Report anything you could not fix.
+`oxlint` and Prettier skip gitignored files, so run `pnpm typecheck`, which generates the route tree with the study and
+covers it. Then copy `scripts/shoot-study.mjs` to `.tmp-claude/<topic>-study/` and shoot every option; it shoots desktop
+and phone by default. Look at every image yourself. At the least, check every option in Persian light on desktop and
+phone, and the new ones in English dark. Press the real keys with Playwright too (swipe a carousel, open a popup), and
+watch for page errors. Fix what you find: overflow, text over a banner's text, uneven columns, a rule running past its
+column, a dark surface that disappears. Report anything you could not fix.
 
 ## 5. Hand over
 
 Reply in a few short paragraphs:
 
-1. the absolute path of `index.html` to open, and which keys and toggles to use;
-2. the problem, in one or two sentences;
-3. one short paragraph per option: what it is, what's good, what to watch;
-4. your honest pick and why, and the safe alternative if it differs; ask which one to build.
+1. the problem, in one or two sentences;
+2. one short paragraph per option: what it is, what's good, what to watch;
+3. your honest pick and why, and the safe alternative if it differs; ask which one to build;
+4. last of all, the URL to visit (`http://localhost:3210/design-study/<topic>`, `/en/…` for English), and that keys 0–4
+   pick (b–h a version, a back to the plain one) and `n` shows or hides the notes. The URL always ends the reply, one per
+   study, so it is never lost above the notes. Any later reply about the study (new options, a fix, a built pick) ends
+   with the URL to look at too.
 
-Record the study in memory: the topic, the options and that the pick is pending.
+Leave the dev server running for the user, and say so. Record the study in memory: the topic, the options and that the
+pick is pending.
 
 ## Follow-ups
 
-- **"Give me four more"**: add options 5–8 to the same page, tagged `fresh: true` (the page shows "new" on them), with
-  the same notes, checks and reply. Recommend across all of them, not only the new ones.
-- **"Give me N other versions of option K"**: add them as versions of K (`parent: K`, `num: "Kb"`, "Kc", …). The
-  page then shows the pills under the options while K is picked, and keys a–d switch versions. Variations should
-  still differ in idea within K's family (a front page, a ruled list, a chronicle), not only in spacing.
+- **"Give me four more"**: add options 5–8 to the same route, with the same notes and checks. Recommend across all of them,
+  not only the new ones.
+- **"Give me N other versions of option K"**: add them as options `Kb`, `Kc`. Variations should still differ in idea within
+  K's family (a front page, a ruled list, a chronicle), not only in spacing.
 - **"Mix 3 with the band from 8"**: make it a version of the closer option, and say what it borrows.
 
 ## Building the pick
 
 Once the user picks, build only that option in `src/`, following `docs/frontend-flow.md`:
 
-- Change the primitives and `src/styles.css` where the design needs it (a variant, a token) instead of bending the
-  design to fit them, and add or update the primitive's story.
+- Move the option's code out of the study. Nothing tracked may import from `src/routes/design_study/`.
+- Change the primitives and `src/styles.css` where the design needs it (a variant, a token) instead of bending the design
+  to fit them, and add or update the primitive's story. Study-only words become real messages in both languages.
 - Delete what the old design leaves unused: components, message keys in both `messages/*.json`, tokens.
 - Run `pnpm lint`, and `pnpm typecheck` when props or contracts changed.
-- Screenshot the real page with section-level locator screenshots (`section[aria-labelledby=…]`), waiting for
-  hydration. Don't resize the viewport to fit a long page: the hero is sized by the viewport and grows with it. The
-  sticky header shows over the top of an element screenshot; that's expected.
+- Remove the study, as below, now that its code has moved out.
+- Screenshot the real page on desktop and phone, waiting for hydration. Don't resize the viewport to fit a long page: the
+  hero is sized by the viewport and grows with it. The sticky header shows over the top of an element screenshot; that's
+  expected.
+- End the reply with the URL of the real page the pick landed on.
 - Commit and push only when the user says so. commitlint caps body lines at 100 characters.
 - Update the study's memory note with the outcome and the commit.
 
+## Removing a study
+
+A study ends when the user picks: once the pick is built, or when they drop the study without one. Don't wait to be asked.
+A finished study still costs something: `tsc` keeps checking it, so a later refactor can fail over code nobody uses, and
+`git status` never shows it.
+
+1. Make sure `.tmp-claude/<topic>-study/shots/` has every option, option 0 included, on desktop and phone, and shoot any
+   that are missing: the screenshots are what's left of the study, and `.tmp-claude/` is where they stay.
+2. `rm -rf src/routes/design_study/<topic>`, then restart the dev server. Nothing else to clean up: no tracked file names
+   it.
+3. Say in the reply that the route is gone and where the screenshots are.
+
 ## Pitfalls
 
+- A study is gone on a fresh clone and can't be shared by link: it lives only on this machine. Its screenshots are in
+  `.tmp-claude/<topic>-study/shots/`.
+- `git status` won't show a study, so nothing reminds anyone it exists. `ls src/routes/design_study` does.
+- A production build (`pnpm build`) mounts no study, but a dev server running beside it writes the studies back into
+  `routeTree.gen.ts` within seconds, and the build then bundles them. Stop the dev server before a local build, and
+  check with `grep -rl design-study .output`. The server's build can't hit this: it has no study folder.
 - The old site (hut.ac.ir) returns 500 to `HeadlessChrome`; pass a normal Chrome user agent.
 - When clipping a screenshot from `boundingBox()`, add `scrollY` to `y` and pass `fullPage: true`.
 - Don't put a photo's text under an overlay: banners from the media team carry text to their edges.
-- Feed titles are Persian in both languages; give feed text `dir="auto"` in the mock so it reads in its own direction on
-  the English page.
+- Mirrored feed titles are Persian in both languages; give feed text in a new part `dir="auto"` so it reads in its own
+  direction on the English page.

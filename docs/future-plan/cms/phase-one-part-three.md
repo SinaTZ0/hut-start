@@ -214,17 +214,17 @@ it into a carousel of articles the admin chooses.
 least one photo. Picking an article shows its photos, and clicking one makes the slide. Slides can be moved up or down and
 removed. That's all the menu does.
 
-| Question                    | Answer                                                                                       |
-| --------------------------- | -------------------------------------------------------------------------------------------- |
-| Which articles?             | Any live one with a photo, written or mirrored. Most content is mirrored for now             |
-| Which photos count?         | The cover, and the photos and photo sets in the Persian body                                 |
-| What does a slide open?     | The article's page                                                                           |
-| What does a slide say?      | The article's title, so `/en` follows the article's English version when it has one          |
-| How many?                   | A cap chosen with the design, because a hero carousel gets worse with every extra slide      |
-| The old site's poster?      | Until the cutover it stays as the last slide, added by itself. After that, only choices      |
-| The chosen photo is removed | Publishing the article without that photo drops the slide, and says so                       |
-| The article is unpublished  | Its slide goes too. Publishing it again doesn't bring the slide back                         |
-| An occasion poster?         | Still a kind to write, for a poster that isn't a post in `/news`. It's chosen like any other |
+| Question                    | Answer                                                                                                  |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Which articles?             | Any live one with a photo, written or mirrored. Most content is mirrored for now                        |
+| Which photos count?         | The cover, and the photos and photo sets in the Persian body                                            |
+| What does a slide open?     | The article's page                                                                                      |
+| What does a slide say?      | The article's title, so `/en` follows the article's English version when it has one                     |
+| How many?                   | Five at most, the old site's poster included, because a hero carousel gets worse with every extra slide |
+| The old site's poster?      | Until the cutover it stays as the last slide, added by itself. After that, only choices                 |
+| The chosen photo is removed | Publishing the article without that photo drops the slide, and says so                                  |
+| The article is unpublished  | Its slide goes too. Publishing it again doesn't bring the slide back                                    |
+| An occasion poster?         | Still a kind to write, for a poster that isn't a post in `/news`. It's chosen like any other            |
 
 The server checks that a slide's photo is really one of its article's, so the menu can't show a picture from anywhere else.
 At the cutover, copying the old photos into storage has to update `hero_slide` too.
@@ -233,11 +233,15 @@ At the cutover, copying the old photos into storage has to update `hero_slide` t
 
 **Built with shadcn's carousel,** by your decision. `src/components/primitive/carousel/` is already this app's version of it
 (Embla, with right-to-left handling), and the article page's photo set uses it, so nothing new gets installed for the carousel
-itself. Turning slides on a timer would need Embla's autoplay plugin, if the study settles on that.
+itself. Slides turn only by hand, so no autoplay plugin either.
 
-**The look needs a design study.** Today's card crops its photo to 5:3 at a small size, but the media team's posters carry text
-to their edges, so a carousel of them has to show each whole. The size, the movement and how it sits in the hero are for the
-study to settle, with today's card as option 0.
+**The look, settled by the study in step 10 (option 1, "Glass card"):** today's card, carrying the slides. It keeps its
+glass and its place at the photo's end side, 320px wide on wide screens, so the hero keeps its balance and its height. Each
+photo shows whole in a 2:1 frame, the media team's banners' own shape, and a 4:3 or 3:2 photo gets a blurred copy of itself in
+the bands, because the posters carry text to their edges. The title follows on two lines. Dots and the arrows sit in the
+card's foot. Phones keep today's row, a 2:1 thumbnail beside the title, with dots under it, and swipe, so the hero still fits
+the first screen. Nothing turns by itself. The other options (a notebook sheet on a timer, a list of headlines, a large poster
+stage) and their screenshots are in `.tmp-claude/hero-carousel-study/shots/`.
 
 ## Photos and Files
 
@@ -320,7 +324,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 7. Preview and the states' buttons                                                                 | Done        |
 | 8. Scheduling                                                                                      | Done        |
 | 9. English version                                                                                 | Done        |
-| 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Not started |
+| 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Done        |
 | 11. `hero_slide`, the `/admin/hero` menu, the carousel, and occasion posters in the editor         | Not started |
 | 12. Docs: `home-feed.md`, `media.md`, a guide for the editor                                       | Not started |
 
