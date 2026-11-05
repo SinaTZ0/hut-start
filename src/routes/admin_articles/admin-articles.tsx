@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#
 import { toast } from "#/components/primitive/toast/toast";
 import { ArticleStateBadge } from "#/components/shared/article-state/article-state";
 import { describeApiFailure } from "#/lib/api-error";
+import { formatIranClock, formatIranDate, IRAN_ZONE } from "#/lib/iran-time";
 import { formatDate, isoToDate } from "#/lib/locale";
 import { pageMeta } from "#/lib/seo";
 import { KIND_LABELS } from "#/lib/university/feed";
@@ -23,12 +24,13 @@ export const Route = createFileRoute("/_admin-layout/admin/articles")({
 });
 
 /*===== Dates =====*/
-const DAY_FORMAT = { day: "numeric", month: "long", year: "numeric" } as const;
+const DAY_FORMAT = { day: "numeric", month: "long", year: "numeric", timeZone: IRAN_ZONE } as const;
 
 /** The date that says most about the article: when it goes live, when it went live, or when it was last worked on. */
 function rowDate({ state, publishAt, publishedOn, updatedAt }: ArticleDraftRow): string {
-  if (state === "scheduled" && publishAt)
-    return m.article_admin_date_goes_live({ date: formatDate(publishAt, DAY_FORMAT) });
+  if (state === "scheduled" && publishAt) {
+    return m.article_admin_date_goes_live({ date: formatIranDate(publishAt), time: formatIranClock(publishAt) });
+  }
   if (publishedOn) return m.article_admin_date_live({ date: formatDate(isoToDate(publishedOn), DAY_FORMAT) });
   return m.article_admin_date_edited({ date: formatDate(updatedAt, DAY_FORMAT) });
 }
@@ -113,7 +115,15 @@ function ArticlesTable({ drafts }: { drafts: ArticleDraftRow[] }) {
             <TableCell>
               <ArticleStateBadge state={draft.state} />
             </TableCell>
-            <TableCell>{rowDate(draft)}</TableCell>
+            <TableCell>
+              {draft.publishMissedAt ? (
+                <span className="font-medium text-warning">
+                  {m.article_admin_date_missed({ date: formatIranDate(draft.publishMissedAt) })}
+                </span>
+              ) : (
+                rowDate(draft)
+              )}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

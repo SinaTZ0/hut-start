@@ -71,6 +71,13 @@
       "when": 1793830376855,
       "tag": "0009_article-editor",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793902144366,
+      "tag": "0010_article-schedule",
+      "breakpoints": true
     }
   ]
 }

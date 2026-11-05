@@ -17,6 +17,8 @@ export const articleDraftSchema = z.object({
   state: z.enum(ARTICLE_DRAFT_STATES),
   content: articleContentSchema,
   publishAt: z.date().nullable(),
+  /** When it was due to go live and couldn't, until the admin has dealt with that. */
+  publishMissedAt: z.date().nullable(),
   /** The day it went live, while it's live. ISO date (Gregorian). */
   publishedOn: z.iso.date().nullable(),
   updatedAt: z.date(),
@@ -34,6 +36,7 @@ export const articleDraftRowSchema = z.object({
   kind: z.enum(FEED_KINDS).nullable(),
   state: z.enum(ARTICLE_DRAFT_STATES),
   publishAt: z.date().nullable(),
+  publishMissedAt: z.date().nullable(),
   publishedOn: z.iso.date().nullable(),
   updatedAt: z.date(),
 });
@@ -135,6 +138,21 @@ export const publishArticleDraftContract = oc
   .input(versionedInputSchema)
   .output(articleDraftSchema);
 
+/**
+ * Sets when the saved working copy goes live by itself, or moves that time. Whatever is saved by then is what goes out.
+ * `INVALID_INPUT` says what's still missing, in `fields`, or that the time has passed.
+ */
+export const scheduleArticleDraftContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors })
+  .input(versionedInputSchema.extend({ publishAt: z.date() }))
+  .output(articleDraftSchema);
+
+/** Stops it going live by itself. */
+export const cancelArticleDraftScheduleContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors })
+  .input(versionedInputSchema)
+  .output(articleDraftSchema);
+
 /** Takes it off the site. It goes back to being a draft, keeping its text and its address. */
 export const unpublishArticleDraftContract = oc
   .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors })
@@ -176,6 +194,8 @@ export const articleDraftContract = {
   create: createArticleDraftContract,
   save: saveArticleDraftContract,
   publish: publishArticleDraftContract,
+  schedule: scheduleArticleDraftContract,
+  cancelSchedule: cancelArticleDraftScheduleContract,
   unpublish: unpublishArticleDraftContract,
   discard: discardArticleDraftContract,
   delete: deleteArticleDraftContract,

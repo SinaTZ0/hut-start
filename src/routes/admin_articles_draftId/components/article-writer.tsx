@@ -13,7 +13,13 @@ import { CATEGORY_LABELS } from "#/components/shared/article/content";
 import { persianLineDirection } from "#/lib/persian-text";
 import { ArticleStateBadge } from "#/components/shared/article-state/article-state";
 import { KIND_LABELS } from "#/lib/university/feed";
-import { articleContentSchema, KIND_CATEGORY, type ArticleContent } from "#/orpc/article-draft/content";
+import { formatIranClock, formatIranDate } from "#/lib/iran-time";
+import {
+  articleContentSchema,
+  KIND_CATEGORY,
+  type ArticleContent,
+  type ArticleDraftState,
+} from "#/orpc/article-draft/content";
 import type { ArticleDraft } from "#/orpc/article-draft/contract";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { m } from "#/paraglide/messages";
@@ -157,17 +163,15 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
           state={standing.state}
           pageId={draft.pageId}
           content={content}
+          publishAt={standing.publishAt}
+          publishedOn={standing.publishedOn}
           disabled={!canAct}
           actions={actions}
         />
       </header>
 
       <SaveBand status={status} />
-      {standing.state === "changed" && (
-        <p className="border-b bg-edit-surface px-4 py-2 text-center text-body-sm font-medium text-heading">
-          {m.article_band_changed()}
-        </p>
-      )}
+      <StateBand {...standing} />
 
       <ArticleFilesContext.Provider value={files}>
         <div className="grid grid-cols-writer items-start justify-center gap-6 px-gutter pt-6 xl:gap-10">
@@ -244,6 +248,40 @@ function Kicker({ content }: { content: ArticleContent }) {
       )}
     </p>
   );
+}
+
+/*===== State Band =====*/
+
+/** What this state means for what visitors get, where it isn't simply what's on the page. */
+function StateBand({
+  state,
+  publishAt,
+  publishMissedAt,
+}: {
+  state: ArticleDraftState;
+  publishAt: Date | null;
+  publishMissedAt: Date | null;
+}) {
+  if (publishMissedAt) {
+    return (
+      <p
+        role="alert"
+        className="border-b bg-warning-surface px-4 py-2 text-center text-body-sm font-medium text-warning"
+      >
+        {m.article_band_missed({ date: formatIranDate(publishMissedAt), time: formatIranClock(publishMissedAt) })}
+      </p>
+    );
+  }
+
+  const text =
+    state === "scheduled" && publishAt
+      ? m.article_band_scheduled({ date: formatIranDate(publishAt), time: formatIranClock(publishAt) })
+      : state === "changed"
+        ? m.article_band_changed()
+        : null;
+  if (!text) return null;
+
+  return <p className="border-b bg-edit-surface px-4 py-2 text-center text-body-sm font-medium text-heading">{text}</p>;
 }
 
 /*===== Save Status =====*/

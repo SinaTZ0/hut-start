@@ -1,6 +1,6 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7). Scheduling comes with step 8. Last updated 2026-11-05.
+Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7), and schedule it to go live by itself (step 8). The English version comes with step 9. Last updated 2026-11-05.
 
 ## Why
 
@@ -173,6 +173,7 @@ article_draft          the working copy of one written article
   content              kind, category, title, summary, body, cover, source, and the English version
   live_content         what went live last, for Discard changes and to tell Published from Changed
   publish_at           the scheduled time, or null
+  publish_missed_at    when it was due and couldn't go out, until the admin deals with it
   feed_article_id      the live row, or null when it isn't live
   page_id              the article's address, kept for its whole life
   version              a save from an older tab is refused instead of overwriting newer text
@@ -294,7 +295,11 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
   repo, so this is a small new control using the existing calendar helpers, with no new library.
 - Editing a scheduled article keeps the schedule, and the latest saved text is what goes out. The page says so.
 - If an article can't be published at its time because it no longer meets [What Publishing Asks For](#what-publishing-asks-for),
-  it stays unpublished, the list shows the problem, and the error goes to the error viewer.
+  it stays unpublished, the list and its page show the problem, and the error goes to the error viewer. Its schedule ends
+  there (`publish_missed_at` keeps the time it was due), because trying again every minute would send it out half written the
+  moment it became valid. Once fixed, it's the admin who publishes or schedules it again.
+- **A tab left open** on an article when it goes out gets the same message as one another tab has moved on, at its next save.
+  The page doesn't watch for it meanwhile, so until then it still shows the band.
 - **The date on an article** is the day it went live, in Iran's time. Changing a published article doesn't change it.
 
 ## Build Order
@@ -308,7 +313,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 5. List and writing page: text, headings, lists, links, autosave                                   | Done        |
 | 6. Photos, photo sets, files, tables, cover                                                        | Done        |
 | 7. Preview and the states' buttons                                                                 | Done        |
-| 8. Scheduling                                                                                      | Not started |
+| 8. Scheduling                                                                                      | Done        |
 | 9. English version                                                                                 | Not started |
 | 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Not started |
 | 11. `hero_slide`, the `/admin/hero` menu, the carousel, and occasion posters in the editor         | Not started |

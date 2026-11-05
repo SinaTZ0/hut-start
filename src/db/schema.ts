@@ -594,6 +594,11 @@ export const articleDraft = pgTable("article_draft", {
   liveContent: jsonb("live_content").$type<ArticleContent>(),
   /** When it goes live by itself, or null. */
   publishAt: timestamp("publish_at"),
+  /**
+   * When it was due to go live and didn't, because it no longer had what publishing asks for. Its schedule ends there rather
+   * than being tried again every minute, which would also send it out half written the moment it became valid.
+   */
+  publishMissedAt: timestamp("publish_missed_at"),
   /** The live row, or null when it isn't live. */
   feedArticleId: uuid("feed_article_id").references(() => feedArticle.id, { onDelete: "set null" }),
   /** Moves on every change to `content`, so a save from an older tab is refused instead of overwriting newer text. */

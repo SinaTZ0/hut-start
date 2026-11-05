@@ -10,6 +10,7 @@ import { articleDraft, articleDraftAsset, feedArticle, media, user } from "#/db/
 import { objectUrl } from "#/lib/storage.server";
 import type { ArticleContent } from "#/orpc/article-draft/content";
 import {
+  cancelArticleDraftScheduleProcedure,
   createArticleDraftProcedure,
   deleteArticleDraftProcedure,
   discardArticleDraftProcedure,
@@ -19,18 +20,22 @@ import {
   previewArticleDraftProcedure,
   publishArticleDraftProcedure,
   saveArticleDraftProcedure,
+  scheduleArticleDraftProcedure,
   unpublishArticleDraftProcedure,
   uploadArticleFileProcedure,
   uploadArticlePhotoProcedure,
 } from "#/orpc/article-draft/procedure";
 import {
+  cancelSchedule,
   createDraft,
   deleteDraft,
   discardChanges,
   getDraft,
   previewDraft,
   publishDraft,
+  publishDueDrafts,
   saveDraft,
+  scheduleDraft,
   unpublishDraft,
   uploadDraftFile,
   uploadDraftPhoto,
@@ -129,6 +134,8 @@ describe("article drafts' access", () => {
     () => call(createArticleDraftProcedure, undefined, callAs(role)),
     () => call(saveArticleDraftProcedure, { id, version: 1, content: whole() }, callAs(role)),
     () => call(publishArticleDraftProcedure, { id, version: 1 }, callAs(role)),
+    () => call(scheduleArticleDraftProcedure, { id, version: 1, publishAt: new Date() }, callAs(role)),
+    () => call(cancelArticleDraftScheduleProcedure, { id, version: 1 }, callAs(role)),
     () => call(unpublishArticleDraftProcedure, { id }, callAs(role)),
     () => call(discardArticleDraftProcedure, { id, version: 1 }, callAs(role)),
     () => call(deleteArticleDraftProcedure, { id }, callAs(role)),
@@ -288,6 +295,98 @@ describe("an older tab", () => {
 });
 
 /*===== What Publishing Asks For =====*/
+describe("scheduling", () => {
+  const MINUTE = 60_000;
+
+  /** A new article with this content, scheduled to go live a minute from now, and the moment just after that. */
+  async function scheduled(content: ArticleContent) {
+    const draft = await saved(content);
+    const publishAt = new Date(Date.now() + MINUTE);
+    const result = await scheduleDraft({ db, userId, id: draft.id, version: draft.version, publishAt });
+    if (result.kind !== "success") throw new Error("expected the schedule to work");
+    return { draft: result.draft, due: new Date(publishAt.getTime() + 1000) };
+  }
+
+  it("publishes a due article once, with what was saved by then, and not before its time", async () => {
+    const { draft, due } = await scheduled(whole());
+    const later = await saveDraft({
+      db,
+      id: draft.id,
+      version: draft.version,
+      content: whole({ title: "عنوان تازه" }),
+    });
+    expect(later).toMatchObject({ kind: "success", state: "scheduled" });
+
+    await publishDueDrafts({ db, now: new Date(due.getTime() - 5000) });
+    expect(await publicPage(draft.pageId)).toBeNull();
+
+    expect((await publishDueDrafts({ db, now: due })).published).toBeGreaterThanOrEqual(1);
+    expect((await publicPage(draft.pageId))?.title).toBe("عنوان تازه");
+
+    const after = await getDraft({ db, id: draft.id });
+    if (after.kind !== "success") throw new Error("expected the draft");
+    expect(after.draft).toMatchObject({ state: "published", publishAt: null });
+
+    // A second look finds nothing to do for it: its version doesn't move again.
+    await publishDueDrafts({ db, now: due });
+    expect(await getDraft({ db, id: draft.id })).toMatchObject({ draft: { version: after.draft.version } });
+  });
+
+  it("leaves what's live alone until an article's changes are due", async () => {
+    const live = await published(whole());
+    const changed = await saveDraft({
+      db,
+      id: live.id,
+      version: live.version,
+      content: whole({ title: "عنوان تازه" }),
+    });
+    if (changed.kind !== "success") throw new Error("expected the save to work");
+    const publishAt = new Date(Date.now() + MINUTE);
+    await scheduleDraft({ db, userId, id: live.id, version: changed.version, publishAt });
+
+    expect((await publicPage(live.pageId))?.title).toBe("عنوان آزمون");
+    await publishDueDrafts({ db, now: new Date(publishAt.getTime() + 1000) });
+    expect((await publicPage(live.pageId))?.title).toBe("عنوان تازه");
+  });
+
+  it("stays off the site when it has stopped being publishable, without trying again", async () => {
+    const { draft, due } = await scheduled(whole());
+    const emptied = await saveDraft({ db, id: draft.id, version: draft.version, content: whole({ title: "" }) });
+    if (emptied.kind !== "success") throw new Error("expected the save to work");
+
+    await publishDueDrafts({ db, now: due });
+    expect(await publicPage(draft.pageId)).toBeNull();
+    const after = await getDraft({ db, id: draft.id });
+    if (after.kind !== "success") throw new Error("expected the draft");
+    expect(after.draft.state).toBe("draft");
+    expect(after.draft.publishAt).toBeNull();
+    expect(after.draft.publishMissedAt).toBeInstanceOf(Date);
+
+    // Fixed, it waits for the admin: a half-typed title mustn't go out the moment it becomes valid.
+    const fixed = await saveDraft({ db, id: draft.id, version: after.draft.version, content: whole() });
+    if (fixed.kind !== "success") throw new Error("expected the save to work");
+    await publishDueDrafts({ db, now: due });
+    expect(await publicPage(draft.pageId)).toBeNull();
+
+    const sent = await publishDraft({ db, userId, id: draft.id, version: fixed.version });
+    expect(sent).toMatchObject({ kind: "success", draft: { publishMissedAt: null } });
+  });
+
+  it("doesn't publish one that was cancelled, and refuses a time that has passed or a draft that isn't complete", async () => {
+    const { draft, due } = await scheduled(whole());
+    const cancelled = await cancelSchedule({ db, userId, id: draft.id, version: draft.version });
+    expect(cancelled).toMatchObject({ kind: "success", draft: { state: "draft", publishAt: null } });
+    await publishDueDrafts({ db, now: due });
+    expect(await publicPage(draft.pageId)).toBeNull();
+
+    const incomplete = await saved(whole({ summary: "" }));
+    const future = new Date(Date.now() + MINUTE);
+    const base = { db, userId, id: incomplete.id, version: incomplete.version };
+    expect(await scheduleDraft({ ...base, publishAt: new Date(Date.now() - MINUTE) })).toEqual({ kind: "past" });
+    expect(await scheduleDraft({ ...base, publishAt: future })).toMatchObject({ kind: "invalid" });
+  });
+});
+
 describe("publishing", () => {
   it("refuses half an English version until it's whole or removed", async () => {
     const draft = await saved(whole({ en: { title: "A title", summary: "", body: text("") } }));

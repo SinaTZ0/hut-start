@@ -1,4 +1,4 @@
-import { desc, eq, and, getTableColumns, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, lte } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
 import { articleDraft, articleDraftAsset, feedArticle } from "#/db/schema";
@@ -54,6 +54,16 @@ export async function findDraftIdByPage({
   return row;
 }
 
+/** The articles whose time has come, the longest waiting first. */
+export async function findDueDraftIds({ db, now }: { db: Database; now: Date }): Promise<string[]> {
+  const rows = await db
+    .select({ id: articleDraft.id })
+    .from(articleDraft)
+    .where(lte(articleDraft.publishAt, now))
+    .orderBy(asc(articleDraft.publishAt));
+  return rows.map((row) => row.id);
+}
+
 /** The draft, locked until the transaction ends, so a publish and anything racing it happen one after the other. */
 export async function lockDraft({ db, id }: { db: Database; id: string }): Promise<ArticleDraftRecord | undefined> {
   const [row] = await db.select().from(articleDraft).where(eq(articleDraft.id, id)).limit(1).for("update");
@@ -104,7 +114,10 @@ export async function updateDraft({
   db: Database;
   id: string;
   values: Partial<
-    Pick<typeof articleDraft.$inferInsert, "content" | "liveContent" | "publishAt" | "feedArticleId" | "version">
+    Pick<
+      typeof articleDraft.$inferInsert,
+      "content" | "liveContent" | "publishAt" | "publishMissedAt" | "feedArticleId" | "version"
+    >
   >;
 }): Promise<ArticleDraftRecord> {
   const [row] = await db.update(articleDraft).set(values).where(eq(articleDraft.id, id)).returning();

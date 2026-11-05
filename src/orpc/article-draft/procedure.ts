@@ -1,4 +1,5 @@
 import {
+  cancelSchedule,
   createDraft,
   deleteDraft,
   discardChanges,
@@ -8,6 +9,7 @@ import {
   previewDraft,
   publishDraft,
   saveDraft,
+  scheduleDraft,
   unpublishDraft,
   uploadDraftFile,
   uploadDraftPhoto,
@@ -83,6 +85,31 @@ export const publishArticleDraftProcedure = base.articleDraft.publish
     if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
     if (result.kind === "conflict") throw errors.CONFLICT({ data: conflictData() });
     if (result.kind === "invalid") throw errors.INVALID_INPUT({ data: { errors: [], fields: result.fields } });
+    return result.draft;
+  });
+
+/*===== Schedule =====*/
+export const scheduleArticleDraftProcedure = base.articleDraft.schedule
+  .use(requireRoleMiddleware("admin"))
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await scheduleDraft({ db: context.db, userId: context.user.id, ...input });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "conflict") throw errors.CONFLICT({ data: conflictData() });
+    if (result.kind === "invalid") throw errors.INVALID_INPUT({ data: { errors: [], fields: result.fields } });
+    if (result.kind === "past") {
+      throw errors.INVALID_INPUT({ data: { errors: [m.article_schedule_past()], fields: {} } });
+    }
+    return result.draft;
+  });
+
+export const cancelArticleDraftScheduleProcedure = base.articleDraft.cancelSchedule
+  .use(requireRoleMiddleware("admin"))
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await cancelSchedule({ db: context.db, userId: context.user.id, ...input });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "conflict") throw errors.CONFLICT({ data: conflictData() });
     return result.draft;
   });
 

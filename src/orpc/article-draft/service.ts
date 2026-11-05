@@ -18,6 +18,7 @@ import {
   findDraftAssets,
   findDraftIdByPage,
   findDrafts,
+  findDueDraftIds,
   insertDraft,
   insertDraftAsset,
   insertLiveArticle,
@@ -26,6 +27,7 @@ import {
   updateDraft,
   updateLiveArticle,
   type ArticleDraftAssetRecord,
+  type ArticleDraftRecord,
   type LiveArticleValues,
 } from "#/orpc/article-draft/repository";
 import { keepAllowed, parsePublishable, usedAssetKeys, type PublishableContent } from "#/orpc/article-draft/validation";
@@ -281,8 +283,82 @@ function liveValues(content: PublishableContent): LiveArticleValues {
 }
 
 /**
- * Puts the saved working copy on the site, in one transaction, then deletes the files it no longer uses (rule 7). The
- * working copy takes the cleaned text, so it matches what went live.
+ * Puts a locked working copy on the site, inside the caller's transaction. The working copy takes the cleaned text, so it
+ * matches what went live.
+ *
+ * @returns The files it no longer uses, for `finishPublish` to delete once the transaction has committed (rule 7).
+ */
+async function goLive({
+  db,
+  draft,
+  content,
+  now,
+}: {
+  db: Database;
+  draft: ArticleDraftRecord;
+  content: PublishableContent;
+  now: Date;
+}) {
+  /*------ The Live Row ------*/
+  const values = liveValues(content);
+  let feedArticleId = draft.feedArticleId;
+  if (feedArticleId) {
+    await updateLiveArticle({ db, id: feedArticleId, values, now });
+  } else {
+    feedArticleId = await insertLiveArticle({ db, pageId: draft.pageId, publishedOn: todayInIran(), values });
+  }
+
+  /*------ The Working Copy ------*/
+  await updateDraft({
+    db,
+    id: draft.id,
+    values: {
+      content,
+      liveContent: content,
+      publishAt: null,
+      publishMissedAt: null,
+      feedArticleId,
+      version: draft.version + 1,
+    },
+  });
+
+  /*------ Unused Files ------*/
+  const used = usedAssetKeys(content);
+  const unused = (await findDraftAssets({ db, draftId: draft.id })).filter((asset) => !used.has(asset.key));
+  await releaseAssets({ db, assets: unused });
+  await deleteDraftAssets({ db, ids: unused.map((asset) => asset.id) });
+
+  return { kind: "success", unused, feedArticleId, pageId: draft.pageId } as const;
+}
+
+/** After the commit: deletes what `goLive` left unused, and records who sent it out. */
+async function finishPublish({
+  db,
+  id,
+  by,
+  outcome,
+}: {
+  db: Database;
+  id: string;
+  by: string;
+  outcome: Awaited<ReturnType<typeof goLive>>;
+}): Promise<void> {
+  await discardAssets({ db, assets: outcome.unused });
+  // The log stands in for an article's history until there's one (the plan's Left Out).
+  log.info(
+    {
+      by,
+      draftId: id,
+      pageId: outcome.pageId,
+      feedArticleId: outcome.feedArticleId,
+      filesRemoved: outcome.unused.length,
+    },
+    "article published",
+  );
+}
+
+/**
+ * Puts the saved working copy on the site, in one transaction, then deletes the files it no longer uses (rule 7).
  *
  * @param version The version the admin was looking at, so what goes out is what they saw.
  * @returns `invalid` with what's still missing as field messages.
@@ -308,57 +384,145 @@ export async function publishDraft({
     const parsed = parsePublishable(draft.content);
     if (!parsed.ok) return { kind: "invalid", fields: parsed.fields } as const;
 
-    /*------ The Live Row ------*/
-    const values = liveValues(parsed.content);
-    let feedArticleId = draft.feedArticleId;
-    if (feedArticleId) {
-      await updateLiveArticle({ db: tx, id: feedArticleId, values, now });
-    } else {
-      feedArticleId = await insertLiveArticle({
-        db: tx,
-        pageId: draft.pageId,
-        publishedOn: todayInIran(),
-        values,
-      });
-    }
-
-    /*------ The Working Copy ------*/
-    await updateDraft({
-      db: tx,
-      id,
-      values: {
-        content: parsed.content,
-        liveContent: parsed.content,
-        publishAt: null,
-        feedArticleId,
-        version: draft.version + 1,
-      },
-    });
-
-    /*------ Unused Files ------*/
-    const used = usedAssetKeys(parsed.content);
-    const unused = (await findDraftAssets({ db: tx, draftId: id })).filter((asset) => !used.has(asset.key));
-    await releaseAssets({ db: tx, assets: unused });
-    await deleteDraftAssets({ db: tx, ids: unused.map((asset) => asset.id) });
-
-    return { kind: "success", unused, feedArticleId, pageId: draft.pageId } as const;
+    return goLive({ db: tx, draft, content: parsed.content, now });
   });
 
   if (outcome.kind !== "success") return outcome;
 
-  await discardAssets({ db, assets: outcome.unused });
-  // The log stands in for an article's history until there's one (the plan's Left Out).
-  log.info(
-    {
-      userId,
-      draftId: id,
-      pageId: outcome.pageId,
-      feedArticleId: outcome.feedArticleId,
-      filesRemoved: outcome.unused.length,
-    },
-    "article published",
-  );
+  await finishPublish({ db, id, by: userId, outcome });
   return freshDraft({ db, id });
+}
+
+/*===== Schedule =====*/
+/**
+ * Sets when the saved working copy goes live by itself, or moves that time.
+ *
+ * @returns `invalid` with what's still missing as field messages, and `past` when the time has already gone. An article
+ * whose text is already what's live has nothing to send out, which only another tab can have brought about: `conflict`.
+ */
+export async function scheduleDraft({
+  db,
+  userId,
+  id,
+  version,
+  publishAt,
+  now = new Date(),
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+  version: number;
+  publishAt: Date;
+  now?: Date;
+}): Promise<Done | NotFound | Conflict | { kind: "past" } | { kind: "invalid"; fields: Record<string, string> }> {
+  if (publishAt <= now) return { kind: "past" };
+
+  const outcome = await db.transaction(async (tx) => {
+    const draft = await lockDraft({ db: tx, id });
+    if (!draft) return { kind: "not-found" } as const;
+    if (draft.version !== version || draftState(draft) === "published") return { kind: "conflict" } as const;
+
+    const parsed = parsePublishable(draft.content);
+    if (!parsed.ok) return { kind: "invalid", fields: parsed.fields } as const;
+
+    await updateDraft({ db: tx, id, values: { publishAt, publishMissedAt: null, version: draft.version + 1 } });
+    return { kind: "success" } as const;
+  });
+
+  if (outcome.kind !== "success") return outcome;
+  log.info({ userId, draftId: id, publishAt }, "article scheduled");
+  return freshDraft({ db, id });
+}
+
+/** Stops it going live by itself. It goes back to the state it had: a draft, or live with changes waiting. */
+export async function cancelSchedule({
+  db,
+  userId,
+  id,
+  version,
+}: {
+  db: Database;
+  userId: string;
+  id: string;
+  version: number;
+}): Promise<Done | NotFound | Conflict> {
+  const outcome = await db.transaction(async (tx) => {
+    const draft = await lockDraft({ db: tx, id });
+    if (!draft) return { kind: "not-found" } as const;
+    if (draft.version !== version || !draft.publishAt) return { kind: "conflict" } as const;
+
+    await updateDraft({ db: tx, id, values: { publishAt: null, version: draft.version + 1 } });
+    return { kind: "success" } as const;
+  });
+
+  if (outcome.kind !== "success") return outcome;
+  log.info({ userId, draftId: id }, "article's schedule cancelled");
+  return freshDraft({ db, id });
+}
+
+/**
+ * Sends out one article if its time has come. The check is made on the locked row, so an article is only ever sent once,
+ * and one cancelled, moved or published by hand since the timer looked is left alone.
+ *
+ * One that no longer has what publishing asks for ends its schedule here and is reported: the list and its page show the
+ * problem, and it's the admin who sends it out once it's fixed. Both move its version on, so a tab still open on it can't
+ * save over what happened.
+ */
+async function publishIfDue({
+  db,
+  id,
+  now,
+}: {
+  db: Database;
+  id: string;
+  now: Date;
+}): Promise<"published" | "missed" | "left"> {
+  const outcome = await db.transaction(async (tx) => {
+    const draft = await lockDraft({ db: tx, id });
+    if (!draft?.publishAt || draft.publishAt > now) return { kind: "left" } as const;
+
+    const parsed = parsePublishable(draft.content);
+    if (parsed.ok) return goLive({ db: tx, draft, content: parsed.content, now });
+
+    await updateDraft({
+      db: tx,
+      id,
+      values: { publishAt: null, publishMissedAt: draft.publishAt, version: draft.version + 1 },
+    });
+    return { kind: "missed", pageId: draft.pageId, missing: Object.keys(parsed.fields) } as const;
+  });
+
+  if (outcome.kind === "left") return "left";
+  if (outcome.kind === "missed") {
+    const { pageId, missing } = outcome;
+    // With an error, which is what sends a log line on to the error viewer.
+    const err = new Error("A scheduled article no longer has what publishing asks for");
+    log.error({ err, draftId: id, pageId, missing }, "scheduled article didn't go live");
+    return "missed";
+  }
+
+  await finishPublish({ db, id, by: "schedule", outcome });
+  return "published";
+}
+
+/**
+ * Sends out every article whose time has come. One that fails is logged and tried again on the next run, and doesn't hold
+ * up the others.
+ */
+export async function publishDueDrafts({ db, now = new Date() }: { db: Database; now?: Date }): Promise<{
+  published: number;
+  missed: number;
+}> {
+  const counts = { published: 0, missed: 0 };
+  for (const id of await findDueDraftIds({ db, now })) {
+    try {
+      const result = await publishIfDue({ db, id, now });
+      if (result !== "left") counts[result] += 1;
+    } catch (error) {
+      log.error({ err: error, draftId: id }, "scheduled article failed to publish");
+    }
+  }
+  return counts;
 }
 
 /*===== Unpublish =====*/
@@ -379,7 +543,11 @@ export async function unpublishDraft({
 
     await deleteLiveArticle({ db: tx, id: draft.feedArticleId });
     // A schedule goes too: an article taken off the site shouldn't come back by itself.
-    await updateDraft({ db: tx, id, values: { feedArticleId: null, liveContent: null, publishAt: null } });
+    await updateDraft({
+      db: tx,
+      id,
+      values: { feedArticleId: null, liveContent: null, publishAt: null, publishMissedAt: null },
+    });
     return { kind: "success", pageId: draft.pageId } as const;
   });
 
@@ -409,7 +577,7 @@ export async function discardChanges({
     await updateDraft({
       db: tx,
       id,
-      values: { content: draft.liveContent, publishAt: null, version: draft.version + 1 },
+      values: { content: draft.liveContent, publishAt: null, publishMissedAt: null, version: draft.version + 1 },
     });
     return { kind: "success" } as const;
   });

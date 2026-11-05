@@ -165,6 +165,7 @@ export function useAutosave({
   const [standing, setStanding] = useState({
     state: draft.state,
     publishAt: draft.publishAt,
+    publishMissedAt: draft.publishMissedAt,
     publishedOn: draft.publishedOn,
   });
 
@@ -188,7 +189,12 @@ export function useAutosave({
   const adopt = (next: ArticleDraft) => {
     const nextContent = articleContentSchema.parse(next.content);
     saver.adopt({ content: nextContent, version: next.version });
-    setStanding({ state: next.state, publishAt: next.publishAt, publishedOn: next.publishedOn });
+    setStanding({
+      state: next.state,
+      publishAt: next.publishAt,
+      publishMissedAt: next.publishMissedAt,
+      publishedOn: next.publishedOn,
+    });
     queryClient.setQueryData(orpc.articleDraft.get.queryKey({ input: { id: draft.id } }), next);
     return nextContent;
   };

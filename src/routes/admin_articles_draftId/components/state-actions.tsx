@@ -11,27 +11,33 @@ import { m } from "#/paraglide/messages";
 import type { useArticleActions } from "../hooks/use-article-actions";
 import { ConfirmAction } from "./confirm-action";
 import { PublishButton } from "./publish-button";
+import { ScheduleButton } from "./schedule-button";
 
 /*===== Shared =====*/
 type Actions = ReturnType<typeof useArticleActions>;
 
 /*===== Top Bar =====*/
 
-/** The buttons for going forward from this state, at the end of the top bar. Schedule joins them with its step. */
+/** The buttons for going forward from this state, at the end of the top bar. */
 export function TopActions({
   state,
   pageId,
   content,
+  publishAt,
+  publishedOn,
   disabled,
   actions,
 }: {
   state: ArticleDraftState;
   pageId: string;
   content: ArticleContent;
+  publishAt: Date | null;
+  publishedOn: string | null;
   disabled: boolean;
   actions: Actions;
 }) {
-  const live = state === "published" || state === "changed";
+  // By its date, since an article already on the site can be scheduled too, with changes waiting to go out.
+  const live = publishedOn !== null;
 
   const preview = () => {
     // The page can't be drawn without what it's filed under. A preview tab would have nothing else to say.
@@ -59,6 +65,14 @@ export function TopActions({
         <EyeIcon data-icon="inline-start" />
         {m.article_action_preview()}
       </Button>
+      {state !== "published" && (
+        <ScheduleButton
+          publishAt={publishAt}
+          content={content}
+          disabled={disabled}
+          onSchedule={(at) => void actions.schedule(at)}
+        />
+      )}
       <PublishButton state={state} content={content} disabled={disabled} onPublish={() => void actions.publish()} />
     </div>
   );
@@ -78,9 +92,6 @@ export function PanelActions({
   disabled: boolean;
   actions: Actions;
 }) {
-  // A schedule's own way back, Cancel, comes with its step.
-  if (state === "scheduled") return null;
-
   const unpublish = (
     <ConfirmAction
       label={m.article_action_unpublish()}
@@ -102,6 +113,12 @@ export function PanelActions({
         </p>
       )}
       <Separator />
+      {/* No confirmation: nothing is lost, and scheduling it again is two clicks. */}
+      {state === "scheduled" && (
+        <Button variant="secondary" size="xs" disabled={disabled} onClick={() => void actions.cancelSchedule()}>
+          {m.article_action_cancel_schedule()}
+        </Button>
+      )}
       {state === "draft" && (
         <ConfirmAction
           label={m.article_action_delete()}

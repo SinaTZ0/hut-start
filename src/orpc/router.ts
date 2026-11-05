@@ -1,4 +1,5 @@
 import {
+  cancelArticleDraftScheduleProcedure,
   createArticleDraftProcedure,
   deleteArticleDraftProcedure,
   discardArticleDraftProcedure,
@@ -8,6 +9,7 @@ import {
   listArticleDraftsProcedure,
   publishArticleDraftProcedure,
   saveArticleDraftProcedure,
+  scheduleArticleDraftProcedure,
   unpublishArticleDraftProcedure,
   uploadArticleFileProcedure,
   uploadArticlePhotoProcedure,
@@ -54,6 +56,8 @@ export const router = implementer.router({
     create: createArticleDraftProcedure,
     save: saveArticleDraftProcedure,
     publish: publishArticleDraftProcedure,
+    schedule: scheduleArticleDraftProcedure,
+    cancelSchedule: cancelArticleDraftScheduleProcedure,
     unpublish: unpublishArticleDraftProcedure,
     discard: discardArticleDraftProcedure,
     delete: deleteArticleDraftProcedure,

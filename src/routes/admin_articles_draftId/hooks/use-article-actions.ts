@@ -65,6 +65,14 @@ export function useArticleActions({
       await Promise.all([reloadSite(), queryClient.invalidateQueries({ queryKey: orpc.articleDraft.list.key() })]);
     });
 
+  /** A schedule changes neither the text nor the site, so the page's text and its undo history stay as they are. */
+  const changeSchedule = ({ send, done }: { send: () => Promise<ArticleDraft>; done: string }) =>
+    act(async () => {
+      autosave.adopt(await send());
+      toast.add({ title: done, type: "success" });
+      await queryClient.invalidateQueries({ queryKey: orpc.articleDraft.list.key() });
+    });
+
   return {
     busy,
 
@@ -72,6 +80,18 @@ export function useArticleActions({
       changeState({
         send: () => client.articleDraft.publish({ id: draftId, version: saver.version() }),
         done: m.article_done_published(),
+      }),
+
+    schedule: (publishAt: Date) =>
+      changeSchedule({
+        send: () => client.articleDraft.schedule({ id: draftId, version: saver.version(), publishAt }),
+        done: m.article_done_scheduled(),
+      }),
+
+    cancelSchedule: () =>
+      changeSchedule({
+        send: () => client.articleDraft.cancelSchedule({ id: draftId, version: saver.version() }),
+        done: m.article_done_schedule_cancelled(),
       }),
 
     unpublish: () =>

@@ -31,6 +31,45 @@ function publishChecks(content: ArticleContent) {
   ];
 }
 
+/** What publishing asks for, ticked off, with what's missing as a way to its field. */
+export function PublishChecks({
+  content,
+  missing,
+  onClose,
+}: {
+  content: ArticleContent;
+  missing: Record<string, string>;
+  onClose: () => void;
+}) {
+  return (
+    <ul className="grid gap-1 text-body-sm">
+      {publishChecks(content).map(({ field, label, target }) => (
+        <li key={field}>
+          {field in missing ? (
+            <Button
+              variant="warning"
+              size="xs"
+              onClick={() => {
+                onClose();
+                // After the popup has closed, since it puts the focus back on its button as it goes.
+                requestAnimationFrame(() => document.querySelector<HTMLElement>(target)?.focus());
+              }}
+            >
+              <CircleAlertIcon data-icon="inline-start" />
+              {label}
+            </Button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2 py-1 text-muted-foreground">
+              <CheckIcon aria-hidden className="size-4" />
+              {label}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const LABELS: Partial<Record<ArticleDraftState, () => string>> = {
   draft: m.article_action_publish,
   scheduled: m.article_action_publish_now,
@@ -104,31 +143,7 @@ function PublishCheck({
         <PopoverDescription>{changes ? m.article_publish_changes_body() : m.article_publish_body()}</PopoverDescription>
       </PopoverHeader>
 
-      <ul className="grid gap-1 text-body-sm">
-        {publishChecks(content).map(({ field, label: checkLabel, target }) => (
-          <li key={field}>
-            {field in missing ? (
-              <Button
-                variant="warning"
-                size="xs"
-                onClick={() => {
-                  onClose();
-                  // After the popup has closed, since it puts the focus back on its button as it goes.
-                  requestAnimationFrame(() => document.querySelector<HTMLElement>(target)?.focus());
-                }}
-              >
-                <CircleAlertIcon data-icon="inline-start" />
-                {checkLabel}
-              </Button>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-muted-foreground">
-                <CheckIcon aria-hidden className="size-4" />
-                {checkLabel}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
+      <PublishChecks content={content} missing={missing} onClose={onClose} />
 
       <Button
         variant="edit"

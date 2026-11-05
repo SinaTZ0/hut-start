@@ -22,6 +22,7 @@ export function toArticleDraft(draft: ArticleDraftWithDate): ArticleDraft {
     state: draftState(draft),
     content: draft.content,
     publishAt: draft.publishAt,
+    publishMissedAt: draft.publishMissedAt,
     publishedOn: draft.publishedOn,
     updatedAt: draft.updatedAt,
     filesUrl: objectUrl(""),
@@ -36,6 +37,7 @@ export function toArticleDraftRow(draft: ArticleDraftWithDate): ArticleDraftRow 
     kind: draft.content.kind,
     state: draftState(draft),
     publishAt: draft.publishAt,
+    publishMissedAt: draft.publishMissedAt,
     publishedOn: draft.publishedOn,
     updatedAt: draft.updatedAt,
   };
