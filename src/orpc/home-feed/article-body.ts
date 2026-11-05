@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 /*===== Article Body =====*/
-// An article's body as Tiptap (ProseMirror) JSON, limited to the nodes the article page draws. The CMS's editor will
-// write the same shape, so the crawler's imported articles need no migration then. Browser-safe: the contract and the
-// article page's renderer use it. Images and attachments are hotlinked from the old site until the cutover.
+// An article's body as Tiptap (ProseMirror) JSON, limited to the nodes the article page draws. The crawler stores it and
+// the article editor writes it, so imported and written articles are the same. Browser-safe: the contract, the article
+// page's renderer and the editor use it. A mirrored article's images and attachments are hotlinked from the old site; a
+// written one's are places in our bucket. Adding a node: docs/frontend/article-editor.md.
 
 const boldMarkSchema = z.object({ type: z.literal("bold") });
 const linkMarkSchema = z.object({ type: z.literal("link"), attrs: z.object({ href: z.string() }) });

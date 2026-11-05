@@ -33,9 +33,15 @@ Each kind has a fixed set of variants, generated once at upload (`src/orpc/media
 |            | `full`  | inside | 1600 × 1600 |
 | `portrait` | `thumb` | cover  | 192 × 240   |
 |            | `md`    | cover  | 480 × 600   |
+| `article`  | `md`    | inside | 800 × 800   |
+|            | `full`  | inside | 1600 × 1600 |
 
 Sizes are about twice the largest CSS size each one is shown at. Add a kind when a new use needs different variants,
 and allow it per role in `MEDIA_UPLOAD_KINDS_BY_ROLE`.
+
+`article` never crops, because the media team's banners and posters carry text to their edges. Cards show `md` and the
+article page `full`. The editor uploads it through its own procedure, which records it on the article in the same
+request ([Article Photos and Files](#article-photos-and-files)).
 
 Every image also gets a **placeholder**: a 16 px wide WebP stored inline in the database as a data URI (about 200
 bytes), shown blurred while the real image loads.
@@ -103,6 +109,35 @@ so they have no variants and no `media` row (`src/lib/stored-file.server.ts`).
   showing it on our domain.
 - **Existing files:** `seed departments` copies the ones still linked on the old sites. A file that can't be copied stays a
   link and is listed.
+
+## Article Photos and Files
+
+A written article ([article-editor.md](../frontend/article-editor.md)) keeps its photos and files in the same bucket, but
+not by the form flow above: an article saves itself as the admin types and goes live later, and undo or **Discard
+changes** can bring back a photo the admin removed. So its files live by its working copy instead.
+
+```text
+upload:   articleDraft.uploadPhoto / uploadFile (names the draft)
+            → store it (an `article` media, or a file) → one transaction: lock the draft, attach, row in article_draft_asset
+publish:  one transaction: go live, release what the content no longer uses → after the commit: delete those files
+delete:   one transaction: release every file of the draft, delete it → after the commit: delete the files
+```
+
+- **One request.** An upload names its working copy and records itself in `article_draft_asset` there and then. A photo
+  is attached at once, so the 24-hour attach window and the orphan cleanup don't come into it. If the draft was deleted
+  while the file uploaded, the file is deleted and the answer is `NOT_FOUND`.
+- **Kept until a publish leaves them unused** (the editor plan's rule 7). Removing a photo while writing deletes nothing.
+  Each publish deletes the files neither language's body nor the cover uses (`usedAssetKeys`). A photo whose delete then
+  fails is already released, so the hourly cleanup deletes it later; a file's failure is logged and it stays.
+- **Only ours.** A save drops any photo, photo set image, file or cover that isn't in the draft's `article_draft_asset`
+  rows (`keepAllowed`), so a written article can't hotlink. The editor can't produce one; it would take a forged request,
+  or undo bringing back a photo a publish has deleted.
+- **Places, not addresses.** The content holds a photo's `full` key (`article/{mediaId}/full.webp`) and a file's key
+  (`file/{id}.{format}`). The API turns them into addresses on the way out (`objectUrl`), and a card swaps `full` for `md`
+  (`cardPhotoUrl`). The writing page gets `filesUrl` to show them itself.
+- **No placeholder.** The article page draws photos with their stored size, as mirrored ones, not through `MediaImage`.
+- **Files** are checked as [above](#files): 20 MB, by their first bytes, always downloaded. They have no `media` row, so
+  `article_draft_asset.mediaId` is null for them.
 
 ## Rendering
 

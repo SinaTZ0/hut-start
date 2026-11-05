@@ -164,6 +164,15 @@ export async function drawnArticle({ db, article }: { db: Database; article: Fee
   return toArticle({ article, related });
 }
 
+/*===== New Students =====*/
+const NEW_STUDENT_POSTS_SHOWN = 8;
+
+/** The newest posts for new students, for `/new-students`. */
+export async function listNewStudentPosts({ db }: { db: Database }): Promise<FeedItem[]> {
+  const rows = await findNewStudentArticles({ db, limit: NEW_STUDENT_POSTS_SHOWN });
+  return rows.map(toListedItem);
+}
+
 /*===== Archive =====*/
 // Years are the visitor's: Jalali on the Persian site (1404 runs from March 2025 to March 2026), Gregorian on the
 // English one. Dates are stored Gregorian, so a Jalali year is a range of them.
@@ -199,15 +208,6 @@ export function archiveWords(query: string | undefined): string[] {
  * One page of the archive with what each filter's options would show. Each facet is counted with the other filters
  * applied but not its own, so a visitor sees how many they'd get by switching to it.
  */
-/*===== New Students =====*/
-const NEW_STUDENT_POSTS_SHOWN = 8;
-
-/** The newest posts for new students, for `/new-students`. */
-export async function listNewStudentPosts({ db }: { db: Database }): Promise<FeedItem[]> {
-  const rows = await findNewStudentArticles({ db, limit: NEW_STUDENT_POSTS_SHOWN });
-  return rows.map(toListedItem);
-}
-
 export async function listArchive({ db, input }: { db: Database; input: ArchiveInput }): Promise<ArchivePage> {
   const calendar = requestCalendar();
   const filter: ArchiveFilter = {

@@ -1,17 +1,23 @@
-# Home Feed (Mirror of hut.ac.ir)
+# Home Feed
 
-The home page's news, notices, achievements and events come from `homeFeed.get` (`src/orpc/home-feed/`). Until the
-cutover, editors keep publishing on the old site, so the feed **mirrors hut.ac.ir's homepage**. A sync reads it, stores
-what it shows, and the home page reads the stored copy. Images and files are hotlinked: the feed stores their URL on the
-old site and never copies them.
+The home page's news, notices, achievements and events come from `homeFeed.get` (`src/orpc/home-feed/`). Its articles
+come from two places, into one table (`feed_article`):
 
-Each article also gets a page here, `/articles/<id>` (`homeFeed.article`), where `<id>` is the old site's own ID for it.
-The sync reads the article's page on the old site and stores its body as Tiptap JSON (`article-body.ts`), the format
-the CMS's editor will write, so imported articles need no migration then. Once that's stored, the home page's card links
-to the page here instead of the old one.
+- **Mirrored:** until the cutover, editors keep publishing on the old site, so the feed **mirrors hut.ac.ir's
+  homepage**. A sync reads it, stores what it shows, and the home page reads the stored copy. Their images and files are
+  hotlinked: the feed stores their URL on the old site and never copies them.
+- **Written:** an admin writes articles of the same kinds on this site, in the article editor
+  ([article-editor.md](../frontend/article-editor.md)). Their photos and files are in our bucket
+  ([media.md](./media.md#article-photos-and-files)). They're mixed into the mirrored ones
+  ([Written Articles](#written-articles)).
 
-Only the source is temporary. The tables (`feed_article`, `feed_placement`), `homeFeed.get`, `homeFeed.article` and the
-pages are what an editor will write to after the cutover (see [Removing It](#removing-it)).
+Each article also gets a page here, `/articles/<id>` (`homeFeed.article`). For a mirrored one `<id>` is the old site's
+own ID for it. The sync reads the article's page on the old site and stores its body as Tiptap JSON (`article-body.ts`),
+the format the editor writes, so old and new bodies are the same. Once that's stored, the home page's card links to the
+page here instead of the old one. A written one has its page from the start.
+
+Only the crawler is temporary. The tables, `homeFeed.get`, `homeFeed.article`, the pages and the editor stay after the
+cutover (see [Removing It](#removing-it)).
 
 ## How a Sync Runs
 
@@ -29,7 +35,9 @@ timer / homeFeed.sync / pnpm crawl:home
 - **A failed run changes nothing.** If the homepage doesn't load, or any block is missing or has no valid item (the
   old site changed its layout), the run stops before writing and logs an error, which goes to the error viewer. The
   home page keeps the last good feed. The one exception is the occasion slider, which is `optional`: the editors take it
-  down between occasions, so a run without it just clears the hero's poster.
+  down between occasions, so a run without it just takes the old site's slides out of the hero's carousel.
+- **Written articles are out of its reach.** It matches stored articles on `url`, which a written one doesn't have, and
+  replacing every placement doesn't touch them, since they have none.
 - **Article pages are read once.** Every article's own page is read on the run that first sees it: for its body, the
   full title (the homepage cuts titles short with `...`), the lead paragraph and the date. Its photos are measured
   (their size lets the page reserve their space and tell a poster from a photo) and its files' sizes asked for. Later
@@ -53,11 +61,67 @@ timer / homeFeed.sync / pnpm crawl:home
 - **Persian only.** The old site's text is stored as `{ fa }` `LocalizedText`, so `/en` shows it in Persian. The
   article page says so on `/en` and keeps the body right to left.
 
+## Written Articles
+
+What the editor publishes is a `feed_article` row too, so the home page, `/news`, the article page, related lists and
+the offices' notices show it with no code of their own. Drafts and scheduled articles never get a row: they stay in
+`article_draft` until they go live ([article-editor.md](../frontend/article-editor.md)).
+
+| Column             | Mirrored                    | Written                                                  |
+| ------------------ | --------------------------- | -------------------------------------------------------- |
+| `url`              | The old site's page, unique | Null, so the sync's upsert can never reach it            |
+| `pageId`           | Null                        | Its address, `/articles/<pageId>`: `a` and 10 hex digits |
+| `body`             | Null until its page is read | Always set, so the archive's page reader skips it        |
+| `bodyEn`           | Null                        | The English body, when it has an English version         |
+| `imageUrl`         | The old site's address      | A place in our bucket (`article/<id>/full.webp`)         |
+| `title`, `summary` | `{ fa }`                    | `{ fa }`, plus `en` with an English version              |
+
+- **Addresses can't collide.** The old site's IDs are all digits and a written article's start with a letter, so
+  `getArticle` tells them apart by their first character.
+- **Mixed by date, not placed.** Written articles don't use `feed_placement`, which stays the sync's. For each block,
+  `getHomeFeed` reads the newest written articles of its kind and category and `mixWritten` puts each one **ahead of the
+  first mirrored one that's older or from the same day**. The mirrored ones keep the old site's order (it picks its own
+  featured story), and then the block is cut to its size. So a new written news story is the featured story until a
+  newer one appears on the old site.
+- **Occasion posters aren't mixed in.** A written poster reaches the hero only by being chosen
+  ([The Hero's Carousel](#the-heros-carousel)), and it isn't listed in `/news`.
+- **Addresses on the way out.** The mapper turns a bucket place into an address (`objectUrl`), and cards ask for the
+  800 px photo instead of the 1600 px one the article holds (`cardPhotoUrl`). A mirrored article's address passes through.
+- **English is whole or not at all.** On `/en` a card shows the English title and summary when there are any, and the
+  article page draws the whole English version (`bodyEn`), never the English title over the Persian body.
+
+## The Hero's Carousel
+
+`homeFeed.get`'s `heroSlides` fills the carousel in the hero's card: at most five (`MAX_SLIDES`, `hero-slide/slides.ts`),
+turned by hand.
+
+```text
+hero_slide (the admin's choices, in order)     the old slider's slides (feed_placement, kind occasion)
+  → those whose photo the article still has      → in the old site's order, skipping any chosen
+  → first                                        → in the places left
+```
+
+- **A choice, not a kind.** `/admin/hero` (`heroSlide.list`, `search`, `add`, `move`, `remove`, admin only) picks a live
+  article, written or mirrored, and one of its photos: the cover, or a photo or photo set in its Persian body
+  (`articlePhotos`). The server checks the photo is really one of the article's, so a slide can't show a picture from
+  anywhere else. An article is chosen once (a unique index on `article_id`), and choosing one never changes its row.
+- **The old slides fill in until the cutover.** The sync keeps up to five of the old slider's slides (`keep: 5` on the
+  `jclk` block). The menu lists them under the choices, marking those the choices leave no place for.
+- **A slide goes with its photo.** Publishing a written article without the chosen photo drops its slide, and the
+  editor says so (`heroSlideDropped`). Taking an article off the site deletes its row, and its slide goes with it (`on
+delete cascade`); publishing it again doesn't bring the slide back.
+- **A mirrored article can lose its photo** when the old site changes it. The crawler knows nothing of the hero, so the
+  slide stays, the home page leaves it out (`slideShown`), and the menu marks it until the admin picks another.
+- **In tests:** deleting mirrored or written `feed_article` rows deletes their slides too. A test that does so reads
+  `hero_slide` just before, and puts back the slides of the articles it restores (`home-feed/integration.test.ts`); one
+  that needs the carousel empty sets the slides aside and puts them back after (`hero-slide/integration.test.ts`).
+
 ## Archive
 
-`/news` (`homeFeed.list`) lists every stored article except the occasion posters: the homepage's, and everything the
-old site's three listings hold (`listing.server.ts`): اخبار, اطلاعیه‌ها and کارگاه‌ها و دوره‌های آموزشی, about 2,400
-posts back to 2021. They're Liferay search pages, read newest first (`?sort=createDate-&delta=60&start=<n>`).
+`/news` (`homeFeed.list`) lists every stored article except the occasion posters: the homepage's, the written ones, and
+everything the old site's three listings hold (`listing.server.ts`): اخبار, اطلاعیه‌ها and کارگاه‌ها و دوره‌های آموزشی,
+about 2,400 posts back to 2021. They're Liferay search pages, read newest first (`?sort=createDate-&delta=60&start=<n>`).
+Its search reads the titles and summaries in both languages.
 
 ```text
 timer (after the homepage) / pnpm crawl:archive
@@ -83,18 +147,18 @@ timer (after the homepage) / pnpm crawl:archive
 Each block on the old homepage is a Liferay asset publisher, found by its instance ID (`BLOCKS` in `parse.server.ts`).
 The site has no feed or open API: its headless API answers 403 and the publishers' RSS redirects. So the HTML is read.
 
-| Instance | Old block                | Kind / category              | Shown as                                             |
-| -------- | ------------------------ | ---------------------------- | ---------------------------------------------------- |
-| `ekjl`   | اخبار                    | `news` / `university`        | the featured story, two more cards and two headlines |
-| `yaez`   | tab آموزش                | `notice` / `education`       | its tab, and آخرین                                   |
-| `qicz`   | tab تحصیلات تکمیلی       | `notice` / `graduate`        | its tab, and آخرین                                   |
-| `goeq`   | tab ارتباط با صنعت       | `notice` / `industry`        | its tab, and آخرین                                   |
-| `srha`   | tab دانشجوئی و فرهنگی    | `notice` / `student`         | its tab, آخرین, and the glance band's photo          |
-| `jtsr`   | tab آموزش های آزاد       | `notice` / `openEducation`   | its tab, and آخرین                                   |
-| `djmo`   | achievements             | `achievement` / `university` | the lead achievement and two more                    |
-| `smis`   | growth and career centre | `growth` / `growth`          | the incubator section's three rows                   |
-| `qill`   | رویدادها                 | `event` / `openEducation`    | the open-education section's three cards             |
-| `jclk`   | occasion slider (hero)   | `occasion` / `university`    | the hero's poster card (its first slide); optional   |
+| Instance | Old block                | Kind / category              | Shown as                                                     |
+| -------- | ------------------------ | ---------------------------- | ------------------------------------------------------------ |
+| `ekjl`   | اخبار                    | `news` / `university`        | the featured story, two more cards and two headlines         |
+| `yaez`   | tab آموزش                | `notice` / `education`       | its tab, and آخرین                                           |
+| `qicz`   | tab تحصیلات تکمیلی       | `notice` / `graduate`        | its tab, and آخرین                                           |
+| `goeq`   | tab ارتباط با صنعت       | `notice` / `industry`        | its tab, and آخرین                                           |
+| `srha`   | tab دانشجوئی و فرهنگی    | `notice` / `student`         | its tab, آخرین, and the glance band's photo                  |
+| `jtsr`   | tab آموزش های آزاد       | `notice` / `openEducation`   | its tab, and آخرین                                           |
+| `djmo`   | achievements             | `achievement` / `university` | the lead achievement and two more                            |
+| `smis`   | growth and career centre | `growth` / `growth`          | the incubator section's three rows                           |
+| `qill`   | رویدادها                 | `event` / `openEducation`    | the open-education section's three cards                     |
+| `jclk`   | occasion slider (hero)   | `occasion` / `university`    | the hero's carousel, after the choices; up to five; optional |
 
 Dates are Gregorian, written into the page's scripts (`moment('2026 10 25', 'YYYY MM DD')`).
 
@@ -146,6 +210,10 @@ At the cutover, when the new site's editors take over:
    `startHomeFeedSync()` call in `src/server.ts`.
 3. Remove both variables from `src/env.server.ts`, `.env.example`, `.env.production.example`, `compose.prod.yaml`,
    the deploy tool's settings registry (`tools/deploy/internal/settings/settings.go`) and `playwright.config.ts`.
-4. Keep the tables, `homeFeed.get`, `homeFeed.article`, `homeFeed.list` and `article-body.ts`. Editors' tools write
-   the same rows; a placement says where an article shows. Articles written here have no old-site ID, so the page's
-   address needs an ID of their own then.
+4. Keep the tables, `homeFeed.get`, `homeFeed.article`, `homeFeed.list`, `article-body.ts` and `article-text.ts` (the
+   cleaning the editor shares). The editor already writes the same rows, with addresses of their own (`pageId`).
+5. Decide what the home page's blocks show once the mirrored lists stop changing: `mixWritten` and `feed_placement`
+   stay or go together. The old slider's slides stop with the sync: drop `findPlacedPosters`, `posterPlaces` and the
+   menu's old-slides section, so `heroSlides` is the choices alone.
+6. Copying the old site's photos and files into storage changes the addresses mirrored articles hold, so it has to
+   update `hero_slide.photo` too, or those slides stop being shown.

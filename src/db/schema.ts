@@ -541,7 +541,7 @@ export const feedArticle = pgTable(
     /** The lead paragraph, whole; cards cut it short. */
     summary: jsonb("summary").$type<LocalizedText>(),
     publishedOn: date("published_on", { mode: "string" }),
-    /** Hotlinked from the old site, never copied. */
+    /** The cover: hotlinked from the old site and never copied, or a written article's place in our bucket. */
     imageUrl: text("image_url"),
     imageWidth: integer("image_width"),
     imageHeight: integer("image_height"),

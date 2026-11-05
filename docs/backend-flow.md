@@ -3,13 +3,14 @@
 Start here for any API work. Follow the steps in order for every new feature, skipping the ones it doesn't need. Each
 step links to the doc that holds its rules. Read that doc when you reach the step.
 
-| Doc                                                  | Covers                                                                               |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| [backend/architecture.md](./backend/architecture.md) | Structure, layers, contracts, validation, errors, middleware, auth, database, naming |
-| [backend/logging.md](./backend/logging.md)           | Writing logs, error reporting (error viewer), request timing, slow-request reports   |
-| [backend/media.md](./backend/media.md)               | Image uploads, processing, storage and rendering                                     |
-| [backend/home-feed.md](./backend/home-feed.md)       | The home page's feed, mirrored from hut.ac.ir until the cutover                      |
-| [deployment.md](./deployment.md)                     | Production stack, deploying, migrations in production, health check, backups         |
+| Doc                                                        | Covers                                                                               |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [backend/architecture.md](./backend/architecture.md)       | Structure, layers, contracts, validation, errors, middleware, auth, database, naming |
+| [backend/logging.md](./backend/logging.md)                 | Writing logs, error reporting (error viewer), request timing, slow-request reports   |
+| [backend/media.md](./backend/media.md)                     | Image uploads, processing, storage and rendering; files; an article's photos         |
+| [backend/home-feed.md](./backend/home-feed.md)             | The home page's feed: mirrored from hut.ac.ir until the cutover, and written here    |
+| [frontend/article-editor.md](./frontend/article-editor.md) | The article editor's drafts, publishing, scheduling and the hero's carousel          |
+| [deployment.md](./deployment.md)                           | Production stack, deploying, migrations in production, health check, backups         |
 
 The `note` feature (`src/orpc/note/`) is the worked example. Copy its shape.
 

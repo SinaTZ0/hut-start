@@ -15,6 +15,7 @@ decide. The `notes` route (`src/routes/notes/`) is the worked example.
 | [frontend/seo.md](./frontend/seo.md)                           | Page meta, link previews, what to index, the sitemap       |
 | [frontend/i18n.md](./frontend/i18n.md)                         | Messages, Persian and English, direction, numbers, dates   |
 | [frontend/editable-pages.md](./frontend/editable-pages.md)     | Letting an admin change a page's content from the page     |
+| [frontend/article-editor.md](./frontend/article-editor.md)     | Writing articles, their states, the hero's carousel        |
 | [backend/media.md](./backend/media.md)                         | Uploading and rendering images                             |
 
 ## Steps

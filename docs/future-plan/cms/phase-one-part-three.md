@@ -1,6 +1,8 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7), and schedule it to go live by itself (step 8), and give it a whole English version (step 9). Last updated 2026-11-05.
+Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7), and schedule it to go live by itself (step 8), and give it a whole English version (step 9). The hero's carousel is
+chosen in its own menu (steps 10 and 11), and the docs are written (step 12): the guide is
+[docs/frontend/article-editor.md](../../frontend/article-editor.md). Every step is built. Last updated 2026-11-06.
 
 ## Why
 
@@ -313,20 +315,20 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 
 ## Build Order
 
-| Step                                                                                               | State       |
-| -------------------------------------------------------------------------------------------------- | ----------- |
-| 1. A mockup of the writing page in `.tmp-claude/article-editor/`, for your OK                      | Done        |
-| 2. Tables, migration, save and publish procedures, tests                                           | Done        |
-| 3. Move the article page's parts to `components/shared/`, draw written articles publicly           | Done        |
-| 4. Mix written articles into the home page                                                         | Done        |
-| 5. List and writing page: text, headings, lists, links, autosave                                   | Done        |
-| 6. Photos, photo sets, files, tables, cover                                                        | Done        |
-| 7. Preview and the states' buttons                                                                 | Done        |
-| 8. Scheduling                                                                                      | Done        |
-| 9. English version                                                                                 | Done        |
-| 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Done        |
-| 11. `hero_slide`, the `/admin/hero` menu, the carousel, and occasion posters in the editor         | Done        |
-| 12. Docs: `home-feed.md`, `media.md`, a guide for the editor                                       | Not started |
+| Step                                                                                               | State |
+| -------------------------------------------------------------------------------------------------- | ----- |
+| 1. A mockup of the writing page in `.tmp-claude/article-editor/`, for your OK                      | Done  |
+| 2. Tables, migration, save and publish procedures, tests                                           | Done  |
+| 3. Move the article page's parts to `components/shared/`, draw written articles publicly           | Done  |
+| 4. Mix written articles into the home page                                                         | Done  |
+| 5. List and writing page: text, headings, lists, links, autosave                                   | Done  |
+| 6. Photos, photo sets, files, tables, cover                                                        | Done  |
+| 7. Preview and the states' buttons                                                                 | Done  |
+| 8. Scheduling                                                                                      | Done  |
+| 9. English version                                                                                 | Done  |
+| 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Done  |
+| 11. `hero_slide`, the `/admin/hero` menu, the carousel, and occasion posters in the editor         | Done  |
+| 12. Docs: `home-feed.md`, `media.md`, a guide for the editor                                       | Done  |
 
 Tests stay few and cover what matters: only an admin reaches any of this, a draft or scheduled article is never readable
 publicly, a crawler run leaves written articles alone, a due article publishes once, and English can't go out half done.
