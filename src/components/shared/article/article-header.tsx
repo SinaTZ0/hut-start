@@ -10,6 +10,7 @@ import {
 } from "#/components/primitive/breadcrumb/breadcrumb";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { formatDate, formatRelativeDays, isoToDate } from "#/lib/locale";
+import { persianLineDirection } from "#/lib/persian-text";
 import { archiveHref, KIND_LABELS } from "#/lib/university/feed";
 import { ARCHIVE_KINDS, type ArchiveKind } from "#/orpc/home-feed/constants";
 import type { Article } from "#/orpc/home-feed/contract";
@@ -96,7 +97,7 @@ export function ArticleHeader({ article }: { article: Article }) {
             </>
           )}
         </p>
-        <h1 id="article-title" dir="auto" className="text-h2 text-balance text-heading">
+        <h1 id="article-title" dir={persianLineDirection(article.title)} className="text-h2 text-balance text-heading">
           {article.title}
         </h1>
       </div>
@@ -122,7 +123,7 @@ export function ArticleHeader({ article }: { article: Article }) {
       {/*===== Lead =====*/}
       {getLocale() !== "fa" && <p className="text-body-sm text-muted-foreground">{m.article_persian_only()}</p>}
       {article.summary && (
-        <p dir="auto" lang="fa" className="text-body-lg text-foreground">
+        <p dir={persianLineDirection(article.summary)} lang="fa" className="text-body-lg text-foreground">
           {article.summary}
         </p>
       )}

@@ -269,8 +269,10 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 - **Pasting:** anything outside this list drops away by itself, which is what cleans up Word's styling.
 - **Cleaning:** on publish, Persian text goes through the same cleaning as imports (`normalizePersianText`, Persian digits),
   and the English version doesn't. That code moves out of `validation.ts`, which is deleted at the cutover.
-- **Direction:** the Persian tab is right to left, the English tab left to right, and a line in the other language keeps
-  reading correctly on its own.
+- **Direction:** the Persian tab is right to left and the English tab left to right. In the Persian one, a line reads right to
+  left if it has any Persian letter, whatever word it starts with, and left to right if it has none (`persianLineDirection`).
+  A line with no letters follows the article. The page and the editor use the same function, for mirrored articles too. A list
+  keeps its markers and a table its columns on the article's side: only the text inside turns.
 - **Undo:** stops at a publish or a discard. A publish may have deleted the files of what undo would bring back, and a discard
   has already asked.
 - **Page weight:** visitors must not download the editor. It sits only in the writing page's route, and the build confirms it.
@@ -329,11 +331,12 @@ when committing.
 - **Persian typing:** the half-space (ZWNJ) and pasting from Word and Telegram, tried by hand in the real editor. A typed
   half-space and a Word-like paste passed in a test browser in step 5, but a real Persian keyboard and real Word and Telegram
   clipboards still need your hands.
-- **A line in the other language:** tested against the preview in step 7, and neither side is right alone. The editor decides
-  by a line's first letter, so a Persian sentence starting with a Latin word («HTML یک زبان است») reads left to right and its
-  full stop lands on the wrong side. The page sets everything right to left, so a pure English line sits on the right, with its
-  full stop on the wrong side. Waiting for your decision, with the comparison in
-  `.tmp-claude/article-editor/step7/shots/line-direction.png`.
+- **A line in the other language:** settled in step 7. Tested against the preview, neither side was right alone: the editor
+  went by a line's first letter, so «HTML یک زبان است» read left to right, and the page set everything right to left, so a pure
+  English line sat on the right with its full stop on the wrong side. By your word, both now use one rule, under
+  [The Editor](#the-editor). The English version in step 9 needs the same rule the other way round.
+- **Digits in an English line:** cleaning turns all digits in the Persian body into Persian ones, so «Version 3.12» goes out as
+  «Version ۳.۱۲». Imports do the same. Left as it is unless you want a line with no Persian letters to keep its digits.
 
 - **A pasted table with merged cells:** it comes in as a plain rectangle, and the row is filled out with empty cells, which can land before the text rather than after it. Several paragraphs in a cell become one with line breaks. Tried with Word-like HTML in step 6; a real Word clipboard still needs your hands.
 

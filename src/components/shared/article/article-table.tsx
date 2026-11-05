@@ -1,5 +1,5 @@
 import type { ArticleTable as ArticleTableNode } from "#/orpc/home-feed/article-body";
-import { ArticleInline, inlineText } from "./article-inline";
+import { ArticleLine, inlineText } from "./article-inline";
 
 /*===== Article Table =====*/
 
@@ -21,7 +21,7 @@ export function ArticleTable({ table }: { table: ArticleTableNode }) {
             {head.content.map((cell, index) => (
               <th key={index} scope="col" className="bg-muted px-4 py-2.5 text-start font-extrabold text-heading">
                 {cell.content.map((paragraph, at) => (
-                  <ArticleInline key={at} nodes={paragraph.content} />
+                  <ArticleLine key={at} nodes={paragraph.content} />
                 ))}
               </th>
             ))}
@@ -42,7 +42,7 @@ export function ArticleTable({ table }: { table: ArticleTableNode }) {
                     {labels[index]}
                   </span>
                   {cell.content.map((paragraph, at) => (
-                    <ArticleInline key={at} nodes={paragraph.content} />
+                    <ArticleLine key={at} nodes={paragraph.content} />
                   ))}
                 </td>
               ))}

@@ -10,6 +10,7 @@ import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { Separator } from "#/components/primitive/separator/separator";
 import { Textarea } from "#/components/primitive/textarea/textarea";
 import { CATEGORY_LABELS } from "#/components/shared/article/content";
+import { persianLineDirection } from "#/lib/persian-text";
 import { ArticleStateBadge } from "#/components/shared/article-state/article-state";
 import { KIND_LABELS } from "#/lib/university/feed";
 import { articleContentSchema, KIND_CATEGORY, type ArticleContent } from "#/orpc/article-draft/content";
@@ -181,6 +182,7 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
                 <Textarea
                   {...textFieldProps}
                   id="article-title"
+                  dir={persianLineDirection(content.title)}
                   aria-label={m.article_editor_title_placeholder()}
                   placeholder={m.article_editor_title_placeholder()}
                   value={content.title}
@@ -192,6 +194,7 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
                 <Textarea
                   {...textFieldProps}
                   id="article-summary"
+                  dir={persianLineDirection(content.summary)}
                   aria-label={m.article_editor_summary_placeholder()}
                   placeholder={m.article_editor_summary_placeholder()}
                   value={content.summary}

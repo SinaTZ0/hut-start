@@ -1,10 +1,11 @@
+import { persianLineDirection } from "#/lib/persian-text";
 import type { ArticleAttachment, ArticleBlock, ArticleImage } from "#/orpc/home-feed/article-body";
 import type { Article } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
 import { ArticleAttachments } from "./article-attachments";
 import { ArticleFigure } from "./article-figure";
 import { ArticleGallery } from "./article-gallery";
-import { ArticleInline } from "./article-inline";
+import { ArticleInline, ArticleLine, inlineText } from "./article-inline";
 import { ArticleTable } from "./article-table";
 
 /*===== Grouping =====*/
@@ -43,7 +44,7 @@ function Block({ block }: { block: Group }) {
   switch (block.type) {
     case "paragraph":
       return (
-        <p>
+        <p dir={persianLineDirection(inlineText(block.content))}>
           <ArticleInline nodes={block.content} />
         </p>
       );
@@ -51,6 +52,7 @@ function Block({ block }: { block: Group }) {
       const Heading = block.attrs.level === 2 ? "h2" : "h3";
       return (
         <Heading
+          dir={persianLineDirection(inlineText(block.content))}
           className={
             block.attrs.level === 2 ? "mt-5 text-h4 text-heading" : "mt-3 text-prose font-extrabold text-heading"
           }
@@ -69,7 +71,7 @@ function Block({ block }: { block: Group }) {
           {block.content.map((item, index) => (
             <li key={index} className="text-justify hyphens-auto">
               {item.content.map((paragraph, at) => (
-                <ArticleInline key={at} nodes={paragraph.content} />
+                <ArticleLine key={at} nodes={paragraph.content} />
               ))}
             </li>
           ))}
@@ -101,7 +103,8 @@ function Block({ block }: { block: Group }) {
 
 /**
  * The article's body, from its Tiptap JSON, in one reading column. It's Persian on the English page too (the old site
- * has no translations), so it's marked as such and keeps its own direction. The sign-off closes it.
+ * has no translations), so it's marked as such and keeps its own direction, with each line reading as `persianLineDirection`
+ * says. The sign-off closes it.
  */
 export function ArticleBody({ article }: { article: Article }) {
   return (

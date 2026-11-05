@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { SiteLink } from "#/components/shared/site-link/site-link";
+import { persianLineDirection } from "#/lib/persian-text";
 import type { ArticleInline as ArticleInlineNode } from "#/orpc/home-feed/article-body";
 
 /*===== Text =====*/
@@ -37,4 +38,18 @@ export function ArticleInline({ nodes }: { nodes: ArticleInlineNode[] | undefine
     }
     return <span key={index}>{content}</span>;
   });
+}
+
+/*===== Article Line =====*/
+
+/**
+ * A list item's or table cell's text, reading in its own direction («C++») while what holds it keeps the article's, so a list
+ * keeps its markers on one side and a column stays lined up with its header.
+ */
+export function ArticleLine({ nodes }: { nodes: ArticleInlineNode[] | undefined }) {
+  return (
+    <span dir={persianLineDirection(inlineText(nodes))}>
+      <ArticleInline nodes={nodes} />
+    </span>
+  );
 }

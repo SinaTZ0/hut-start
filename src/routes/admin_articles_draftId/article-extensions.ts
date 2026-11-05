@@ -9,6 +9,7 @@ import { ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import type { ComponentType } from "react";
 
+import { persianLineDirection } from "#/lib/persian-text";
 import { isEmptyTextBlock } from "#/orpc/article-draft/validation";
 import { articleBodySchema, isAllowedArticleLink, type ArticleBody } from "#/orpc/home-feed/article-body";
 import { FileNode, GalleryNode, PhotoNode } from "./components/block-nodes";
@@ -127,6 +128,45 @@ const BlockRuns = Extension.create({
         apply: (tr, old) => (tr.docChanged ? runDecorations(tr.doc) : old),
       },
       props: { decorations: (state: EditorState) => blockRunsKey.getState(state) },
+    }),
+  ],
+});
+
+/*===== Line Direction =====*/
+
+/**
+ * Each line as the page will set it (`persianLineDirection`), on what the page sets it on. Only left to right needs saying,
+ * since everything around is right to left. Nothing is stored: the page works it out from the text too.
+ */
+function directionDecorations(doc: ProseMirrorNode): DecorationSet {
+  const decorations: Decoration[] = [];
+  doc.descendants((node, pos, parent) => {
+    if (!node.isTextblock) return;
+    if (persianLineDirection(node.textContent) === "ltr") {
+      const end = pos + node.nodeSize;
+      // A list keeps its markers on one side and a column stays lined up, so only the text inside turns.
+      const inline = parent?.type.name !== "doc";
+      decorations.push(
+        inline ? Decoration.inline(pos + 1, end - 1, { dir: "ltr" }) : Decoration.node(pos, end, { dir: "ltr" }),
+      );
+    }
+    return false;
+  });
+  return DecorationSet.create(doc, decorations);
+}
+
+const lineDirectionKey = new PluginKey<DecorationSet>("articleLineDirection");
+
+const LineDirection = Extension.create({
+  name: "articleLineDirection",
+  addProseMirrorPlugins: () => [
+    new Plugin<DecorationSet>({
+      key: lineDirectionKey,
+      state: {
+        init: (_, state) => directionDecorations(state.doc),
+        apply: (tr, old) => (tr.docChanged ? directionDecorations(tr.doc) : old),
+      },
+      props: { decorations: (state: EditorState) => lineDirectionKey.getState(state) },
     }),
   ],
 });
@@ -261,6 +301,7 @@ export const ARTICLE_EXTENSIONS = [
   FileBlock,
   TypingBelowBlocks,
   BlockRuns,
+  LineDirection,
   SelectedTable,
   Table.configure({ allowTableNodeSelection: false }),
   TableRow,

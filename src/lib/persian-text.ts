@@ -79,3 +79,21 @@ export function matchesSearch(words: string[], texts: (string | null | undefined
   const text = searchable(texts.filter(Boolean).join(" "));
   return words.every((word) => text.includes(word));
 }
+
+/*===== Line Direction =====*/
+// A letter of the Arabic script, which Persian is written in. Digits aren't letters: cleaning turns a line's Latin digits into
+// Persian ones, and that mustn't change which way it reads.
+const PERSIAN_LETTER = /(?=\p{Script=Arabic})\p{L}/u;
+const ANY_LETTER = /\p{L}/u;
+
+/**
+ * The direction a line of a Persian article reads in. A sentence is Persian if it has any Persian in it, whatever word it
+ * starts with («HTML یک زبان است»), and only a line with no Persian letters at all reads left to right. The editor and the
+ * article page both use this, so a line sits where it will end up.
+ *
+ * @returns Undefined for a line with no letters (empty, or only digits), which follows whatever is around it.
+ */
+export function persianLineDirection(line: string): "rtl" | "ltr" | undefined {
+  if (PERSIAN_LETTER.test(line)) return "rtl";
+  return ANY_LETTER.test(line) ? "ltr" : undefined;
+}

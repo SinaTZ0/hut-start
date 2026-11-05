@@ -727,16 +727,6 @@
   --ring: var(--edit-edge);
 }
 
-/* Each line of typed text reads in its own direction, by its first letter. A line with no letters counts as left to right,
-   which in a Persian article puts the caret on the wrong side of an empty one, so an empty field follows the article. */
-@utility bidi-plaintext {
-  unicode-bidi: plaintext;
-
-  &:placeholder-shown {
-    unicode-bidi: normal;
-  }
-}
-
 /* The body as it's being written. Tiptap draws plain elements, so this sets on them what `ArticleBody` sets with classes. The
    writing page only has to look close to the article (the preview is the exact one), but its type and spacing should match. */
 @utility article-writing {
@@ -810,17 +800,6 @@
 
   & .selectedCell {
     @apply bg-edit-surface;
-  }
-
-  & p,
-  & h2,
-  & h3 {
-    unicode-bidi: plaintext;
-
-    /* An empty line follows the article, as in `bidi-plaintext`. All the editor leaves in one is this break. */
-    &:has(> .ProseMirror-trailingBreak:only-child) {
-      unicode-bidi: normal;
-    }
   }
 
   & h2 {
