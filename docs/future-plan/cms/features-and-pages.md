@@ -34,7 +34,8 @@ The design and reasoning are in [cms-plan.md](./cms-plan.md).
   - Units and entries: add, remove, edit, reorder.
   - Separate from department members, by choice.
 - **Blog**
-  - New: list and post pages, using the same rich-text editor. See Open Question 5 in the plan.
+  - Dropped for now ([phase-one-part-three.md](./phase-one-part-three.md)). Was: list and post pages, using the same
+    rich-text editor.
 - **Submissions inbox** **Proposed**
   - Read feedback and consultation submissions and update their status. They're stored today, but nothing can read them.
 
@@ -200,7 +201,7 @@ from Create/Edit, including a new department.
 ### `/blog`, `/blog/$slug` (new)
 
 - **Blog**
-  - Depends on Open Question 5 in the plan. If a blog is a new article kind, these may reuse the archive and article pages.
+  - Dropped for now with the blog itself ([phase-one-part-three.md](./phase-one-part-three.md)).
 
 ### `/calendar` (and `/calendar.ics`)
 

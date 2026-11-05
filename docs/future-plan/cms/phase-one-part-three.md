@@ -1,8 +1,9 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7), and schedule it to go live by itself (step 8), and give it a whole English version (step 9). The hero's carousel is
-chosen in its own menu (steps 10 and 11), and the docs are written (step 12): the guide is
-[docs/frontend/article-editor.md](../../frontend/article-editor.md). Every step is built. Last updated 2026-11-06.
+Status: every step is built and committed on `main`, not pushed. An admin writes, previews, publishes, schedules and
+translates articles, and chooses the hero's carousel in its own menu. How it works and where to change it is in
+[docs/frontend/article-editor.md](../../frontend/article-editor.md). Your own try of `/admin/articles` is still the real
+test, and the hand checks under [To Check While Building](#to-check-while-building) wait for it. Last updated 2026-11-06.
 
 ## Why
 
@@ -333,8 +334,10 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 Tests stay few and cover what matters: only an admin reaches any of this, a draft or scheduled article is never readable
 publicly, a crawler run leaves written articles alone, a due article publishes once, and English can't go out half done.
 
-**Reaching the server:** the migration runs on update and no seed is needed, but check with the `how-update-server` skill
-when committing.
+**Reaching the server:** push, then `deploy/deploy.sh update`, which ships part two's unpushed work too. Part three's
+share is three migrations (`0009_article-editor`, `0010_article-schedule`, `0011_hero-slide`) and one step,
+`20261106-0034-hero-old-slides`. That step reads the old site's homepage once, as the timer would within half an hour, so
+the carousel has its slides right away. It overwrites nothing.
 
 ## To Check While Building
 
@@ -353,13 +356,14 @@ when committing.
   [The Editor](#the-editor), and the English version uses it the other way round.
 - **Digits in an English line:** cleaning turns all digits in the Persian body into Persian ones, so «Version 3.12» goes out as
   «Version ۳.۱۲». Imports do the same. Left as it is unless you want a line with no Persian letters to keep its digits.
-
 - **The hero's slides, built in step 11:** the old site's occasion slider held four slides, not one, so by your word the
-  crawler keeps up to five and they fill the places the admin's choices leave, never taking one. If the old site changes a mirrored article and its chosen photo goes, the home page leaves that slide out
-  and the menu marks it, since the crawler knows nothing of the hero. Slides of different title lengths share the tallest
-  one's height, so the card doesn't jump as it turns, at the cost of a gap under a one-line title.
-
-- **A pasted table with merged cells:** it comes in as a plain rectangle, and the row is filled out with empty cells, which can land before the text rather than after it. Several paragraphs in a cell become one with line breaks. Tried with Word-like HTML in step 6; a real Word clipboard still needs your hands.
+  crawler keeps up to five and they fill the places the admin's choices leave, never taking one. If the old site changes a
+  mirrored article and its chosen photo goes, the home page leaves that slide out and the menu marks it, since the crawler
+  knows nothing of the hero. Slides of different title lengths share the tallest one's height, so the card doesn't jump as
+  it turns, at the cost of a gap under a one-line title.
+- **A pasted table with merged cells:** it comes in as a plain rectangle, and the row is filled out with empty cells, which
+  can land before the text rather than after it. Several paragraphs in a cell become one with line breaks. Tried with
+  Word-like HTML in step 6; a real Word clipboard still needs your hands.
 
 ## Left Out
 

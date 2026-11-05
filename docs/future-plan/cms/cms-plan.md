@@ -1,6 +1,8 @@
 # CMS Plan
 
-Status: planning, nothing built. Last updated 2026-11-04.
+Status: phase one is built, not pushed: editing on the page ([phase-one.md](./phase-one.md),
+[phase-one-part-two.md](./phase-one-part-two.md)) and the article editor
+([phase-one-part-three.md](./phase-one-part-three.md)). Create/Edit isn't started. Last updated 2026-11-06.
 Feature details and the per-page breakdown are in [features-and-pages.md](./features-and-pages.md).
 
 ## Goal
@@ -221,9 +223,9 @@ Steps 1 and 2 are cheap and can change the plan, so they come first.
 3. Pi Durable: confirm the recommendation?
 4. What does "workspace" mean? Asked earlier and never settled. The per-request clones may already cover it.
 5. Blog: its own table and URLs, or a new kind of `feed_article`? Recommendation: a new kind, since editor, archive and
-   article page already exist.
+   article page already exist. **Settled in part three: no blog for now.**
 6. Home page placement: what decides which articles appear there after the crawler goes? Recommendation: newest per
-   category, plus a pin.
+   category, plus a pin. **Part three mixes written articles in by date until the cutover; after it, still open.**
 7. Feedback and consultation submissions are stored, but nothing can read them. Who reads them, and where? See
    features-and-pages.md.
 8. What's the review time in the agreement?

@@ -1,4 +1,4 @@
-# CMS: Next Steps
+# CMS Phase One, Part Two: Next Steps
 
 The plan and its rules are in [phase-one-part-two.md](./phase-one-part-two.md). Last updated 2026-11-04.
 
