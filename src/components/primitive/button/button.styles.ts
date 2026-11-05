@@ -54,6 +54,19 @@ const twVariant = defineStyles({
     hover: "hover:bg-edit-hover",
     state: "aria-expanded:bg-edit-hover",
   },
+  // The same tool beside the solid one, as its quieter choice.
+  "edit-quiet": {
+    appearance: "border-edit bg-transparent text-edit",
+    focus: "focus-visible:outline-edit-edge",
+    hover: "hover:bg-edit-surface",
+    state: "aria-expanded:bg-edit-surface",
+  },
+  // The way out of a band that's itself the solid edit colour.
+  "edit-on-band": {
+    appearance: "bg-edit-foreground text-edit",
+    focus: "focus-visible:outline-edit-foreground",
+    hover: "hover:bg-edit-surface",
+  },
   // One of a writing tool's actions, beside toggles of the same look: the writing page's toolbar. Use with the `tool` size.
   "edit-tool": {
     appearance: "bg-transparent text-heading",
@@ -132,6 +145,11 @@ const twVariant = defineStyles({
   destructive: {
     appearance: "bg-destructive-surface text-destructive",
     hover: "hover:border-destructive",
+  },
+  // Something still to be done, which takes you there.
+  warning: {
+    appearance: "text-warning",
+    hover: "hover:bg-warning-surface",
   },
   link: {
     appearance: "text-brand-text underline-offset-4",

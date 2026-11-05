@@ -151,8 +151,13 @@ export async function getArticle({
       : undefined;
   if (!article?.kind || !article.category) return { kind: "not-found" };
 
+  return { kind: "success", article: await drawnArticle({ db, article }) };
+}
+
+/** A stored article as its page shows it. The editor's preview comes through here too, so it's what a visitor would get. */
+export async function drawnArticle({ db, article }: { db: Database; article: FeedArticleRecord }): Promise<Article> {
   const related = await findRelatedArticles({ db, article, limit: RELATED_SHOWN });
-  return { kind: "success", article: toArticle({ article, related }) };
+  return toArticle({ article, related });
 }
 
 /*===== Archive =====*/

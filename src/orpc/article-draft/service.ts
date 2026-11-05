@@ -16,6 +16,7 @@ import {
   deleteLiveArticle,
   findDraft,
   findDraftAssets,
+  findDraftIdByPage,
   findDrafts,
   insertDraft,
   insertDraftAsset,
@@ -28,6 +29,8 @@ import {
   type LiveArticleValues,
 } from "#/orpc/article-draft/repository";
 import { keepAllowed, parsePublishable, usedAssetKeys, type PublishableContent } from "#/orpc/article-draft/validation";
+import type { Article } from "#/orpc/home-feed/contract";
+import { drawnArticle } from "#/orpc/home-feed/service";
 import { getMediaVariantSize, MEDIA_VARIANTS } from "#/orpc/media/constants";
 import { attachMedia, discardMedia, releaseMedia, uploadMedia } from "#/orpc/media/service";
 
@@ -54,6 +57,61 @@ async function freshDraft({ db, id }: { db: Database; id: string }): Promise<Don
   const draft = await findDraft({ db, id });
   if (!draft) throw new Error(`Article draft ${id} is gone right after being changed`);
   return { kind: "success", draft: toArticleDraft(draft) };
+}
+
+export async function findDraftForPage({
+  db,
+  pageId,
+}: {
+  db: Database;
+  pageId: string;
+}): Promise<{ id: string } | null> {
+  return (await findDraftIdByPage({ db, pageId })) ?? null;
+}
+
+/*===== Preview =====*/
+const VISITORS_SEE = { draft: "nothing", scheduled: "nothing", changed: "older", published: "this" } as const;
+
+/**
+ * The saved working copy as the page would show it if it went out now (rule 5): cleaned as a publish cleans it, as far as
+ * it can be yet, and dated today unless it's already live. It goes through the public page's own code, as an unsaved row.
+ */
+export async function previewDraft({ db, id }: { db: Database; id: string }): Promise<
+  | {
+      kind: "success";
+      article: Article | null;
+      visitorsSee: (typeof VISITORS_SEE)[keyof typeof VISITORS_SEE];
+    }
+  | NotFound
+> {
+  const draft = await findDraft({ db, id });
+  if (!draft) return { kind: "not-found" };
+
+  const state = draftState(draft);
+  const parsed = parsePublishable(draft.content);
+  const content = parsed.ok ? parsed.content : draft.content;
+  const visitorsSee = draft.feedArticleId && state === "scheduled" ? "older" : VISITORS_SEE[state];
+
+  const { kind } = content;
+  if (!kind || !(KIND_CATEGORY[kind] ?? content.category)) return { kind: "success", article: null, visitorsSee };
+
+  const article = await drawnArticle({
+    db,
+    article: {
+      ...liveValues({ ...content, kind }),
+      // The live row's own, so the three shown under it don't include it.
+      id: draft.feedArticleId ?? draft.id,
+      url: null,
+      sourceAssetId: null,
+      pageId: draft.pageId,
+      topics: [],
+      publishedOn: draft.publishedOn ?? todayInIran(),
+      enrichedAt: null,
+      createdAt: draft.createdAt,
+      updatedAt: draft.updatedAt,
+    },
+  });
+  return { kind: "success", article, visitorsSee };
 }
 
 /*===== Create =====*/

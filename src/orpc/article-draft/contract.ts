@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ARTICLE_DRAFT_STATES, articleContentSchema } from "#/orpc/article-draft/content";
 import { commonErrors, errorDataSchema } from "#/orpc/errors";
 import { FEED_KINDS } from "#/orpc/home-feed/constants";
+import { articleSchema } from "#/orpc/home-feed/contract";
 import { authErrors, roleErrors } from "#/orpc/middleware/auth/auth.errors";
 
 /*===== Schemas =====*/
@@ -95,6 +96,27 @@ export const getArticleDraftContract = oc
   .input(idInputSchema)
   .output(articleDraftSchema);
 
+/**
+ * The saved working copy, as its page would show it now. `article` is null until it has what a page can't be drawn without:
+ * a kind, and for a notice its section.
+ */
+export const previewArticleDraftContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors })
+  .input(idInputSchema)
+  .output(
+    z.object({
+      article: articleSchema.nullable(),
+      /** What visitors get at this address meanwhile: `nothing`, an `older` version, or `this` very text. */
+      visitorsSee: z.enum(["nothing", "older", "this"]),
+    }),
+  );
+
+/** Which working copy a written article's public page came from, for the admin's Edit button. */
+export const findArticleDraftForPageContract = oc
+  .errors(accessErrors)
+  .input(z.strictObject({ pageId: z.string() }))
+  .output(z.object({ id: z.string() }).nullable());
+
 /** Starts a new, empty article. */
 export const createArticleDraftContract = oc.errors(accessErrors).output(articleDraftSchema);
 
@@ -149,6 +171,8 @@ export const uploadArticleFileContract = oc
 export const articleDraftContract = {
   list: listArticleDraftsContract,
   get: getArticleDraftContract,
+  preview: previewArticleDraftContract,
+  findForPage: findArticleDraftForPageContract,
   create: createArticleDraftContract,
   save: saveArticleDraftContract,
   publish: publishArticleDraftContract,

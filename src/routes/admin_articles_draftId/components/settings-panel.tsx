@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Field, FieldLabel } from "#/components/primitive/field/field";
 import { Input } from "#/components/primitive/input/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/primitive/select/select";
@@ -19,10 +21,12 @@ export function SettingsPanel({
   content,
   disabled,
   onChange,
+  children,
 }: {
   content: ArticleContent;
   disabled: boolean;
   onChange: (patch: Partial<ArticleContent>) => void;
+  children: ReactNode;
 }) {
   const kinds = Object.fromEntries(WRITABLE_KINDS.map((kind) => [kind, KIND_LABELS[kind].one()]));
   const categories = Object.fromEntries(NOTICE_CATEGORIES.map((category) => [category, CATEGORY_LABELS[category]()]));
@@ -81,6 +85,8 @@ export function SettingsPanel({
           onChange={(event) => onChange({ source: event.target.value })}
         />
       </Field>
+
+      {children}
     </aside>
   );
 }

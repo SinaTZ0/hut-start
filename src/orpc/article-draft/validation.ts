@@ -99,28 +99,32 @@ function blockHasContent(block: ArticleBlock): boolean {
   }
 }
 
-/** The Persian body as it goes out: cleaned like imported text. */
+/** A line with nothing on it. The page's blocks have their own spacing, so an article has none: one would only widen a gap. */
+export function isEmptyTextBlock(block: ArticleBlock): boolean {
+  return (block.type === "paragraph" || block.type === "heading") && !block.content?.length;
+}
+
+function cleanPersianBlock(block: ArticleBlock): ArticleBlock {
+  switch (block.type) {
+    case "image":
+      return { ...block, attrs: { ...block.attrs, alt: normalizePersianText(block.attrs.alt) } };
+    case "gallery":
+      return {
+        ...block,
+        attrs: {
+          images: block.attrs.images.map((image) => ({ ...image, alt: normalizePersianText(image.alt) })),
+        },
+      };
+    case "attachment":
+      return { ...block, attrs: { ...block.attrs, label: cleanLine(block.attrs.label) } };
+    default:
+      return mapBlockRuns({ block, mapRun: cleanRun });
+  }
+}
+
+/** The Persian body as it goes out: cleaned like imported text. A line of only invisible characters is left with nothing. */
 function cleanPersianBody(body: ArticleBody): ArticleBody {
-  return {
-    type: "doc",
-    content: body.content.map((block) => {
-      switch (block.type) {
-        case "image":
-          return { ...block, attrs: { ...block.attrs, alt: normalizePersianText(block.attrs.alt) } };
-        case "gallery":
-          return {
-            ...block,
-            attrs: {
-              images: block.attrs.images.map((image) => ({ ...image, alt: normalizePersianText(image.alt) })),
-            },
-          };
-        case "attachment":
-          return { ...block, attrs: { ...block.attrs, label: cleanLine(block.attrs.label) } };
-        default:
-          return mapBlockRuns({ block, mapRun: cleanRun });
-      }
-    }),
-  };
+  return { type: "doc", content: body.content.map(cleanPersianBlock).filter((block) => !isEmptyTextBlock(block)) };
 }
 
 // The Persian text is checked after cleaning, so a title of only invisible characters counts as none. English text only

@@ -37,6 +37,7 @@ export const routes = rootRoute("__root.tsx", [
   layout("admin_layout/admin-layout.tsx", [
     route("/admin/articles", "admin_articles/admin-articles.tsx"),
     route("/admin/articles/$draftId", "admin_articles_draftId/admin-articles-draft-id.tsx"),
+    route("/admin/articles/$draftId/preview", "admin_articles_draftId_preview/admin-articles-draft-id-preview.tsx"),
   ]),
 
   /*===== Server Routes =====*/

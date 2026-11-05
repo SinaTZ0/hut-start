@@ -13,8 +13,10 @@ import {
   createArticleDraftProcedure,
   deleteArticleDraftProcedure,
   discardArticleDraftProcedure,
+  findArticleDraftForPageProcedure,
   getArticleDraftProcedure,
   listArticleDraftsProcedure,
+  previewArticleDraftProcedure,
   publishArticleDraftProcedure,
   saveArticleDraftProcedure,
   unpublishArticleDraftProcedure,
@@ -26,6 +28,7 @@ import {
   deleteDraft,
   discardChanges,
   getDraft,
+  previewDraft,
   publishDraft,
   saveDraft,
   unpublishDraft,
@@ -121,6 +124,8 @@ describe("article drafts' access", () => {
   const attempts = (role: string | null) => [
     () => call(listArticleDraftsProcedure, undefined, callAs(role)),
     () => call(getArticleDraftProcedure, { id }, callAs(role)),
+    () => call(previewArticleDraftProcedure, { id }, callAs(role)),
+    () => call(findArticleDraftForPageProcedure, { pageId: "a0000000000" }, callAs(role)),
     () => call(createArticleDraftProcedure, undefined, callAs(role)),
     () => call(saveArticleDraftProcedure, { id, version: 1, content: whole() }, callAs(role)),
     () => call(publishArticleDraftProcedure, { id, version: 1 }, callAs(role)),
@@ -179,6 +184,27 @@ describe("what visitors can read", () => {
     const again = await publishDraft({ db, userId, id: draft.id, version: edit.version });
     expect(again).toMatchObject({ kind: "success", draft: { state: "published" } });
     expect(await publicPage(draft.pageId)).toMatchObject({ title: "نسخه دوم" });
+  });
+
+  it("previews the working copy for the admin, while visitors keep what's live", async () => {
+    const draft = await published(whole({ title: "نسخه اول" }));
+    const edit = await saveDraft({
+      db,
+      id: draft.id,
+      version: draft.version,
+      content: { ...draft.content, title: "نسخه دوم" },
+    });
+    if (edit.kind !== "success") throw new Error("expected the save to work");
+
+    expect(await previewDraft({ db, id: draft.id })).toMatchObject({
+      visitorsSee: "older",
+      article: { id: draft.pageId, title: "نسخه دوم", publishedOn: draft.publishedOn },
+    });
+    expect(await publicPage(draft.pageId)).toMatchObject({ title: "نسخه اول" });
+
+    // A page can't be drawn without knowing what it's filed under, whatever else is missing.
+    const blank = await newDraft();
+    expect(await previewDraft({ db, id: blank.id })).toMatchObject({ visitorsSee: "nothing", article: null });
   });
 
   it("gets addresses for an article's photos and files, not their places in the bucket", async () => {
@@ -301,7 +327,8 @@ describe("publishing", () => {
       whole({
         title: "جشنواره سال 1405",
         summary: "خلاصه‌ای با كاف عربی",
-        body: text("ظرفیت 30 نفر"),
+        // A line of only a half-space is no line at all once it's clean.
+        body: { type: "doc", content: [...text("ظرفیت 30 نفر").content, ...text("\u200C").content] },
         en: { title: "Festival of 1405", summary: "A summary", body: text("Room for 30") },
       }),
     );
@@ -311,6 +338,7 @@ describe("publishing", () => {
       summary: "خلاصه‌ای با کاف عربی",
       body: { content: [{ content: [{ text: "ظرفیت ۳۰ نفر" }] }] },
     });
+    expect((await publicPage(draft.pageId))?.body.content).toHaveLength(1);
     expect(draft.content.en?.title).toBe("Festival of 1405");
     expect(draft.content.title).toBe("جشنواره سال ۱۴۰۵");
     // The working copy took the cleaned text, so it isn't "changed" by a publish.

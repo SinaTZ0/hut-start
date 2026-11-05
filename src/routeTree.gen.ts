@@ -46,6 +46,7 @@ import { Route as offices_officeSlugOfficesOfficeSlugRouteImport } from './route
 import { Route as api_authApiAuthRouteImport } from './routes/api_auth/api-auth'
 import { Route as admin_articles_draftIdAdminArticlesDraftIdRouteImport } from './routes/admin_articles_draftId/admin-articles-draft-id'
 import { Route as departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRouteImport } from './routes/departments_departmentSlug_labs/departments-department-slug-labs'
+import { Route as admin_articles_draftId_previewAdminArticlesDraftIdPreviewRouteImport } from './routes/admin_articles_draftId_preview/admin-articles-draft-id-preview'
 
 const admin_layoutAdminLayoutRoute = admin_layoutAdminLayoutRouteImport.update({
   id: '/_admin-layout',
@@ -239,6 +240,12 @@ const departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute =
       getParentRoute: () => site_layoutSiteLayoutRoute,
     } as any,
   )
+const admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute =
+  admin_articles_draftId_previewAdminArticlesDraftIdPreviewRouteImport.update({
+    id: '/admin/articles/$draftId/preview',
+    path: '/admin/articles/$draftId/preview',
+    getParentRoute: () => admin_layoutAdminLayoutRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof homeHomeRoute
@@ -275,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof api_authApiAuthRoute
   '/admin/articles/$draftId': typeof admin_articles_draftIdAdminArticlesDraftIdRoute
   '/departments/$departmentSlug/labs': typeof departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute
+  '/admin/articles/$draftId/preview': typeof admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof homeHomeRoute
@@ -311,6 +319,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof api_authApiAuthRoute
   '/admin/articles/$draftId': typeof admin_articles_draftIdAdminArticlesDraftIdRoute
   '/departments/$departmentSlug/labs': typeof departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute
+  '/admin/articles/$draftId/preview': typeof admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -351,6 +360,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof api_authApiAuthRoute
   '/_admin-layout/admin/articles/$draftId': typeof admin_articles_draftIdAdminArticlesDraftIdRoute
   '/_site-layout/departments/$departmentSlug/labs': typeof departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRoute
+  '/_admin-layout/admin/articles/$draftId/preview': typeof admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -389,6 +399,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/admin/articles/$draftId'
     | '/departments/$departmentSlug/labs'
+    | '/admin/articles/$draftId/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -425,6 +436,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/admin/articles/$draftId'
     | '/departments/$departmentSlug/labs'
+    | '/admin/articles/$draftId/preview'
   id:
     | '__root__'
     | '/_admin-layout'
@@ -464,6 +476,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/_admin-layout/admin/articles/$draftId'
     | '/_site-layout/departments/$departmentSlug/labs'
+    | '/_admin-layout/admin/articles/$draftId/preview'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -738,12 +751,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof departments_departmentSlug_labsDepartmentsDepartmentSlugLabsRouteImport
       parentRoute: typeof site_layoutSiteLayoutRoute
     }
+    '/_admin-layout/admin/articles/$draftId/preview': {
+      id: '/_admin-layout/admin/articles/$draftId/preview'
+      path: '/admin/articles/$draftId/preview'
+      fullPath: '/admin/articles/$draftId/preview'
+      preLoaderRoute: typeof admin_articles_draftId_previewAdminArticlesDraftIdPreviewRouteImport
+      parentRoute: typeof admin_layoutAdminLayoutRoute
+    }
   }
 }
 
 interface admin_layoutAdminLayoutRouteChildren {
   admin_articlesAdminArticlesRoute: typeof admin_articlesAdminArticlesRoute
   admin_articles_draftIdAdminArticlesDraftIdRoute: typeof admin_articles_draftIdAdminArticlesDraftIdRoute
+  admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute: typeof admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute
 }
 
 const admin_layoutAdminLayoutRouteChildren: admin_layoutAdminLayoutRouteChildren =
@@ -751,6 +772,8 @@ const admin_layoutAdminLayoutRouteChildren: admin_layoutAdminLayoutRouteChildren
     admin_articlesAdminArticlesRoute: admin_articlesAdminArticlesRoute,
     admin_articles_draftIdAdminArticlesDraftIdRoute:
       admin_articles_draftIdAdminArticlesDraftIdRoute,
+    admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute:
+      admin_articles_draftId_previewAdminArticlesDraftIdPreviewRoute,
   }
 
 const admin_layoutAdminLayoutRouteWithChildren =

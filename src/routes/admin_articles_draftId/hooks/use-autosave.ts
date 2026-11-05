@@ -4,7 +4,7 @@ import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { describeApiFailure } from "#/lib/api-error";
-import type { ArticleContent, ArticleDraftState } from "#/orpc/article-draft/content";
+import { articleContentSchema, type ArticleContent, type ArticleDraftState } from "#/orpc/article-draft/content";
 import type { ArticleDraft } from "#/orpc/article-draft/contract";
 import { client, orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
@@ -30,8 +30,21 @@ type SaverOptions = {
   version: number;
   content: ArticleContent;
   onStatus: (status: SaveStatus) => void;
-  onSaved: (saved: { content: ArticleContent; state: ArticleDraftState; version: number; updatedAt: Date }) => void;
+  onSaved: (saved: { state: ArticleDraftState; version: number; updatedAt: Date }) => void;
 };
+
+/*===== Moved On =====*/
+
+/** The answer when another tab has moved the article on, or deleted it: this page can't save any more. */
+export function isMovedOn(error: unknown): boolean {
+  return error instanceof ORPCError && (error.code === "CONFLICT" || error.code === "NOT_FOUND");
+}
+
+/** The API's own words for it. */
+export function movedOnMessage(error: unknown): string {
+  const fallback = m.article_editor_gone();
+  return describeApiFailure({ error, fallback }).message ?? fallback;
+}
 
 /**
  * Saves the working copy, one request at a time, each naming the version the last one returned. It lives outside React
@@ -42,17 +55,14 @@ function createSaver({ id, version: firstVersion, content, onStatus, onSaved }: 
   let latest = content;
   let savedJson = JSON.stringify(content);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let running = false;
+  let current: Promise<void> | undefined;
   let stale = false;
   let failed = false;
   let left = false;
 
   const isDirty = () => !stale && JSON.stringify(latest) !== savedJson;
 
-  async function run(): Promise<void> {
-    clearTimeout(timer);
-    if (running || stale) return;
-    running = true;
+  async function save(): Promise<void> {
     try {
       while (isDirty()) {
         onStatus({ kind: "saving" });
@@ -60,30 +70,38 @@ function createSaver({ id, version: firstVersion, content, onStatus, onSaved }: 
         const saved = await client.articleDraft.save({ id, version, content: sent });
         version = saved.version;
         savedJson = JSON.stringify(sent);
-        onSaved({ content: sent, ...saved });
+        onSaved(saved);
       }
       failed = false;
       onStatus({ kind: "saved" });
     } catch (error) {
-      const moved = error instanceof ORPCError && (error.code === "CONFLICT" || error.code === "NOT_FOUND");
-      const fallback = moved ? m.article_editor_gone() : m.article_editor_save_failed();
-      const message = describeApiFailure({ error, fallback }).message ?? fallback;
-      if (moved) {
+      if (isMovedOn(error)) {
         stale = true;
-        onStatus({ kind: "stale", message });
+        onStatus({ kind: "stale", message: movedOnMessage(error) });
       } else {
+        const fallback = m.article_editor_save_failed();
         failed = true;
-        onStatus({ kind: "failed", message });
+        onStatus({ kind: "failed", message: describeApiFailure({ error, fallback }).message ?? fallback });
         if (!left) timer = setTimeout(() => void run(), RETRY_AFTER_MS);
       }
-    } finally {
-      running = false;
     }
+  }
+
+  /** Whatever is unsaved goes now. Called during a save, it answers when that's done, the newest text included. */
+  function run(): Promise<void> {
+    clearTimeout(timer);
+    if (stale) return Promise.resolve();
+    current ??= save().finally(() => {
+      current = undefined;
+    });
+    return current;
   }
 
   return {
     isDirty,
     hasFailed: () => failed,
+    /** The version the next save, publish or discard has to name. */
+    version: () => version,
     /** The page's content has changed. Typing something and taking it back is no change. */
     change(next: ArticleContent) {
       if (stale || next === latest) return;
@@ -92,10 +110,28 @@ function createSaver({ id, version: firstVersion, content, onStatus, onSaved }: 
       if (isDirty()) {
         onStatus({ kind: "saving" });
         timer = setTimeout(() => void run(), SAVE_AFTER_MS);
-      } else if (!running) onStatus({ kind: "saved" });
+      } else if (!current) onStatus({ kind: "saved" });
     },
     /** Saves now, without waiting for the typing to stop. */
     flush: () => void run(),
+    /** Saves now, and says whether the server has everything on the page. */
+    async saveNow(): Promise<boolean> {
+      await run();
+      return !stale && !failed && !isDirty();
+    },
+    /** A publish or discard has set what's on the server: that's now what the page holds, and has saved. */
+    adopt(next: { content: ArticleContent; version: number }) {
+      clearTimeout(timer);
+      latest = next.content;
+      savedJson = JSON.stringify(next.content);
+      version = next.version;
+    },
+    /** Another tab has moved it on, or it has gone: nothing more is saved from this page. */
+    stop(message: string | null) {
+      clearTimeout(timer);
+      stale = true;
+      if (message) onStatus({ kind: "stale", message });
+    },
     enter() {
       left = false;
     },
@@ -125,7 +161,12 @@ export function useAutosave({
 }) {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<SaveStatus>({ kind: "saved" });
-  const [state, setState] = useState(draft.state);
+  // Where it stands on the site. A save can change the state; the rest only changes by a publish, unpublish or discard.
+  const [standing, setStanding] = useState({
+    state: draft.state,
+    publishAt: draft.publishAt,
+    publishedOn: draft.publishedOn,
+  });
 
   const [saver] = useState(() =>
     createSaver({
@@ -134,7 +175,7 @@ export function useAutosave({
       content,
       onStatus: setStatus,
       onSaved: (saved) => {
-        setState(saved.state);
+        setStanding((old) => ({ ...old, state: saved.state }));
         queryClient.setQueryData(orpc.articleDraft.get.queryKey({ input: { id: draft.id } }), (old) =>
           old ? { ...old, ...saved } : old,
         );
@@ -142,6 +183,15 @@ export function useAutosave({
       },
     }),
   );
+
+  /** The server's answer to a publish or discard. The content comes through the schema, as the page's first copy did. */
+  const adopt = (next: ArticleDraft) => {
+    const nextContent = articleContentSchema.parse(next.content);
+    saver.adopt({ content: nextContent, version: next.version });
+    setStanding({ state: next.state, publishAt: next.publishAt, publishedOn: next.publishedOn });
+    queryClient.setQueryData(orpc.articleDraft.get.queryKey({ input: { id: draft.id } }), next);
+    return nextContent;
+  };
 
   useEffect(() => saver.change(content), [saver, content]);
 
@@ -166,5 +216,5 @@ export function useAutosave({
     enableBeforeUnload: () => saver.isDirty() || uploading,
   });
 
-  return { status, state };
+  return { status, standing, saver, adopt };
 }

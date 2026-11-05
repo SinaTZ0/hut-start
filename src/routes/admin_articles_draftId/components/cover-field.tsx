@@ -26,7 +26,7 @@ export function CoverField({
   };
 
   return (
-    <Field>
+    <Field id="article-cover">
       <FieldLabel>{m.article_editor_cover()}</FieldLabel>
       {cover ? (
         <div className="grid gap-2">

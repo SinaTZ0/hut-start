@@ -2,8 +2,10 @@ import {
   createDraft,
   deleteDraft,
   discardChanges,
+  findDraftForPage,
   getDraft,
   listDrafts,
+  previewDraft,
   publishDraft,
   saveDraft,
   unpublishDraft,
@@ -40,6 +42,20 @@ export const getArticleDraftProcedure = base.articleDraft.get
     if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
     return result.draft;
   });
+
+export const previewArticleDraftProcedure = base.articleDraft.preview
+  .use(requireRoleMiddleware("admin"))
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await previewDraft({ db: context.db, id: input.id });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    return { article: result.article, visitorsSee: result.visitorsSee };
+  });
+
+export const findArticleDraftForPageProcedure = base.articleDraft.findForPage
+  .use(requireRoleMiddleware("admin"))
+  .use(provideDbMiddleware)
+  .handler(({ context, input }) => findDraftForPage({ db: context.db, pageId: input.pageId }));
 
 /*===== Create =====*/
 export const createArticleDraftProcedure = base.articleDraft.create

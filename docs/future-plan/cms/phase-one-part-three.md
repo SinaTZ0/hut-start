@@ -1,6 +1,6 @@
 # CMS Phase One, Part Three: The Article Editor
 
-Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), and with photos, photo sets, files, tables and a cover (step 6). Publishing from the page comes with step 7. Last updated 2026-11-05.
+Status: the mockup is approved, the tables and procedures behind it are built (step 2), the public pages draw written articles (step 3), they mix into the home page (step 4), and an admin can start and write an article, with text, headings, lists, links and autosave (step 5), with photos, photo sets, files, tables and a cover (step 6), and preview, publish, unpublish, discard and delete it (step 7). Scheduling comes with step 8. Last updated 2026-11-05.
 
 ## Why
 
@@ -141,7 +141,9 @@ result.
 ```
 
 **`/admin/articles/<id>/preview`:** the real article page drawn from the working copy, under a small band saying it's a
-preview. It opens in a new tab after saving. `/en/…` previews the English version.
+preview. It opens in a new tab after saving, one tab per article, so pressing Preview again refreshes it. A page can't be drawn
+without a kind, and for a notice its section, so until those are chosen Preview says so instead. `/en/…` previews the English
+version.
 
 A written article's public page gets a floating **Edit** button for the admin, as department pages have.
 
@@ -269,6 +271,8 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
   and the English version doesn't. That code moves out of `validation.ts`, which is deleted at the cutover.
 - **Direction:** the Persian tab is right to left, the English tab left to right, and a line in the other language keeps
   reading correctly on its own.
+- **Undo:** stops at a publish or a discard. A publish may have deleted the files of what undo would bring back, and a discard
+  has already asked.
 - **Page weight:** visitors must not download the editor. It sits only in the writing page's route, and the build confirms it.
 
 ## English
@@ -301,7 +305,7 @@ Tiptap 3 (3.32.2 on 2026-11-05), the format the imported articles are already st
 | 4. Mix written articles into the home page                                                         | Done        |
 | 5. List and writing page: text, headings, lists, links, autosave                                   | Done        |
 | 6. Photos, photo sets, files, tables, cover                                                        | Done        |
-| 7. Preview and the states' buttons                                                                 | Not started |
+| 7. Preview and the states' buttons                                                                 | Done        |
 | 8. Scheduling                                                                                      | Not started |
 | 9. English version                                                                                 | Not started |
 | 10. Bring over the route-based design study skill, then study the hero's carousel, for you to pick | Not started |
@@ -325,10 +329,11 @@ when committing.
 - **Persian typing:** the half-space (ZWNJ) and pasting from Word and Telegram, tried by hand in the real editor. A typed
   half-space and a Word-like paste passed in a test browser in step 5, but a real Persian keyboard and real Word and Telegram
   clipboards still need your hands.
-- **A line in the other language:** in the editor each line reads in its own direction, as the mockup did. The article page
-  still sets its whole body right to left, so a pure Latin line sits on the left while writing and on the right on the page.
-  Also, a Persian sentence that starts with a Latin word («HTML یک زبان است») reads left to right in the editor but right to
-  left on the page. To test in step 7 against the preview, by your word, and then decide which of the two should change.
+- **A line in the other language:** tested against the preview in step 7, and neither side is right alone. The editor decides
+  by a line's first letter, so a Persian sentence starting with a Latin word («HTML یک زبان است») reads left to right and its
+  full stop lands on the wrong side. The page sets everything right to left, so a pure English line sits on the right, with its
+  full stop on the wrong side. Waiting for your decision, with the comparison in
+  `.tmp-claude/article-editor/step7/shots/line-direction.png`.
 
 - **A pasted table with merged cells:** it comes in as a plain rectangle, and the row is filled out with empty cells, which can land before the text rather than after it. Several paragraphs in a cell become one with line breaks. Tried with Word-like HTML in step 6; a real Word clipboard still needs your hands.
 

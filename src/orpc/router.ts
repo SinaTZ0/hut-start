@@ -2,7 +2,9 @@ import {
   createArticleDraftProcedure,
   deleteArticleDraftProcedure,
   discardArticleDraftProcedure,
+  findArticleDraftForPageProcedure,
   getArticleDraftProcedure,
+  previewArticleDraftProcedure,
   listArticleDraftsProcedure,
   publishArticleDraftProcedure,
   saveArticleDraftProcedure,
@@ -47,6 +49,8 @@ export const router = implementer.router({
   articleDraft: {
     list: listArticleDraftsProcedure,
     get: getArticleDraftProcedure,
+    preview: previewArticleDraftProcedure,
+    findForPage: findArticleDraftForPageProcedure,
     create: createArticleDraftProcedure,
     save: saveArticleDraftProcedure,
     publish: publishArticleDraftProcedure,

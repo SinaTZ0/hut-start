@@ -1,12 +1,16 @@
 import { ORPCError } from "@orpc/client";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { PencilIcon } from "lucide-react";
 
+import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { ArticleView } from "#/components/shared/article/article-view";
+import { useCanEdit } from "#/components/shared/editable/edit-mode";
 import { TextLink } from "#/components/shared/text-link/text-link";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
+import { WRITTEN_ARTICLE_ID } from "#/orpc/home-feed/constants";
 import { m } from "#/paraglide/messages";
 import { localizeHref } from "#/paraglide/runtime";
 
@@ -61,7 +65,41 @@ function ArticlePage() {
   const { articleId } = Route.useParams();
   const { data: article } = useSuspenseQuery(articleQuery(articleId));
 
-  return <ArticleView article={article} />;
+  return (
+    <>
+      <ArticleView article={article} />
+      <EditArticleButton pageId={article.id} />
+    </>
+  );
+}
+
+/*===== Edit =====*/
+
+/**
+ * The way from a written article to its writing page, for an admin, from `md` up as on the editable pages. Mirrored articles
+ * have none: they're changed on the old site. It's an extra for one reader, so it can arrive just after the page does.
+ */
+function EditArticleButton({ pageId }: { pageId: string }) {
+  const canEdit = useCanEdit();
+  const { data: draft } = useQuery({
+    ...orpc.articleDraft.findForPage.queryOptions({ input: { pageId } }),
+    enabled: canEdit && WRITTEN_ARTICLE_ID.test(pageId),
+  });
+  if (!draft) return null;
+
+  return (
+    <Link
+      to="/admin/articles/$draftId"
+      params={{ draftId: draft.id }}
+      className={buttonVariants({
+        variant: "edit",
+        className: "fixed end-6 bottom-20 z-30 hidden md:inline-flex lg:bottom-6 print:hidden",
+      })}
+    >
+      <PencilIcon data-icon="inline-start" />
+      {m.edit_enter()}
+    </Link>
+  );
 }
 
 /*===== States =====*/

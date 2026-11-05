@@ -39,6 +39,21 @@ export async function findDraft({ db, id }: { db: Database; id: string }): Promi
   return row;
 }
 
+export async function findDraftIdByPage({
+  db,
+  pageId,
+}: {
+  db: Database;
+  pageId: string;
+}): Promise<{ id: string } | undefined> {
+  const [row] = await db
+    .select({ id: articleDraft.id })
+    .from(articleDraft)
+    .where(eq(articleDraft.pageId, pageId))
+    .limit(1);
+  return row;
+}
+
 /** The draft, locked until the transaction ends, so a publish and anything racing it happen one after the other. */
 export async function lockDraft({ db, id }: { db: Database; id: string }): Promise<ArticleDraftRecord | undefined> {
   const [row] = await db.select().from(articleDraft).where(eq(articleDraft.id, id)).limit(1).for("update");

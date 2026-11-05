@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { EditorState, NodeSelection, Selection } from "@tiptap/pm/state";
 import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { ArrowRightIcon, CheckIcon } from "lucide-react";
@@ -18,10 +18,12 @@ import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { m } from "#/paraglide/messages";
 import { ARTICLE_EXTENSIONS, flattenPastedCells, storableBody } from "../article-extensions";
 import { ArticleFileInput, ArticleFilesContext, createArticleUploads } from "../article-uploads";
+import { useArticleActions } from "../hooks/use-article-actions";
 import { useAutosave, type SaveStatus } from "../hooks/use-autosave";
 import { BlockBar } from "./block-bar";
 import { EditorToolbar } from "./editor-toolbar";
 import { SettingsPanel } from "./settings-panel";
+import { PanelActions, TopActions } from "./state-actions";
 
 /*===== Typing =====*/
 
@@ -49,17 +51,13 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
   // Through the schema, so its keys are in the order everything after this writes them, not in the order the database does.
   const [content, setContent] = useState(() => articleContentSchema.parse(draft.content));
   const [uploading, setUploading] = useState(false);
-  const { status, state } = useAutosave({ draft, content, uploading });
+  const autosave = useAutosave({ draft, content, uploading });
+  const { status, standing } = autosave;
   const [inTextField, setInTextField] = useState(false);
-  const readOnly = status.kind === "stale";
   const article = useRef<HTMLElement>(null);
 
   /*------ Files ------*/
   const [uploads] = useState(() => createArticleUploads({ draftId: draft.id, onBusy: setUploading }));
-  const files = useMemo(
-    () => ({ fileUrl: (key: string) => `${draft.filesUrl}${key}`, uploads, readOnly }),
-    [draft.filesUrl, uploads, readOnly],
-  );
 
   const change = (patch: Partial<ArticleContent>) => setContent((old) => ({ ...old, ...patch }));
 
@@ -93,7 +91,33 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
     onUpdate: ({ editor: updated }) => changeBody(storableBody(updated.getJSON())),
   });
 
-  // Once this page can't save any more, its text stays to be read and copied.
+  /*------ Moving Between States ------*/
+  const actions = useArticleActions({
+    draftId: draft.id,
+    autosave,
+    onAnswer: (answer) => {
+      const next = autosave.adopt(answer);
+      setContent(next);
+      if (!editor) return;
+      // The same text, unless a publish cleaned it or changes were discarded. Left alone, it keeps its caret.
+      if (JSON.stringify(storableBody(editor.getJSON())) !== JSON.stringify(next.body)) {
+        editor.commands.setContent(next.body.content.length > 0 ? next.body : "", { emitUpdate: false });
+      }
+      // A new state with the same plugins is how undo's history is emptied. Undo stops here, because the publish has deleted
+      // the files of what it would bring back (rule 7), and a discard is what the admin was asked about.
+      const { doc, selection, plugins } = editor.state;
+      editor.view.updateState(EditorState.create({ doc, selection, plugins }));
+    },
+  });
+  // Once this page can't save any more, its text stays to be read and copied. During an action it's only for a moment.
+  const readOnly = status.kind === "stale" || actions.busy;
+  const canAct = !readOnly && !uploading;
+
+  const files = useMemo(
+    () => ({ fileUrl: (key: string) => `${draft.filesUrl}${key}`, uploads, readOnly }),
+    [draft.filesUrl, uploads, readOnly],
+  );
+
   useEffect(() => {
     editor?.setEditable(!readOnly, false);
   }, [editor, readOnly]);
@@ -126,11 +150,23 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
           <ArrowRightIcon data-icon="inline-start" className="ltr:rotate-180" />
           {m.article_admin_title()}
         </Link>
-        <ArticleStateBadge state={state} />
+        <ArticleStateBadge state={standing.state} />
         <SaveLine status={status} uploading={uploading} />
+        <TopActions
+          state={standing.state}
+          pageId={draft.pageId}
+          content={content}
+          disabled={!canAct}
+          actions={actions}
+        />
       </header>
 
       <SaveBand status={status} />
+      {standing.state === "changed" && (
+        <p className="border-b bg-edit-surface px-4 py-2 text-center text-body-sm font-medium text-heading">
+          {m.article_band_changed()}
+        </p>
+      )}
 
       <ArticleFilesContext.Provider value={files}>
         <div className="grid grid-cols-writer items-start justify-center gap-6 px-gutter pt-6 xl:gap-10">
@@ -144,6 +180,7 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
               <div className="text-h2 text-heading">
                 <Textarea
                   {...textFieldProps}
+                  id="article-title"
                   aria-label={m.article_editor_title_placeholder()}
                   placeholder={m.article_editor_title_placeholder()}
                   value={content.title}
@@ -169,7 +206,14 @@ export function ArticleWriter({ draft }: { draft: ArticleDraft }) {
           </div>
 
           {/*===== Settings =====*/}
-          <SettingsPanel content={content} disabled={readOnly} onChange={change} />
+          <SettingsPanel content={content} disabled={readOnly} onChange={change}>
+            <PanelActions
+              state={standing.state}
+              publishedOn={standing.publishedOn}
+              disabled={!canAct}
+              actions={actions}
+            />
+          </SettingsPanel>
         </div>
       </ArticleFilesContext.Provider>
     </div>

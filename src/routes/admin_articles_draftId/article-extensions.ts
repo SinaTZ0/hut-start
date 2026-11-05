@@ -9,12 +9,8 @@ import { ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
 import type { ComponentType } from "react";
 
-import {
-  articleBodySchema,
-  isAllowedArticleLink,
-  type ArticleBlock,
-  type ArticleBody,
-} from "#/orpc/home-feed/article-body";
+import { isEmptyTextBlock } from "#/orpc/article-draft/validation";
+import { articleBodySchema, isAllowedArticleLink, type ArticleBody } from "#/orpc/home-feed/article-body";
 import { FileNode, GalleryNode, PhotoNode } from "./components/block-nodes";
 
 /*===== Photos, Photo Sets, Files =====*/
@@ -275,14 +271,9 @@ export const ARTICLE_EXTENSIONS = [
 
 /*===== What Gets Stored =====*/
 
-function isEmptyTextBlock(block: ArticleBlock): boolean {
-  return (block.type === "paragraph" || block.type === "heading") && !block.content?.length;
-}
-
 /**
  * The editor's document as the working copy holds it: only what the page reads (the schema leaves out what Tiptap adds for
- * itself, like a link's `target`), and no empty lines. The page's blocks have their own spacing, so one would only widen
- * a gap, and the editor keeps one at the end for the caret.
+ * itself, like a link's `target`), and no empty lines, of which the editor keeps one at the end for the caret.
  */
 export function storableBody(document: JSONContent): ArticleBody {
   const body = articleBodySchema.parse(document);
