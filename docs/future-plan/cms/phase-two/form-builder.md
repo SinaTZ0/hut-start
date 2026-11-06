@@ -1,6 +1,7 @@
 # CMS Phase Two: The Form Builder
 
-Status: plan only, with no open questions left. Nothing is built yet. Last updated 2026-11-06.
+Status: steps 0 and 1 built (the PDF page at `/documents`; the catalogue and compiler in `src/orpc/form/`), not
+committed; step 2 next. Last updated 2026-11-06.
 
 ## Why
 

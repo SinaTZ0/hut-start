@@ -12,6 +12,11 @@ const MOBILE_FORMS = /^(?:\+98|0098|98|0)?(9\d{9})$/;
 const MOBILE_SEPARATORS = /[\s\-()]/g;
 const email = z.email();
 
+// A student number: digits only, as many as the university's numbering has used over the years.
+export const STUDENT_ID_MIN_DIGITS = 3;
+export const STUDENT_ID_MAX_DIGITS = 30;
+export const STUDENT_ID_PATTERN = new RegExp(`^\\d{${STUDENT_ID_MIN_DIGITS},${STUDENT_ID_MAX_DIGITS}}$`);
+
 /** Brings an Iranian mobile number to `09xxxxxxxxx`; anything that isn't one is returned cleaned but unchanged. */
 export function normalizeMobile(value: string): string {
   const cleaned = toLatinDigits(value).replace(MOBILE_SEPARATORS, "");

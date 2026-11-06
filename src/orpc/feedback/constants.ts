@@ -35,5 +35,3 @@ export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 export const FEEDBACK_NAME_MAX_LENGTH = 100;
 export const FEEDBACK_BODY_MIN_LENGTH = 10;
 export const FEEDBACK_BODY_MAX_LENGTH = 5000;
-export const STUDENT_ID_MIN_DIGITS = 3;
-export const STUDENT_ID_MAX_DIGITS = 30;

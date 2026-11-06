@@ -653,6 +653,54 @@
       }
     }
   ],
+  "form_error_required": "به این پرسش پاسخ دهید.",
+  "form_error_national_id_invalid": "کد ملی درست نیست. کد ملی ۱۰ رقم است.",
+  "form_error_digits_invalid": "فقط عدد بنویسید.",
+  "form_error_link_invalid": "یک نشانی وب بنویسید، مانند hut.ac.ir.",
+  "form_error_number_invalid": "یک عدد بنویسید.",
+  "form_error_number_whole": "یک عدد صحیح بنویسید، بدون اعشار.",
+  "form_error_number_too_small": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "عدد باید دست‌کم {minText} باشد."
+      }
+    }
+  ],
+  "form_error_number_too_large": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "عدد باید حداکثر {maxText} باشد."
+      }
+    }
+  ],
+  "form_error_choices_too_few": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "دست‌کم {minText} گزینه را انتخاب کنید."
+      }
+    }
+  ],
+  "form_error_choices_too_many": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} گزینه را انتخاب کنید."
+      }
+    }
+  ],
+  "form_error_date_invalid": "یک تاریخ درست انتخاب کنید.",
+  "form_error_date_past_only": "تاریخی تا امروز انتخاب کنید.",
+  "form_error_date_future_only": "تاریخی از امروز به بعد انتخاب کنید.",
+  "form_error_consent_required": "برای فرستادن فرم باید این را بپذیرید.",
+  "form_builder_error_no_questions": "فرم دست‌کم یک پرسش لازم دارد.",
+  "form_builder_error_text_required": "این را خالی نگذارید.",
+  "form_builder_error_options_too_few": "دست‌کم دو گزینه بنویسید.",
+  "form_builder_error_min_above_max": "کمینه از بیشینه بیشتر است.",
+  "form_builder_error_choices_out_of_range": "این عدد از شمار گزینه‌ها بیشتر است.",
+  "form_builder_error_invalid": "تنظیم‌های این پرسش با هم جور نیستند.",
   "form_receipt_code_label": "کد پیگیری",
   "form_receipt_copy": "کپی کد",
   "form_receipt_copied": "کپی شد",

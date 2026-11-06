@@ -671,6 +671,54 @@
       }
     }
   ],
+  "form_error_required": "Please answer this question.",
+  "form_error_national_id_invalid": "This national ID isn't valid. It has 10 digits.",
+  "form_error_digits_invalid": "Use digits only.",
+  "form_error_link_invalid": "Enter a web address, such as hut.ac.ir.",
+  "form_error_number_invalid": "Enter a number.",
+  "form_error_number_whole": "Enter a whole number, without decimals.",
+  "form_error_number_too_small": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "The number must be at least {minText}."
+      }
+    }
+  ],
+  "form_error_number_too_large": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "The number must be at most {maxText}."
+      }
+    }
+  ],
+  "form_error_choices_too_few": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "Choose at least {minText}."
+      }
+    }
+  ],
+  "form_error_choices_too_many": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "Choose at most {maxText}."
+      }
+    }
+  ],
+  "form_error_date_invalid": "Choose a valid date.",
+  "form_error_date_past_only": "Choose today or an earlier date.",
+  "form_error_date_future_only": "Choose today or a later date.",
+  "form_error_consent_required": "You need to agree to this to send the form.",
+  "form_builder_error_no_questions": "The form needs at least one question.",
+  "form_builder_error_text_required": "This can't be empty.",
+  "form_builder_error_options_too_few": "Add at least two options.",
+  "form_builder_error_min_above_max": "The minimum is above the maximum.",
+  "form_builder_error_choices_out_of_range": "This is more than the number of options.",
+  "form_builder_error_invalid": "This question's settings don't fit together.",
   "form_receipt_code_label": "Tracking code",
   "form_receipt_copy": "Copy code",
   "form_receipt_copied": "Copied",

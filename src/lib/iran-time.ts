@@ -22,6 +22,19 @@ export function toIranTime(value: Date): IranTime {
   return { date: toJalali(value, IRAN_ZONE), hour: Number(parts.hour), minute: Number(parts.minute) };
 }
 
+const dayParts = new Intl.DateTimeFormat("en-u-nu-latn", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: IRAN_ZONE,
+});
+
+/** The day this moment falls on in Iran, as a Gregorian `YYYY-MM-DD`: what "today" means for a date answer. */
+export function isoDateInIran(value: Date): string {
+  const parts = Object.fromEntries(dayParts.formatToParts(value).map((part) => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
 /** The clock's reading taken as if it were UTC, for comparing one reading with another. */
 function asUtc({ date, hour, minute }: IranTime): number {
   return fromJalali(date).setUTCHours(hour, minute, 0, 0);

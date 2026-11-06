@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { optionalEmail, optionalMobile } from "#/lib/contact-schema";
+import {
+  optionalEmail,
+  optionalMobile,
+  STUDENT_ID_MAX_DIGITS,
+  STUDENT_ID_MIN_DIGITS,
+  STUDENT_ID_PATTERN,
+} from "#/lib/contact-schema";
 import { toLatinDigits } from "#/lib/digits";
 import { persianText } from "#/lib/persian-text";
 import {
@@ -9,14 +15,11 @@ import {
   FEEDBACK_KINDS,
   FEEDBACK_NAME_MAX_LENGTH,
   FEEDBACK_UNITS,
-  STUDENT_ID_MAX_DIGITS,
-  STUDENT_ID_MIN_DIGITS,
 } from "#/orpc/feedback/constants";
 import { m } from "#/paraglide/messages";
 
 /*===== Feedback Form =====*/
 // Written for the form's messages; the server's `validation.ts` is the final authority.
-const STUDENT_ID_PATTERN = new RegExp(`^\\d{${STUDENT_ID_MIN_DIGITS},${STUDENT_ID_MAX_DIGITS}}$`);
 const nameTooLong = { error: () => m.form_error_name_too_long({ max: FEEDBACK_NAME_MAX_LENGTH }) };
 
 export const feedbackFormSchema = z.object({
