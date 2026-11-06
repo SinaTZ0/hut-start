@@ -33,6 +33,16 @@ const twVariant = defineStyles({
     hover: "hover:bg-accent hover:text-heading",
     state: "data-pressed:bg-accent data-pressed:text-heading",
   },
+  // An answer on a form, one of a row (a scale's points): it carries a control's edge (`input`, 3:1 on paper and card
+  // in both themes, where `border` is a 1.3:1 hairline) and the choice card's shape, so it reads as a control beside the
+  // form's inputs. Chosen, it fills pine with a `brand-text` edge, which keeps the fill's outline clear on the dark card.
+  option: {
+    geometry: "rounded-sm border",
+    appearance: "border-input bg-background text-heading",
+    hover: "hover:border-muted-foreground hover:bg-accent",
+    state:
+      "data-pressed:border-brand-text data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary-hover",
+  },
   // A tool for editing, which alone is cyan: the writing page's toolbar.
   edit: {
     geometry: "rounded-sm",

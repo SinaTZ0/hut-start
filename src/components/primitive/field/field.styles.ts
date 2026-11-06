@@ -63,12 +63,15 @@ const twLabelStyles = defineStyles({
   layout: "group/field-label peer/field-label flex w-fit gap-2",
   typography: "leading-snug",
   disabled: "group-data-[disabled=true]/field:opacity-45",
-  // A checked choice card takes the selected-row wash and a primary edge.
-  state: "has-data-checked:border-primary has-data-checked:bg-accent",
+  // A checked choice card takes the selected-row wash and a `brand-text` edge: `primary` is only 2.5:1 on the dark card,
+  // fainter than the unchecked edge.
+  state: "has-data-checked:border-brand-text has-data-checked:bg-accent",
   layoutCard: "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
+  // The card is the control, so its edge is a control's (`input`, 3:1), not the 1.3:1 hairline of `border`.
   geometryCard:
-    "has-[>[data-slot=field]]:rounded-sm has-[>[data-slot=field]]:border *:data-[slot=field]:px-4 *:data-[slot=field]:py-3",
-  hoverCard: "has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-accent",
+    "has-[>[data-slot=field]]:rounded-sm has-[>[data-slot=field]]:border has-[>[data-slot=field]]:border-input *:data-[slot=field]:px-4 *:data-[slot=field]:py-3",
+  hoverCard:
+    "has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:border-muted-foreground has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-accent",
   // The card draws the ring for the control inside it.
   focusCard:
     "has-[>[data-slot=field]]:has-focus-visible:outline-2 has-[>[data-slot=field]]:has-focus-visible:outline-offset-2 has-[>[data-slot=field]]:has-focus-visible:outline-ring has-[>[data-slot=field]]:has-focus-visible:outline-solid",

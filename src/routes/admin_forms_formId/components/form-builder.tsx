@@ -153,79 +153,89 @@ export function FormBuilder({ initial }: { initial: FormDetail }) {
 
       <div className="grid grid-cols-form-builder items-start gap-6 px-gutter py-6">
         {/*===== Outline =====*/}
-        <nav aria-label={m.form_builder_outline()} className="sticky top-admin-sticky grid grid-cols-1 gap-1">
-          <OutlineItem
-            selected={selected === "form"}
-            invalid={hasProblemUnder({ problems, prefix: "title" })}
-            icon={FileTextIcon}
-            label={m.form_builder_form_item()}
-            onSelect={() => setSelected("form")}
-          />
-          <ol className="grid grid-cols-1 gap-1">
-            {questions.map((each, at) => (
-              <li key={each.id}>
-                <OutlineItem
-                  selected={selected === each.id}
-                  invalid={hasProblemUnder({ problems, prefix: `questions.${at}` })}
-                  icon={QUESTION_TYPE_INFO[each.type].icon}
-                  label={each.title.fa || m.form_builder_untitled_question()}
-                  indent={each.type !== "section"}
-                  onSelect={() => setSelected(each.id)}
-                />
-              </li>
-            ))}
-          </ol>
+        {/* Each column is a titled panel on the page: white on the off-white ground, with a `border-strong` edge, since
+            the 1.3:1 hairline of `border` left the columns floating. */}
+        <nav aria-label={m.form_builder_outline()} className="sticky top-admin-sticky grid grid-cols-1 gap-3">
+          <p className="text-kicker font-bold text-muted-foreground">{m.form_builder_outline()}</p>
+          <div className="grid grid-cols-1 overflow-hidden rounded-lg border border-border-strong bg-card shadow-sm">
+            <OutlineItem
+              kind="form"
+              selected={selected === "form"}
+              invalid={hasProblemUnder({ problems, prefix: "title" })}
+              icon={FileTextIcon}
+              label={m.form_builder_form_item()}
+              onSelect={() => setSelected("form")}
+            />
+            {/* A rule between rows, and a stronger one above each section, so the outline reads as groups. */}
+            <ol className="grid grid-cols-1 divide-y border-t">
+              {questions.map((each, at) => (
+                <li key={each.id} className={cn(each.type === "section" && "border-border-strong")}>
+                  <OutlineItem
+                    kind={each.type === "section" ? "section" : "question"}
+                    selected={selected === each.id}
+                    invalid={hasProblemUnder({ problems, prefix: `questions.${at}` })}
+                    icon={QUESTION_TYPE_INFO[each.type].icon}
+                    label={each.title.fa || m.form_builder_untitled_question()}
+                    onSelect={() => setSelected(each.id)}
+                  />
+                </li>
+              ))}
+            </ol>
+          </div>
           {problems.has("questions") && <p className="text-body-sm text-destructive">{problems.get("questions")}</p>}
           <AddQuestion disabled={questions.length >= FORM_LIMITS.questions} onAdd={insert} />
         </nav>
 
         {/*===== Settings =====*/}
-        <section aria-label={m.form_builder_settings()} className="grid gap-4 rounded-lg border p-5">
-          {question ? (
-            <>
-              <div className="flex justify-end gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={m.form_builder_move_up()}
-                  disabled={index === 0}
-                  onClick={() => move(-1)}
-                >
-                  <ArrowUpIcon />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={m.form_builder_move_down()}
-                  disabled={index === questions.length - 1}
-                  onClick={() => move(1)}
-                >
-                  <ArrowDownIcon />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={m.form_builder_copy_question()}
-                  disabled={questions.length >= FORM_LIMITS.questions}
-                  onClick={() => insert(copyQuestion(question))}
-                >
-                  <CopyIcon />
-                </Button>
-                <Button variant="ghost" size="icon-sm" aria-label={m.form_builder_remove_question()} onClick={remove}>
-                  <Trash2Icon />
-                </Button>
-              </div>
-              <QuestionSettings
-                key={question.id}
-                question={question}
-                index={index}
-                problems={problems}
-                onChange={replace}
-              />
-            </>
-          ) : (
-            <FormSettings content={content} problems={problems} onChange={setContent} />
-          )}
+        <section aria-label={m.form_builder_settings()} className="grid gap-3">
+          <p className="text-kicker font-bold text-muted-foreground">{m.form_builder_settings()}</p>
+          <div className="grid gap-4 rounded-lg border border-border-strong bg-card p-5 shadow-sm">
+            {question ? (
+              <>
+                <div className="flex justify-end gap-1">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={m.form_builder_move_up()}
+                    disabled={index === 0}
+                    onClick={() => move(-1)}
+                  >
+                    <ArrowUpIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={m.form_builder_move_down()}
+                    disabled={index === questions.length - 1}
+                    onClick={() => move(1)}
+                  >
+                    <ArrowDownIcon />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={m.form_builder_copy_question()}
+                    disabled={questions.length >= FORM_LIMITS.questions}
+                    onClick={() => insert(copyQuestion(question))}
+                  >
+                    <CopyIcon />
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" aria-label={m.form_builder_remove_question()} onClick={remove}>
+                    <Trash2Icon />
+                  </Button>
+                </div>
+                <QuestionSettings
+                  key={question.id}
+                  question={question}
+                  index={index}
+                  problems={problems}
+                  onChange={replace}
+                />
+              </>
+            ) : (
+              <FormSettings content={content} problems={problems} onChange={setContent} />
+            )}
+          </div>
         </section>
 
         {/*===== Preview =====*/}
@@ -257,19 +267,23 @@ function SaveLine({ status }: { status: SaveStatus }) {
 
 /*===== Outline =====*/
 
+/**
+ * A row of the outline. A section is a shaded heading row and its questions sit indented under it; the chosen row is
+ * cyan, the editing colour, with a bar on its start edge, so it shows without relying on the wash alone.
+ */
 function OutlineItem({
+  kind,
   selected,
   invalid,
   icon: Icon,
   label,
-  indent = false,
   onSelect,
 }: {
+  kind: "form" | "section" | "question";
   selected: boolean;
   invalid: boolean;
   icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   label: string;
-  indent?: boolean;
   onSelect: () => void;
 }) {
   return (
@@ -278,13 +292,20 @@ function OutlineItem({
       aria-current={selected || undefined}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-3 py-2 text-start text-body-sm transition-colors duration-200 hover:bg-accent",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-edit-edge focus-visible:outline-solid",
-        selected && "bg-edit-surface font-bold text-edit",
-        indent && "ps-6",
+        "relative flex w-full items-center gap-2 px-4 py-2.5 text-start text-body-sm transition-colors duration-200",
+        // Inset: the panel clips anything drawn outside its rows.
+        "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-edit-edge focus-visible:outline-solid",
+        kind === "section" && "bg-muted font-semibold text-heading",
+        kind === "question" && "ps-9",
+        selected
+          ? "bg-edit-surface font-bold text-edit before:absolute before:inset-y-0 before:start-0 before:w-1 before:bg-edit-edge"
+          : "hover:bg-accent",
       )}
     >
-      <Icon aria-hidden className="size-4 shrink-0" />
+      <Icon
+        aria-hidden
+        className={cn("size-4 shrink-0", !selected && kind === "question" && "text-muted-foreground")}
+      />
       <span dir="auto" className="min-w-0 flex-1 truncate">
         {label}
       </span>
@@ -300,9 +321,7 @@ function OutlineItem({
 function AddQuestion({ disabled, onAdd }: { disabled: boolean; onAdd: (question: FormQuestion) => void }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="edit-outline" size="sm" className="mt-2 w-full" disabled={disabled} />}
-      >
+      <DropdownMenuTrigger render={<Button variant="edit-outline" size="sm" className="w-full" disabled={disabled} />}>
         <PlusIcon data-icon="inline-start" />
         {m.form_builder_add_question()}
       </DropdownMenuTrigger>
@@ -376,7 +395,7 @@ function Preview({ content }: { content: FormContent }) {
       <p className="text-kicker font-bold text-muted-foreground">{m.form_builder_preview()}</p>
       <form
         noValidate
-        className="grid gap-8 rounded-lg border bg-card p-6"
+        className="grid gap-8 rounded-lg border border-border-strong bg-card p-6 shadow-sm"
         onSubmit={preview.handleSubmit(
           () => setChecked(true),
           () => setChecked(false),

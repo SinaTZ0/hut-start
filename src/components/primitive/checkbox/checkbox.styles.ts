@@ -15,9 +15,10 @@ const twBoxStyles = defineStyles({
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
   // Inside a choice card (a FieldLabel wrapping a Field) the card draws the ring instead.
   focusCard: "group-has-focus-visible/field-label:outline-none",
-  state: "data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground",
+  // The pine fill is 2.5:1 on the dark card; a `brand-text` edge keeps the ticked box's outline clear there.
+  state: "data-checked:border-brand-text data-checked:bg-primary data-checked:text-primary-foreground",
   disabled: "disabled:cursor-not-allowed disabled:opacity-45",
-  invalid: "aria-invalid:border-destructive aria-invalid:data-checked:border-primary",
+  invalid: "aria-invalid:border-destructive aria-invalid:data-checked:border-brand-text",
 });
 
 const twIndicatorStyles = defineStyles({

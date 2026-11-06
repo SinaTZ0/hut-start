@@ -291,6 +291,7 @@ function questionInput({ id, question, field, error }: InputProps) {
           {hint}
           <div className="flex w-full max-w-xl flex-col gap-2">
             <ToggleGroup
+              variant="option"
               aria-describedby={help ? helpId : undefined}
               value={chosen}
               // A second press on the chosen point clears it, as a radio can't; an optional scale may be left blank.

@@ -47,7 +47,7 @@ const select = (page, words) => page.click(`${OUTLINE} button:has-text("${words}
 
 /** The question's buttons sit at the end of a full-width row; drawn to their own width, they take one box. */
 const fitToolbar = (page) =>
-  page.locator(`${SETTINGS} > div:first-child`).evaluate((row) => {
+  page.locator(`${SETTINGS} > div > div:first-child`).evaluate((row) => {
     row.style.justifySelf = "end";
   });
 
@@ -94,7 +94,7 @@ export const shots = [
     },
     marks: [
       { n: 1, target: `${OUTLINE} button[aria-current]` },
-      { n: 2, target: `${SETTINGS} > div:first-child` },
+      { n: 2, target: `${SETTINGS} > div > div:first-child` },
       // A field's top-start corner is its label: the numbers go inside, on the empty end side.
       { n: 3, target: setting("متن پرسش"), inset: true },
       { n: 4, target: setting("راهنما"), inset: true },

@@ -24,7 +24,8 @@ const twItemStyles = defineStyles({
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
   // Inside a choice card (a FieldLabel wrapping a Field) the card draws the ring instead.
   focusCard: "group-has-focus-visible/field-label:outline-none",
-  state: "data-checked:border-primary",
+  // `brand-text`, not `primary`: the pine edge is 2.5:1 on the dark card, fainter than the unchecked `input` edge.
+  state: "data-checked:border-brand-text",
   disabled: "disabled:cursor-not-allowed disabled:opacity-45",
   invalid: "aria-invalid:border-destructive",
 });
@@ -35,7 +36,7 @@ const twIndicatorStyles = defineStyles({
 
 const twDotStyles = defineStyles({
   geometry: "size-2 rounded-full",
-  appearance: "bg-primary",
+  appearance: "bg-brand-text",
 });
 
 const radioGroupClasses = joinStyles(twGroupStyles);
