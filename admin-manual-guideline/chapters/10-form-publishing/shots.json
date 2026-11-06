@@ -1,0 +1,257 @@
+{
+  "publish": {
+    "width": 448,
+    "height": 427,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 131,
+        "width": 400,
+        "height": 58
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 241,
+        "width": 400,
+        "height": 60
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 313,
+        "width": 400,
+        "height": 26
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 117,
+        "y": 359,
+        "width": 77,
+        "height": 44
+      }
+    ]
+  },
+  "publish-later": {
+    "width": 448,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 37,
+        "y": 205,
+        "width": 374,
+        "height": 276
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 37,
+        "y": 494,
+        "width": 374,
+        "height": 32
+      }
+    ]
+  },
+  "published": {
+    "width": 658,
+    "height": 115,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 474,
+        "y": 79,
+        "width": 168,
+        "height": 20
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 16,
+        "y": 79,
+        "width": 136,
+        "height": 20
+      }
+    ]
+  },
+  "published-actions": {
+    "width": 765,
+    "height": 64,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 640,
+        "y": 8,
+        "width": 113,
+        "height": 44
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 494,
+        "y": 8,
+        "width": 138,
+        "height": 44
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 324,
+        "y": 8,
+        "width": 162,
+        "height": 44
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 247,
+        "y": 14,
+        "width": 69,
+        "height": 32
+      },
+      {
+        "n": 5,
+        "style": "box",
+        "inset": false,
+        "x": 171,
+        "y": 14,
+        "width": 68,
+        "height": 32
+      },
+      {
+        "n": 6,
+        "style": "box",
+        "inset": false,
+        "x": 12,
+        "y": 8,
+        "width": 151,
+        "height": 44
+      }
+    ]
+  },
+  "publish-changes": {
+    "width": 448,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 122,
+        "width": 400,
+        "height": 58
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 232,
+        "width": 400,
+        "height": 60
+      }
+    ]
+  },
+  "move-close": {
+    "width": 448,
+    "height": 291,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 59,
+        "width": 400,
+        "height": 26
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 105,
+        "width": 400,
+        "height": 60
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 117,
+        "y": 223,
+        "width": 104,
+        "height": 44
+      }
+    ]
+  },
+  "reopen": {
+    "width": 448,
+    "height": 291,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "at": "end",
+        "x": 24,
+        "y": 59,
+        "width": 400,
+        "height": 26
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 117,
+        "y": 223,
+        "width": 127,
+        "height": 44
+      }
+    ]
+  },
+  "delete": {
+    "width": 448,
+    "height": 203,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 117,
+        "y": 135,
+        "width": 73,
+        "height": 44
+      }
+    ]
+  }
+}

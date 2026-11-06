@@ -81,10 +81,12 @@ for (const shot of shots) {
   record[shot.id] = {
     width: Math.round(clip.width),
     height: Math.round(clip.height),
-    marks: marks.map(({ n, style, inset, box }) => ({
+    marks: marks.map(({ n, style, inset, at, box }) => ({
       n,
       style: style ?? "box",
       inset: Boolean(inset),
+      // `at: "end"`: the number inside the box at its end side, the box still outside (tools/build.mjs).
+      ...(at ? { at } : {}),
       x: Math.round(box.x - clip.x),
       y: Math.round(box.y - clip.y),
       width: Math.round(box.width),

@@ -167,13 +167,15 @@ function figure({ chapter, id, caption, shots, number }) {
   const stroke = 1.5 * scale;
   const gap = 3 * scale;
 
-  const drawn = marks.map(({ n, style, inset, x, y, width: w, height: h }) => {
+  const drawn = marks.map(({ n, style, inset, at, x, y, width: w, height: h }) => {
     // A box is drawn just outside its element, or just inside (`inset`) when its neighbours touch it, as menu items do.
     const grow = inset ? -(gap + 1) : gap;
     // The number sits on the box's top-start corner (right, in Persian), pulled inside the picture at its edges.
-    // An inset box's number goes inside it, at the end side (left), clear of a menu item's icon and text.
-    const cx = Math.min(width - r - 2, Math.max(r + 2, inset ? x + r + 2 * gap : x + w));
-    const cy = Math.min(height - r - 2, Math.max(r + 2, y + (inset ? h / 2 : 0)));
+    // An inset box's number goes inside it, at the end side (left), clear of a menu item's icon and text; so does one
+    // marked `at: "end"`, a line of text or a row of choices whose first word or button the corner would cover.
+    const end = inset || at === "end";
+    const cx = Math.min(width - r - 2, Math.max(r + 2, end ? x + r + 2 * gap : x + w));
+    const cy = Math.min(height - r - 2, Math.max(r + 2, y + (end ? h / 2 : 0)));
     // `dotted` marks what he must not use, or what can't be changed: round dots, set apart from the dashed boxes.
     const line =
       style === "dotted"

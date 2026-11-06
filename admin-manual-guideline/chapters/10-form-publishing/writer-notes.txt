@@ -1,0 +1,3 @@
+فایل [content.md](/home/sina/nodeProject/hut-project/hut-start/admin-manual-guideline/chapters/10-form-publishing/content.md) نوشته شد؛ فایل دیگری تغییر ندادم.
+
+- تنها ناسازگاری: خلاصهٔ شرح فصل، آزاد نشدن نشانی پس از حذف را کلی بیان می‌کند، اما جزئیات، پیش‌نویس منتشرنشده را استثنا می‌داند؛ متن این استثنا را رعایت می‌کند.
