@@ -17,7 +17,8 @@ import type { TextFormatKey } from "#/orpc/form/text-formats";
 import { m } from "#/paraglide/messages";
 
 /*===== Question Types =====*/
-// How the builder names and draws each type in the catalogue. The order is the one the «add a question» menu lists.
+// How the builder names and draws each type in the catalogue. The «add a question» menu lists them in `QUESTION_TYPES`'
+// order.
 
 export const QUESTION_TYPE_INFO: Record<QuestionType, { label: () => string; icon: LucideIcon }> = {
   choice: { label: m.form_type_choice, icon: ListChecksIcon },

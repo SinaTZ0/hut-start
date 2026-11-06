@@ -10,6 +10,7 @@ step links to the doc that holds its rules. Read that doc when you reach the ste
 | [backend/media.md](./backend/media.md)                     | Image uploads, processing, storage and rendering; files; an article's photos         |
 | [backend/home-feed.md](./backend/home-feed.md)             | The home page's feed: mirrored from hut.ac.ir until the cutover, and written here    |
 | [frontend/article-editor.md](./frontend/article-editor.md) | The article editor's drafts, publishing, scheduling and the hero's carousel          |
+| [frontend/form-builder.md](./frontend/form-builder.md)     | Built forms: the question catalogue, versions, answers and results                   |
 | [deployment.md](./deployment.md)                           | Production stack, deploying, migrations in production, health check, backups         |
 
 The `note` feature (`src/orpc/note/`) is the worked example. Copy its shape.
