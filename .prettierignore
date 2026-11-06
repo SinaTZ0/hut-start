@@ -25,3 +25,6 @@ src/orpc/home-feed/fixtures/
 # The admin manual's pages, kept exactly as admin-manual-guideline/tools/build.mjs writes them: a rebuild then shows
 # only real changes, and Prettier's line breaks would add spaces between inline elements.
 admin-manual-guideline/manual/*.html
+# The manual's chapter texts are the manual's own format, not Markdown: Prettier joins a `[!key]` line with a step under
+# it that starts at 2, and puts blank lines under `[!table]` captions.
+admin-manual-guideline/chapters/*/content.md

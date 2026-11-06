@@ -306,10 +306,12 @@ function render({ source, chapter, shots, chapterNo }) {
     }
 
     /*------ Tables ------*/
-    // `[!table] caption`, then its rows, `| a | b |`; a `| --- |` row under the header is allowed and dropped.
+    // `[!table] caption`, then its rows, `| a | b |`; a `| --- |` row under the header is allowed and dropped. The
+    // commit hook's Prettier puts a blank line under the caption and pads the cells; both are taken as they come.
     const caption = /^\[!table\]\s+(.+)$/.exec(line);
     if (caption) {
       i++;
+      while (lines[i]?.trim() === "") i++;
       const rows = take((l) => l.startsWith("|"), /^/)
         .filter((row) => !/^\|[\s:|-]+\|?$/.test(row))
         .map((row) =>
