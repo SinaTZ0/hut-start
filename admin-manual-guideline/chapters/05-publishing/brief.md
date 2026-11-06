@@ -135,3 +135,14 @@ Use each once, in this order or wherever reads best.
 - A scheduled article didn't go out: as in the facts (incomplete at its time).
 - He deleted a draft by mistake: it can't be brought back; it has to be written again.
 - [[حذف مطلب]] isn't there: the article is on the site or scheduled; take it off or cancel the schedule first.
+
+## Tables and key topics
+
+- The buttons each state shows read best as a table of three columns: the state, the buttons in the top bar, the
+  buttons at the foot of the settings panel.
+- What publishing needs reads best as a table of two columns: the item, when it's needed (always, a notice only, an
+  occasion poster only, an article with an English version).
+- The problems section becomes a table, «آنچه می‌بینید» | «چه باید کرد».
+- Key topics (`[!key]`), about five: what publishing needs (its table); edits to an article on the site reach visitors
+  only with [[انتشار تغییرات]]; a scheduled article goes out as it is saved at its time, and an incomplete one doesn't go
+  out; taking an article off the site keeps it as a draft at the same address; deleting a draft can't be undone.

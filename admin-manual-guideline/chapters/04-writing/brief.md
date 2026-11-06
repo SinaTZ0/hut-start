@@ -161,3 +161,12 @@ Use each once, in this order or wherever reads best.
 - The toolbar's buttons are greyed out: a photo, set or file is selected (click in the text), or the caret is in a
   table, where only bold and links work.
 - Text pasted from Word lost its look: that is on purpose; headings and lists can be set again with the toolbar.
+
+## Tables and key topics
+
+- What can be uploaded reads best as a table of three columns: what it is ([[عکس]] and [[مجموعه عکس]], [[فایل]]),
+  the formats, the largest size.
+- The problems section becomes a table, «آنچه می‌بینید» | «چه باید کرد».
+- Key topics (`[!key]`), about five: nothing needs saving, and saved isn't published; one article open in one tab only;
+  the addresses a link accepts; undo (`Ctrl+Z`) brings back a removed block; an English version, once started, must be
+  complete to publish, or removed.

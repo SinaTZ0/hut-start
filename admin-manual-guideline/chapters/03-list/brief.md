@@ -76,3 +76,13 @@ Use each once, in this order or wherever reads best.
 - An article shows [[منتشر نشد (…): کامل نبود]]: as in the facts.
 - He edited a published article but the site still shows the old text: its state is [[تغییرات منتشرنشده]]; it needs
   publishing again (`{{publishing}}`).
+
+## Tables and key topics
+
+- The four states read best as one table of three columns: [[وضعیت]], what it means, what the [[تاریخ]] column shows
+  for it (for [[زمان‌بندی‌شده]] when it goes out, for [[منتشرشده]] and [[تغییرات منتشرنشده]] since when it is on the site,
+  for [[پیش‌نویس]] when it was last edited), with the examples from the facts.
+- The problems section becomes a table, «آنچه می‌بینید» | «چه باید کرد».
+- Key topics (`[!key]`), about four: the states (the table); articles copied from the old site aren't in the list and
+  are changed there; [[مطلب تازه]] makes a draft at once, with no save step; a scheduled article that didn't go out
+  (back to [[پیش‌نویس]], orange message).

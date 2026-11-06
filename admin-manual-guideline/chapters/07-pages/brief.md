@@ -89,7 +89,7 @@ Adding items to a list of short texts is done on the Persian page. Photos, files
 Use each once, in this order or wherever reads best.
 
 - `page-enter`: a department's page, signed in, before edit mode. {1} [[ویرایش صفحه]].
-- `page-locked`: the top of the same page in edit mode. {1} (dashed) the page's name, which has no frame: it can't be
+- `page-locked`: the top of the same page in edit mode. {1} (dotted) the page's name, which has no frame: it can't be
   changed here; {2} [[پایان ویرایش]].
 - `page-editing`: the department's introduction in edit mode, with the head of the department beside it.
   {1} a paragraph of the introduction (text typed in place), {2} a choice, [[دکتر]], {3} the photo's camera button,
@@ -110,3 +110,12 @@ Use each once, in this order or wherever reads best.
   again, or Esc to keep the old value.
 - He changed something by mistake: type the old value back; there is no undo.
 - [[اول متن فارسی را بنویسید.]]: write the Persian on the Persian page first.
+
+## Tables and key topics
+
+- How a typed text saves reads best as a table of two columns: the kind of text (one line, several paragraphs, a
+  choice from a list), how it saves (and Esc puts back the old value before saving).
+- The problems section becomes a table, «آنچه می‌بینید» | «چه باید کرد».
+- Key topics (`[!key]`), about four: each change goes on the site the moment it's saved, with no draft and no undo (the
+  warning); a page's name and the line under it aren't changed here; removing a row deletes its files for good (the
+  warning); the English page changes only the English text.

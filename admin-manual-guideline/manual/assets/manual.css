@@ -18,8 +18,9 @@
 
 /*===== Tokens =====*/
 /* The site's own teal, so the manual looks like part of it; the markers are orange, a colour the site never uses,
-   so a box can't be mistaken for part of the screen. The markers are drawn in the pictures' own colours in both
-   modes: they sit on light screenshots either way. */
+   so a box can't be mistaken for part of the screen. A number sits in a solid pale tint, not a see-through one, so
+   the screen behind it never shows through. The markers are drawn in the pictures' own colours in both modes: they
+   sit on light screenshots either way. */
 :root {
   color-scheme: light;
   --ink: #17292c;
@@ -31,9 +32,14 @@
   --page: #fbfcfc;
   --surface: #ffffff;
   --mark: #e8571f;
+  --mark-tint: #fde8dd;
+  --mark-ink: #a83a10;
   --note: #e9f3f5;
   --warn: #fdf0e6;
+  --warn-ink: #b8440f;
   --brand-chip: #123d42;
+  --key-tint: #e3f1f4;
+  --table-head: #e6eeef;
   --shot-dim: none;
   --column: 760px;
   --top: 56px;
@@ -54,6 +60,9 @@
     --surface: #172427;
     --note: #16303a;
     --warn: #3a2418;
+    --warn-ink: #f0a070;
+    --key-tint: #173c45;
+    --table-head: #1f3236;
     --brand-chip: #1f6a78;
     --shot-dim: brightness(0.88);
   }
@@ -70,6 +79,9 @@
   --surface: #172427;
   --note: #16303a;
   --warn: #3a2418;
+  --warn-ink: #f0a070;
+  --key-tint: #173c45;
+  --table-head: #1f3236;
   --brand-chip: #1f6a78;
   --shot-dim: brightness(0.88);
 }
@@ -358,14 +370,16 @@ h1 {
   margin: 8px 0 12px;
 }
 h2 {
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 800;
   line-height: 1.5;
+  color: var(--heading);
   margin: 0;
 }
 h3 {
   font-size: 1.08rem;
   font-weight: 800;
+  color: var(--accent);
   margin: 20px 0 4px;
 }
 p {
@@ -379,11 +393,27 @@ ol {
 li {
   margin-bottom: 6px;
 }
-ol.steps {
-  list-style: persian;
+ul > li::marker {
+  color: var(--accent);
 }
-ol.steps > li::marker {
+/* Steps as a book of procedures writes them: «گام ۱» hanging on its own beside the step. The build sets where the
+   count starts (steps carried on after a figure) and the word, from labels.json. */
+ol.steps {
+  list-style: none;
+  padding: 0;
+}
+ol.steps > li {
+  counter-increment: step;
+  position: relative;
+  padding-inline-start: 4.4em;
+  margin-bottom: 8px;
+}
+ol.steps > li::before {
+  content: var(--step-label) " " counter(step, persian);
+  position: absolute;
+  inset-inline-start: 0;
   font-weight: 800;
+  font-size: 0.9em;
   color: var(--accent);
 }
 strong {
@@ -395,8 +425,8 @@ a {
 
 /*------ Folding sections ------*/
 details.fold {
-  margin-top: 28px;
-  border-top: 1px solid var(--line);
+  margin-top: 36px;
+  border-top: 2px solid var(--heading);
 }
 details.fold > summary {
   display: flex;
@@ -437,6 +467,9 @@ details.fold:not([open]) > summary .chev {
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+.ui.whole {
+  white-space: nowrap;
+}
 /* An address, a key or anything typed in Latin: left-to-right, and free to break anywhere so it can't run off the page. */
 code {
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -447,34 +480,54 @@ code {
   unicode-bidi: isolate;
   overflow-wrap: anywhere;
 }
-/* {n} in the text: the same orange number as on the picture. */
+/* {n} in the text: the same number as on the picture. */
 .mark {
   display: inline-grid;
   place-items: center;
   width: 1.45em;
   height: 1.45em;
+  border: 1px solid var(--mark);
   border-radius: 50%;
-  background: var(--mark);
-  color: #fff;
+  background: var(--mark-tint);
+  color: var(--mark-ink);
   font-size: 0.8em;
   font-weight: 800;
   line-height: 1;
   vertical-align: 0.1em;
 }
 
+/*------ Notes and warnings ------*/
+/* Set between two thin rules with their label beside them, as a technical book's notes are: they sit in the text
+   instead of standing out of it as a coloured card. A warning's rules and label are orange. */
 aside {
-  margin: 16px 0;
-  padding: 12px 16px;
-  border-radius: 8px;
-  border-inline-start: 4px solid var(--accent);
-  background: var(--note);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  margin: 18px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--accent);
 }
 aside.warn {
   border-color: var(--mark);
-  background: var(--warn);
 }
-aside p:last-child,
-aside ul:last-child {
+.aside-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 2.2;
+  color: var(--accent);
+}
+.aside-title svg {
+  width: 18px;
+  height: 18px;
+}
+aside.warn .aside-title {
+  color: var(--warn-ink);
+}
+.aside-body > :last-child {
   margin-bottom: 0;
 }
 /* Another chapter, named in the text. */
@@ -487,19 +540,161 @@ a.ch-ref {
 a.ch-ref:hover {
   text-decoration: underline;
 }
-/* What the chapter lets him do, right under its title: a plain frame, so it reads as the chapter's own summary. */
+
+/*------ The chapter's opening ------*/
+/* Its number large beside the title, a heavy rule under them, then what the chapter covers. */
+.opener {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 12px 0 0;
+  padding-bottom: 14px;
+  border-bottom: 3px solid var(--heading);
+}
+.opener-no {
+  display: grid;
+  justify-items: center;
+  flex: none;
+  min-width: 84px;
+  margin: 0;
+  padding: 6px 12px 10px;
+  border-radius: 8px;
+  background: var(--brand-chip);
+  color: #fff;
+  line-height: 1;
+}
+.opener-no span {
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.8;
+  opacity: 0.85;
+}
+.opener-no b {
+  font-size: 3.2rem;
+  font-weight: 900;
+}
+.opener h1 {
+  margin: 0;
+}
 aside.features {
-  border: 1px solid var(--line);
-  border-inline-start-width: 4px;
-  border-inline-start-color: var(--accent);
-  background: var(--surface);
+  display: block;
+  margin: 0 0 8px;
+  padding: 14px 0 6px;
+  border: 0;
+}
+aside.features .aside-title {
+  color: var(--heading);
+  font-size: 1rem;
 }
 aside.features ul {
-  margin-top: 4px;
+  margin: 2px 0 0;
 }
-.aside-title {
+
+/*------ Key topics ------*/
+/* What he must remember from the chapter: a badge in the margin beside it, a thin rule down its side, and a row in
+   the review at the chapter's end. Without room in the margin (a narrow window), the badge sits above the block. */
+.content {
+  container-type: inline-size;
+}
+.key {
+  position: relative;
+  margin-bottom: 12px;
+}
+.key::before {
+  content: "";
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: -14px;
+  border-inline-start: 2px solid var(--accent);
+}
+.key-badge {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: -96px;
+  width: 70px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--key-tint);
+  color: var(--heading);
+  font-size: 0.72rem;
   font-weight: 800;
-  margin-bottom: 2px;
+  line-height: 1.5;
+  text-align: center;
+}
+.key-badge svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+.key > :last-child {
+  margin-bottom: 0;
+}
+@container (max-width: 1000px) {
+  .key-badge {
+    position: static;
+    width: auto;
+    display: inline-flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 0 10px;
+  }
+}
+
+/*===== Tables =====*/
+/* A caption above with its number, a shaded header, rules between the rows and none between the columns. */
+table.tab {
+  width: 100%;
+  margin: 18px 0 22px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.85;
+  break-inside: avoid;
+}
+table.tab caption {
+  caption-side: top;
+  padding-bottom: 6px;
+  text-align: start;
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+table.tab th {
+  padding: 6px 12px;
+  border-block: 2px solid var(--heading);
+  background: var(--table-head);
+  color: var(--heading);
+  font-weight: 800;
+  text-align: start;
+}
+table.tab td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+table.tab tbody tr:last-child td {
+  border-bottom: 2px solid var(--heading);
+}
+/* The review's first column: which key topic, linked back to it. */
+table.tab td:first-child:has(.key-ref) {
+  width: 9em;
+  white-space: nowrap;
+}
+a.key-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  text-decoration: none;
+}
+a.key-ref svg {
+  width: 16px;
+  height: 16px;
+}
+a.key-ref:hover span {
+  text-decoration: underline;
 }
 
 /*===== Figures =====*/
@@ -541,12 +736,11 @@ figure .shot {
   stroke: var(--mark);
 }
 .shot .dot {
-  fill: var(--mark);
-  stroke: #fff;
-  stroke-width: 2;
+  fill: var(--mark-tint);
+  stroke: var(--mark);
 }
 .shot .num {
-  fill: #fff;
+  fill: var(--mark-ink);
   font-family: Vazirmatn, sans-serif;
   font-weight: 800;
   text-anchor: middle;
@@ -574,15 +768,15 @@ dialog.zoom .shot {
 }
 figcaption {
   align-self: stretch;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 0.88rem;
   line-height: 1.8;
-  color: var(--muted);
 }
+/* «شکل ۸-۳» and «جدول ۸-۱», as a book numbers them: bold, in the accent, the caption after it. */
 .fig-no {
   font-weight: 800;
-  color: var(--ink);
-  margin-inline-end: 4px;
+  color: var(--accent);
+  margin-inline-end: 6px;
 }
 
 /*===== Contents and Pager =====*/
@@ -596,20 +790,47 @@ ol.contents {
   display: grid;
   gap: 8px;
 }
-ol.contents a {
+/* A book's contents: each chapter a heavy line with its number, its sections under it in two columns. */
+ol.contents a.contents-ch {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 12px 16px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 700;
+  padding: 10px 0 8px;
+  border-bottom: 2px solid var(--heading);
+  color: var(--heading);
+  font-size: 1.05rem;
+  font-weight: 800;
   text-decoration: none;
 }
-ol.contents a:hover {
-  border-color: var(--accent);
+ol.contents a.contents-ch:hover {
+  color: var(--accent);
+}
+ol.contents-sub {
+  list-style: none;
+  margin: 6px 0 14px;
+  padding-inline-start: 46px;
+  columns: 2;
+  column-gap: 24px;
+  font-size: 0.88rem;
+  line-height: 1.8;
+}
+ol.contents-sub li {
+  margin: 0;
+  break-inside: avoid;
+}
+ol.contents-sub a {
+  color: var(--muted);
+  text-decoration: none;
+}
+ol.contents-sub a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  ol.contents-sub {
+    columns: 1;
+    padding-inline-start: 24px;
+  }
 }
 .ch-no {
   display: inline-grid;
@@ -666,6 +887,15 @@ ol.contents a:hover {
     font-size: 9pt;
     color: #56686b;
   }
+  /* The running head's words come from each page (build.mjs): the chapter's number and title. */
+  @top-right {
+    font-family: Vazirmatn;
+    font-size: 8.5pt;
+    color: #56686b;
+    border-bottom: 0.5pt solid #d8e1e2;
+    vertical-align: bottom;
+    padding-bottom: 3mm;
+  }
 }
 @media print {
   :root,
@@ -682,7 +912,10 @@ ol.contents a:hover {
     --surface: #fff;
     --note: #e9f3f5;
     --warn: #fdf0e6;
+    --warn-ink: #b8440f;
     --brand-chip: #123d42;
+    --key-tint: #e3f1f4;
+    --table-head: #e6eeef;
     --shot-dim: none;
   }
   html {
@@ -708,8 +941,18 @@ ol.contents a:hover {
     break-after: avoid;
   }
   aside,
-  li {
+  li,
+  .key {
     break-inside: avoid;
+  }
+  /* On paper the margin is narrow: the badge sits above its block. */
+  .key-badge {
+    position: static;
+    width: auto;
+    display: inline-flex;
+    gap: 6px;
+    margin-bottom: 4px;
+    padding: 0 8px;
   }
   a {
     color: inherit;

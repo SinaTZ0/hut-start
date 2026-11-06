@@ -36,6 +36,14 @@ for (const key of [
   "sections",
   "features",
   "chapter",
+  "step",
+  "table",
+  "keyTopic",
+  "keyReview",
+  "keyDescription",
+  "paragraph",
+  "list",
+  "steps",
 ]) {
   if (!labels[key]) throw new Error(`labels.json has no "${key}"`);
 }
@@ -69,7 +77,19 @@ function bidiText(text) {
 // Every chapter, in order, by name; its number is its place here, and its folder is `chapters/<nn>-<name>`. The text
 // names a chapter as `{{name}}`, never by its number, so putting a chapter in between renumbers only this list and the
 // folders.
-const CHAPTERS = ["sign-in", "articles", "list", "writing", "publishing", "hero", "pages"];
+const CHAPTERS = [
+  "sign-in",
+  "articles",
+  "list",
+  "writing",
+  "publishing",
+  "hero",
+  "pages",
+  "forms",
+  "form-building",
+  "form-publishing",
+  "form-results",
+];
 
 const folderOf = (name) => `${String(CHAPTERS.indexOf(name) + 1).padStart(2, "0")}-${name}`;
 
@@ -96,7 +116,11 @@ function inline(source) {
       return part
         .split(/(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|\{\{[a-z-]+\}\}|\{\d+\})/)
         .map((piece) => {
-          if (piece.startsWith("[[")) return `<span class="ui">${bidiText(piece.slice(2, -2))}</span>`;
+          if (piece.startsWith("[[")) {
+            // A button or a date stays whole (a narrow table cell would split it); a long message wraps.
+            const label = piece.slice(2, -2);
+            return `<span class="ui${label.length <= 28 ? " whole" : ""}">${bidiText(label)}</span>`;
+          }
           if (piece.startsWith("**")) return `<strong>${bidiText(piece.slice(2, -2))}</strong>`;
           if (/^\{\{[a-z-]+\}\}$/.test(piece)) return chapterRef(piece.slice(2, -2));
           if (/^\{\d+\}$/.test(piece)) return `<span class="mark">${toPersianDigits(piece.slice(1, -1))}</span>`;
@@ -115,6 +139,14 @@ const ICON = {
   chevron: `<span class="chev">${svg('<path d="m6 9 6 6 6-6"/>')}</span>`,
   sidebar: svg('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>'),
   moon: svg('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+  // The key topic's badge, the note's and the warning's labels.
+  key: svg(
+    '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+  ),
+  note: svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'),
+  warn: svg(
+    '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  ),
   sun: svg(
     '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
   ),
@@ -131,19 +163,25 @@ function figure({ chapter, id, caption, shots, number }) {
   const { width, height, marks } = shot;
   const scale = Math.max(1, width / COLUMN);
   const r = 13 * scale;
-  const stroke = 3 * scale;
+  // Thin and dashed, so a box covers as little of the screen as it can and never reads as part of it.
+  const stroke = 1.5 * scale;
+  const gap = 3 * scale;
 
   const drawn = marks.map(({ n, style, inset, x, y, width: w, height: h }) => {
     // A box is drawn just outside its element, or just inside (`inset`) when its neighbours touch it, as menu items do.
-    const grow = inset ? -(stroke + 1) : stroke;
+    const grow = inset ? -(gap + 1) : gap;
     // The number sits on the box's top-start corner (right, in Persian), pulled inside the picture at its edges.
     // An inset box's number goes inside it, at the end side (left), clear of a menu item's icon and text.
-    const cx = Math.min(width - r - 2, Math.max(r + 2, inset ? x + r + 2 * stroke : x + w));
+    const cx = Math.min(width - r - 2, Math.max(r + 2, inset ? x + r + 2 * gap : x + w));
     const cy = Math.min(height - r - 2, Math.max(r + 2, y + (inset ? h / 2 : 0)));
-    const dash = style === "dashed" ? ` stroke-dasharray="${8 * scale} ${6 * scale}"` : "";
+    // `dotted` marks what he must not use, or what can't be changed: round dots, set apart from the dashed boxes.
+    const line =
+      style === "dotted"
+        ? ` stroke-dasharray="0 ${4 * scale}" stroke-linecap="round" stroke-width="${2.5 * scale}"`
+        : ` stroke-dasharray="${6 * scale} ${4 * scale}" stroke-width="${stroke}"`;
     return [
-      `<rect x="${x - grow}" y="${y - grow}" width="${w + 2 * grow}" height="${h + 2 * grow}" rx="${8 * scale}" class="box"${dash} stroke-width="${stroke}"/>`,
-      `<circle cx="${cx}" cy="${cy}" r="${r}" class="dot"/>`,
+      `<rect x="${x - grow}" y="${y - grow}" width="${w + 2 * grow}" height="${h + 2 * grow}" rx="${8 * scale}" class="box"${line}/>`,
+      `<circle cx="${cx}" cy="${cy}" r="${r}" class="dot" stroke-width="${stroke}"/>`,
       `<text x="${cx}" y="${cy}" class="num" font-size="${15 * scale}">${toPersianDigits(String(n))}</text>`,
     ].join("");
   });
@@ -153,23 +191,45 @@ function figure({ chapter, id, caption, shots, number }) {
     <img src="images/${chapter}/${id}.png" width="${width}" height="${height}" alt="${escapeHtml(caption)}">
     <svg viewBox="0 0 ${width} ${height}" aria-hidden="true">${drawn.join("")}</svg>
   </div>
-  <figcaption><span class="fig-no">${escapeHtml(labels.figure)} ${toPersianDigits(String(number))}</span> ${inline(caption)}</figcaption>
+  <figcaption><span class="fig-no">${escapeHtml(labels.figure)} ${number}</span> ${inline(caption)}</figcaption>
 </figure>`;
+}
+
+/**
+ * A figure's or a table's number within its chapter, as books number them: «۸-۳» is the third of chapter 8. Persian
+ * digits around a `-` stay right-to-left, so the chapter's number reads first. The front page's have no chapter.
+ */
+const numbered = (chapterNo, n) => toPersianDigits(chapterNo ? `${chapterNo}-${n}` : String(n));
+
+/** A `|`-separated table with its caption above it, as «جدول ۸-۱ …»; its first row is the header. */
+function table({ rows, caption, number }) {
+  const cells = (row, tag) => row.map((cell) => `<${tag}>${inline(cell)}</${tag}>`).join("");
+  const [head, ...body] = rows;
+  return `<table class="tab">
+  <caption><span class="fig-no">${escapeHtml(labels.table)} ${number}</span> ${inline(caption)}</caption>
+  <thead><tr>${cells(head, "th")}</tr></thead>
+  <tbody>${body.map((row) => `<tr>${cells(row, "td")}</tr>`).join("")}</tbody>
+</table>`;
 }
 
 /*===== Blocks =====*/
 
 /**
  * The text format to HTML, block by block: `#`/`##`/`###` headings, paragraphs, `1.` steps, `-` lists,
- * `> [!note]` / `> [!warn]` boxes, and `![shot-id] caption` figures. Returns the HTML, the page's title and its
- * `##` sections (for the sidebar).
+ * `> [!note]` / `> [!warn]` boxes, `![shot-id] caption` figures, `[!table] caption` tables, and `[!key] description`
+ * before a block that is a key topic. `chapterNo` is the chapter's number (none for the front page): it opens the
+ * chapter, numbers its figures and tables, and adds the review of its key topics at the end. Returns the HTML, the
+ * page's title and its `##` sections (for the sidebar).
  */
-function render({ source, chapter, shots }) {
+function render({ source, chapter, shots, chapterNo }) {
   const lines = source.replace(/\r/g, "").split("\n");
   const out = [];
   let title = "";
   const sections = [];
+  const keys = [];
   let figures = 0;
+  let tables = 0;
+  let pendingKey = null;
   let i = 0;
 
   /** Collects lines from `i` while `test` holds, stripping what `strip` matches. */
@@ -179,9 +239,32 @@ function render({ source, chapter, shots }) {
     return items;
   };
 
+  /**
+   * Adds a block. After a `[!key]` line the block is a key topic: it gets the badge in the margin and a row in the
+   * review at the chapter's end, named by `kind` (its figure's or table's number, or what sort of block it is).
+   */
+  const emit = (html, kind) => {
+    if (pendingKey === null) return out.push(html);
+    const id = `k${keys.length + 1}`;
+    keys.push({ id, kind, description: pendingKey });
+    pendingKey = null;
+    out.push(
+      `<div class="key" id="${id}"><span class="key-badge">${ICON.key}<span>${escapeHtml(labels.keyTopic)}</span></span>${html}</div>`,
+    );
+  };
+
   while (i < lines.length) {
     const line = lines[i];
     if (!line.trim()) {
+      i++;
+      continue;
+    }
+
+    /*------ Key topics ------*/
+    const key = /^\[!key\]\s+(.+)$/.exec(line);
+    if (key) {
+      if (!chapterNo) throw new Error(`${chapter}: [!key] only marks a block of a chapter's own text, not a box's`);
+      pendingKey = key[1];
       i++;
       continue;
     }
@@ -191,9 +274,15 @@ function render({ source, chapter, shots }) {
     // the next `##` its body. Chrome's find-in-page opens a folded section that holds a match.
     const heading = /^(#{1,3}) (.+)$/.exec(line);
     if (heading) {
+      if (pendingKey !== null) throw new Error(`${chapter}: [!key] before a heading: "${line}"`);
       const level = heading[1].length;
       if (level === 1) title = heading[2];
-      if (level === 2) {
+      if (level === 1 && chapterNo) {
+        // The chapter's opening, as a book's: its number large beside the title.
+        out.push(
+          `<header class="opener"><p class="opener-no"><span>${escapeHtml(labels.chapter)}</span><b>${toPersianDigits(String(chapterNo))}</b></p><h1>${inline(heading[2])}</h1></header>`,
+        );
+      } else if (level === 2) {
         if (sections.length) out.push("</div></details>");
         const id = `s${sections.length + 1}`;
         sections.push({ id, title: heading[2] });
@@ -210,30 +299,53 @@ function render({ source, chapter, shots }) {
     /*------ Figures ------*/
     const shot = /^!\[([\w-]+)\]\s*(.*)$/.exec(line);
     if (shot) {
-      out.push(figure({ chapter, id: shot[1], caption: shot[2], shots, number: ++figures }));
+      const number = numbered(chapterNo, ++figures);
+      emit(figure({ chapter, id: shot[1], caption: shot[2], shots, number }), `${escapeHtml(labels.figure)} ${number}`);
       i++;
       continue;
     }
+
+    /*------ Tables ------*/
+    // `[!table] caption`, then its rows, `| a | b |`; a `| --- |` row under the header is allowed and dropped.
+    const caption = /^\[!table\]\s+(.+)$/.exec(line);
+    if (caption) {
+      i++;
+      const rows = take((l) => l.startsWith("|"), /^/)
+        .filter((row) => !/^\|[\s:|-]+\|?$/.test(row))
+        .map((row) =>
+          row
+            .replace(/^\||\|$/g, "")
+            .split("|")
+            .map((cell) => cell.trim()),
+        );
+      if (rows.length < 2) throw new Error(`${chapter}: table "${caption[1]}" needs a header row and at least one row`);
+      const number = numbered(chapterNo, ++tables);
+      emit(table({ rows, caption: caption[1], number }), `${escapeHtml(labels.table)} ${number}`);
+      continue;
+    }
+    if (line.startsWith("|"))
+      throw new Error(`${chapter}: a table needs a "[!table] caption" line above it: "${line}"`);
 
     /*------ Steps and lists ------*/
     if (/^\d+\. /.test(line)) {
       // Steps split by a picture or a box carry on from their own number (`2.` after a figure), not from 1.
       const start = Number.parseInt(line, 10);
       const items = take((l) => /^\d+\. /.test(l) || /^ {2,}\S/.test(l), /^\d+\. /);
-      const from = start > 1 ? ` start="${start}"` : "";
-      out.push(
-        `<ol class="steps"${from}>${joinContinued(items)
+      emit(
+        `<ol class="steps" style="counter-reset: step ${start - 1}">${joinContinued(items)
           .map((t) => `<li>${inline(t)}</li>`)
           .join("")}</ol>`,
+        escapeHtml(labels.steps),
       );
       continue;
     }
     if (line.startsWith("- ")) {
       const items = take((l) => l.startsWith("- ") || /^ {2,}\S/.test(l), /^- /);
-      out.push(
+      emit(
         `<ul>${joinContinued(items)
           .map((t) => `<li>${inline(t)}</li>`)
           .join("")}</ul>`,
+        escapeHtml(labels.list),
       );
       continue;
     }
@@ -246,16 +358,40 @@ function render({ source, chapter, shots }) {
       if (kind) body[0] = body[0].slice(kind[0].length);
       const type = kind?.[1] ?? "note";
       const inside = render({ source: body.join("\n"), chapter, shots }).html;
-      out.push(`<aside class="${type}"><p class="aside-title">${escapeHtml(labels[type])}</p>${inside}</aside>`);
+      const icon = ICON[type] ?? "";
+      emit(
+        `<aside class="${type}"><p class="aside-title">${icon}<span>${escapeHtml(labels[type])}</span></p><div class="aside-body">${inside}</div></aside>`,
+        escapeHtml(labels[type]),
+      );
       continue;
     }
 
     /*------ Paragraphs ------*/
-    const paragraph = take((l) => l.trim() && !/^(#{1,3} |!\[|\d+\. |- |> )/.test(l), /^/);
-    out.push(`<p>${inline(paragraph.join(" "))}</p>`);
+    const paragraph = take((l) => l.trim() && !/^(#{1,3} |!\[|\d+\. |- |> |\[!|\|)/.test(l), /^/);
+    emit(`<p>${inline(paragraph.join(" "))}</p>`, escapeHtml(labels.paragraph));
   }
 
+  if (pendingKey !== null) throw new Error(`${chapter}: [!key] "${pendingKey}" marks nothing: it ends the text`);
   if (sections.length) out.push("</div></details>");
+
+  /*------ Review of the key topics ------*/
+  // Last, as a section of its own: every key topic, in order, with a link back to it. A quick reference for the next
+  // time he does the task.
+  if (keys.length) {
+    const id = `s${sections.length + 1}`;
+    sections.push({ id, title: labels.keyReview });
+    const rows = keys
+      .map(
+        (k) =>
+          `<tr><td><a class="key-ref" href="#${k.id}">${ICON.key}<span>${k.kind}</span></a></td><td>${inline(k.description)}</td></tr>`,
+      )
+      .join("");
+    out.push(
+      `<details class="fold review" id="${id}" open><summary><h2>${escapeHtml(labels.keyReview)}</h2>${ICON.chevron}</summary><div class="fold-body">`,
+      `<table class="tab"><thead><tr><th>${escapeHtml(labels.keyTopic)}</th><th>${escapeHtml(labels.keyDescription)}</th></tr></thead><tbody>${rows}</tbody></table>`,
+      "</div></details>",
+    );
+  }
   return { html: out.join("\n"), title, sections };
 }
 
@@ -270,6 +406,9 @@ function joinContinued(items) {
 }
 
 /*===== Page =====*/
+
+/** Text inside a CSS string, as `content: "…"` takes it. */
+const cssString = (text) => text.replace(/[\\"]/g, "\\$&").replace(/\n/g, " ");
 
 /**
  * The sidebar: every chapter, the current one's `##` sections nested under it. A chapter's sections fold with the
@@ -294,7 +433,7 @@ function sidebar({ chapters, current }) {
 }
 
 /** The HTML document around a page's body: top bar, sidebar, the body, and the prev/next links. */
-function page({ title, body, nav, chapters, current }) {
+function page({ title, body, nav, chapters, current, runningHead }) {
   const link = (target, label, cls) =>
     target
       ? `<a class="${cls}" href="${target.file}"><span>${escapeHtml(label)}</span>${inline(target.title)}</a>`
@@ -306,6 +445,11 @@ function page({ title, body, nav, chapters, current }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)} · ${escapeHtml(labels.manualTitle)}</title>
 <link rel="stylesheet" href="assets/manual.css">
+<style>
+  /* The page's own words for the stylesheet: a step's label, and the running head on each printed page. */
+  :root { --step-label: "${cssString(labels.step)}"; }
+  @page { @top-right { content: "${cssString(runningHead ?? labels.manualTitle)}"; } }
+</style>
 <script>
   // Before the first paint, so a remembered night mode or folded sidebar doesn't flash. Storage can be off for file://
   // pages in some browsers; then the defaults (the system's theme, an open sidebar) stand.
@@ -365,7 +509,11 @@ for (const id of chapterIds) {
   const source = await readFile(path.join(ROOT, "chapters", id, "content.md"), "utf8").catch(() => null);
   if (source === null) continue; // a chapter whose text isn't written yet stays out of the manual
   const shots = JSON.parse(await readFile(path.join(ROOT, "chapters", id, "shots.json"), "utf8").catch(() => "{}"));
-  chapters.push({ id, file: `${id}.html`, ...render({ source, chapter: id, shots }) });
+  chapters.push({
+    id,
+    file: `${id}.html`,
+    ...render({ source, chapter: id, shots, chapterNo: Number.parseInt(id, 10) }),
+  });
 }
 
 await mkdir(path.join(OUT, "assets", "fonts"), { recursive: true });
@@ -379,16 +527,26 @@ chapters.forEach((chapter, index) => {
 for (const chapter of chapters) {
   await writeFile(
     path.join(OUT, chapter.file),
-    page({ title: chapter.title, body: chapter.html, nav: chapter.nav, chapters, current: chapter.id }),
+    page({
+      title: chapter.title,
+      body: chapter.html,
+      nav: chapter.nav,
+      chapters,
+      current: chapter.id,
+      runningHead: `${labels.chapter} ${toPersianDigits(String(Number.parseInt(chapter.id, 10)))} · ${chapter.title}`,
+    }),
   );
 }
 
 /*------ Contents ------*/
 const intro = render({ source: await readFile(path.join(ROOT, "intro.md"), "utf8"), chapter: "intro", shots: {} });
+// As a book's contents: each chapter with its sections under it, so a task can be found from the front page.
 const contents = chapters
   .map(
     (c, i) =>
-      `<li><a href="${c.file}"><span class="ch-no">${toPersianDigits(String(i + 1))}</span>${inline(c.title)}</a></li>`,
+      `<li><a class="contents-ch" href="${c.file}"><span class="ch-no">${toPersianDigits(String(i + 1))}</span>${inline(c.title)}</a><ol class="contents-sub">${c.sections
+        .map((section) => `<li><a href="${c.file}#${section.id}">${inline(section.title)}</a></li>`)
+        .join("")}</ol></li>`,
   )
   .join("");
 await writeFile(

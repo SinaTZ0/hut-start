@@ -37,7 +37,7 @@ export const shots = [
       { n: 2, target: "#sign-in-email" },
       { n: 3, target: "#sign-in-password" },
       { n: 4, target: 'form button[type="submit"]' },
-      { n: 5, target: '[role="tab"] >> nth=1', style: "dashed" },
+      { n: 5, target: '[role="tab"] >> nth=1', style: "dotted" },
     ],
   },
   {

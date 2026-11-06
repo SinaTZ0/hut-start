@@ -56,7 +56,7 @@ Use each once, in this order or wherever reads best.
   {1} the person-icon button [[ورود]].
 - `sign-in-form`: the sign-in page.
   {1} the [[ورود]] tab (already selected), {2} the [[ایمیل]] field, {3} the [[رمز عبور]] field, {4} the [[ورود]]
-  button, {5} (dashed box) the [[ثبت‌نام]] tab, which he must not use.
+  button, {5} (dotted box) the [[ثبت‌نام]] tab, which he must not use.
 - `sign-in-wrong`: the sign-in page after a wrong password.
   {1} the red message [[ایمیل یا رمز عبور درست نیست.]].
 - `admin-articles`: the top of the articles page, right after signing in. {1} the page title [[مطالب]]: seeing it
@@ -80,3 +80,13 @@ Use each once, in this order or wherever reads best.
    say for the pages' buttons: `sidebar` (the button that shows, folds or hides the table of contents beside the
    page), `theme` (the button that switches between day and night mode), `sections` (the button beside a chapter in
    that table that shows or hides its sections).
+
+## Tables and key topics
+
+`intro.md` and `labels.json` are done: don't change them.
+
+- The problems section becomes a table, «آنچه می‌بینید» | «چه باید کرد»: wrong email or password, too many attempts,
+  a forgotten password, the admin tools missing (phone or narrow window), and any other problem the chapter already has.
+- Key topics (`[!key]`), about four: the address of the admin tools and the two ways in; the admin account comes from
+  the site's manager, never from [[ثبت‌نام]] (the warning); the tools work on a computer only; always signing out on a
+  shared computer (the warning).

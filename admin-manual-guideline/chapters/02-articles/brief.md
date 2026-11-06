@@ -52,3 +52,12 @@ No problems section: nothing can go wrong in this chapter.
 
 Add to `labels.json` the key `chapter`: the word before a chapter's number when the text names another chapter,
 «فصل». Keep every other key as it is.
+
+## Tables and key topics
+
+`labels.json` is done: don't change it.
+
+- The kinds and where each one appears read best as a table: the kind ([[خبر]] and so on), its place on the home page.
+  [[مناسبت]] is a row too (only through the slides). Nothing else in this short chapter needs a table.
+- Key topics (`[!key]`), two: the kind decides where an article appears (the table); a new article is a draft only he
+  sees until he publishes it, and later edits reach the site only when he publishes again.

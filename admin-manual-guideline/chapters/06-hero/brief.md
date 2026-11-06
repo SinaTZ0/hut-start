@@ -96,3 +96,11 @@ Use each once, in this order or wherever reads best.
 - A slide is marked [[نمایش داده نمی‌شود: این تصویر دیگر در مطلب نیست]]: as in the facts.
 - His slide disappeared: as in the facts, it went with its photo or with the article.
 - [[انجام نشد. دوباره تلاش کنید.]]: the connection; try again in a moment.
+
+## Tables and key topics
+
+- When a slide goes by itself reads best as a table of two columns: what happened, what happens to the slide.
+- The problems section becomes a table, «آنچه می‌بینید» | «چه باید کرد».
+- Key topics (`[!key]`), about three: up to five slides, and the old site's slides fill the places left empty; a
+  slide is a choice here, not a setting of the article (publishing never adds one); changes, removing included, reach
+  the home page at once, with no question.

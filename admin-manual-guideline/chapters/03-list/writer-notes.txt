@@ -1,1 +1,2 @@
-- `01-sign-in/content.md`: replaced 2 chapter references with `{{list}}` and `{{hero}}`; `03-list/content.md`: replaced 5 with `{{writing}}` and `{{publishing}}`; no other text or files changed.
+- فقط `chapters/03-list/content.md` برای جدول‌ها و چهار نکتهٔ کلیدی تغییر کرد؛ نمایش آن هم بررسی شد.
+- مورد مبهم یا متناقضی در brief پیدا نشد.

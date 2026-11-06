@@ -48,7 +48,7 @@ export const shots = [
     id: "page-locked",
     url: `${PAGE}?edit=1`,
     marks: [
-      { n: 1, target: "main h1", style: "dashed" },
+      { n: 1, target: "main h1", style: "dotted" },
       { n: 2, target: LEAVE },
     ],
   },

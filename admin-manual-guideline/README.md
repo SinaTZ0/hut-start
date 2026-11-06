@@ -49,14 +49,21 @@ manual/                     the result: index.html, one page per chapter, assets
 4. Have Codex write `content.md` from the brief and the pictures:
    `bash admin-manual-guideline/tools/write-chapter.sh <nn-name>`. Its notes on anything unclear in the brief land in
    `chapters/<nn-name>/writer-notes.txt`; fix the brief and run it again rather than patching its Persian by hand.
+   For a change to an approved chapter, describe it in the brief and add `revise`: Codex keeps the approved wording
+   and changes only what the brief's "Tables and key topics" section asks.
 5. `node admin-manual-guideline/tools/build.mjs`, then read the pages in a browser.
 
 ## The text format
 
 Described in `writing-guide.md`. In short: `#`/`##`/`###` headings, paragraphs, `1.` steps, `-` lists,
-`> [!note]` and `> [!warn]` boxes, `![shot-id] caption` figures; inline `[[screen label]]`, `{n}` for a figure's
-numbers, `` `code` `` for anything Latin he types, `**bold**`. Each chapter opens with a `> [!features]` box,
-«در این فصل», copied in its brief from `scope.md`.
+`> [!note]` and `> [!warn]` boxes, `![shot-id] caption` figures, `[!table] caption` with `| a | b |` rows; inline
+`[[screen label]]`, `{n}` for a figure's numbers, `` `code` `` for anything Latin he types, `**bold**`. Each chapter
+opens with a `> [!features]` box, «در این فصل», copied in its brief from `scope.md`. A `[!key] name` line before a
+block makes it a key topic: a badge in the margin and a row in the review the build adds at the chapter's end.
+
+The look follows Cisco Press's technical books: the chapter's number large beside its title, figures and tables
+numbered by chapter («شکل ۸-۳»), «گام ۱» hanging beside each step, notes and warnings between two rules, tables with a
+shaded header and rules only between rows, key topics, and a contents page listing every chapter's sections.
 
 Chapters are named, never numbered, in the text: `{{list}}` shows as «فصل ۳», a link once that chapter is written.
 Their order is `CHAPTERS` in `tools/build.mjs`, and each folder is `<nn>-<name>` to match. Putting a chapter in between

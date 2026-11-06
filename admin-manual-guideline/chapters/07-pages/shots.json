@@ -20,7 +20,7 @@
     "marks": [
       {
         "n": 1,
-        "style": "dashed",
+        "style": "dotted",
         "inset": false,
         "x": 495,
         "y": 236,

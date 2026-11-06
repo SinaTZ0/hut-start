@@ -1,0 +1,3 @@
+متن [content.md](/home/sina/nodeProject/hut-project/hut-start/admin-manual-guideline/chapters/09-form-building/content.md) نوشته شد؛ فایل دیگری تغییر نکرد.
+
+- ابهام یا تناقضی در شرح فصل ندیدم.
