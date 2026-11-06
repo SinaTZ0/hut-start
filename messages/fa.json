@@ -720,6 +720,85 @@
   "form_export_tracking_code": "کد پیگیری",
   "form_export_sent_at": "زمان ارسال",
   "form_export_version": "نسخه",
+  "form_page_kicker": "فرم",
+  "form_page_description": "فرمی از دانشگاه صنعتی همدان.",
+  "form_page_step_fill": "پرسش‌ها را پاسخ دهید",
+  "form_page_step_fill_description": "پاسخ پرسش‌های ستاره‌دار لازم است؛ بقیه اختیاری‌اند.",
+  "form_page_step_send": "پاسخ‌ها را بفرستید",
+  "form_page_step_send_description": "پاسخ‌های شما برای کسانی ثبت می‌شود که این فرم را برگزار می‌کنند.",
+  "form_page_privacy": "پاسخ‌های شما را فقط کارکنانی از دانشگاه می‌بینند که این فرم را برگزار می‌کنند، و فقط برای همین فرم به کار می‌رود.",
+  "form_page_submit": "ارسال پاسخ‌ها",
+  "form_page_open_until": "این فرم تا {date}، ساعت {time} باز است.",
+  "form_page_receipt_title": "پاسخ‌های شما ثبت شد",
+  "form_page_receipt_description": "از وقتی که گذاشتید سپاسگزاریم.",
+  "form_page_waiting_title": "این فرم هنوز باز نشده است",
+  "form_page_waiting_description": "از {date}، ساعت {time} می‌توانید به آن پاسخ دهید.",
+  "form_page_closed_title": "این فرم بسته شده است",
+  "form_page_closed_description": "این فرم از {date}، ساعت {time} پاسخ تازه نمی‌پذیرد.",
+  "form_page_not_found_title": "این فرم پیدا نشد",
+  "form_page_not_found_details": "نشانی را دوباره بررسی کنید. اگر آن را از کسی گرفته‌اید، از خودش بپرسید.",
+  "form_error_changed": "این فرم همین حالا تغییر کرد. صفحه را دوباره بارگذاری کنید تا پرسش‌های تازه را ببینید.",
+  "form_date_placeholder": "۱۳۸۰/۰۵/۱۲",
+  "form_date_hint": "سال/ماه/روز را بنویسید.",
+  "form_date_reads": "یعنی {date}",
+  "form_scale_ends": "{low} تا {high}",
+  "form_number_between": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "عددی از {minText} تا {maxText}."
+      }
+    }
+  ],
+  "form_number_at_least": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "عددی از {minText} به بالا."
+      }
+    }
+  ],
+  "form_number_at_most": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "عددی تا {maxText}."
+      }
+    }
+  ],
+  "form_choices_any": "هر چند گزینه که درست است.",
+  "form_choices_exactly": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} گزینه را انتخاب کنید."
+      }
+    }
+  ],
+  "form_choices_between": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "{minText} تا {maxText} گزینه را انتخاب کنید."
+      }
+    }
+  ],
+  "form_choices_at_least": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "دست‌کم {minText} گزینه را انتخاب کنید."
+      }
+    }
+  ],
+  "form_choices_at_most": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} گزینه را انتخاب کنید."
+      }
+    }
+  ],
   "form_receipt_code_label": "کد پیگیری",
   "form_receipt_copy": "کپی کد",
   "form_receipt_copied": "کپی شد",

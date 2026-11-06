@@ -13,7 +13,7 @@ const COPIED_FOR_MS = 2000;
 
 /**
  * What a public form shows once it is sent: that it arrived, when, and the tracking code to keep, with a copy button,
- * a way home and a way to send another. Its heading takes focus when it appears, so a screen reader announces the
+ * a way home and, when `onAgain` is given, a way to send another. Its heading takes focus when it appears, so a screen reader announces the
  * result in place of the form.
  */
 export function SubmissionReceipt({
@@ -28,8 +28,9 @@ export function SubmissionReceipt({
   description: string;
   trackingCode: string;
   createdAt: Date;
-  againLabel: string;
-  onAgain: () => void;
+  /** Left out where one answer each is the point, as on a survey. */
+  againLabel?: string;
+  onAgain?: () => void;
 }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [copy, setCopy] = useState<"idle" | "copied" | "failed">("idle");
@@ -98,10 +99,12 @@ export function SubmissionReceipt({
           {m.form_receipt_home()}
           <ArrowLeftIcon data-icon="inline-end" className="ltr:-scale-x-100" />
         </SiteLink>
-        <Button type="button" variant="ghost" size="lg" onClick={onAgain}>
-          <RotateCcwIcon data-icon="inline-start" />
-          {againLabel}
-        </Button>
+        {onAgain && (
+          <Button type="button" variant="ghost" size="lg" onClick={onAgain}>
+            <RotateCcwIcon data-icon="inline-start" />
+            {againLabel}
+          </Button>
+        )}
       </div>
     </div>
   );

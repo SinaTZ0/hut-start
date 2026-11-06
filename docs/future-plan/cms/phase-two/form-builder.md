@@ -1,7 +1,8 @@
 # CMS Phase Two: The Form Builder
 
-Status: steps 0–3 built (the PDF page at `/documents`; the catalogue, compiler, tables and procedures in
-`src/orpc/form/`); step 4, the form page, next. Last updated 2026-11-06.
+Status: steps 0–4 built (the PDF page at `/documents`; the catalogue, compiler, tables and procedures in
+`src/orpc/form/`; the form page at `/form/<slug>`, its questions drawn by `src/components/shared/form-questions/`, which
+the builder's preview reuses); step 5, the builder, next. Last updated 2026-11-06.
 
 ## Why
 
@@ -119,7 +120,7 @@ Every question has an id (random, never shown), its text (Persian, optional Engl
 | **Number**    | min, max, whole numbers only                                                                     | `Input` (Persian digits accepted)  | lowest, average, highest        |
 | **Text**      | format: plain, email, mobile, national ID, student number, digits only, link; min and max length | `Input`                            | a list of answers               |
 | **Long text** | max length (up to 5000)                                                                          | `Textarea` + `TextCount`           | a list of answers               |
-| **Date**      | any, past only, future only                                                                      | Jalali date input                  | bars per month                  |
+| **Date**      | any, past only, future only                                                                      | typed year/month/day (Jalali)      | bars per month                  |
 | **Consent**   | the text to agree to (always required)                                                           | `Checkbox`                         | not charted                     |
 | **Section**   | a heading and a short text; asks nothing                                                         | `FormSection`                      | a heading on the results page   |
 
@@ -163,7 +164,10 @@ server.
 3. The browser checks the answers with the compiled schema (react-hook-form + the zod resolver, as on the code forms).
 4. `form.submit({ slug, answers, captcha })` takes `answers` as a plain record. The service loads the open version,
    checks the dates, compiles, checks the answers, drops any key that isn't a question, and saves.
-5. The captcha middleware, the rate limits and the receipt are the existing ones, unchanged.
+5. The captcha middleware, the rate limits and the receipt are the existing ones, unchanged. The receipt offers no «send
+   another»: one answer each is the point of a survey.
+6. A date is typed as year/month/day, not picked from a calendar: a birth date is decades back. A year from 1700 on is
+   read as Western; the line under the input says the date it read.
 
 Form pages are `noindex`: they're temporary and reached by a shared link, not by search.
 

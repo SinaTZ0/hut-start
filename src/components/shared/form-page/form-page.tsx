@@ -62,7 +62,7 @@ export function FormPage({
   id: string;
   kicker: string;
   title: string;
-  lede: string;
+  lede: ReactNode;
   steps: FormStep[];
   privacy: string;
   drawing: { src: string; aspect: string };

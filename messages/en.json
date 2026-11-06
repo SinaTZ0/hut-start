@@ -738,6 +738,85 @@
   "form_export_tracking_code": "Tracking code",
   "form_export_sent_at": "Sent at",
   "form_export_version": "Version",
+  "form_page_kicker": "Form",
+  "form_page_description": "A form from Hamedan University of Technology.",
+  "form_page_step_fill": "Answer the questions",
+  "form_page_step_fill_description": "Questions with a star need an answer; the rest are optional.",
+  "form_page_step_send": "Send your answers",
+  "form_page_step_send_description": "Your answers are recorded for the people who run this form.",
+  "form_page_privacy": "Only the university staff who run this form see your answers, and they're used for this form alone.",
+  "form_page_submit": "Send answers",
+  "form_page_open_until": "This form is open until {date}, {time}.",
+  "form_page_receipt_title": "Your answers were recorded",
+  "form_page_receipt_description": "Thank you for your time.",
+  "form_page_waiting_title": "This form isn't open yet",
+  "form_page_waiting_description": "You can answer it from {date}, {time}.",
+  "form_page_closed_title": "This form has closed",
+  "form_page_closed_description": "This form stopped taking answers on {date}, {time}.",
+  "form_page_not_found_title": "Form not found",
+  "form_page_not_found_details": "Check the address. If someone sent it to you, ask them for it again.",
+  "form_error_changed": "This form was just changed. Reload the page to see its new questions.",
+  "form_date_placeholder": "1380/05/12",
+  "form_date_hint": "Year/month/day, in the Iranian or the Western calendar.",
+  "form_date_reads": "That is {date}",
+  "form_scale_ends": "{low} to {high}",
+  "form_number_between": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "A number from {minText} to {maxText}."
+      }
+    }
+  ],
+  "form_number_at_least": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "A number from {minText} up."
+      }
+    }
+  ],
+  "form_number_at_most": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "A number up to {maxText}."
+      }
+    }
+  ],
+  "form_choices_any": "As many as apply.",
+  "form_choices_exactly": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "Choose {countText}."
+      }
+    }
+  ],
+  "form_choices_between": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "Choose {minText} to {maxText}."
+      }
+    }
+  ],
+  "form_choices_at_least": [
+    {
+      "declarations": ["input min", "local minText = min: number"],
+      "match": {
+        "": "Choose at least {minText}."
+      }
+    }
+  ],
+  "form_choices_at_most": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "Choose at most {maxText}."
+      }
+    }
+  ],
   "form_receipt_code_label": "Tracking code",
   "form_receipt_copy": "Copy code",
   "form_receipt_copied": "Copied",

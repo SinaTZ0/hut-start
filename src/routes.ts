@@ -48,6 +48,7 @@ export const routes = rootRoute("__root.tsx", [
     route("/sitemap", "sitemap_page/sitemap-page.tsx"),
     route("/phonebook", "phonebook/phonebook.tsx"),
     route("/documents", "documents/documents.tsx"),
+    route("/form/$slug", "form_slug/form-slug.tsx"),
     route("/offices/$officeSlug", "offices_officeSlug/offices-office-slug.tsx"),
     route("/departments", "departments/departments.tsx"),
     route("/departments/$departmentSlug", "departments_departmentSlug/departments-department-slug.tsx"),

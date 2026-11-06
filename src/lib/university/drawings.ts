@@ -44,10 +44,12 @@ export const HOME_DRAWINGS = {
 };
 
 /** The public forms' drawings, in the corner of each page's pine rail: a quill, a sealed letter and a balance scale for
- * complaints and feedback; an open book with dividers, a compass and a lantern for online consultation. */
+ * complaints and feedback; an open book with dividers, a compass and a lantern for online consultation. The forms an
+ * admin builds (`/form/<slug>`) borrow the feedback sheet until they have one of their own. */
 export const FORM_DRAWINGS = {
   feedback: { src: "/images/forms/feedback.webp", aspect: "aspect-720/493" },
   consultation: { src: "/images/forms/consultation.webp", aspect: "aspect-720/408" },
+  built: { src: "/images/forms/feedback.webp", aspect: "aspect-720/493" },
 };
 
 /** The privacy statement's drawing, behind its heading: an exploded padlock with its key and keyhole plate. */
