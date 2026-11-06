@@ -1,720 +1,126 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>ورود و دسترسی به ابزارهای مدیریت · راهنمای مدیریت سایت دانشگاه</title>
-    <link rel="stylesheet" href="assets/manual.css" />
-    <script>
-      // Before the first paint, so a remembered night mode or folded sidebar doesn't flash. Storage can be off for file://
-      // pages in some browsers; then the defaults (the system's theme, an open sidebar) stand.
-      try {
-        const theme = localStorage.getItem("manual-theme");
-        if (theme) document.documentElement.dataset.theme = theme;
-        if (localStorage.getItem("manual-side") === "bar") document.documentElement.dataset.side = "bar";
-      } catch {}
-      // Ask for the font now, not when the first text is laid out: otherwise the page is laid out in a stand-in font and
-      // its lines re-wrap a moment later, when Vazirmatn arrives (a <link rel="preload"> can't help: a page opened from
-      // disk has no origin, and Chromium refuses the preload's CORS fetch).
-      document.fonts.load("1em Vazirmatn", "ا");
-      document.fonts.load("1em Vazirmatn", "a");
-    </script>
-    <script src="assets/manual.js" defer></script>
-  </head>
-  <body>
-    <header class="top">
-      <button
-        type="button"
-        class="tool"
-        id="side-toggle"
-        aria-controls="side"
-        aria-label="نمایش یا پنهان کردن فهرست مطالب"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <rect width="18" height="18" x="3" y="3" rx="2" />
-          <path d="M15 3v18" />
-        </svg>
-      </button>
-      <a class="brand" href="index.html">راهنمای مدیریت سایت دانشگاه</a>
-      <button type="button" class="tool" id="theme-toggle" aria-label="تغییر حالت روز و شب">
-        <span class="moon"
-          ><svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span
-        ><span class="sun"
-          ><svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="4" />
-            <path
-              d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
-            /></svg
-        ></span>
-      </button>
-    </header>
-    <div class="layout">
-      <nav class="side" id="side" aria-label="فهرست مطالب">
-        <ol class="toc">
-          <li class="toc-ch here">
-            <div class="toc-row">
-              <a href="01-sign-in.html" title="ورود و دسترسی به ابزارهای مدیریت" aria-current="page"
-                ><span class="ch-no">۱</span><span class="toc-label">ورود و دسترسی به ابزارهای مدیریت</span></a
-              ><button
-                type="button"
-                class="toc-fold"
-                aria-expanded="true"
-                aria-controls="toc-01-sign-in"
-                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
-              >
-                <span class="chev"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" /></svg
-                ></span>
-              </button>
-            </div>
-            <ol class="toc-sub" id="toc-01-sign-in">
-              <li><a href="01-sign-in.html#s1">ورود</a></li>
-              <li><a href="01-sign-in.html#s2">باز کردن ابزارهای مدیریت از سایت</a></li>
-              <li><a href="01-sign-in.html#s3">خروج</a></li>
-              <li><a href="01-sign-in.html#s4">رفع مشکل</a></li>
-            </ol>
-          </li>
-          <li class="toc-ch">
-            <div class="toc-row">
-              <a href="02-articles.html" title="آشنایی با مطالب سایت"
-                ><span class="ch-no">۲</span><span class="toc-label">آشنایی با مطالب سایت</span></a
-              ><button
-                type="button"
-                class="toc-fold"
-                aria-expanded="false"
-                aria-controls="toc-02-articles"
-                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
-              >
-                <span class="chev"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" /></svg
-                ></span>
-              </button>
-            </div>
-            <ol class="toc-sub" id="toc-02-articles" hidden>
-              <li><a href="02-articles.html#s1">دیدن مطلب در سایت</a></li>
-              <li><a href="02-articles.html#s2">انتخاب جای مطلب در سایت</a></li>
-              <li><a href="02-articles.html#s3">انتشار مطلب</a></li>
-            </ol>
-          </li>
-          <li class="toc-ch">
-            <div class="toc-row">
-              <a href="03-list.html" title="مدیریت مطالب"
-                ><span class="ch-no">۳</span><span class="toc-label">مدیریت مطالب</span></a
-              ><button
-                type="button"
-                class="toc-fold"
-                aria-expanded="false"
-                aria-controls="toc-03-list"
-                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
-              >
-                <span class="chev"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" /></svg
-                ></span>
-              </button>
-            </div>
-            <ol class="toc-sub" id="toc-03-list" hidden>
-              <li><a href="03-list.html#s1">کار با فهرست مطالب</a></li>
-              <li><a href="03-list.html#s2">ویرایش مطلب از سایت</a></li>
-              <li><a href="03-list.html#s3">رفع مشکل</a></li>
-            </ol>
-          </li>
-          <li class="toc-ch">
-            <div class="toc-row">
-              <a href="04-writing.html" title="نوشتن مطلب"
-                ><span class="ch-no">۴</span><span class="toc-label">نوشتن مطلب</span></a
-              ><button
-                type="button"
-                class="toc-fold"
-                aria-expanded="false"
-                aria-controls="toc-04-writing"
-                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
-              >
-                <span class="chev"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" /></svg
-                ></span>
-              </button>
-            </div>
-            <ol class="toc-sub" id="toc-04-writing" hidden>
-              <li><a href="04-writing.html#s1">نوشتن عنوان، خلاصه و متن</a></li>
-              <li><a href="04-writing.html#s2">تنظیم مشخصات مطلب</a></li>
-              <li><a href="04-writing.html#s3">قالب‌بندی متن و افزودن پیوند</a></li>
-              <li><a href="04-writing.html#s4">افزودن و جابه‌جایی عکس</a></li>
-              <li><a href="04-writing.html#s5">نوشتن در جدول</a></li>
-              <li><a href="04-writing.html#s6">ساختن مجموعه عکس</a></li>
-              <li><a href="04-writing.html#s7">افزودن فایل برای دریافت</a></li>
-              <li><a href="04-writing.html#s8">نوشتن نسخهٔ انگلیسی</a></li>
-              <li><a href="04-writing.html#s9">رفع مشکل</a></li>
-            </ol>
-          </li>
-          <li class="toc-ch">
-            <div class="toc-row">
-              <a href="05-publishing.html" title="پیش‌نمایش و انتشار مطلب"
-                ><span class="ch-no">۵</span><span class="toc-label">پیش‌نمایش و انتشار مطلب</span></a
-              ><button
-                type="button"
-                class="toc-fold"
-                aria-expanded="false"
-                aria-controls="toc-05-publishing"
-                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
-              >
-                <span class="chev"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" /></svg
-                ></span>
-              </button>
-            </div>
-            <ol class="toc-sub" id="toc-05-publishing" hidden>
-              <li><a href="05-publishing.html#s1">دیدن پیش‌نمایش</a></li>
-              <li><a href="05-publishing.html#s2">انتشار فوری</a></li>
-              <li><a href="05-publishing.html#s3">زمان‌بندی انتشار</a></li>
-              <li><a href="05-publishing.html#s4">انتشار یا دور ریختن تغییرات</a></li>
-              <li><a href="05-publishing.html#s5">برداشتن مطلب از سایت</a></li>
-              <li><a href="05-publishing.html#s6">حذف پیش‌نویس</a></li>
-              <li><a href="05-publishing.html#s7">رفع مشکل</a></li>
-            </ol>
-          </li>
-          <li class="toc-ch">
-            <div class="toc-row">
-              <a href="06-hero.html" title="اسلایدهای صفحهٔ اصلی"
-                ><span class="ch-no">۶</span><span class="toc-label">اسلایدهای صفحهٔ اصلی</span></a
-              ><button
-                type="button"
-                class="toc-fold"
-                aria-expanded="false"
-                aria-controls="toc-06-hero"
-                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
-              >
-                <span class="chev"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" /></svg
-                ></span>
-              </button>
-            </div>
-            <ol class="toc-sub" id="toc-06-hero" hidden>
-              <li><a href="06-hero.html#s1">دیدن اسلایدها در سایت</a></li>
-              <li><a href="06-hero.html#s2">مدیریت اسلایدها</a></li>
-              <li><a href="06-hero.html#s3">انتخاب عکس اسلاید</a></li>
-              <li><a href="06-hero.html#s4">بررسی اسلایدهای سایت قدیم</a></li>
-              <li><a href="06-hero.html#s5">رفع مشکل</a></li>
-            </ol>
-          </li>
-          <li class="toc-ch">
-            <div class="toc-row">
-              <a href="07-pages.html" title="ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها"
-                ><span class="ch-no">۷</span
-                ><span class="toc-label">ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها</span></a
-              ><button
-                type="button"
-                class="toc-fold"
-                aria-expanded="false"
-                aria-controls="toc-07-pages"
-                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
-              >
-                <span class="chev"
-                  ><svg
-                    viewBox="0 0 24 24"
-                    width="20"
-                    height="20"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m6 9 6 6 6-6" /></svg
-                ></span>
-              </button>
-            </div>
-            <ol class="toc-sub" id="toc-07-pages" hidden>
-              <li><a href="07-pages.html#s1">شروع ویرایش</a></li>
-              <li><a href="07-pages.html#s2">تغییر متن، مشخصات و عکس افراد</a></li>
-              <li><a href="07-pages.html#s3">تغییر پیوند، تلفن و رایانامه</a></li>
-              <li><a href="07-pages.html#s4">تغییر ردیف‌ها و فایل‌ها</a></li>
-              <li><a href="07-pages.html#s5">افزودن و حذف وظیفه، تجهیزات و آزمایشگاه</a></li>
-              <li><a href="07-pages.html#s6">ویرایش نسخهٔ انگلیسی</a></li>
-              <li><a href="07-pages.html#s7">پایان ویرایش</a></li>
-              <li><a href="07-pages.html#s8">رفع مشکل</a></li>
-            </ol>
-          </li>
-        </ol>
-      </nav>
-      <div class="scrim" id="scrim" hidden></div>
-      <div class="content">
-        <main>
-          <h1>ورود و دسترسی به ابزارهای مدیریت</h1>
-          <aside class="features">
-            <p class="aside-title">در این فصل</p>
-            <ul>
-              <li>ورود به حساب مدیر و خروج از آن.</li>
-              <li>دسترسی به ابزارهای مدیریت از فهرست حساب کاربری سایت.</li>
-              <li>استفاده از ابزارهای مدیریت فقط روی رایانه، نه گوشی.</li>
-            </ul>
-          </aside>
-          <details class="fold" id="s1" open>
-            <summary>
-              <h2>ورود</h2>
-              <span class="chev"
-                ><svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" /></svg
-              ></span>
-            </summary>
-            <div class="fold-body">
-              <p>ایمیل و رمز عبور حساب مدیر را از مدیر سایت بگیرید.</p>
-              <figure style="--w: 1366px">
-                <div class="shot" data-zoom>
-                  <img src="images/01-sign-in/header-sign-in.png" width="1366" height="190" alt="ورود از سربرگ سایت" />
-                  <svg viewBox="0 0 1366 190" aria-hidden="true">
-                    <rect
-                      x="136.6078947368421"
-                      y="12.607894736842105"
-                      width="50.78421052631579"
-                      height="50.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="182" cy="25.36578947368421" r="23.36578947368421" class="dot" />
-                    <text x="182" y="25.36578947368421" class="num" font-size="26.960526315789473">۱</text>
-                  </svg>
-                </div>
-                <figcaption><span class="fig-no">شکل ۱</span> ورود از سربرگ سایت</figcaption>
-              </figure>
-              <ol class="steps">
-                <li>
-                  نشانی <code dir="ltr">new.hut.ac.ir/admin/articles</code> را در نوار نشانی مرورگر بنویسید یا در سایت
-                  <code dir="ltr">new.hut.ac.ir</code> روی <span class="ui">ورود</span>
-                  <span class="mark">۱</span> بزنید.
-                </li>
-              </ol>
-              <p>
-                اگر از قبل وارد حساب مدیر شده باشید، نشانی ابزارهای مدیریت مستقیماً صفحهٔ
-                <span class="ui">مطالب</span> را باز می‌کند.
-              </p>
-              <figure style="--w: 1366px">
-                <div class="shot" data-zoom>
-                  <img src="images/01-sign-in/sign-in-form.png" width="1366" height="768" alt="فرم ورود به حساب" />
-                  <svg viewBox="0 0 1366 768" aria-hidden="true">
-                    <rect
-                      x="457.6078947368421"
-                      y="196.6078947368421"
-                      width="186.7842105263158"
-                      height="50.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="639" cy="202" r="23.36578947368421" class="dot" />
-                    <text x="639" y="202" class="num" font-size="26.960526315789473">۱</text>
-                    <rect
-                      x="270.6078947368421"
-                      y="299.6078947368421"
-                      width="377.7842105263158"
-                      height="54.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="643" cy="305" r="23.36578947368421" class="dot" />
-                    <text x="643" y="305" class="num" font-size="26.960526315789473">۲</text>
-                    <rect
-                      x="270.6078947368421"
-                      y="389.6078947368421"
-                      width="377.7842105263158"
-                      height="54.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="643" cy="395" r="23.36578947368421" class="dot" />
-                    <text x="643" y="395" class="num" font-size="26.960526315789473">۳</text>
-                    <rect
-                      x="270.6078947368421"
-                      y="453.6078947368421"
-                      width="377.7842105263158"
-                      height="54.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="643" cy="459" r="23.36578947368421" class="dot" />
-                    <text x="643" y="459" class="num" font-size="26.960526315789473">۴</text>
-                    <rect
-                      x="275.6078947368421"
-                      y="196.6078947368421"
-                      width="186.7842105263158"
-                      height="50.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-dasharray="14.378947368421052 10.784210526315789"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="457" cy="202" r="23.36578947368421" class="dot" />
-                    <text x="457" y="202" class="num" font-size="26.960526315789473">۵</text>
-                  </svg>
-                </div>
-                <figcaption><span class="fig-no">شکل ۲</span> فرم ورود به حساب</figcaption>
-              </figure>
-              <ol class="steps" start="2">
-                <li>
-                  در زبانهٔ <span class="ui">ورود</span> <span class="mark">۱</span>، <span class="ui">ایمیل</span>
-                  <span class="mark">۲</span> و <span class="ui">رمز عبور</span> <span class="mark">۳</span> حساب مدیر
-                  را بنویسید.
-                </li>
-                <li>روی دکمهٔ <span class="ui">ورود</span> <span class="mark">۴</span> بزنید.</li>
-              </ol>
-              <aside class="warn">
-                <p class="aside-title">هشدار</p>
-                <p>
-                  از <span class="ui">ثبت‌نام</span> <span class="mark">۵</span> استفاده نکنید؛ این زبانه برای ساخت حساب
-                  عادی است و حساب عادی به ابزارهای مدیریت دسترسی ندارد.
-                </p>
-              </aside>
-              <figure style="--w: 1366px">
-                <div class="shot" data-zoom>
-                  <img
-                    src="images/01-sign-in/admin-articles.png"
-                    width="1366"
-                    height="400"
-                    alt="صفحهٔ مدیریت مطالب پس از ورود"
-                  />
-                  <svg viewBox="0 0 1366 400" aria-hidden="true">
-                    <rect
-                      x="1169.6078947368421"
-                      y="90.6078947368421"
-                      width="98.78421052631579"
-                      height="55.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="1263" cy="96" r="23.36578947368421" class="dot" />
-                    <text x="1263" y="96" class="num" font-size="26.960526315789473">۱</text>
-                  </svg>
-                </div>
-                <figcaption><span class="fig-no">شکل ۳</span> صفحهٔ مدیریت مطالب پس از ورود</figcaption>
-              </figure>
-              <p>
-                پس از ورود از هر دو راه، صفحهٔ <span class="ui">مطالب</span> <span class="mark">۱</span> باز می‌شود. کار
-                با <span class="ui">مطلب تازه</span> در <a class="ch-ref" href="03-list.html">فصل ۳</a> توضیح داده
-                می‌شود.
-              </p>
-            </div>
-          </details>
-          <details class="fold" id="s2" open>
-            <summary>
-              <h2>باز کردن ابزارهای مدیریت از سایت</h2>
-              <span class="chev"
-                ><svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" /></svg
-              ></span>
-            </summary>
-            <div class="fold-body">
-              <ol class="steps">
-                <li>اگر در صفحه‌های مدیریت هستید، روی <span class="ui">بازگشت به سایت</span> بزنید.</li>
-              </ol>
-              <figure style="--w: 1366px">
-                <div class="shot" data-zoom>
-                  <img src="images/01-sign-in/account-menu.png" width="1366" height="285" alt="فهرست حساب کاربری" />
-                  <svg viewBox="0 0 1366 285" aria-hidden="true">
-                    <rect
-                      x="136.6078947368421"
-                      y="12.607894736842105"
-                      width="50.78421052631579"
-                      height="50.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="182" cy="25.36578947368421" r="23.36578947368421" class="dot" />
-                    <text x="182" y="25.36578947368421" class="num" font-size="26.960526315789473">۱</text>
-                    <rect
-                      x="152.3921052631579"
-                      y="137.3921052631579"
-                      width="203.2157894736842"
-                      height="29.21578947368421"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="180.14999999999998" cy="152" r="23.36578947368421" class="dot" />
-                    <text x="180.14999999999998" y="152" class="num" font-size="26.960526315789473">۲</text>
-                    <rect
-                      x="152.3921052631579"
-                      y="179.3921052631579"
-                      width="203.2157894736842"
-                      height="29.21578947368421"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="180.14999999999998" cy="194" r="23.36578947368421" class="dot" />
-                    <text x="180.14999999999998" y="194" class="num" font-size="26.960526315789473">۳</text>
-                    <rect
-                      x="152.3921052631579"
-                      y="221.3921052631579"
-                      width="203.2157894736842"
-                      height="29.21578947368421"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="180.14999999999998" cy="236" r="23.36578947368421" class="dot" />
-                    <text x="180.14999999999998" y="236" class="num" font-size="26.960526315789473">۴</text>
-                  </svg>
-                </div>
-                <figcaption><span class="fig-no">شکل ۴</span> فهرست حساب کاربری</figcaption>
-              </figure>
-              <ol class="steps" start="2">
-                <li>برای باز کردن فهرست حساب، روی دکمهٔ آدمک <span class="mark">۱</span> بزنید.</li>
-              </ol>
-              <ul>
-                <li>
-                  <span class="ui">نوشتن مطلب</span> <span class="mark">۲</span> صفحهٔ مدیریت مطالب را باز می‌کند.
-                </li>
-                <li>
-                  <span class="ui">اسلایدهای صفحه اصلی</span> <span class="mark">۳</span> برای مدیریت اسلایدهای بالای
-                  صفحهٔ اصلی است؛ کار با آن در <a class="ch-ref" href="06-hero.html">فصل ۶</a> توضیح داده می‌شود.
-                </li>
-              </ul>
-            </div>
-          </details>
-          <details class="fold" id="s3" open>
-            <summary>
-              <h2>خروج</h2>
-              <span class="chev"
-                ><svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" /></svg
-              ></span>
-            </summary>
-            <div class="fold-body">
-              <aside class="warn">
-                <p class="aside-title">هشدار</p>
-                <p>
-                  حساب شما حدود یک هفته در مرورگر باز می‌ماند، حتی اگر مرورگر را ببندید؛ روی رایانهٔ مشترک، مثل
-                  رایانه‌های کافی‌نت، <strong>همیشه پس از پایان کار خارج شوید</strong>.
-                </p>
-              </aside>
-              <ol class="steps">
-                <li>
-                  در فهرست حساب، روی <span class="ui">خروج</span> <span class="mark">۴</span> بزنید؛ به‌عنوان
-                  بازدیدکننده به سایت برمی‌گردید.
-                </li>
-              </ol>
-            </div>
-          </details>
-          <details class="fold" id="s4" open>
-            <summary>
-              <h2>رفع مشکل</h2>
-              <span class="chev"
-                ><svg
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m6 9 6 6 6-6" /></svg
-              ></span>
-            </summary>
-            <div class="fold-body">
-              <figure style="--w: 1366px">
-                <div class="shot" data-zoom>
-                  <img
-                    src="images/01-sign-in/sign-in-wrong.png"
-                    width="1366"
-                    height="768"
-                    alt="پیام خطا پس از ورود اطلاعات نادرست"
-                  />
-                  <svg viewBox="0 0 1366 768" aria-hidden="true">
-                    <rect
-                      x="270.6078947368421"
-                      y="273.6078947368421"
-                      width="377.7842105263158"
-                      height="72.78421052631579"
-                      rx="14.378947368421052"
-                      class="box"
-                      stroke-width="5.3921052631578945"
-                    />
-                    <circle cx="643" cy="279" r="23.36578947368421" class="dot" />
-                    <text x="643" y="279" class="num" font-size="26.960526315789473">۱</text>
-                  </svg>
-                </div>
-                <figcaption><span class="fig-no">شکل ۵</span> پیام خطا پس از ورود اطلاعات نادرست</figcaption>
-              </figure>
-              <ul>
-                <li>
-                  پیام <span class="ui">ایمیل یا رمز عبور درست نیست.</span> <span class="mark">۱</span> معمولاً به‌دلیل
-                  فارسی بودن زبان صفحه‌کلید است؛ زبان را بررسی کنید و ایمیل و رمز عبور را دوباره بنویسید. سایت عمداً
-                  نمی‌گوید کدام‌یک اشتباه است.
-                </li>
-                <li>
-                  اگر پیام <span class="ui">تعداد درخواست‌ها زیاد بود. کمی صبر کنید و دوباره امتحان کنید.</span> را
-                  دیدید، یک دقیقه صبر کنید و دوباره وارد شوید. این محدودیت پس از حدود <bdi dir="ltr">۱۰</bdi> تلاش برای
-                  ورود در یک دقیقه از یک شبکه اعمال می‌شود؛ تلاش افراد دیگر در همان شبکه، مثلاً کافی‌نت، هم حساب می‌شود.
-                </li>
-                <li>
-                  اگر رمز عبور را فراموش کرده‌اید، از مدیر سایت رمز تازه بگیرید؛ سایت پیوندی برای بازیابی رمز عبور
-                  ندارد.
-                </li>
-              </ul>
-              <figure style="--w: 390px">
-                <div class="shot">
-                  <img
-                    src="images/01-sign-in/phone-computer-only.png"
-                    width="390"
-                    height="640"
-                    alt="پیام محدودیت استفاده از ابزارهای مدیریت"
-                  />
-                  <svg viewBox="0 0 390 640" aria-hidden="true"></svg>
-                </div>
-                <figcaption><span class="fig-no">شکل ۶</span> پیام محدودیت استفاده از ابزارهای مدیریت</figcaption>
-              </figure>
-              <ul>
-                <li>
-                  اگر پیام
-                  <span class="ui">این صفحه برای رایانه ساخته شده است. لطفاً آن را روی رایانه باز کنید.</span> را
-                  می‌بینید، از رایانه استفاده کنید؛ پنجرهٔ خیلی باریک رایانه هم همین محدودیت را دارد. در این حالت،
-                  <span class="ui">نوشتن مطلب</span> و <span class="ui">اسلایدهای صفحه اصلی</span> در فهرست حساب هم دیده
-                  نمی‌شوند.
-                </li>
-              </ul>
-            </div>
-          </details>
-        </main>
-        <nav class="pager">
-          <span></span><a class="next" href="02-articles.html"><span>فصل بعد</span>آشنایی با مطالب سایت</a>
-        </nav>
-      </div>
-    </div>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ورود و دسترسی به ابزارهای مدیریت · راهنمای مدیریت سایت دانشگاه</title>
+<link rel="stylesheet" href="assets/manual.css">
+<script>
+  // Before the first paint, so a remembered night mode or folded sidebar doesn't flash. Storage can be off for file://
+  // pages in some browsers; then the defaults (the system's theme, an open sidebar) stand.
+  try {
+    const theme = localStorage.getItem("manual-theme");
+    if (theme) document.documentElement.dataset.theme = theme;
+    if (localStorage.getItem("manual-side") === "bar") document.documentElement.dataset.side = "bar";
+  } catch {}
+  // Ask for the font now, not when the first text is laid out: otherwise the page is laid out in a stand-in font and
+  // its lines re-wrap a moment later, when Vazirmatn arrives (a <link rel="preload"> can't help: a page opened from
+  // disk has no origin, and Chromium refuses the preload's CORS fetch).
+  document.fonts.load("1em Vazirmatn", "ا");
+  document.fonts.load("1em Vazirmatn", "a");
+</script>
+<script src="assets/manual.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <button type="button" class="tool" id="side-toggle" aria-controls="side" aria-label="نمایش یا پنهان کردن فهرست مطالب"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></svg></button>
+  <a class="brand" href="index.html">راهنمای مدیریت سایت دانشگاه</a>
+  <button type="button" class="tool" id="theme-toggle" aria-label="تغییر حالت روز و شب"><span class="moon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span><span class="sun"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span></button>
+</header>
+<div class="layout">
+<nav class="side" id="side" aria-label="فهرست مطالب"><ol class="toc"><li class="toc-ch here">
+  <div class="toc-row"><a href="01-sign-in.html" title="ورود و دسترسی به ابزارهای مدیریت" aria-current="page"><span class="ch-no">۱</span><span class="toc-label">ورود و دسترسی به ابزارهای مدیریت</span></a><button type="button" class="toc-fold" aria-expanded="true" aria-controls="toc-01-sign-in" aria-label="نمایش یا پنهان کردن بخش‌های فصل"><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
+  <ol class="toc-sub" id="toc-01-sign-in"><li><a href="01-sign-in.html#s1">ورود</a></li><li><a href="01-sign-in.html#s2">باز کردن ابزارهای مدیریت از سایت</a></li><li><a href="01-sign-in.html#s3">خروج</a></li><li><a href="01-sign-in.html#s4">رفع مشکل</a></li></ol>
+</li><li class="toc-ch">
+  <div class="toc-row"><a href="02-articles.html" title="آشنایی با مطالب سایت"><span class="ch-no">۲</span><span class="toc-label">آشنایی با مطالب سایت</span></a><button type="button" class="toc-fold" aria-expanded="false" aria-controls="toc-02-articles" aria-label="نمایش یا پنهان کردن بخش‌های فصل"><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
+  <ol class="toc-sub" id="toc-02-articles" hidden><li><a href="02-articles.html#s1">دیدن مطلب در سایت</a></li><li><a href="02-articles.html#s2">انتخاب جای مطلب در سایت</a></li><li><a href="02-articles.html#s3">انتشار مطلب</a></li></ol>
+</li><li class="toc-ch">
+  <div class="toc-row"><a href="03-list.html" title="مدیریت مطالب"><span class="ch-no">۳</span><span class="toc-label">مدیریت مطالب</span></a><button type="button" class="toc-fold" aria-expanded="false" aria-controls="toc-03-list" aria-label="نمایش یا پنهان کردن بخش‌های فصل"><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
+  <ol class="toc-sub" id="toc-03-list" hidden><li><a href="03-list.html#s1">کار با فهرست مطالب</a></li><li><a href="03-list.html#s2">ویرایش مطلب از سایت</a></li><li><a href="03-list.html#s3">رفع مشکل</a></li></ol>
+</li><li class="toc-ch">
+  <div class="toc-row"><a href="04-writing.html" title="نوشتن مطلب"><span class="ch-no">۴</span><span class="toc-label">نوشتن مطلب</span></a><button type="button" class="toc-fold" aria-expanded="false" aria-controls="toc-04-writing" aria-label="نمایش یا پنهان کردن بخش‌های فصل"><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
+  <ol class="toc-sub" id="toc-04-writing" hidden><li><a href="04-writing.html#s1">نوشتن عنوان، خلاصه و متن</a></li><li><a href="04-writing.html#s2">تنظیم مشخصات مطلب</a></li><li><a href="04-writing.html#s3">قالب‌بندی متن و افزودن پیوند</a></li><li><a href="04-writing.html#s4">افزودن و جابه‌جایی عکس</a></li><li><a href="04-writing.html#s5">نوشتن در جدول</a></li><li><a href="04-writing.html#s6">ساختن مجموعه عکس</a></li><li><a href="04-writing.html#s7">افزودن فایل برای دریافت</a></li><li><a href="04-writing.html#s8">نوشتن نسخهٔ انگلیسی</a></li><li><a href="04-writing.html#s9">رفع مشکل</a></li></ol>
+</li><li class="toc-ch">
+  <div class="toc-row"><a href="05-publishing.html" title="پیش‌نمایش و انتشار مطلب"><span class="ch-no">۵</span><span class="toc-label">پیش‌نمایش و انتشار مطلب</span></a><button type="button" class="toc-fold" aria-expanded="false" aria-controls="toc-05-publishing" aria-label="نمایش یا پنهان کردن بخش‌های فصل"><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
+  <ol class="toc-sub" id="toc-05-publishing" hidden><li><a href="05-publishing.html#s1">دیدن پیش‌نمایش</a></li><li><a href="05-publishing.html#s2">انتشار فوری</a></li><li><a href="05-publishing.html#s3">زمان‌بندی انتشار</a></li><li><a href="05-publishing.html#s4">انتشار یا دور ریختن تغییرات</a></li><li><a href="05-publishing.html#s5">برداشتن مطلب از سایت</a></li><li><a href="05-publishing.html#s6">حذف پیش‌نویس</a></li><li><a href="05-publishing.html#s7">رفع مشکل</a></li></ol>
+</li><li class="toc-ch">
+  <div class="toc-row"><a href="06-hero.html" title="اسلایدهای صفحهٔ اصلی"><span class="ch-no">۶</span><span class="toc-label">اسلایدهای صفحهٔ اصلی</span></a><button type="button" class="toc-fold" aria-expanded="false" aria-controls="toc-06-hero" aria-label="نمایش یا پنهان کردن بخش‌های فصل"><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
+  <ol class="toc-sub" id="toc-06-hero" hidden><li><a href="06-hero.html#s1">دیدن اسلایدها در سایت</a></li><li><a href="06-hero.html#s2">مدیریت اسلایدها</a></li><li><a href="06-hero.html#s3">انتخاب عکس اسلاید</a></li><li><a href="06-hero.html#s4">بررسی اسلایدهای سایت قدیم</a></li><li><a href="06-hero.html#s5">رفع مشکل</a></li></ol>
+</li><li class="toc-ch">
+  <div class="toc-row"><a href="07-pages.html" title="ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها"><span class="ch-no">۷</span><span class="toc-label">ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها</span></a><button type="button" class="toc-fold" aria-expanded="false" aria-controls="toc-07-pages" aria-label="نمایش یا پنهان کردن بخش‌های فصل"><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
+  <ol class="toc-sub" id="toc-07-pages" hidden><li><a href="07-pages.html#s1">شروع ویرایش</a></li><li><a href="07-pages.html#s2">تغییر متن، مشخصات و عکس افراد</a></li><li><a href="07-pages.html#s3">تغییر پیوند، تلفن و رایانامه</a></li><li><a href="07-pages.html#s4">تغییر ردیف‌ها و فایل‌ها</a></li><li><a href="07-pages.html#s5">افزودن و حذف وظیفه، تجهیزات و آزمایشگاه</a></li><li><a href="07-pages.html#s6">ویرایش نسخهٔ انگلیسی</a></li><li><a href="07-pages.html#s7">پایان ویرایش</a></li><li><a href="07-pages.html#s8">رفع مشکل</a></li></ol>
+</li></ol></nav>
+<div class="scrim" id="scrim" hidden></div>
+<div class="content">
+<main>
+<h1>ورود و دسترسی به ابزارهای مدیریت</h1>
+<aside class="features"><p class="aside-title">در این فصل</p><ul><li>ورود به حساب مدیر و خروج از آن.</li><li>دسترسی به ابزارهای مدیریت از فهرست حساب کاربری سایت.</li><li>استفاده از ابزارهای مدیریت فقط روی رایانه، نه گوشی.</li></ul></aside>
+<details class="fold" id="s1" open><summary><h2>ورود</h2><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="fold-body">
+<p>ایمیل و رمز عبور حساب مدیر را از مدیر سایت بگیرید.</p>
+<figure style="--w:1366px">
+  <div class="shot" data-zoom>
+    <img src="images/01-sign-in/header-sign-in.png" width="1366" height="190" alt="ورود از سربرگ سایت">
+    <svg viewBox="0 0 1366 190" aria-hidden="true"><rect x="136.6078947368421" y="12.607894736842105" width="50.78421052631579" height="50.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="182" cy="25.36578947368421" r="23.36578947368421" class="dot"/><text x="182" y="25.36578947368421" class="num" font-size="26.960526315789473">۱</text></svg>
+  </div>
+  <figcaption><span class="fig-no">شکل ۱</span> ورود از سربرگ سایت</figcaption>
+</figure>
+<ol class="steps"><li>نشانی <code dir="ltr">new.hut.ac.ir/admin/articles</code> را در نوار نشانی مرورگر بنویسید یا در سایت <code dir="ltr">new.hut.ac.ir</code> روی <span class="ui">ورود</span> <span class="mark">۱</span> بزنید.</li></ol>
+<p>اگر از قبل وارد حساب مدیر شده باشید، نشانی ابزارهای مدیریت مستقیماً صفحهٔ <span class="ui">مطالب</span> را باز می‌کند.</p>
+<figure style="--w:1366px">
+  <div class="shot" data-zoom>
+    <img src="images/01-sign-in/sign-in-form.png" width="1366" height="768" alt="فرم ورود به حساب">
+    <svg viewBox="0 0 1366 768" aria-hidden="true"><rect x="457.6078947368421" y="196.6078947368421" width="186.7842105263158" height="50.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="639" cy="202" r="23.36578947368421" class="dot"/><text x="639" y="202" class="num" font-size="26.960526315789473">۱</text><rect x="270.6078947368421" y="299.6078947368421" width="377.7842105263158" height="54.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="643" cy="305" r="23.36578947368421" class="dot"/><text x="643" y="305" class="num" font-size="26.960526315789473">۲</text><rect x="270.6078947368421" y="389.6078947368421" width="377.7842105263158" height="54.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="643" cy="395" r="23.36578947368421" class="dot"/><text x="643" y="395" class="num" font-size="26.960526315789473">۳</text><rect x="270.6078947368421" y="453.6078947368421" width="377.7842105263158" height="54.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="643" cy="459" r="23.36578947368421" class="dot"/><text x="643" y="459" class="num" font-size="26.960526315789473">۴</text><rect x="275.6078947368421" y="196.6078947368421" width="186.7842105263158" height="50.78421052631579" rx="14.378947368421052" class="box" stroke-dasharray="14.378947368421052 10.784210526315789" stroke-width="5.3921052631578945"/><circle cx="457" cy="202" r="23.36578947368421" class="dot"/><text x="457" y="202" class="num" font-size="26.960526315789473">۵</text></svg>
+  </div>
+  <figcaption><span class="fig-no">شکل ۲</span> فرم ورود به حساب</figcaption>
+</figure>
+<ol class="steps" start="2"><li>در زبانهٔ <span class="ui">ورود</span> <span class="mark">۱</span>، <span class="ui">ایمیل</span> <span class="mark">۲</span> و <span class="ui">رمز عبور</span> <span class="mark">۳</span> حساب مدیر را بنویسید.</li><li>روی دکمهٔ <span class="ui">ورود</span> <span class="mark">۴</span> بزنید.</li></ol>
+<aside class="warn"><p class="aside-title">هشدار</p><p>از <span class="ui">ثبت‌نام</span> <span class="mark">۵</span> استفاده نکنید؛ این زبانه برای ساخت حساب عادی است و حساب عادی به ابزارهای مدیریت دسترسی ندارد.</p></aside>
+<figure style="--w:1366px">
+  <div class="shot" data-zoom>
+    <img src="images/01-sign-in/admin-articles.png" width="1366" height="400" alt="صفحهٔ مدیریت مطالب پس از ورود">
+    <svg viewBox="0 0 1366 400" aria-hidden="true"><rect x="1169.6078947368421" y="90.6078947368421" width="98.78421052631579" height="55.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="1263" cy="96" r="23.36578947368421" class="dot"/><text x="1263" y="96" class="num" font-size="26.960526315789473">۱</text></svg>
+  </div>
+  <figcaption><span class="fig-no">شکل ۳</span> صفحهٔ مدیریت مطالب پس از ورود</figcaption>
+</figure>
+<p>پس از ورود از هر دو راه، صفحهٔ <span class="ui">مطالب</span> <span class="mark">۱</span> باز می‌شود. کار با <span class="ui">مطلب تازه</span> در <a class="ch-ref" href="03-list.html">فصل ۳</a> توضیح داده می‌شود.</p>
+</div></details>
+<details class="fold" id="s2" open><summary><h2>باز کردن ابزارهای مدیریت از سایت</h2><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="fold-body">
+<ol class="steps"><li>اگر در صفحه‌های مدیریت هستید، روی <span class="ui">بازگشت به سایت</span> بزنید.</li></ol>
+<figure style="--w:1366px">
+  <div class="shot" data-zoom>
+    <img src="images/01-sign-in/account-menu.png" width="1366" height="285" alt="فهرست حساب کاربری">
+    <svg viewBox="0 0 1366 285" aria-hidden="true"><rect x="136.6078947368421" y="12.607894736842105" width="50.78421052631579" height="50.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="182" cy="25.36578947368421" r="23.36578947368421" class="dot"/><text x="182" y="25.36578947368421" class="num" font-size="26.960526315789473">۱</text><rect x="152.3921052631579" y="137.3921052631579" width="203.2157894736842" height="29.21578947368421" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="180.14999999999998" cy="152" r="23.36578947368421" class="dot"/><text x="180.14999999999998" y="152" class="num" font-size="26.960526315789473">۲</text><rect x="152.3921052631579" y="179.3921052631579" width="203.2157894736842" height="29.21578947368421" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="180.14999999999998" cy="194" r="23.36578947368421" class="dot"/><text x="180.14999999999998" y="194" class="num" font-size="26.960526315789473">۳</text><rect x="152.3921052631579" y="221.3921052631579" width="203.2157894736842" height="29.21578947368421" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="180.14999999999998" cy="236" r="23.36578947368421" class="dot"/><text x="180.14999999999998" y="236" class="num" font-size="26.960526315789473">۴</text></svg>
+  </div>
+  <figcaption><span class="fig-no">شکل ۴</span> فهرست حساب کاربری</figcaption>
+</figure>
+<ol class="steps" start="2"><li>برای باز کردن فهرست حساب، روی دکمهٔ آدمک <span class="mark">۱</span> بزنید.</li></ol>
+<ul><li><span class="ui">نوشتن مطلب</span> <span class="mark">۲</span> صفحهٔ مدیریت مطالب را باز می‌کند.</li><li><span class="ui">اسلایدهای صفحه اصلی</span> <span class="mark">۳</span> برای مدیریت اسلایدهای بالای صفحهٔ اصلی است؛ کار با آن در <a class="ch-ref" href="06-hero.html">فصل ۶</a> توضیح داده می‌شود.</li></ul>
+</div></details>
+<details class="fold" id="s3" open><summary><h2>خروج</h2><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="fold-body">
+<aside class="warn"><p class="aside-title">هشدار</p><p>حساب شما حدود یک هفته در مرورگر باز می‌ماند، حتی اگر مرورگر را ببندید؛ روی رایانهٔ مشترک، مثل رایانه‌های کافی‌نت، <strong>همیشه پس از پایان کار خارج شوید</strong>.</p></aside>
+<ol class="steps"><li>در فهرست حساب، روی <span class="ui">خروج</span> <span class="mark">۴</span> بزنید؛ به‌عنوان بازدیدکننده به سایت برمی‌گردید.</li></ol>
+</div></details>
+<details class="fold" id="s4" open><summary><h2>رفع مشکل</h2><span class="chev"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="fold-body">
+<figure style="--w:1366px">
+  <div class="shot" data-zoom>
+    <img src="images/01-sign-in/sign-in-wrong.png" width="1366" height="768" alt="پیام خطا پس از ورود اطلاعات نادرست">
+    <svg viewBox="0 0 1366 768" aria-hidden="true"><rect x="270.6078947368421" y="273.6078947368421" width="377.7842105263158" height="72.78421052631579" rx="14.378947368421052" class="box" stroke-width="5.3921052631578945"/><circle cx="643" cy="279" r="23.36578947368421" class="dot"/><text x="643" y="279" class="num" font-size="26.960526315789473">۱</text></svg>
+  </div>
+  <figcaption><span class="fig-no">شکل ۵</span> پیام خطا پس از ورود اطلاعات نادرست</figcaption>
+</figure>
+<ul><li>پیام <span class="ui">ایمیل یا رمز عبور درست نیست.</span> <span class="mark">۱</span> معمولاً به‌دلیل فارسی بودن زبان صفحه‌کلید است؛ زبان را بررسی کنید و ایمیل و رمز عبور را دوباره بنویسید. سایت عمداً نمی‌گوید کدام‌یک اشتباه است.</li><li>اگر پیام <span class="ui">تعداد درخواست‌ها زیاد بود. کمی صبر کنید و دوباره امتحان کنید.</span> را دیدید، یک دقیقه صبر کنید و دوباره وارد شوید. این محدودیت پس از حدود <bdi dir="ltr">۱۰</bdi> تلاش برای ورود در یک دقیقه از یک شبکه اعمال می‌شود؛ تلاش افراد دیگر در همان شبکه، مثلاً کافی‌نت، هم حساب می‌شود.</li><li>اگر رمز عبور را فراموش کرده‌اید، از مدیر سایت رمز تازه بگیرید؛ سایت پیوندی برای بازیابی رمز عبور ندارد.</li></ul>
+<figure style="--w:390px">
+  <div class="shot">
+    <img src="images/01-sign-in/phone-computer-only.png" width="390" height="640" alt="پیام محدودیت استفاده از ابزارهای مدیریت">
+    <svg viewBox="0 0 390 640" aria-hidden="true"></svg>
+  </div>
+  <figcaption><span class="fig-no">شکل ۶</span> پیام محدودیت استفاده از ابزارهای مدیریت</figcaption>
+</figure>
+<ul><li>اگر پیام <span class="ui">این صفحه برای رایانه ساخته شده است. لطفاً آن را روی رایانه باز کنید.</span> را می‌بینید، از رایانه استفاده کنید؛ پنجرهٔ خیلی باریک رایانه هم همین محدودیت را دارد. در این حالت، <span class="ui">نوشتن مطلب</span> و <span class="ui">اسلایدهای صفحه اصلی</span> در فهرست حساب هم دیده نمی‌شوند.</li></ul>
+</div></details>
+</main>
+<nav class="pager"><span></span><a class="next" href="02-articles.html"><span>فصل بعد</span>آشنایی با مطالب سایت</a></nav>
+</div>
+</div>
+</body>
 </html>

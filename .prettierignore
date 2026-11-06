@@ -22,3 +22,6 @@ tools/error-viewer/templates/
 docs/frontend/reference/
 # Old-site markup the home feed's parser is tested on; kept as the site writes it (its scripts' quotes included).
 src/orpc/home-feed/fixtures/
+# The admin manual's pages, kept exactly as admin-manual-guideline/tools/build.mjs writes them: a rebuild then shows
+# only real changes, and Prettier's line breaks would add spaces between inline elements.
+admin-manual-guideline/manual/*.html
