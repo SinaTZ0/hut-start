@@ -1,0 +1,74 @@
+{
+  "articles-list": {
+    "width": 1366,
+    "height": 535,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 103,
+        "y": 88,
+        "width": 127,
+        "height": 44
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 766,
+        "y": 422,
+        "width": 480,
+        "height": 26
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": true,
+        "x": 373,
+        "y": 158,
+        "width": 187,
+        "height": 48
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": true,
+        "x": 104,
+        "y": 158,
+        "width": 269,
+        "height": 48
+      }
+    ]
+  },
+  "articles-missed": {
+    "width": 1366,
+    "height": 402,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 104,
+        "y": 327,
+        "width": 269,
+        "height": 51
+      }
+    ]
+  },
+  "article-edit-button": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 24,
+        "y": 700,
+        "width": 153,
+        "height": 44
+      }
+    ]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "home-news": {
+    "width": 1366,
+    "height": 580,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 999,
+        "y": 110,
+        "width": 264,
+        "height": 58
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 498,
+        "y": 240,
+        "width": 765,
+        "height": 199
+      }
+    ]
+  },
+  "article-page": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 303,
+        "y": 215,
+        "width": 760,
+        "height": 90
+      }
+    ]
+  }
+}

@@ -1,0 +1,257 @@
+{
+  "publish-missing": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 40,
+        "y": 8,
+        "width": 101,
+        "height": 44
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 57,
+        "y": 168,
+        "width": 254,
+        "height": 151
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 238,
+        "y": 207,
+        "width": 73,
+        "height": 32
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 57,
+        "y": 331,
+        "width": 254,
+        "height": 44
+      }
+    ]
+  },
+  "publish-ready": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 57,
+        "y": 332,
+        "width": 254,
+        "height": 44
+      }
+    ]
+  },
+  "preview": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 0,
+        "y": 0,
+        "width": 1366,
+        "height": 48
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 449,
+        "y": 8,
+        "width": 112,
+        "height": 32
+      }
+    ]
+  },
+  "schedule": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 170,
+        "y": 112,
+        "width": 254,
+        "height": 276
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 208,
+        "y": 400,
+        "width": 108,
+        "height": 32
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 170,
+        "y": 444,
+        "width": 254,
+        "height": 44
+      }
+    ]
+  },
+  "scheduled": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 0,
+        "y": 60,
+        "width": 1366,
+        "height": 43
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 187,
+        "y": 8,
+        "width": 128,
+        "height": 44
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 40,
+        "y": 8,
+        "width": 135,
+        "height": 44
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 152,
+        "y": 546,
+        "width": 262,
+        "height": 32
+      }
+    ]
+  },
+  "missed": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 0,
+        "y": 60,
+        "width": 1366,
+        "height": 43
+      }
+    ]
+  },
+  "changed": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 0,
+        "y": 60,
+        "width": 1366,
+        "height": 43
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 486,
+        "y": 10,
+        "width": 158,
+        "height": 40
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 40,
+        "y": 8,
+        "width": 153,
+        "height": 44
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 287,
+        "y": 583,
+        "width": 127,
+        "height": 32
+      },
+      {
+        "n": 5,
+        "style": "box",
+        "inset": false,
+        "x": 152,
+        "y": 583,
+        "width": 127,
+        "height": 32
+      }
+    ]
+  },
+  "unpublish-confirm": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 483,
+        "y": 320,
+        "width": 400,
+        "height": 27
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 576,
+        "y": 405,
+        "width": 143,
+        "height": 44
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 483,
+        "y": 405,
+        "width": 85,
+        "height": 44
+      }
+    ]
+  }
+}

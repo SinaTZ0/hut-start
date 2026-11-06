@@ -1,0 +1,1286 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>نوشتن مطلب · راهنمای مدیریت سایت دانشگاه</title>
+    <link rel="stylesheet" href="assets/manual.css" />
+    <script>
+      // Before the first paint, so a remembered night mode or folded sidebar doesn't flash. Storage can be off for file://
+      // pages in some browsers; then the defaults (the system's theme, an open sidebar) stand.
+      try {
+        const theme = localStorage.getItem("manual-theme");
+        if (theme) document.documentElement.dataset.theme = theme;
+        if (localStorage.getItem("manual-side") === "bar") document.documentElement.dataset.side = "bar";
+      } catch {}
+      // Ask for the font now, not when the first text is laid out: otherwise the page is laid out in a stand-in font and
+      // its lines re-wrap a moment later, when Vazirmatn arrives (a <link rel="preload"> can't help: a page opened from
+      // disk has no origin, and Chromium refuses the preload's CORS fetch).
+      document.fonts.load("1em Vazirmatn", "ا");
+      document.fonts.load("1em Vazirmatn", "a");
+    </script>
+    <script src="assets/manual.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <button
+        type="button"
+        class="tool"
+        id="side-toggle"
+        aria-controls="side"
+        aria-label="نمایش یا پنهان کردن فهرست مطالب"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M15 3v18" />
+        </svg>
+      </button>
+      <a class="brand" href="index.html">راهنمای مدیریت سایت دانشگاه</a>
+      <button type="button" class="tool" id="theme-toggle" aria-label="تغییر حالت روز و شب">
+        <span class="moon"
+          ><svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span
+        ><span class="sun"
+          ><svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            /></svg
+        ></span>
+      </button>
+    </header>
+    <div class="layout">
+      <nav class="side" id="side" aria-label="فهرست مطالب">
+        <ol class="toc">
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="01-sign-in.html" title="ورود و دسترسی به ابزارهای مدیریت"
+                ><span class="ch-no">۱</span><span class="toc-label">ورود و دسترسی به ابزارهای مدیریت</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-01-sign-in"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-01-sign-in" hidden>
+              <li><a href="01-sign-in.html#s1">ورود</a></li>
+              <li><a href="01-sign-in.html#s2">باز کردن ابزارهای مدیریت از سایت</a></li>
+              <li><a href="01-sign-in.html#s3">خروج</a></li>
+              <li><a href="01-sign-in.html#s4">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="02-articles.html" title="آشنایی با مطالب سایت"
+                ><span class="ch-no">۲</span><span class="toc-label">آشنایی با مطالب سایت</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-02-articles"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-02-articles" hidden>
+              <li><a href="02-articles.html#s1">دیدن مطلب در سایت</a></li>
+              <li><a href="02-articles.html#s2">انتخاب جای مطلب در سایت</a></li>
+              <li><a href="02-articles.html#s3">انتشار مطلب</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="03-list.html" title="مدیریت مطالب"
+                ><span class="ch-no">۳</span><span class="toc-label">مدیریت مطالب</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-03-list"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-03-list" hidden>
+              <li><a href="03-list.html#s1">کار با فهرست مطالب</a></li>
+              <li><a href="03-list.html#s2">ویرایش مطلب از سایت</a></li>
+              <li><a href="03-list.html#s3">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch here">
+            <div class="toc-row">
+              <a href="04-writing.html" title="نوشتن مطلب" aria-current="page"
+                ><span class="ch-no">۴</span><span class="toc-label">نوشتن مطلب</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="true"
+                aria-controls="toc-04-writing"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-04-writing">
+              <li><a href="04-writing.html#s1">نوشتن عنوان، خلاصه و متن</a></li>
+              <li><a href="04-writing.html#s2">تنظیم مشخصات مطلب</a></li>
+              <li><a href="04-writing.html#s3">قالب‌بندی متن و افزودن پیوند</a></li>
+              <li><a href="04-writing.html#s4">افزودن و جابه‌جایی عکس</a></li>
+              <li><a href="04-writing.html#s5">نوشتن در جدول</a></li>
+              <li><a href="04-writing.html#s6">ساختن مجموعه عکس</a></li>
+              <li><a href="04-writing.html#s7">افزودن فایل برای دریافت</a></li>
+              <li><a href="04-writing.html#s8">نوشتن نسخهٔ انگلیسی</a></li>
+              <li><a href="04-writing.html#s9">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="05-publishing.html" title="پیش‌نمایش و انتشار مطلب"
+                ><span class="ch-no">۵</span><span class="toc-label">پیش‌نمایش و انتشار مطلب</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-05-publishing"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-05-publishing" hidden>
+              <li><a href="05-publishing.html#s1">دیدن پیش‌نمایش</a></li>
+              <li><a href="05-publishing.html#s2">انتشار فوری</a></li>
+              <li><a href="05-publishing.html#s3">زمان‌بندی انتشار</a></li>
+              <li><a href="05-publishing.html#s4">انتشار یا دور ریختن تغییرات</a></li>
+              <li><a href="05-publishing.html#s5">برداشتن مطلب از سایت</a></li>
+              <li><a href="05-publishing.html#s6">حذف پیش‌نویس</a></li>
+              <li><a href="05-publishing.html#s7">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="06-hero.html" title="اسلایدهای صفحهٔ اصلی"
+                ><span class="ch-no">۶</span><span class="toc-label">اسلایدهای صفحهٔ اصلی</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-06-hero"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-06-hero" hidden>
+              <li><a href="06-hero.html#s1">دیدن اسلایدها در سایت</a></li>
+              <li><a href="06-hero.html#s2">مدیریت اسلایدها</a></li>
+              <li><a href="06-hero.html#s3">انتخاب عکس اسلاید</a></li>
+              <li><a href="06-hero.html#s4">بررسی اسلایدهای سایت قدیم</a></li>
+              <li><a href="06-hero.html#s5">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="07-pages.html" title="ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها"
+                ><span class="ch-no">۷</span
+                ><span class="toc-label">ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-07-pages"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-07-pages" hidden>
+              <li><a href="07-pages.html#s1">شروع ویرایش</a></li>
+              <li><a href="07-pages.html#s2">تغییر متن، مشخصات و عکس افراد</a></li>
+              <li><a href="07-pages.html#s3">تغییر پیوند، تلفن و رایانامه</a></li>
+              <li><a href="07-pages.html#s4">تغییر ردیف‌ها و فایل‌ها</a></li>
+              <li><a href="07-pages.html#s5">افزودن و حذف وظیفه، تجهیزات و آزمایشگاه</a></li>
+              <li><a href="07-pages.html#s6">ویرایش نسخهٔ انگلیسی</a></li>
+              <li><a href="07-pages.html#s7">پایان ویرایش</a></li>
+              <li><a href="07-pages.html#s8">رفع مشکل</a></li>
+            </ol>
+          </li>
+        </ol>
+      </nav>
+      <div class="scrim" id="scrim" hidden></div>
+      <div class="content">
+        <main>
+          <h1>نوشتن مطلب</h1>
+          <aside class="features">
+            <p class="aside-title">در این فصل</p>
+            <ul>
+              <li>نوشتن عنوان و خلاصه، انتخاب نوع مطلب و بخش اطلاعیه و افزودن منبع و عکس اصلی.</li>
+              <li>
+                نوشتن متن با تیتر، فهرست نقطه‌ای و شماره‌دار، متن پررنگ و پیوند؛ افزودن عکس، مجموعه عکس به‌شکل نوار،
+                جدول و فایل برای دریافت.
+              </li>
+              <li>
+                افزودن نسخهٔ انگلیسی برای صفحه‌های انگلیسی سایت؛ این نسخه اختیاری است، اما برای انتشار باید کامل باشد.
+              </li>
+              <li>
+                ذخیرهٔ خودکار هنگام تایپ؛ نوشته‌ها و ویرایش‌ها تا زمان انتشار به بازدیدکنندگان نشان داده نمی‌شوند.
+              </li>
+            </ul>
+          </aside>
+          <details class="fold" id="s1" open>
+            <summary>
+              <h2>نوشتن عنوان، خلاصه و متن</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img src="images/04-writing/writer-page.png" width="1366" height="768" alt="صفحهٔ نوشتن مطلب" />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="467.6078947368421"
+                      y="257.6078947368421"
+                      width="770.7842105263157"
+                      height="100.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1233" cy="263" r="23.36578947368421" class="dot" />
+                    <text x="1233" y="263" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="467.6078947368421"
+                      y="367.6078947368421"
+                      width="770.7842105263157"
+                      height="44.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1233" cy="373" r="23.36578947368421" class="dot" />
+                    <text x="1233" y="373" class="num" font-size="26.960526315789473">۲</text>
+                    <rect
+                      x="467.6078947368421"
+                      y="148.6078947368421"
+                      width="770.7842105263157"
+                      height="56.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1233" cy="154" r="23.36578947368421" class="dot" />
+                    <text x="1233" y="154" class="num" font-size="26.960526315789473">۳</text>
+                    <rect
+                      x="127.6078947368421"
+                      y="78.6078947368421"
+                      width="310.7842105263158"
+                      height="596.7842105263157"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="433" cy="84" r="23.36578947368421" class="dot" />
+                    <text x="433" y="84" class="num" font-size="26.960526315789473">۴</text>
+                    <rect
+                      x="1068.6078947368421"
+                      y="11.607894736842105"
+                      width="80.78421052631579"
+                      height="36.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1144" cy="25.36578947368421" r="23.36578947368421" class="dot" />
+                    <text x="1144" y="25.36578947368421" class="num" font-size="26.960526315789473">۵</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۱</span> صفحهٔ نوشتن مطلب</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  عنوان را در کادر <span class="mark">۱</span> بنویسید و <code dir="ltr">Enter</code> بزنید تا به خلاصه
+                  بروید.
+                </li>
+                <li>
+                  خلاصه را در کادر <span class="mark">۲</span>، در یک یا دو جمله بنویسید و
+                  <code dir="ltr">Enter</code> بزنید تا به متن بروید؛ این خلاصه زیر عنوان در صفحهٔ اصلی و صفحهٔ اخبار
+                  دیده می‌شود.
+                </li>
+                <li>متن را زیر خط جداکننده، در محل <span class="ui">متن مطلب را اینجا بنویسید…</span> بنویسید.</li>
+              </ol>
+              <p>
+                متن با قلم و پهنای ستون سایت نمایش داده می‌شود؛ برای قالب‌بندی از نوار ابزار
+                <span class="mark">۳</span> و برای مشخصات مطلب از تنظیمات <span class="mark">۴</span> استفاده کنید.
+              </p>
+              <p>
+                حدود یک ثانیه پس از توقف تایپ، تغییرات ذخیره می‌شوند؛ وضعیت بالای صفحه ابتدا
+                <span class="ui">در حال ذخیره…</span> و سپس <span class="ui">ذخیره شد</span>
+                <span class="mark">۵</span> است و هنگام فرستادن عکس یا فایل، <span class="ui">در حال بارگذاری…</span> را
+                نشان می‌دهد.
+              </p>
+              <p>
+                <span class="ui">مطالب</span> شما را به فهرست برمی‌گرداند؛ دکمه‌های <span class="ui">پیش‌نمایش</span>،
+                <span class="ui">زمان‌بندی</span> و <span class="ui">انتشار</span> در نوار بالا و
+                <span class="ui">حذف مطلب</span> برای پیش‌نویس در پایین تنظیمات قرار دارند (<a
+                  class="ch-ref"
+                  href="05-publishing.html"
+                  >فصل ۵</a
+                >).
+              </p>
+            </div>
+          </details>
+          <details class="fold" id="s2" open>
+            <summary>
+              <h2>تنظیم مشخصات مطلب</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img src="images/04-writing/writer-settings.png" width="1366" height="768" alt="تنظیمات مطلب" />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="146.6078947368421"
+                      y="123.6078947368421"
+                      width="272.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="414" cy="129" r="23.36578947368421" class="dot" />
+                    <text x="414" y="129" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="146.6078947368421"
+                      y="211.6078947368421"
+                      width="272.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="414" cy="217" r="23.36578947368421" class="dot" />
+                    <text x="414" y="217" class="num" font-size="26.960526315789473">۲</text>
+                    <rect
+                      x="146.6078947368421"
+                      y="273.6078947368421"
+                      width="272.7842105263158"
+                      height="228.7842105263158"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="414" cy="279" r="23.36578947368421" class="dot" />
+                    <text x="414" y="279" class="num" font-size="26.960526315789473">۳</text>
+                    <rect
+                      x="146.6078947368421"
+                      y="534.6078947368421"
+                      width="272.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="414" cy="540" r="23.36578947368421" class="dot" />
+                    <text x="414" y="540" class="num" font-size="26.960526315789473">۴</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۲</span> تنظیمات مطلب</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  <span class="ui">نوع مطلب</span> <span class="mark">۱</span> را انتخاب کنید؛ جای نمایش هر نوع در
+                  <a class="ch-ref" href="02-articles.html">فصل ۲</a> آمده است.
+                </li>
+                <li>
+                  اگر نوع مطلب <span class="ui">اطلاعیه</span> است، <span class="ui">بخش اطلاعیه‌ها</span>
+                  <span class="mark">۲</span> را هم انتخاب کنید.
+                </li>
+                <li>
+                  برای <span class="ui">عکس اصلی</span> <span class="mark">۳</span> روی
+                  <span class="ui">افزودن عکس</span> بزنید؛ برای عوض کردن عکس از <span class="ui">تعویض</span> و برای
+                  برداشتن آن از <span class="ui">حذف</span> استفاده کنید.
+                </li>
+                <li>
+                  در صورت نیاز، نام واحد یا جایی را که خبر از آن آمده در <span class="ui">منبع (اختیاری)</span>
+                  <span class="mark">۴</span> بنویسید؛ در پایان مطلب به‌شکل «منبع: …» دیده می‌شود.
+                </li>
+              </ol>
+              <p>نوع و بخش بالای عنوان هم نمایش داده می‌شوند و آنجا چیزی نمی‌نویسید.</p>
+              <p>
+                عکس اصلی روی کارت مطلب و بالای صفحهٔ خودش دیده می‌شود و حداکثر حجم آن <bdi dir="ltr">۱۰</bdi> مگابایت
+                است؛ این عکس فقط برای <span class="ui">مناسبت</span> اجباری است.
+              </p>
+            </div>
+          </details>
+          <details class="fold" id="s3" open>
+            <summary>
+              <h2>قالب‌بندی متن و افزودن پیوند</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <figure style="--w: 913px">
+                <div class="shot" data-zoom>
+                  <img src="images/04-writing/writer-toolbar.png" width="913" height="506" alt="نوار ابزار نوشتن" />
+                  <svg viewBox="0 0 913 506" aria-hidden="true">
+                    <rect
+                      x="739.396052631579"
+                      y="155.39605263157895"
+                      width="43.20789473684211"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="779" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="779" y="159" class="num" font-size="18.01973684210526">۱</text>
+                    <rect
+                      x="701.396052631579"
+                      y="155.39605263157895"
+                      width="43.20789473684211"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="741" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="741" y="159" class="num" font-size="18.01973684210526">۲</text>
+                    <rect
+                      x="631.396052631579"
+                      y="155.39605263157895"
+                      width="64.2078947368421"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="692" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="692" y="159" class="num" font-size="18.01973684210526">۳</text>
+                    <rect
+                      x="560.396052631579"
+                      y="155.39605263157895"
+                      width="76.2078947368421"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="633" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="633" y="159" class="num" font-size="18.01973684210526">۴</text>
+                    <rect
+                      x="511.3960526315789"
+                      y="155.39605263157895"
+                      width="43.20789473684211"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="551" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="551" y="159" class="num" font-size="18.01973684210526">۵</text>
+                    <rect
+                      x="473.3960526315789"
+                      y="155.39605263157895"
+                      width="43.20789473684211"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="513" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="513" y="159" class="num" font-size="18.01973684210526">۶</text>
+                    <rect
+                      x="390.3960526315789"
+                      y="155.39605263157895"
+                      width="77.2078947368421"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="464" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="464" y="159" class="num" font-size="18.01973684210526">۷</text>
+                    <rect
+                      x="319.3960526315789"
+                      y="155.39605263157895"
+                      width="76.2078947368421"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="392" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="392" y="159" class="num" font-size="18.01973684210526">۸</text>
+                    <rect
+                      x="206.39605263157895"
+                      y="155.39605263157895"
+                      width="118.2078947368421"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="321" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="321" y="159" class="num" font-size="18.01973684210526">۹</text>
+                    <rect
+                      x="141.39605263157895"
+                      y="155.39605263157895"
+                      width="70.2078947368421"
+                      height="43.20789473684211"
+                      rx="9.610526315789473"
+                      class="box"
+                      stroke-width="3.6039473684210526"
+                    />
+                    <circle cx="208" cy="159" r="15.617105263157894" class="dot" />
+                    <text x="208" y="159" class="num" font-size="18.01973684210526">۱۰</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۳</span> نوار ابزار نوشتن</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  برای پررنگ کردن، واژه‌ها را انتخاب کنید و روی <span class="ui">پررنگ</span>
+                  <span class="mark">۱</span> بزنید.
+                </li>
+                <li>
+                  برای افزودن پیوند، واژه‌ها را انتخاب کنید، روی <span class="ui">پیوند</span>
+                  <span class="mark">۲</span> بزنید، نشانی را در <span class="ui">نشانی پیوند</span> بنویسید و
+                  <span class="ui">ثبت پیوند</span> را بزنید.
+                </li>
+                <li>برای برداشتن پیوند، کادر آن را باز کنید و روی <span class="ui">حذف پیوند</span> بزنید.</li>
+                <li>
+                  برای تبدیل خط به تیتر یا زیرتیتر، روی <span class="ui">تیتر</span> <span class="mark">۳</span> یا
+                  <span class="ui">زیرتیتر</span> <span class="mark">۴</span> بزنید؛ با زدن دوباره، خط به متن معمولی
+                  برمی‌گردد.
+                </li>
+                <li>
+                  برای فهرست، روی <span class="ui">فهرست نقطه‌ای</span> <span class="mark">۵</span> یا
+                  <span class="ui">فهرست شماره‌دار</span> <span class="mark">۶</span> بزنید.
+                </li>
+                <li>
+                  برای افزودن <span class="ui">جدول</span> <span class="mark">۷</span>، <span class="ui">عکس</span>
+                  <span class="mark">۸</span>، <span class="ui">مجموعه عکس</span> <span class="mark">۹</span> یا
+                  <span class="ui">فایل</span> <span class="mark">۱۰</span>، نشانگر را روی خط موردنظر بگذارید و دکمهٔ آن
+                  را بزنید؛ مورد تازه زیر همان خط قرار می‌گیرد.
+                </li>
+              </ol>
+              <p>
+                نام دکمه‌های بدون نوشته با نگه داشتن نشانگر روی آن‌ها دیده می‌شود و نوار ابزار هنگام پایین رفتن در متن
+                هم در دسترس می‌ماند.
+              </p>
+              <p>
+                اگر برای پیوند واژه‌ای انتخاب نکنید، خود نشانی به‌عنوان متن پیوند درج می‌شود؛ نشانی باید با
+                <code dir="ltr">https://</code> یا <code dir="ltr">http://</code>، ایمیل با
+                <code dir="ltr">mailto:</code>، تلفن با <code dir="ltr">tel:</code> و مسیر صفحه‌ای از همین سایت با
+                <code dir="ltr">/</code> شروع شود.
+              </p>
+              <p>خط‌های فارسی و انگلیسی خودکار در جهت مناسب نوشته می‌شوند.</p>
+            </div>
+          </details>
+          <details class="fold" id="s4" open>
+            <summary>
+              <h2>افزودن و جابه‌جایی عکس</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <ol class="steps">
+                <li>
+                  با <span class="ui">عکس</span> یک یا چند عکس از نوع <code dir="ltr">JPG</code>،
+                  <code dir="ltr">PNG</code> یا <code dir="ltr">WebP</code>، هرکدام حداکثر
+                  <bdi dir="ltr">۱۰</bdi> مگابایت، انتخاب کنید؛ هر عکس جداگانه و به‌ترتیب انتخاب درج می‌شود.
+                </li>
+              </ol>
+              <p>
+                می‌توانید عکس را روی متن بکشید یا در آن بچسبانید؛ دو عکس پشت‌سرهم در سایت کنار هم نمایش داده می‌شوند.
+              </p>
+              <p>روی عکس، مجموعه عکس، جدول یا فایل بزنید تا کادر آبی و نوار ابزار آن باز شود.</p>
+              <figure style="--w: 808px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/04-writing/writer-photo.png"
+                    width="808"
+                    height="527"
+                    alt="عکس انتخاب‌شده و ابزارهای آن"
+                  />
+                  <svg viewBox="0 0 808 527" aria-hidden="true">
+                    <rect
+                      x="744.8105263157895"
+                      y="130.81052631578947"
+                      width="38.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="780" cy="134" r="13.821052631578947" class="dot" />
+                    <text x="780" y="134" class="num" font-size="15.947368421052632">۱</text>
+                    <rect
+                      x="477.8105263157895"
+                      y="130.81052631578947"
+                      width="230.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="705" cy="134" r="13.821052631578947" class="dot" />
+                    <text x="705" y="134" class="num" font-size="15.947368421052632">۲</text>
+                    <rect
+                      x="387.8105263157895"
+                      y="130.81052631578947"
+                      width="87.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="472" cy="134" r="13.821052631578947" class="dot" />
+                    <text x="472" y="134" class="num" font-size="15.947368421052632">۳</text>
+                    <rect
+                      x="353.8105263157895"
+                      y="130.81052631578947"
+                      width="38.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="389" cy="134" r="13.821052631578947" class="dot" />
+                    <text x="389" y="134" class="num" font-size="15.947368421052632">۴</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۴</span> عکس انتخاب‌شده و ابزارهای آن</figcaption>
+              </figure>
+              <ol class="steps" start="2">
+                <li>
+                  در کادر <span class="mark">۲</span> توضیح کوتاهی برای بازدیدکننده‌ای بنویسید که عکس را نمی‌بیند؛ این
+                  توضیح برای او خوانده می‌شود.
+                </li>
+                <li>برای عوض کردن عکس روی <span class="ui">تعویض</span> <span class="mark">۳</span> بزنید.</li>
+                <li>
+                  با <span class="ui">بالا</span> <span class="mark">۱</span> و <span class="ui">پایین</span>، عکس را یک
+                  بخش بالاتر یا پایین‌تر ببرید و برای برداشتن آن روی <span class="ui">حذف</span>
+                  <span class="mark">۴</span> بزنید.
+                </li>
+              </ol>
+              <p>
+                جابه‌جایی و حذف در نوار ابزار مجموعه عکس، جدول و فایل هم همین‌طور است؛ اگر بخشی را اشتباهی حذف کردید، با
+                <code dir="ltr">Ctrl+Z</code> برگردانید.
+              </p>
+              <p>هنگام بارگذاری، جای عکس یا فایل در متن نگه داشته می‌شود.</p>
+            </div>
+          </details>
+          <details class="fold" id="s5" open>
+            <summary>
+              <h2>نوشتن در جدول</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <p>جدول تازه سه ستون، یک ردیف عنوان و دو ردیف زیر آن دارد و نشانگر در خانهٔ اول است.</p>
+              <figure style="--w: 808px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/04-writing/writer-table.png"
+                    width="808"
+                    height="413"
+                    alt="جدول و ابزارهای تغییر ردیف و ستون"
+                  />
+                  <svg viewBox="0 0 808 413" aria-hidden="true">
+                    <rect
+                      x="706.8105263157895"
+                      y="244.81052631578947"
+                      width="76.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="780" cy="248" r="13.821052631578947" class="dot" />
+                    <text x="780" y="248" class="num" font-size="15.947368421052632">۱</text>
+                    <rect
+                      x="631.8105263157895"
+                      y="244.81052631578947"
+                      width="79.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="708" cy="248" r="13.821052631578947" class="dot" />
+                    <text x="708" y="248" class="num" font-size="15.947368421052632">۲</text>
+                    <rect
+                      x="543.8105263157895"
+                      y="244.81052631578947"
+                      width="85.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="626" cy="248" r="13.821052631578947" class="dot" />
+                    <text x="626" y="248" class="num" font-size="15.947368421052632">۳</text>
+                    <rect
+                      x="459.8105263157895"
+                      y="244.81052631578947"
+                      width="88.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="545" cy="248" r="13.821052631578947" class="dot" />
+                    <text x="545" y="248" class="num" font-size="15.947368421052632">۴</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۵</span> جدول و ابزارهای تغییر ردیف و ستون</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>در خانه‌ها بنویسید و با <code dir="ltr">Tab</code> به خانهٔ بعدی بروید.</li>
+                <li>
+                  برای افزودن ردیف یا ستون پس از جای نشانگر، روی <span class="ui">ردیف</span>
+                  <span class="mark">۱</span> یا <span class="ui">ستون</span> <span class="mark">۲</span> بزنید.
+                </li>
+                <li>
+                  برای برداشتن ردیف یا ستونِ محل نشانگر، روی <span class="ui">حذف ردیف</span>
+                  <span class="mark">۳</span> یا <span class="ui">حذف ستون</span> <span class="mark">۴</span> بزنید.
+                </li>
+              </ol>
+              <p>ردیف عنوان، یک ردیف زیر آن و یک ستون همیشه می‌مانند و حذف نمی‌شوند.</p>
+            </div>
+          </details>
+          <details class="fold" id="s6" open>
+            <summary>
+              <h2>ساختن مجموعه عکس</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <p>مجموعه عکس در سایت به‌شکل یک نوار نمایش داده می‌شود که بازدیدکننده عکس‌هایش را ورق می‌زند.</p>
+              <ol class="steps">
+                <li>روی <span class="ui">مجموعه عکس</span> بزنید و عکس‌ها را انتخاب کنید.</li>
+              </ol>
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/04-writing/writer-gallery.png"
+                    width="1366"
+                    height="768"
+                    alt="مجموعه عکس و ابزارهای هر عکس"
+                  />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="480.6078947368421"
+                      y="428.6078947368421"
+                      width="188.7842105263158"
+                      height="128.7842105263158"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="664" cy="434" r="23.36578947368421" class="dot" />
+                    <text x="664" y="434" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="1037.6078947368421"
+                      y="552.6078947368421"
+                      width="188.7842105263158"
+                      height="42.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1221" cy="558" r="23.36578947368421" class="dot" />
+                    <text x="1221" y="558" class="num" font-size="26.960526315789473">۲</text>
+                    <rect
+                      x="993.6078947368421"
+                      y="432.6078947368421"
+                      width="42.78421052631579"
+                      height="42.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1031" cy="438" r="23.36578947368421" class="dot" />
+                    <text x="1031" y="438" class="num" font-size="26.960526315789473">۳</text>
+                    <rect
+                      x="855.6078947368421"
+                      y="432.6078947368421"
+                      width="42.78421052631579"
+                      height="42.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="893" cy="438" r="23.36578947368421" class="dot" />
+                    <text x="893" y="438" class="num" font-size="26.960526315789473">۴</text>
+                    <rect
+                      x="1119.6078947368421"
+                      y="331.6078947368421"
+                      width="118.78421052631579"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1233" cy="337" r="23.36578947368421" class="dot" />
+                    <text x="1233" y="337" class="num" font-size="26.960526315789473">۵</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۶</span> مجموعه عکس و ابزارهای هر عکس</figcaption>
+              </figure>
+              <ol class="steps" start="2">
+                <li>
+                  برای اضافه کردن عکس‌های بیشتر، روی <span class="ui">افزودن عکس</span>
+                  <span class="mark">۱</span> بزنید.
+                </li>
+                <li>وقتی مجموعه انتخاب شده است، توضیح هر عکس را در کادر <span class="mark">۲</span> بنویسید.</li>
+                <li>
+                  نشانگر را روی عکس ببرید و برای برداشتن آن روی <span class="ui">حذف این عکس</span>
+                  <span class="mark">۳</span> یا برای یک جایگاه جلو آوردنش روی
+                  <span class="ui">جلوتر بردن این عکس</span> <span class="mark">۴</span> بزنید.
+                </li>
+              </ol>
+              <p>نوار <span class="mark">۵</span> مربوط به کل مجموعه است.</p>
+            </div>
+          </details>
+          <details class="fold" id="s7" open>
+            <summary>
+              <h2>افزودن فایل برای دریافت</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <ol class="steps">
+                <li>
+                  روی <span class="ui">فایل</span> بزنید و فایل را از نوع <code dir="ltr">PDF</code>،
+                  <code dir="ltr">DOC</code>، <code dir="ltr">DOCX</code>، <code dir="ltr">ZIP</code> یا
+                  <code dir="ltr">RAR</code>، با حجم حداکثر <bdi dir="ltr">۲۰</bdi> مگابایت انتخاب کنید؛ می‌توانید آن را
+                  روی متن هم بکشید.
+                </li>
+              </ol>
+              <figure style="--w: 808px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/04-writing/writer-file.png"
+                    width="808"
+                    height="668"
+                    alt="فایل پیوست و ابزارهای آن"
+                  />
+                  <svg viewBox="0 0 808 668" aria-hidden="true">
+                    <rect
+                      x="477.8105263157895"
+                      y="493.8105263157895"
+                      width="230.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="705" cy="497" r="13.821052631578947" class="dot" />
+                    <text x="705" y="497" class="num" font-size="15.947368421052632">۱</text>
+                    <rect
+                      x="387.8105263157895"
+                      y="493.8105263157895"
+                      width="87.37894736842105"
+                      height="38.37894736842105"
+                      rx="8.505263157894737"
+                      class="box"
+                      stroke-width="3.189473684210526"
+                    />
+                    <circle cx="472" cy="497" r="13.821052631578947" class="dot" />
+                    <text x="472" y="497" class="num" font-size="15.947368421052632">۲</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۷</span> فایل پیوست و ابزارهای آن</figcaption>
+              </figure>
+              <ol class="steps" start="2">
+                <li>
+                  در <span class="ui">نام فایل</span> <span class="mark">۱</span>، نام اولیهٔ فایل را به نام روشنی برای
+                  بازدیدکننده تغییر دهید.
+                </li>
+                <li>برای جایگزین کردن فایل، روی <span class="ui">تعویض</span> <span class="mark">۲</span> بزنید.</li>
+              </ol>
+              <p>فایل در سایت زیر <span class="ui">پیوست‌ها</span> با نوع و حجمش دیده می‌شود.</p>
+            </div>
+          </details>
+          <details class="fold" id="s8" open>
+            <summary>
+              <h2>نوشتن نسخهٔ انگلیسی</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <p>
+                اگر نسخهٔ انگلیسی ننویسید، مطلب در صفحه‌های انگلیسی سایت به فارسی و با یادداشتی دربارهٔ فارسی بودن آن
+                نمایش داده می‌شود.
+              </p>
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img src="images/04-writing/writer-english.png" width="1366" height="768" alt="شروع نسخهٔ انگلیسی" />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="1058.6078947368421"
+                      y="83.6078947368421"
+                      width="112.78421052631579"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1166" cy="89" r="23.36578947368421" class="dot" />
+                    <text x="1166" y="89" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="1005.6078947368421"
+                      y="280.6078947368421"
+                      width="207.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1208" cy="286" r="23.36578947368421" class="dot" />
+                    <text x="1208" y="286" class="num" font-size="26.960526315789473">۲</text>
+                    <rect
+                      x="824.6078947368421"
+                      y="280.6078947368421"
+                      width="179.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="999" cy="286" r="23.36578947368421" class="dot" />
+                    <text x="999" y="286" class="num" font-size="26.960526315789473">۳</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۸</span> شروع نسخهٔ انگلیسی</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  روی زبانهٔ <span class="ui"><bdi dir="ltr">English</bdi></span> <span class="mark">۱</span> بزنید؛
+                  وضعیت کنار آن <span class="ui">ندارد</span>، <span class="ui">ناقص</span> یا
+                  <span class="ui">کامل</span> است.
+                </li>
+                <li>
+                  برای شروع از صفحهٔ خالی، <span class="ui">نوشتن نسخه انگلیسی</span> <span class="mark">۲</span> و برای
+                  گرفتن رونوشتی از عنوان، خلاصه و متن فارسی و ترجمهٔ آن‌ها، <span class="ui">رونوشت از فارسی</span>
+                  <span class="mark">۳</span> را بزنید.
+                </li>
+                <li>
+                  عنوان، خلاصه و متن انگلیسی را بنویسید؛ صفحه از چپ به راست است و برای انتشار هر سه باید کامل باشند.
+                </li>
+              </ol>
+              <p>
+                نوع، بخش، عکس اصلی و منبع در هر دو نسخه مشترک‌اند؛ عکس‌ها و فایل‌های داخل متن برای هر نسخه جدا هستند.
+              </p>
+              <p>
+                برای انتشار بدون نسخهٔ انگلیسی، در همان زبانه روی <span class="ui">حذف نسخه انگلیسی</span> بزنید و پرسش
+                <span class="ui">نسخه انگلیسی حذف شود؟</span> را تأیید کنید؛ متن انگلیسی حذف می‌شود.
+              </p>
+            </div>
+          </details>
+          <details class="fold" id="s9" open>
+            <summary>
+              <h2>رفع مشکل</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <ul>
+                <li>
+                  اگر <span class="ui">ذخیره نشد</span> و پیام
+                  <span class="ui">آخرین تغییرات ذخیره نشد. دوباره تلاش می‌کنیم.</span> را دیدید، اتصال اینترنت را بررسی
+                  کنید؛ صفحه خودکار دوباره تلاش می‌کند. تا دیدن <span class="ui">ذخیره شد</span> صفحه را نبندید و اگر
+                  هنگام خروج دربارهٔ از دست رفتن تغییرات هشدار داد، در صفحه بمانید.
+                </li>
+                <li>
+                  پیام <span class="ui">این مطلب در زبانه دیگری تغییر کرده است. صفحه را دوباره باز کنید.</span> یعنی
+                  زبانهٔ دیگری مطلب را ذخیره کرده و ذخیره در این زبانه متوقف شده است؛ اگر نوشتهٔ ذخیره‌نشده‌ای دارید، از
+                  روی صفحه کپی کنید و سپس <span class="ui">باز کردن دوباره</span> را بزنید. هر مطلب را فقط در یک زبانه
+                  ویرایش کنید.
+                </li>
+                <li>
+                  اگر پیام <span class="ui">حجم عکس باید کمتر از <bdi dir="ltr">۱۰</bdi> مگابایت باشد.</span> یا
+                  <span class="ui">ابعاد عکس خیلی بزرگ است. عکسی با ابعاد کوچک‌تر انتخاب کنید.</span> را دیدید، عکس را
+                  با حجم یا ابعاد کوچک‌تر ذخیره و دوباره انتخاب کنید.
+                </li>
+                <li>
+                  اگر پیام
+                  <span class="ui"
+                    >فرمت عکس پشتیبانی نمی‌شود. لطفاً عکس را با فرمت <bdi dir="ltr">JPG</bdi> یا
+                    <bdi dir="ltr">PNG</bdi> بارگذاری کنید.</span
+                  >
+                  را دیدید، عکس را با نوع <code dir="ltr">JPG</code> ذخیره و دوباره انتخاب کنید.
+                </li>
+                <li>
+                  اگر پیام <span class="ui">بارگذاری نشد. دوباره تلاش کنید.</span> را دیدید، بارگذاری را دوباره انجام
+                  دهید؛ اگر پیام
+                  <span class="ui"
+                    >این فایل پذیرفته نیست. فرمت‌های مجاز: <bdi dir="ltr">PDF, DOC, DOCX, ZIP, RAR</bdi></span
+                  >
+                  را دیدید، فایل را با یکی از نوع‌های مجاز انتخاب کنید.
+                </li>
+                <li>
+                  اگر نشانی پیوند پذیرفته نمی‌شود، شروع آن را بررسی کنید؛ به نشانی وبی که بدون
+                  <code dir="ltr">https://</code> کپی شده، این بخش را اضافه کنید.
+                </li>
+                <li>
+                  اگر دکمه‌های نوار ابزار خاکستری‌اند، برای خارج شدن از انتخاب عکس، مجموعه عکس یا فایل، در متن بزنید؛
+                  داخل جدول فقط دکمه‌های <span class="ui">پررنگ</span> و <span class="ui">پیوند</span> فعال‌اند.
+                </li>
+                <li>
+                  اگر متن چسبانده‌شده از ورد یا صفحهٔ وب، قلم، رنگ یا اندازهٔ قبلی را ندارد، طبیعی است؛ نوشته‌ها حفظ
+                  می‌شوند و ظاهرشان با سایت هماهنگ می‌شود. تیترها و فهرست‌ها را در صورت نیاز با نوار ابزار دوباره تنظیم
+                  کنید.
+                </li>
+              </ul>
+            </div>
+          </details>
+        </main>
+        <nav class="pager">
+          <a class="prev" href="03-list.html"><span>فصل قبل</span>مدیریت مطالب</a
+          ><a class="next" href="05-publishing.html"><span>فصل بعد</span>پیش‌نمایش و انتشار مطلب</a>
+        </nav>
+      </div>
+    </div>
+  </body>
+</html>

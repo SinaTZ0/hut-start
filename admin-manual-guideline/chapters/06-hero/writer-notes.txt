@@ -1,0 +1,3 @@
+فایل `chapters/06-hero/content.md` نوشته شد.
+
+- ابهام یا تناقضی در brief نبود.

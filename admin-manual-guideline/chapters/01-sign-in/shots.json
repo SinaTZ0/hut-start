@@ -1,0 +1,145 @@
+{
+  "header-sign-in": {
+    "width": 1366,
+    "height": 190,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 142,
+        "y": 18,
+        "width": 40,
+        "height": 40
+      }
+    ]
+  },
+  "sign-in-form": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 463,
+        "y": 202,
+        "width": 176,
+        "height": 40
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 276,
+        "y": 305,
+        "width": 367,
+        "height": 44
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 276,
+        "y": 395,
+        "width": 367,
+        "height": 44
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 276,
+        "y": 459,
+        "width": 367,
+        "height": 44
+      },
+      {
+        "n": 5,
+        "style": "dashed",
+        "inset": false,
+        "x": 281,
+        "y": 202,
+        "width": 176,
+        "height": 40
+      }
+    ]
+  },
+  "sign-in-wrong": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 276,
+        "y": 279,
+        "width": 367,
+        "height": 62
+      }
+    ]
+  },
+  "admin-articles": {
+    "width": 1366,
+    "height": 400,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 1175,
+        "y": 96,
+        "width": 88,
+        "height": 45
+      }
+    ]
+  },
+  "account-menu": {
+    "width": 1366,
+    "height": 285,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 142,
+        "y": 18,
+        "width": 40,
+        "height": 40
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": true,
+        "x": 146,
+        "y": 131,
+        "width": 216,
+        "height": 42
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": true,
+        "x": 146,
+        "y": 173,
+        "width": 216,
+        "height": 42
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": true,
+        "x": 146,
+        "y": 215,
+        "width": 216,
+        "height": 42
+      }
+    ]
+  },
+  "phone-computer-only": {
+    "width": 390,
+    "height": 640,
+    "marks": []
+  }
+}

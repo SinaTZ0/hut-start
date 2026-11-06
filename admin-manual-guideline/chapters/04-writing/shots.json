@@ -1,0 +1,383 @@
+{
+  "writer-page": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 473,
+        "y": 263,
+        "width": 760,
+        "height": 90
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 473,
+        "y": 373,
+        "width": 760,
+        "height": 34
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 473,
+        "y": 154,
+        "width": 760,
+        "height": 46
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 133,
+        "y": 84,
+        "width": 300,
+        "height": 586
+      },
+      {
+        "n": 5,
+        "style": "box",
+        "inset": false,
+        "x": 1074,
+        "y": 17,
+        "width": 70,
+        "height": 26
+      }
+    ]
+  },
+  "writer-settings": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 152,
+        "y": 129,
+        "width": 262,
+        "height": 44
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 152,
+        "y": 217,
+        "width": 262,
+        "height": 44
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 152,
+        "y": 279,
+        "width": 262,
+        "height": 218
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 152,
+        "y": 540,
+        "width": 262,
+        "height": 44
+      }
+    ]
+  },
+  "writer-toolbar": {
+    "width": 913,
+    "height": 506,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 743,
+        "y": 159,
+        "width": 36,
+        "height": 36
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 705,
+        "y": 159,
+        "width": 36,
+        "height": 36
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 635,
+        "y": 159,
+        "width": 57,
+        "height": 36
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 564,
+        "y": 159,
+        "width": 69,
+        "height": 36
+      },
+      {
+        "n": 5,
+        "style": "box",
+        "inset": false,
+        "x": 515,
+        "y": 159,
+        "width": 36,
+        "height": 36
+      },
+      {
+        "n": 6,
+        "style": "box",
+        "inset": false,
+        "x": 477,
+        "y": 159,
+        "width": 36,
+        "height": 36
+      },
+      {
+        "n": 7,
+        "style": "box",
+        "inset": false,
+        "x": 394,
+        "y": 159,
+        "width": 70,
+        "height": 36
+      },
+      {
+        "n": 8,
+        "style": "box",
+        "inset": false,
+        "x": 323,
+        "y": 159,
+        "width": 69,
+        "height": 36
+      },
+      {
+        "n": 9,
+        "style": "box",
+        "inset": false,
+        "x": 210,
+        "y": 159,
+        "width": 111,
+        "height": 36
+      },
+      {
+        "n": 10,
+        "style": "box",
+        "inset": false,
+        "x": 145,
+        "y": 159,
+        "width": 63,
+        "height": 36
+      }
+    ]
+  },
+  "writer-photo": {
+    "width": 808,
+    "height": 527,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 748,
+        "y": 134,
+        "width": 32,
+        "height": 32
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 481,
+        "y": 134,
+        "width": 224,
+        "height": 32
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 391,
+        "y": 134,
+        "width": 81,
+        "height": 32
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 357,
+        "y": 134,
+        "width": 32,
+        "height": 32
+      }
+    ]
+  },
+  "writer-table": {
+    "width": 808,
+    "height": 413,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 710,
+        "y": 248,
+        "width": 70,
+        "height": 32
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 635,
+        "y": 248,
+        "width": 73,
+        "height": 32
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 547,
+        "y": 248,
+        "width": 79,
+        "height": 32
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 463,
+        "y": 248,
+        "width": 82,
+        "height": 32
+      }
+    ]
+  },
+  "writer-gallery": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 486,
+        "y": 434,
+        "width": 178,
+        "height": 118
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 1043,
+        "y": 558,
+        "width": 178,
+        "height": 32
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 999,
+        "y": 438,
+        "width": 32,
+        "height": 32
+      },
+      {
+        "n": 4,
+        "style": "box",
+        "inset": false,
+        "x": 861,
+        "y": 438,
+        "width": 32,
+        "height": 32
+      },
+      {
+        "n": 5,
+        "style": "box",
+        "inset": false,
+        "x": 1125,
+        "y": 337,
+        "width": 108,
+        "height": 40
+      }
+    ]
+  },
+  "writer-file": {
+    "width": 808,
+    "height": 668,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 481,
+        "y": 497,
+        "width": 224,
+        "height": 32
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 391,
+        "y": 497,
+        "width": 81,
+        "height": 32
+      }
+    ]
+  },
+  "writer-english": {
+    "width": 1366,
+    "height": 768,
+    "marks": [
+      {
+        "n": 1,
+        "style": "box",
+        "inset": false,
+        "x": 1064,
+        "y": 89,
+        "width": 102,
+        "height": 40
+      },
+      {
+        "n": 2,
+        "style": "box",
+        "inset": false,
+        "x": 1011,
+        "y": 286,
+        "width": 197,
+        "height": 44
+      },
+      {
+        "n": 3,
+        "style": "box",
+        "inset": false,
+        "x": 830,
+        "y": 286,
+        "width": 169,
+        "height": 44
+      }
+    ]
+  }
+}

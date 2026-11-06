@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها · راهنمای مدیریت سایت دانشگاه</title>
+    <link rel="stylesheet" href="assets/manual.css" />
+    <script>
+      // Before the first paint, so a remembered night mode or folded sidebar doesn't flash. Storage can be off for file://
+      // pages in some browsers; then the defaults (the system's theme, an open sidebar) stand.
+      try {
+        const theme = localStorage.getItem("manual-theme");
+        if (theme) document.documentElement.dataset.theme = theme;
+        if (localStorage.getItem("manual-side") === "bar") document.documentElement.dataset.side = "bar";
+      } catch {}
+      // Ask for the font now, not when the first text is laid out: otherwise the page is laid out in a stand-in font and
+      // its lines re-wrap a moment later, when Vazirmatn arrives (a <link rel="preload"> can't help: a page opened from
+      // disk has no origin, and Chromium refuses the preload's CORS fetch).
+      document.fonts.load("1em Vazirmatn", "ا");
+      document.fonts.load("1em Vazirmatn", "a");
+    </script>
+    <script src="assets/manual.js" defer></script>
+  </head>
+  <body>
+    <header class="top">
+      <button
+        type="button"
+        class="tool"
+        id="side-toggle"
+        aria-controls="side"
+        aria-label="نمایش یا پنهان کردن فهرست مطالب"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect width="18" height="18" x="3" y="3" rx="2" />
+          <path d="M15 3v18" />
+        </svg>
+      </button>
+      <a class="brand" href="index.html">راهنمای مدیریت سایت دانشگاه</a>
+      <button type="button" class="tool" id="theme-toggle" aria-label="تغییر حالت روز و شب">
+        <span class="moon"
+          ><svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></span
+        ><span class="sun"
+          ><svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            /></svg
+        ></span>
+      </button>
+    </header>
+    <div class="layout">
+      <nav class="side" id="side" aria-label="فهرست مطالب">
+        <ol class="toc">
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="01-sign-in.html" title="ورود و دسترسی به ابزارهای مدیریت"
+                ><span class="ch-no">۱</span><span class="toc-label">ورود و دسترسی به ابزارهای مدیریت</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-01-sign-in"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-01-sign-in" hidden>
+              <li><a href="01-sign-in.html#s1">ورود</a></li>
+              <li><a href="01-sign-in.html#s2">باز کردن ابزارهای مدیریت از سایت</a></li>
+              <li><a href="01-sign-in.html#s3">خروج</a></li>
+              <li><a href="01-sign-in.html#s4">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="02-articles.html" title="آشنایی با مطالب سایت"
+                ><span class="ch-no">۲</span><span class="toc-label">آشنایی با مطالب سایت</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-02-articles"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-02-articles" hidden>
+              <li><a href="02-articles.html#s1">دیدن مطلب در سایت</a></li>
+              <li><a href="02-articles.html#s2">انتخاب جای مطلب در سایت</a></li>
+              <li><a href="02-articles.html#s3">انتشار مطلب</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="03-list.html" title="مدیریت مطالب"
+                ><span class="ch-no">۳</span><span class="toc-label">مدیریت مطالب</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-03-list"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-03-list" hidden>
+              <li><a href="03-list.html#s1">کار با فهرست مطالب</a></li>
+              <li><a href="03-list.html#s2">ویرایش مطلب از سایت</a></li>
+              <li><a href="03-list.html#s3">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="04-writing.html" title="نوشتن مطلب"
+                ><span class="ch-no">۴</span><span class="toc-label">نوشتن مطلب</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-04-writing"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-04-writing" hidden>
+              <li><a href="04-writing.html#s1">نوشتن عنوان، خلاصه و متن</a></li>
+              <li><a href="04-writing.html#s2">تنظیم مشخصات مطلب</a></li>
+              <li><a href="04-writing.html#s3">قالب‌بندی متن و افزودن پیوند</a></li>
+              <li><a href="04-writing.html#s4">افزودن و جابه‌جایی عکس</a></li>
+              <li><a href="04-writing.html#s5">نوشتن در جدول</a></li>
+              <li><a href="04-writing.html#s6">ساختن مجموعه عکس</a></li>
+              <li><a href="04-writing.html#s7">افزودن فایل برای دریافت</a></li>
+              <li><a href="04-writing.html#s8">نوشتن نسخهٔ انگلیسی</a></li>
+              <li><a href="04-writing.html#s9">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="05-publishing.html" title="پیش‌نمایش و انتشار مطلب"
+                ><span class="ch-no">۵</span><span class="toc-label">پیش‌نمایش و انتشار مطلب</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-05-publishing"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-05-publishing" hidden>
+              <li><a href="05-publishing.html#s1">دیدن پیش‌نمایش</a></li>
+              <li><a href="05-publishing.html#s2">انتشار فوری</a></li>
+              <li><a href="05-publishing.html#s3">زمان‌بندی انتشار</a></li>
+              <li><a href="05-publishing.html#s4">انتشار یا دور ریختن تغییرات</a></li>
+              <li><a href="05-publishing.html#s5">برداشتن مطلب از سایت</a></li>
+              <li><a href="05-publishing.html#s6">حذف پیش‌نویس</a></li>
+              <li><a href="05-publishing.html#s7">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch">
+            <div class="toc-row">
+              <a href="06-hero.html" title="اسلایدهای صفحهٔ اصلی"
+                ><span class="ch-no">۶</span><span class="toc-label">اسلایدهای صفحهٔ اصلی</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="false"
+                aria-controls="toc-06-hero"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-06-hero" hidden>
+              <li><a href="06-hero.html#s1">دیدن اسلایدها در سایت</a></li>
+              <li><a href="06-hero.html#s2">مدیریت اسلایدها</a></li>
+              <li><a href="06-hero.html#s3">انتخاب عکس اسلاید</a></li>
+              <li><a href="06-hero.html#s4">بررسی اسلایدهای سایت قدیم</a></li>
+              <li><a href="06-hero.html#s5">رفع مشکل</a></li>
+            </ol>
+          </li>
+          <li class="toc-ch here">
+            <div class="toc-row">
+              <a href="07-pages.html" title="ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها" aria-current="page"
+                ><span class="ch-no">۷</span
+                ><span class="toc-label">ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها</span></a
+              ><button
+                type="button"
+                class="toc-fold"
+                aria-expanded="true"
+                aria-controls="toc-07-pages"
+                aria-label="نمایش یا پنهان کردن بخش‌های فصل"
+              >
+                <span class="chev"
+                  ><svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m6 9 6 6 6-6" /></svg
+                ></span>
+              </button>
+            </div>
+            <ol class="toc-sub" id="toc-07-pages">
+              <li><a href="07-pages.html#s1">شروع ویرایش</a></li>
+              <li><a href="07-pages.html#s2">تغییر متن، مشخصات و عکس افراد</a></li>
+              <li><a href="07-pages.html#s3">تغییر پیوند، تلفن و رایانامه</a></li>
+              <li><a href="07-pages.html#s4">تغییر ردیف‌ها و فایل‌ها</a></li>
+              <li><a href="07-pages.html#s5">افزودن و حذف وظیفه، تجهیزات و آزمایشگاه</a></li>
+              <li><a href="07-pages.html#s6">ویرایش نسخهٔ انگلیسی</a></li>
+              <li><a href="07-pages.html#s7">پایان ویرایش</a></li>
+              <li><a href="07-pages.html#s8">رفع مشکل</a></li>
+            </ol>
+          </li>
+        </ol>
+      </nav>
+      <div class="scrim" id="scrim" hidden></div>
+      <div class="content">
+        <main>
+          <h1>ویرایش صفحه‌های گروه‌ها، آزمایشگاه‌ها و واحدها</h1>
+          <aside class="features">
+            <p class="aside-title">در این فصل</p>
+            <ul>
+              <li>تغییر متن صفحه‌ها در همان محل نمایش آن‌ها.</li>
+              <li>تغییر عکس، پیوند، فایل، تلفن و رایانامه در پنجره‌ای کوچک روی صفحه.</li>
+            </ul>
+          </aside>
+          <details class="fold" id="s1" open>
+            <summary>
+              <h2>شروع ویرایش</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <p>
+                این ابزار برای صفحه‌های هشت گروه آموزشی، آزمایشگاه‌های آن‌ها و واحدهایی مثل کتابخانه و دفتر بین‌الملل
+                است؛ فهرست کتاب‌های کتابخانه، دفتر تلفن و تقویم ابزارهای جداگانه‌ای دارند.
+              </p>
+              <p>
+                صفحهٔ مهندسی کامپیوتر در <code dir="ltr">new.hut.ac.ir/departments/ce</code> و آزمایشگاه‌های آن در
+                <code dir="ltr">new.hut.ac.ir/departments/ce/labs</code> است؛ نشانی صفحه‌های واحدها با
+                <code dir="ltr">new.hut.ac.ir/offices/</code> شروع می‌شود.
+              </p>
+              <ol class="steps">
+                <li>وقتی وارد حساب مدیر هستید، از فهرست‌های سایت صفحهٔ موردنظر را باز کنید.</li>
+              </ol>
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/07-pages/page-enter.png"
+                    width="1366"
+                    height="768"
+                    alt="صفحهٔ گروه پیش از شروع ویرایش"
+                  />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="18.607894736842105"
+                      y="694.6078947368421"
+                      width="163.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="177" cy="700" r="23.36578947368421" class="dot" />
+                    <text x="177" y="700" class="num" font-size="26.960526315789473">۱</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۱</span> صفحهٔ گروه پیش از شروع ویرایش</figcaption>
+              </figure>
+              <ol class="steps" start="2">
+                <li>روی <span class="ui">ویرایش صفحه</span> <span class="mark">۱</span> بزنید.</li>
+              </ol>
+              <p>
+                هر بخشی که می‌توانید تغییر دهید، کادر خط‌چین آبی می‌گیرد؛ ابزارهای ویرایش هم آبی‌اند و بقیهٔ صفحه ظاهر
+                عادی خود را دارد. بازدیدکنندگان دکمه و کادرهای ویرایش را نمی‌بینند.
+              </p>
+              <p>
+                در این حالت، زدن روی پیوند آن را باز نمی‌کند تا بتوانید متنش را تغییر دهید؛ با بارگذاری دوبارهٔ صفحه هم
+                حالت ویرایش روشن می‌ماند و انتهای نشانی <code dir="ltr">?edit=1</code> است.
+              </p>
+              <aside class="warn">
+                <p class="aside-title">هشدار</p>
+                <p>
+                  هر تغییر <strong>به‌محض ذخیره روی سایت دیده می‌شود</strong>؛ اینجا پیش‌نویس و مرحلهٔ انتشار وجود
+                  ندارد.
+                </p>
+              </aside>
+            </div>
+          </details>
+          <details class="fold" id="s2" open>
+            <summary>
+              <h2>تغییر متن، مشخصات و عکس افراد</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/07-pages/page-editing.png"
+                    width="1366"
+                    height="768"
+                    alt="ویرایش معرفی گروه و مشخصات مدیر گروه"
+                  />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="600.6078947368421"
+                      y="336.6078947368421"
+                      width="667.7842105263157"
+                      height="591.7842105263157"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1263" cy="342" r="23.36578947368421" class="dot" />
+                    <text x="1263" y="342" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="325.6078947368421"
+                      y="298.6078947368421"
+                      width="64.78421052631579"
+                      height="45.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="385" cy="304" r="23.36578947368421" class="dot" />
+                    <text x="385" y="304" class="num" font-size="26.960526315789473">۲</text>
+                    <rect
+                      x="451.6078947368421"
+                      y="350.6078947368421"
+                      width="42.78421052631579"
+                      height="42.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="489" cy="356" r="23.36578947368421" class="dot" />
+                    <text x="489" y="356" class="num" font-size="26.960526315789473">۳</text>
+                    <rect
+                      x="130.6078947368421"
+                      y="482.6078947368421"
+                      width="136.7842105263158"
+                      height="36.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="262" cy="488" r="23.36578947368421" class="dot" />
+                    <text x="262" y="488" class="num" font-size="26.960526315789473">۴</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۲</span> ویرایش معرفی گروه و مشخصات مدیر گروه</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  روی متن کادردار، مثل بند معرفی <span class="mark">۱</span> یا <span class="ui">رایانامه</span>
+                  <span class="mark">۴</span>، بزنید و آن را تغییر دهید.
+                </li>
+                <li>
+                  برای ذخیرهٔ متن یک‌خطی، مثل نام، عنوان یا شماره تلفن، <code dir="ltr">Enter</code> بزنید یا جای دیگری
+                  از صفحه بزنید.
+                </li>
+                <li>
+                  برای ذخیرهٔ متن چندبندی، جای دیگری از صفحه بزنید؛ <code dir="ltr">Enter</code> در این متن خط تازه
+                  می‌سازد.
+                </li>
+                <li>
+                  برای تغییر عنوان فرد، مرتبهٔ علمی یا <span class="ui">مدیر گروه</span>، روی فلش کنار آن، مثل
+                  <span class="ui">دکتر</span> <span class="mark">۲</span>، بزنید و از فهرست انتخاب کنید؛ انتخاب همان
+                  لحظه ذخیره می‌شود.
+                </li>
+                <li>
+                  برای عوض کردن عکس، روی دوربین <span class="mark">۳</span> بزنید و در پنجرهٔ
+                  <span class="ui">عکس</span>، با <span class="ui">انتخاب عکس</span> یک فایل از نوع
+                  <code dir="ltr">JPG</code>، <code dir="ltr">PNG</code> یا <code dir="ltr">WebP</code> انتخاب کنید؛
+                  <span class="ui">حذف عکس</span> عکس را برمی‌دارد.
+                </li>
+              </ol>
+              <p>
+                پس از ذخیرهٔ متن، تیک آبی کوچکی برای لحظه‌ای کنار آن دیده می‌شود. هنگام نوشتن در صفحه یا کادر پنجره‌ها،
+                با <code dir="ltr">Esc</code> پیش از ذخیره، مقدار قبلی را برگردانید.
+              </p>
+            </div>
+          </details>
+          <details class="fold" id="s3" open>
+            <summary>
+              <h2>تغییر پیوند، تلفن و رایانامه</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/07-pages/page-popup.png"
+                    width="1366"
+                    height="768"
+                    alt="پنجرهٔ تغییر نشانی صفحهٔ شخصی"
+                  />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="1000.6078947368421"
+                      y="388.6078947368421"
+                      width="50.78421052631579"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1046" cy="394" r="23.36578947368421" class="dot" />
+                    <text x="1046" y="394" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="876.6078947368421"
+                      y="271.6078947368421"
+                      width="298.7842105263158"
+                      height="123.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1170" cy="277" r="23.36578947368421" class="dot" />
+                    <text x="1170" y="277" class="num" font-size="26.960526315789473">۲</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۳</span> پنجرهٔ تغییر نشانی صفحهٔ شخصی</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  روی نماد موردنظر، مثل <span class="ui">صفحهٔ شخصی</span> <span class="mark">۱</span>،
+                  <span class="ui">گوگل اسکالر</span>، <span class="ui">تلفن</span> یا
+                  <span class="ui">رایانامه</span> بزنید.
+                </li>
+                <li>
+                  مقدار تازه را در کادر پنجره <span class="mark">۲</span> بنویسید و برای ذخیره،
+                  <code dir="ltr">Enter</code> بزنید یا جای دیگری از صفحه بزنید.
+                </li>
+              </ol>
+              <p>اگر نشانی پیوند اختیاری را خالی کنید، آن پیوند از صفحه برداشته می‌شود.</p>
+            </div>
+          </details>
+          <details class="fold" id="s4" open>
+            <summary>
+              <h2>تغییر ردیف‌ها و فایل‌ها</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/07-pages/page-files.png"
+                    width="1366"
+                    height="768"
+                    alt="ویرایش ردیف‌های چارت و برنامهٔ درسی"
+                  />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="948.6078947368421"
+                      y="252.6078947368421"
+                      width="299.7842105263158"
+                      height="64.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1243" cy="258" r="23.36578947368421" class="dot" />
+                    <text x="1243" y="258" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="813.6078947368421"
+                      y="270.6078947368421"
+                      width="133.7842105263158"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="942" cy="276" r="23.36578947368421" class="dot" />
+                    <text x="942" y="276" class="num" font-size="26.960526315789473">۲</text>
+                    <rect
+                      x="765.6078947368421"
+                      y="270.6078947368421"
+                      width="50.78421052631579"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="811" cy="276" r="23.36578947368421" class="dot" />
+                    <text x="811" y="276" class="num" font-size="26.960526315789473">۳</text>
+                    <rect
+                      x="717.6078947368421"
+                      y="270.6078947368421"
+                      width="50.78421052631579"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="763" cy="276" r="23.36578947368421" class="dot" />
+                    <text x="763" y="276" class="num" font-size="26.960526315789473">۴</text>
+                    <rect
+                      x="1130.6078947368421"
+                      y="1016.6078947368421"
+                      width="137.7842105263158"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1263" cy="742.6342105263158" r="23.36578947368421" class="dot" />
+                    <text x="1263" y="742.6342105263158" class="num" font-size="26.960526315789473">۵</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۴</span> ویرایش ردیف‌های چارت و برنامهٔ درسی</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  عنوان ردیف <span class="mark">۱</span> و <span class="ui">یادداشت</span> آن را در همان محل تغییر دهید.
+                </li>
+                <li>
+                  برای تغییر فایل، روی دکمهٔ آن <span class="mark">۲</span> بزنید و از پنجره‌ای که در شکل بعد آمده
+                  استفاده کنید.
+                </li>
+                <li>
+                  برای افزودن فایل به همان ردیف، روی + <span class="mark">۳</span> بزنید و در پنجرهٔ
+                  <span class="ui">افزودن فایل</span>، فایل را با <span class="ui">انتخاب فایل</span> انتخاب کنید و
+                  <span class="ui">افزودن</span> را بزنید.
+                </li>
+                <li>
+                  برای ساختن ردیف تازه، روی <span class="ui">افزودن ردیف</span> <span class="mark">۵</span> بزنید و
+                  عنوانش را بنویسید.
+                </li>
+                <li>
+                  برای حذف کل ردیف، روی سطل <span class="mark">۴</span> بزنید و پرسش حذف را با
+                  <span class="ui">حذف</span> تأیید کنید یا با <span class="ui">انصراف</span> برگردید.
+                </li>
+              </ol>
+              <aside class="warn">
+                <p class="aside-title">هشدار</p>
+                <p>
+                  در تأیید حذف ردیف، پیام
+                  <span class="ui">فایل‌های آن هم برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست.</span> را می‌بینید.
+                </p>
+              </aside>
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/07-pages/page-file-popup.png"
+                    width="1366"
+                    height="768"
+                    alt="پنجرهٔ تغییر فایل و متن دکمهٔ آن"
+                  />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="748.6078947368421"
+                      y="115.6078947368421"
+                      width="264.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1008" cy="121" r="23.36578947368421" class="dot" />
+                    <text x="1008" y="121" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="863.6078947368421"
+                      y="209.6078947368421"
+                      width="149.7842105263158"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1008" cy="215" r="23.36578947368421" class="dot" />
+                    <text x="1008" y="215" class="num" font-size="26.960526315789473">۲</text>
+                    <rect
+                      x="760.6078947368421"
+                      y="209.6078947368421"
+                      width="105.78421052631579"
+                      height="50.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="861" cy="215" r="23.36578947368421" class="dot" />
+                    <text x="861" y="215" class="num" font-size="26.960526315789473">۳</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۵</span> پنجرهٔ تغییر فایل و متن دکمهٔ آن</figcaption>
+              </figure>
+              <ul>
+                <li>
+                  برای تغییر نوشتهٔ دکمه، متن <span class="mark">۱</span>، مثلاً <span class="ui">دریافت</span>، را عوض
+                  کنید و <code dir="ltr">Enter</code> بزنید یا جای دیگری از صفحه بزنید.
+                </li>
+                <li>
+                  برای جایگزین کردن فایل، روی <span class="ui">انتخاب فایل جدید</span>
+                  <span class="mark">۲</span> بزنید؛ نوع و حجم مجاز زیر کادر آمده است:
+                  <span class="ui"><bdi dir="ltr">PDF, DOC, DOCX</bdi>، حداکثر <bdi dir="ltr">۲۰</bdi> مگابایت</span>.
+                </li>
+                <li>برای برداشتن فایل، روی <span class="ui">حذف فایل</span> <span class="mark">۳</span> بزنید.</li>
+              </ul>
+            </div>
+          </details>
+          <details class="fold" id="s5" open>
+            <summary>
+              <h2>افزودن و حذف وظیفه، تجهیزات و آزمایشگاه</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <ul>
+                <li>
+                  برای افزودن مورد به فهرست وظایف یا تجهیزات، روی <span class="ui">افزودن وظیفه</span> یا
+                  <span class="ui">افزودن تجهیزات</span> بزنید و در خطی که جای دکمه باز می‌شود بنویسید؛ اگر خالی بماند،
+                  چیزی اضافه نمی‌شود.
+                </li>
+                <li>برای حذف یکی از این موارد، متنش را خالی کنید.</li>
+                <li>
+                  برای افزودن آزمایشگاه، در بخش آزمایشگاه‌های صفحهٔ گروه روی
+                  <span class="ui">افزودن آزمایشگاه</span> بزنید، نامش را بنویسید و <code dir="ltr">Enter</code> بزنید؛
+                  توضیحات و تجهیزاتش را در صفحهٔ آزمایشگاه‌ها تغییر دهید.
+                </li>
+                <li>برای حذف آزمایشگاه، روی سطل آن بزنید و پرسش حذف را تأیید کنید.</li>
+              </ul>
+              <aside class="warn">
+                <p class="aside-title">هشدار</p>
+                <p>
+                  هنگام حذف آزمایشگاه، پیام
+                  <span class="ui"
+                    >توضیحات و تجهیزات آن در صفحهٔ آزمایشگاه‌ها هم حذف می‌شود. این کار برگشت‌پذیر نیست.</span
+                  >
+                  را می‌بینید.
+                </p>
+              </aside>
+            </div>
+          </details>
+          <details class="fold" id="s6" open>
+            <summary>
+              <h2>ویرایش نسخهٔ انگلیسی</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <ol class="steps">
+                <li>
+                  نسخهٔ انگلیسی همان صفحه را که نشانی‌اش با <code dir="ltr">/en/</code> شروع می‌شود باز کنید و متن را
+                  تغییر دهید؛ فقط متن انگلیسی عوض می‌شود و فارسی می‌ماند.
+                </li>
+              </ol>
+              <p>
+                افزودن مورد به فهرست متن‌های کوتاه را در صفحهٔ فارسی انجام دهید؛ عکس‌ها، فایل‌ها، تلفن‌ها و پیوندها بین
+                دو نسخه مشترک‌اند.
+              </p>
+            </div>
+          </details>
+          <details class="fold" id="s7" open>
+            <summary>
+              <h2>پایان ویرایش</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <figure style="--w: 1366px">
+                <div class="shot" data-zoom>
+                  <img
+                    src="images/07-pages/page-locked.png"
+                    width="1366"
+                    height="768"
+                    alt="بالای صفحه در حالت ویرایش"
+                  />
+                  <svg viewBox="0 0 1366 768" aria-hidden="true">
+                    <rect
+                      x="489.6078947368421"
+                      y="230.6078947368421"
+                      width="778.7842105263157"
+                      height="301.7842105263158"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-dasharray="14.378947368421052 10.784210526315789"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="1263" cy="236" r="23.36578947368421" class="dot" />
+                    <text x="1263" y="236" class="num" font-size="26.960526315789473">۱</text>
+                    <rect
+                      x="18.607894736842105"
+                      y="694.6078947368421"
+                      width="153.7842105263158"
+                      height="54.78421052631579"
+                      rx="14.378947368421052"
+                      class="box"
+                      stroke-width="5.3921052631578945"
+                    />
+                    <circle cx="167" cy="700" r="23.36578947368421" class="dot" />
+                    <text x="167" y="700" class="num" font-size="26.960526315789473">۲</text>
+                  </svg>
+                </div>
+                <figcaption><span class="fig-no">شکل ۶</span> بالای صفحه در حالت ویرایش</figcaption>
+              </figure>
+              <ol class="steps">
+                <li>
+                  برای برگشت به نمایش عادی صفحه، روی <span class="ui">پایان ویرایش</span>
+                  <span class="mark">۲</span> بزنید.
+                </li>
+              </ol>
+            </div>
+          </details>
+          <details class="fold" id="s8" open>
+            <summary>
+              <h2>رفع مشکل</h2>
+              <span class="chev"
+                ><svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg
+              ></span>
+            </summary>
+            <div class="fold-body">
+              <ul>
+                <li>
+                  اگر <span class="ui">ویرایش صفحه</span> را نمی‌بینید، بررسی کنید وارد حساب مدیر شده‌اید و صفحه از
+                  نوع‌های گفته‌شده است؛ روی گوشی یا پنجرهٔ خیلی باریک رایانه هم این دکمه دیده نمی‌شود. مطالب در صفحهٔ
+                  نوشتن ویرایش می‌شوند (<a class="ch-ref" href="04-writing.html">فصل ۴</a>).
+                </li>
+                <li>
+                  اگر نام صفحه <span class="mark">۱</span> در شکل بالا یا توضیح کوتاه زیر آن کادر ندارد، از اینجا قابل
+                  تغییر نیست؛ این دو در نتایج جست‌وجو و پیوندهای به‌اشتراک‌گذاشته‌شده هم نمایش داده می‌شوند و عمداً
+                  ثابت‌اند.
+                </li>
+                <li>
+                  اگر پیام <span class="ui">تغییر ذخیره نشد.</span> را دیدید، اتصال اینترنت را بررسی کنید و کمی بعد
+                  تغییر را دوباره بنویسید.
+                </li>
+                <li>
+                  اگر چیزی را اشتباهی تغییر داده‌اید، مقدار قبلی را دوباره بنویسید؛ دکمه‌ای برای برگرداندن تغییر
+                  ذخیره‌شده وجود ندارد. اگر متنی گم شده، از تیم فنی سایت کمک بگیرید؛ مقدار قبلی هر تغییر ثبت می‌شود.
+                </li>
+                <li>
+                  اگر پیام <span class="ui">اول متن فارسی را بنویسید.</span> را دیدید، ابتدا همان متن را در صفحهٔ فارسی
+                  بنویسید و بعد به نسخهٔ انگلیسی برگردید.
+                </li>
+              </ul>
+              <p>برای پیام‌های خطای زیر متن، مقدار را طبق موارد زیر اصلاح و دوباره ذخیره کنید:</p>
+              <ul>
+                <li>
+                  اگر پیام <span class="ui">این بخش نمی‌تواند خالی باشد.</span> را دیدید، متن لازم را بنویسید؛ اگر پیام
+                  محدودیت طول متن آمد، نوشته را تا حد اعلام‌شده کوتاه کنید.
+                </li>
+                <li>
+                  اگر پیام
+                  <span class="ui"
+                    >شماره تلفن را <bdi dir="ltr">۱۱</bdi> رقمی وارد کنید، مانند <bdi dir="ltr">۰۸۱۳۸۴۱۱۵۲۶</bdi>.</span
+                  >
+                  را دیدید، شماره را مثل <code dir="ltr">08138411526</code> با <bdi dir="ltr">۱۱</bdi> رقم بنویسید.
+                </li>
+                <li>
+                  اگر پیام <span class="ui">پیوند باید با <bdi dir="ltr">https</bdi>:// یا / شروع شود.</span> را دیدید،
+                  ابتدای نشانی را اصلاح کنید؛ برای صفحه‌ای از همین سایت می‌توانید مسیر را با
+                  <code dir="ltr">/</code> بنویسید.
+                </li>
+              </ul>
+            </div>
+          </details>
+        </main>
+        <nav class="pager">
+          <a class="prev" href="06-hero.html"><span>فصل قبل</span>اسلایدهای صفحهٔ اصلی</a><span></span>
+        </nav>
+      </div>
+    </div>
+  </body>
+</html>
