@@ -26,7 +26,7 @@ export type AccountMenuProps = {
   variant?: ButtonProps["variant"];
 };
 
-/** The signed-in viewer's menu: who they are, their notes, and signing out. */
+/** The signed-in viewer's menu: who they are, their notes or (an admin) the admin's tools, and signing out. */
 export function AccountMenu({ viewer, variant = "tool" }: AccountMenuProps) {
   const signOut = useSignOut();
 
@@ -56,10 +56,13 @@ export function AccountMenu({ viewer, variant = "tool" }: AccountMenuProps) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem render={<Link to="/notes" />}>
-          <NotebookTextIcon />
-          {m.nav_notes()}
-        </DropdownMenuItem>
+        {/* Notes are the template's example, for ordinary accounts; an admin's menu holds only the admin's tools. */}
+        {viewer.role !== "admin" && (
+          <DropdownMenuItem render={<Link to="/notes" />}>
+            <NotebookTextIcon />
+            {m.nav_notes()}
+          </DropdownMenuItem>
+        )}
         {viewer.role === "admin" && (
           // Writing is computer work: the pages themselves say so to a phone, so the menu doesn't offer them there.
           <>
