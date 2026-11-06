@@ -8,7 +8,8 @@ import type { ArticleDraft } from "#/orpc/article-draft/contract";
 import { client, orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 import { localizeHref, type Locale } from "#/paraglide/runtime";
-import { isMovedOn, movedOnMessage, type useAutosave } from "./use-autosave";
+import { isMovedOn } from "#/lib/autosave";
+import { articleMovedOnMessage, type useAutosave } from "./use-autosave";
 
 /*===== Hook =====*/
 
@@ -48,7 +49,7 @@ export function useArticleActions({
       else toast.add({ title: m.article_action_not_saved(), type: "error" });
     } catch (error) {
       if (isMovedOn(error)) {
-        saver.stop(movedOnMessage(error));
+        saver.stop(articleMovedOnMessage(error));
       } else {
         const fallback = m.article_action_failed();
         const { message, fields } = describeApiFailure({ error, fallback });

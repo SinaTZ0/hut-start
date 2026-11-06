@@ -526,6 +526,16 @@
   }
 }
 
+/* The form builder: the outline of questions, the chosen one's settings, and the preview. Short of room, the preview
+   goes under the settings. */
+@utility grid-cols-form-builder {
+  grid-template-columns: 15rem minmax(0, 1fr) minmax(0, 1fr);
+
+  @media (width < 64rem) {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+}
+
 /* A photo set as the writing page lays it out: as many as fit, each big enough to tell apart. */
 @utility grid-cols-photo-set {
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));

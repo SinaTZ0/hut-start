@@ -10,7 +10,7 @@ import { KIND_CATEGORY, type ArticleContent, type ArticleDraftState } from "#/or
 import { m } from "#/paraglide/messages";
 import type { Locale } from "#/paraglide/runtime";
 import type { useArticleActions } from "../hooks/use-article-actions";
-import { ConfirmAction } from "./confirm-action";
+import { ConfirmAction } from "#/components/shared/confirm-action/confirm-action";
 import { PublishButton } from "./publish-button";
 import { ScheduleButton } from "./schedule-button";
 

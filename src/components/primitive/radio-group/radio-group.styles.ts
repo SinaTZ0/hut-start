@@ -6,6 +6,11 @@ const twGroupStyles = defineStyles({
   layout: "grid w-full gap-3",
 });
 
+// A few short choices side by side, wrapping when they run out of room: a setting's values in the admin's tools.
+const twRowGroupStyles = defineStyles({
+  layout: "flex w-full flex-wrap gap-x-6 gap-y-2",
+});
+
 /*===== Item Styles =====*/
 
 const twItemStyles = defineStyles({
@@ -34,8 +39,15 @@ const twDotStyles = defineStyles({
 });
 
 const radioGroupClasses = joinStyles(twGroupStyles);
+const radioGroupRowClasses = joinStyles(twRowGroupStyles);
 const radioGroupItemClasses = joinStyles(twItemStyles);
 const radioGroupIndicatorClasses = joinStyles(twIndicatorStyles);
 const radioGroupDotClasses = joinStyles(twDotStyles);
 
-export { radioGroupClasses, radioGroupDotClasses, radioGroupIndicatorClasses, radioGroupItemClasses };
+export {
+  radioGroupClasses,
+  radioGroupDotClasses,
+  radioGroupRowClasses,
+  radioGroupIndicatorClasses,
+  radioGroupItemClasses,
+};

@@ -6,15 +6,26 @@ import {
   radioGroupDotClasses,
   radioGroupIndicatorClasses,
   radioGroupItemClasses,
+  radioGroupRowClasses,
 } from "./radio-group.styles";
 
 /*===== Radio Group =====*/
 
-export type RadioGroupProps = RadioGroupPrimitive.Props;
+export type RadioGroupProps = RadioGroupPrimitive.Props & {
+  /** `stack`, one under another (the default), or `row`, side by side and wrapping. */
+  layout?: "stack" | "row";
+};
 export type RadioGroupItemProps = RadioPrimitive.Root.Props;
 
-function RadioGroup({ className, ...props }: RadioGroupProps) {
-  return <RadioGroupPrimitive data-slot="radio-group" className={cn(radioGroupClasses, className)} {...props} />;
+function RadioGroup({ className, layout = "stack", ...props }: RadioGroupProps) {
+  return (
+    <RadioGroupPrimitive
+      data-slot="radio-group"
+      data-layout={layout}
+      className={cn(layout === "row" ? radioGroupRowClasses : radioGroupClasses, className)}
+      {...props}
+    />
+  );
 }
 
 /*===== Item =====*/

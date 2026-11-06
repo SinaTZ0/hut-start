@@ -76,6 +76,8 @@ export const routes = rootRoute("__root.tsx", [
     route("/admin/articles/$draftId", "admin_articles_draftId/admin-articles-draft-id.tsx"),
     route("/admin/articles/$draftId/preview", "admin_articles_draftId_preview/admin-articles-draft-id-preview.tsx"),
     route("/admin/hero", "admin_hero/admin-hero.tsx"),
+    route("/admin/forms", "admin_forms/admin-forms.tsx"),
+    route("/admin/forms/$formId", "admin_forms_formId/admin-forms-form-id.tsx"),
     ...designStudies("admin"),
   ]),
 

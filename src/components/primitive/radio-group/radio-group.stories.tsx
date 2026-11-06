@@ -85,3 +85,9 @@ export const Disabled: Story = {
   args: { disabled: true },
   render: Playground.render,
 };
+
+/** `layout="row"`: a setting's few values side by side, wrapping when they run out of room. */
+export const Row: Story = {
+  args: { layout: "row" },
+  render: Playground.render,
+};

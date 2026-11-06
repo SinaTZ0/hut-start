@@ -8,7 +8,7 @@ import type { ArticleContent } from "#/orpc/article-draft/content";
 import { isEnglishWhole } from "#/orpc/article-draft/validation";
 import { m } from "#/paraglide/messages";
 import { getLocale, type Locale } from "#/paraglide/runtime";
-import { ConfirmAction } from "./confirm-action";
+import { ConfirmAction } from "#/components/shared/confirm-action/confirm-action";
 
 /*===== Language Tabs =====*/
 

@@ -1621,5 +1621,172 @@
   ],
   "hero_admin_posters": "اسلایدهای سایت قدیم",
   "hero_admin_posters_note": "خودکار، به ترتیب سایت قدیم، جاهایی را که انتخاب‌های شما خالی می‌گذارند پر می‌کنند، تا انتقال کامل به این سایت.",
-  "hero_admin_poster_no_room": "نمایش داده نمی‌شود: جایی نمانده است"
+  "hero_admin_poster_no_room": "نمایش داده نمی‌شود: جایی نمانده است",
+  "nav_admin_forms": "فرم‌ها و نظرسنجی‌ها",
+  "form_state_draft": "پیش‌نویس",
+  "form_state_waiting": "در انتظار باز شدن",
+  "form_state_open": "باز",
+  "form_state_closed": "بسته",
+  "form_admin_title": "فرم‌ها",
+  "form_admin_lede": "نظرسنجی‌ها و فرم‌هایی که با نشانی /form/… در سایت باز می‌شوند.",
+  "form_admin_start_failed": "فرم ساخته نشد. کمی بعد دوباره تلاش کنید.",
+  "form_admin_new": "فرم تازه",
+  "form_admin_new_description": "نشانی فرم را بنویسید. بعد از ساخت عوض نمی‌شود و هیچ فرم دیگری هم آن را نمی‌گیرد.",
+  "form_admin_new_confirm": "ساختن فرم",
+  "form_admin_duplicate": "رونوشت",
+  "form_admin_duplicate_title": "رونوشت این فرم",
+  "form_admin_duplicate_description": "پرسش‌ها به فرمی تازه با نشانی تازه می‌روند، بی پاسخ و به شکل پیش‌نویس؛ برای همان نظرسنجی در نیم‌سال بعد.",
+  "form_admin_col_title": "فرم",
+  "form_admin_col_state": "وضعیت",
+  "form_admin_col_dates": "زمان",
+  "form_admin_col_answers": "پاسخ‌ها",
+  "form_admin_col_actions": "کارها",
+  "form_admin_untitled": "فرم بی‌عنوان",
+  "form_admin_unpublished_changes": "تغییرهای منتشرنشده",
+  "form_admin_dates": "{opens} تا {closes}",
+  "form_admin_empty_title": "هنوز فرمی ساخته نشده است",
+  "form_admin_empty_body": "با «فرم تازه» اولین نظرسنجی را بسازید.",
+  "form_admin_slug_label": "نشانی",
+  "form_admin_slug_hint": "حروف کوچک لاتین، رقم و خط تیره، با سال در آن، مانند {example}.",
+  "form_builder_page_title": "ساخت فرم",
+  "form_builder_gone": "این فرم پیدا نشد. شاید پاک شده باشد.",
+  "form_builder_saved": "ذخیره شد",
+  "form_builder_saving": "در حال ذخیره…",
+  "form_builder_save_failed": "ذخیره نشد. دوباره تلاش می‌شود؛ چیزی که نوشته‌اید سر جایش است.",
+  "form_builder_leave_unsaved": "آخرین تغییرها ذخیره نشده‌اند. صفحه را ترک می‌کنید؟",
+  "form_builder_action_failed": "انجام نشد. کمی بعد دوباره تلاش کنید.",
+  "form_builder_publish_problems": "فرم هنوز کامل نیست؛ موردهای قرمز را ببینید.",
+  "form_builder_problem_count": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} مورد پیش از انتشار مانده است"
+      }
+    }
+  ],
+  "form_builder_needs_work": "کامل نیست",
+  "form_builder_outline": "پرسش‌ها",
+  "form_builder_settings": "تنظیم‌ها",
+  "form_builder_preview": "پیش‌نمایش",
+  "form_builder_form_item": "عنوان و مقدمه",
+  "form_builder_untitled_question": "پرسش بی‌متن",
+  "form_builder_add_question": "افزودن پرسش",
+  "form_builder_move_up": "بالاتر",
+  "form_builder_move_down": "پایین‌تر",
+  "form_builder_copy_question": "رونوشت پرسش",
+  "form_builder_remove_question": "حذف پرسش",
+  "form_builder_title": "عنوان فرم",
+  "form_builder_intro": "مقدمه",
+  "form_builder_intro_hint": "چند جمله بالای پرسش‌ها: این فرم برای چیست و چقدر وقت می‌گیرد.",
+  "form_builder_english_of": "{label} به انگلیسی",
+  "form_builder_english_placeholder": "انگلیسی (اختیاری)",
+  "form_builder_question_text": "متن پرسش",
+  "form_builder_section_heading": "عنوان بخش",
+  "form_builder_section_text": "توضیح بخش",
+  "form_builder_consent_text": "متنی که پذیرفته می‌شود",
+  "form_builder_help": "راهنما",
+  "form_builder_help_hint": "یک خط زیر پرسش، اگر لازم است.",
+  "form_builder_required": "پاسخ لازم است",
+  "form_builder_options": "گزینه‌ها",
+  "form_builder_option": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "گزینهٔ {numberText}"
+      }
+    }
+  ],
+  "form_builder_add_option": "افزودن گزینه",
+  "form_builder_remove_option": "حذف گزینه",
+  "form_builder_choice_answers": "پاسخ",
+  "form_builder_choice_one": "یک گزینه",
+  "form_builder_choice_many": "چند گزینه",
+  "form_builder_choice_display": "نمایش",
+  "form_builder_display_list": "فهرست",
+  "form_builder_display_dropdown": "فهرست کشویی",
+  "form_builder_choices_min": "دست‌کم",
+  "form_builder_choices_max": "حداکثر",
+  "form_builder_no_limit": "بی‌محدودیت",
+  "form_builder_error_out_of_range": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "عددی از {minText} تا {maxText} بنویسید."
+      }
+    }
+  ],
+  "form_builder_scale_points": "بازه",
+  "form_builder_scale_of": [
+    {
+      "declarations": ["input points", "local pointsText = points: number"],
+      "match": {
+        "": "۱ تا {pointsText}"
+      }
+    }
+  ],
+  "form_builder_scale_low": "معنای ۱",
+  "form_builder_scale_high": [
+    {
+      "declarations": ["input points", "local pointsText = points: number"],
+      "match": {
+        "": "معنای {pointsText}"
+      }
+    }
+  ],
+  "form_builder_number_min": "کمینه",
+  "form_builder_number_max": "بیشینه",
+  "form_builder_number_integer": "فقط عدد صحیح",
+  "form_builder_text_format": "نوع پاسخ",
+  "form_builder_length_min": "کمترین طول",
+  "form_builder_length_max": "بیشترین طول",
+  "form_builder_date_range": "تاریخ مجاز",
+  "form_builder_date_any": "هر تاریخی",
+  "form_builder_date_past": "تا امروز",
+  "form_builder_date_future": "از امروز به بعد",
+  "form_type_choice": "چندگزینه‌ای",
+  "form_type_scale": "طیف",
+  "form_type_text": "متن کوتاه",
+  "form_type_long_text": "متن بلند",
+  "form_type_number": "عدد",
+  "form_type_date": "تاریخ",
+  "form_type_consent": "پذیرش",
+  "form_type_section": "بخش",
+  "form_format_plain": "متن",
+  "form_format_email": "ایمیل",
+  "form_format_mobile": "شماره همراه",
+  "form_format_national_id": "کد ملی",
+  "form_format_student_id": "شماره دانشجویی",
+  "form_format_digits": "فقط رقم",
+  "form_format_link": "نشانی وب",
+  "form_builder_try_check": "آزمودن بررسی پاسخ‌ها",
+  "form_builder_check_passed": "این پاسخ‌ها پذیرفته می‌شوند.",
+  "form_builder_publish": "انتشار",
+  "form_builder_publish_changes": "انتشار تغییرها",
+  "form_builder_publish_description": "از زمان باز شدن، هر کس نشانی را داشته باشد می‌تواند پاسخ دهد؛ در زمان بسته شدن، پاسخ تازه پذیرفته نمی‌شود.",
+  "form_builder_publish_changes_description": "بازدیدکنندگان از این پس فرم تازه را می‌بینند. پاسخ‌های گذشته کنار همان پرسش‌هایی که پاسخ داده‌اند می‌مانند.",
+  "form_builder_opens": "باز می‌شود",
+  "form_builder_opens_now": "همین حالا",
+  "form_builder_opens_later": "در زمانی دیگر",
+  "form_builder_closes": "بسته می‌شود",
+  "form_builder_close_week": "یک هفته بعد",
+  "form_builder_close_two_weeks": "دو هفته بعد",
+  "form_builder_close_month": "یک ماه بعد",
+  "form_builder_close_three_months": "سه ماه بعد",
+  "form_builder_close_custom": "زمانی دیگر",
+  "form_builder_closes_at": "بسته می‌شود: {when}",
+  "form_builder_when": "{date}، ساعت {time}",
+  "form_builder_schedule_line": "باز از {opens} تا {closes}",
+  "form_builder_move_close": "زمان بسته شدن",
+  "form_builder_move_close_confirm": "تغییر زمان",
+  "form_builder_reopen": "باز کردن دوباره",
+  "form_builder_closes_on": "اکنون {when} بسته می‌شود.",
+  "form_builder_closed_on": "{when} بسته شد. با زمان تازه‌ای دوباره باز می‌شود.",
+  "form_builder_close_now": "بستن",
+  "form_builder_close_now_question": "فرم همین حالا بسته شود؟",
+  "form_builder_close_now_detail": "از این لحظه پاسخ تازه پذیرفته نمی‌شود. با زمان تازه‌ای می‌توانید آن را دوباره باز کنید.",
+  "form_builder_delete": "حذف",
+  "form_builder_delete_question": "این فرم حذف شود؟",
+  "form_builder_delete_draft_detail": "این فرم هرگز منتشر نشده است؛ برای همیشه پاک می‌شود و نشانی‌اش آزاد می‌شود.",
+  "form_builder_delete_published_detail": "از فهرست بیرون می‌رود، اما پاسخ‌هایش می‌مانند و نشانی‌اش از این پس می‌گوید فرم بسته شده است.",
+  "form_builder_view": "دیدن صفحه"
 }

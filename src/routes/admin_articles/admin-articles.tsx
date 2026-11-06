@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRightIcon, GalleryHorizontalIcon, PlusIcon } from "lucide-react";
+import { ArrowRightIcon, ClipboardListIcon, GalleryHorizontalIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "#/components/primitive/button/button";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
@@ -54,6 +54,10 @@ function ArticlesPage() {
           <Link to="/admin/hero" className={buttonVariants({ variant: "edit-outline" })}>
             <GalleryHorizontalIcon data-icon="inline-start" />
             {m.nav_admin_hero()}
+          </Link>
+          <Link to="/admin/forms" className={buttonVariants({ variant: "edit-outline" })}>
+            <ClipboardListIcon data-icon="inline-start" />
+            {m.nav_admin_forms()}
           </Link>
           <NewArticleButton />
         </div>

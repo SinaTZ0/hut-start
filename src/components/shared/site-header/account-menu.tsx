@@ -1,5 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { GalleryHorizontalIcon, LogOutIcon, NotebookTextIcon, PenLineIcon, UserIcon } from "lucide-react";
+import {
+  ClipboardListIcon,
+  GalleryHorizontalIcon,
+  LogOutIcon,
+  NotebookTextIcon,
+  PenLineIcon,
+  UserIcon,
+} from "lucide-react";
 
 import { Button, type ButtonProps } from "#/components/primitive/button/button";
 import {
@@ -73,6 +80,10 @@ export function AccountMenu({ viewer, variant = "tool" }: AccountMenuProps) {
             <DropdownMenuItem className="hidden md:flex" render={<Link to="/admin/hero" />}>
               <GalleryHorizontalIcon />
               {m.nav_admin_hero()}
+            </DropdownMenuItem>
+            <DropdownMenuItem className="hidden md:flex" render={<Link to="/admin/forms" />}>
+              <ClipboardListIcon />
+              {m.nav_admin_forms()}
             </DropdownMenuItem>
           </>
         )}

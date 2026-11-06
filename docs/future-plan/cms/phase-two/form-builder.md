@@ -1,8 +1,8 @@
 # CMS Phase Two: The Form Builder
 
-Status: steps 0–4 built (the PDF page at `/documents`; the catalogue, compiler, tables and procedures in
-`src/orpc/form/`; the form page at `/form/<slug>`, its questions drawn by `src/components/shared/form-questions/`, which
-the builder's preview reuses); step 5, the builder, next. Last updated 2026-11-06.
+Status: steps 0–5 built (the PDF page at `/documents`; the catalogue, compiler, tables and procedures in
+`src/orpc/form/`; the form page at `/form/<slug>`, its questions drawn by `src/components/shared/form-questions/`; the
+builder at `/admin/forms`); step 6, the results page, next. Last updated 2026-11-06.
 
 ## Why
 
@@ -179,8 +179,11 @@ settings beside them, and a preview drawn by the same component visitors get. Th
 question's type allows (rule 1). Questions move with up and down buttons, not dragging. Desktop only, like the rest of the
 admin.
 
-**Close date:** presets of one week, two weeks (the default), one month and three months from the open date, or any date
-the admin picks. There's no upper limit; the admin decides.
+**Close date:** presets of one week, two weeks (the default), one month and three months from the open date, each ending
+that day at 23:59 in Iran, or any date and time the admin picks. There's no upper limit; the admin decides.
+
+**What's missing:** the publish check runs as the admin types, but its marks stay hidden until the first press of
+Publish, which then shows them and jumps to the first; a question just added would otherwise open in red.
 
 **Slug:** Latin letters, digits and dashes. The builder suggests one with the year in it (`food-1405`).
 

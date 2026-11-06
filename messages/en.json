@@ -1639,5 +1639,172 @@
   ],
   "hero_admin_posters": "From the old site's slider",
   "hero_admin_posters_note": "Added by themselves, in the old site's order, they fill the places your choices leave, until the move to this site.",
-  "hero_admin_poster_no_room": "Not shown: no place left"
+  "hero_admin_poster_no_room": "Not shown: no place left",
+  "nav_admin_forms": "Forms and surveys",
+  "form_state_draft": "Draft",
+  "form_state_waiting": "Opens later",
+  "form_state_open": "Open",
+  "form_state_closed": "Closed",
+  "form_admin_title": "Forms",
+  "form_admin_lede": "Surveys and forms that open on the site at /form/….",
+  "form_admin_start_failed": "The form couldn't be created. Try again in a moment.",
+  "form_admin_new": "New form",
+  "form_admin_new_description": "Choose the form's address. It can't change once the form is made, and no other form can ever have it.",
+  "form_admin_new_confirm": "Create form",
+  "form_admin_duplicate": "Duplicate",
+  "form_admin_duplicate_title": "Duplicate this form",
+  "form_admin_duplicate_description": "The questions go to a new draft form at a new address, with no answers: the same survey for the next term.",
+  "form_admin_col_title": "Form",
+  "form_admin_col_state": "State",
+  "form_admin_col_dates": "Dates",
+  "form_admin_col_answers": "Answers",
+  "form_admin_col_actions": "Actions",
+  "form_admin_untitled": "Untitled form",
+  "form_admin_unpublished_changes": "Unpublished changes",
+  "form_admin_dates": "{opens} to {closes}",
+  "form_admin_empty_title": "No forms yet",
+  "form_admin_empty_body": "Make the first survey with “New form”.",
+  "form_admin_slug_label": "Address",
+  "form_admin_slug_hint": "Lowercase Latin letters, digits and dashes, with the year in it, like {example}.",
+  "form_builder_page_title": "Form builder",
+  "form_builder_gone": "This form wasn't found. It may have been deleted.",
+  "form_builder_saved": "Saved",
+  "form_builder_saving": "Saving…",
+  "form_builder_save_failed": "Not saved. It will try again; what you've written is kept.",
+  "form_builder_leave_unsaved": "Your latest changes aren't saved. Leave the page?",
+  "form_builder_action_failed": "That didn't work. Try again in a moment.",
+  "form_builder_publish_problems": "The form isn't complete yet; see the items marked red.",
+  "form_builder_problem_count": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} to fix before publishing"
+      }
+    }
+  ],
+  "form_builder_needs_work": "Needs work",
+  "form_builder_outline": "Questions",
+  "form_builder_settings": "Settings",
+  "form_builder_preview": "Preview",
+  "form_builder_form_item": "Title and intro",
+  "form_builder_untitled_question": "Untitled question",
+  "form_builder_add_question": "Add a question",
+  "form_builder_move_up": "Move up",
+  "form_builder_move_down": "Move down",
+  "form_builder_copy_question": "Duplicate question",
+  "form_builder_remove_question": "Remove question",
+  "form_builder_title": "Form title",
+  "form_builder_intro": "Intro",
+  "form_builder_intro_hint": "A few sentences above the questions: what the form is for and how long it takes.",
+  "form_builder_english_of": "{label} in English",
+  "form_builder_english_placeholder": "English (optional)",
+  "form_builder_question_text": "Question",
+  "form_builder_section_heading": "Section heading",
+  "form_builder_section_text": "Section text",
+  "form_builder_consent_text": "Text to agree to",
+  "form_builder_help": "Help text",
+  "form_builder_help_hint": "A line under the question, if needed.",
+  "form_builder_required": "Answer required",
+  "form_builder_options": "Options",
+  "form_builder_option": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "Option {numberText}"
+      }
+    }
+  ],
+  "form_builder_add_option": "Add an option",
+  "form_builder_remove_option": "Remove option",
+  "form_builder_choice_answers": "Answers",
+  "form_builder_choice_one": "One option",
+  "form_builder_choice_many": "Several options",
+  "form_builder_choice_display": "Shown as",
+  "form_builder_display_list": "A list",
+  "form_builder_display_dropdown": "A drop-down",
+  "form_builder_choices_min": "At least",
+  "form_builder_choices_max": "At most",
+  "form_builder_no_limit": "No limit",
+  "form_builder_error_out_of_range": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "Write a number from {minText} to {maxText}."
+      }
+    }
+  ],
+  "form_builder_scale_points": "Points",
+  "form_builder_scale_of": [
+    {
+      "declarations": ["input points", "local pointsText = points: number"],
+      "match": {
+        "": "1 to {pointsText}"
+      }
+    }
+  ],
+  "form_builder_scale_low": "What 1 means",
+  "form_builder_scale_high": [
+    {
+      "declarations": ["input points", "local pointsText = points: number"],
+      "match": {
+        "": "What {pointsText} means"
+      }
+    }
+  ],
+  "form_builder_number_min": "Minimum",
+  "form_builder_number_max": "Maximum",
+  "form_builder_number_integer": "Whole numbers only",
+  "form_builder_text_format": "Answer format",
+  "form_builder_length_min": "Shortest",
+  "form_builder_length_max": "Longest",
+  "form_builder_date_range": "Allowed dates",
+  "form_builder_date_any": "Any date",
+  "form_builder_date_past": "Up to today",
+  "form_builder_date_future": "From today on",
+  "form_type_choice": "Choice",
+  "form_type_scale": "Scale",
+  "form_type_text": "Short text",
+  "form_type_long_text": "Long text",
+  "form_type_number": "Number",
+  "form_type_date": "Date",
+  "form_type_consent": "Consent",
+  "form_type_section": "Section",
+  "form_format_plain": "Text",
+  "form_format_email": "Email",
+  "form_format_mobile": "Mobile number",
+  "form_format_national_id": "National ID",
+  "form_format_student_id": "Student number",
+  "form_format_digits": "Digits only",
+  "form_format_link": "Web address",
+  "form_builder_try_check": "Try the answer check",
+  "form_builder_check_passed": "These answers would be accepted.",
+  "form_builder_publish": "Publish",
+  "form_builder_publish_changes": "Publish changes",
+  "form_builder_publish_description": "From the open time anyone with the address can answer; at the close time it stops taking answers.",
+  "form_builder_publish_changes_description": "Visitors get the new form from now on. Earlier answers stay beside the questions they answered.",
+  "form_builder_opens": "Opens",
+  "form_builder_opens_now": "Now",
+  "form_builder_opens_later": "Later",
+  "form_builder_closes": "Closes",
+  "form_builder_close_week": "In a week",
+  "form_builder_close_two_weeks": "In two weeks",
+  "form_builder_close_month": "In a month",
+  "form_builder_close_three_months": "In three months",
+  "form_builder_close_custom": "Another time",
+  "form_builder_closes_at": "Closes {when}",
+  "form_builder_when": "{date}, {time}",
+  "form_builder_schedule_line": "Open from {opens} to {closes}",
+  "form_builder_move_close": "Close date",
+  "form_builder_move_close_confirm": "Change date",
+  "form_builder_reopen": "Reopen",
+  "form_builder_closes_on": "It now closes {when}.",
+  "form_builder_closed_on": "It closed {when}. A new close date reopens it.",
+  "form_builder_close_now": "Close now",
+  "form_builder_close_now_question": "Close the form now?",
+  "form_builder_close_now_detail": "It stops taking answers right away. You can reopen it later with a new close date.",
+  "form_builder_delete": "Delete",
+  "form_builder_delete_question": "Delete this form?",
+  "form_builder_delete_draft_detail": "It was never published, so it goes for good and its address is freed.",
+  "form_builder_delete_published_detail": "It leaves the list, but its answers are kept and its address says the form has closed.",
+  "form_builder_view": "View page"
 }
