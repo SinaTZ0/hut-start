@@ -45,13 +45,13 @@ const SECTION_ICONS: Record<LibraryIcon, LucideIcon> = {
 };
 
 /*===== Route =====*/
-export const Route = createFileRoute("/_site-layout/forms")({
+export const Route = createFileRoute("/_site-layout/documents")({
   // Only the search text; `group` is unused here and falls away.
   validateSearch: listSearchSchema.pick({ q: true }),
   search: { middlewares: [stripSearchParams({ q: listSearchDefaults.q })] },
   loader: ({ context }) => context.queryClient.ensureQueryData(formsQuery()),
   head: (args) => pageMeta({ args, title: m.service_forms(), description: m.forms_description() }),
-  component: FormsPage,
+  component: DocumentsPage,
 });
 
 /*===== Page =====*/
@@ -60,7 +60,7 @@ export const Route = createFileRoute("/_site-layout/forms")({
  * The university's forms and regulations: numbered sections, each with its headed groups of files, under a search over
  * every file's title. The section links under the search jump to each section.
  */
-function FormsPage() {
+function DocumentsPage() {
   const { data } = useSuspenseQuery(formsQuery());
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -132,6 +132,8 @@ function FormsPage() {
           </div>
         )}
         {sections.map((section, index) => (
+          // The anchors keep the `forms-` prefix from the page's old address: links shared as `/forms#forms-research`
+          // still land on their section after the redirect.
           <section
             key={section.key}
             id={`forms-${section.key}`}

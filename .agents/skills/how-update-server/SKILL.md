@@ -83,7 +83,7 @@ Content an editor adds or edits on the site is already on the server; it needs n
 - After a failure, fix the cause and run `deploy/deploy.sh steps` (or the next update): it carries on from the command
   that failed.
 - Open the changed page on `https://new.hut.ac.ir` (and `/en/...` when text changed). A department lives at
-  `/departments/<slug>`, offices at `/offices/<slug>`, the phone book at `/phonebook`, forms at `/forms`.
+  `/departments/<slug>`, offices at `/offices/<slug>`, the phone book at `/phonebook`, forms and regulations at `/documents`.
 - A seed prints `Skipped <name>: it exists` for what it left alone. Seeing that for the thing you meant to change means
   the step is missing `--replace`.
 

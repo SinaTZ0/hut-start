@@ -62,7 +62,7 @@ const DOCUMENTS: Tile[] = [
     description: m.alumni_regulations_description,
     icon: ScaleIcon,
   },
-  { href: "/forms", title: m.alumni_forms, description: m.alumni_forms_description, icon: FileTextIcon },
+  { href: "/documents", title: m.alumni_forms, description: m.alumni_forms_description, icon: FileTextIcon },
 ];
 
 const IN_TOUCH: Tile[] = [

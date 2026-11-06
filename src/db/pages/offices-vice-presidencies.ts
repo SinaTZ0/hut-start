@@ -337,7 +337,7 @@ export const vicePresidencies: OfficeSeed[] = [
       {
         title: { fa: "فرم‌ها و آیین‌نامه‌های پژوهشی", en: "Research forms and regulations" },
         description: { fa: "همایش‌ها، طرح‌ها و گرنت‌ها", en: "Conferences, projects and grants" },
-        url: "/forms#forms-research",
+        url: "/documents#forms-research",
         icon: "regulations",
       },
     ],

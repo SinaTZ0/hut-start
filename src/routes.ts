@@ -47,7 +47,7 @@ export const routes = rootRoute("__root.tsx", [
     route("/payments", "payments/payments.tsx"),
     route("/sitemap", "sitemap_page/sitemap-page.tsx"),
     route("/phonebook", "phonebook/phonebook.tsx"),
-    route("/forms", "forms/forms.tsx"),
+    route("/documents", "documents/documents.tsx"),
     route("/offices/$officeSlug", "offices_officeSlug/offices-office-slug.tsx"),
     route("/departments", "departments/departments.tsx"),
     route("/departments/$departmentSlug", "departments_departmentSlug/departments-department-slug.tsx"),
@@ -63,6 +63,10 @@ export const routes = rootRoute("__root.tsx", [
     ...designStudies("site"),
   ]),
   ...designStudies("bare"),
+
+  /*===== Moved Pages =====*/
+  // Old addresses that answer with a permanent redirect to the page's new one.
+  route("/forms", "forms/forms.ts"),
 
   /*===== Admin =====*/
   // Outside the site's layout: these are tools with their own top bar, not pages of the site.

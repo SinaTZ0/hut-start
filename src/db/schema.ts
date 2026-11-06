@@ -424,7 +424,7 @@ export const officeListItem = pgTable(
 );
 
 /*===== Document Library =====*/
-// The university's forms and regulations (`/forms`, src/orpc/library/): numbered sections, each with headed groups of
+// The university's forms and regulations (`/documents`, src/orpc/library/): numbered sections, each with headed groups of
 // files. A section that belongs to an office shows on that office's page instead.
 
 export const librarySection = pgTable(

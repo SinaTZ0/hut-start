@@ -180,7 +180,7 @@ Departments (`deploy/deploy.sh seed departments`). It needs no account: it downl
 and credits them to a `system` user it creates, which can't sign in. A department that exists is skipped, so it's safe
 to run again; `--replace mech` loads one again from `src/db/departments/`, losing the edits made to it on the site.
 
-**The offices, forms and phone book.** `/offices/<slug>`, `/forms` and `/phonebook` are empty until loaded the same
+**The offices, forms and phone book.** `/offices/<slug>`, `/documents` and `/phonebook` are empty until loaded the same
 way: Seed → Pages (`deploy/deploy.sh seed pages`, `pnpm db:seed:pages` bundled as `deploy/seed-pages.mjs`). A part
 with rows is skipped; `--replace phonebook` loads one part again from `src/db/pages/` (the parts are `offices`,
 `library` and `phonebook`).

@@ -217,7 +217,7 @@ from Create/Edit, including a new department.
 - **Update mode**
   - Computed: head counts on the division chips.
 
-### `/forms`
+### `/documents`
 
 - **Update mode**
   - List: sections, groups, documents.

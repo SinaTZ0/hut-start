@@ -22,7 +22,7 @@ const STATIC_ENTRIES: SitemapEntry[] = [
   { path: "/payments" },
   { path: "/sitemap" },
   { path: "/phonebook" },
-  { path: "/forms" },
+  { path: "/documents" },
   { path: "/news" },
   { path: "/contact" },
   { path: "/publications" },

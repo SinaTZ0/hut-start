@@ -214,7 +214,7 @@ export const SERVICES: Service[] = [
     title: m.service_forms,
     short: m.service_forms_short,
     description: m.service_forms_description,
-    href: "/forms",
+    href: "/documents",
     group: "support",
     icon: FileTextIcon,
     priority: 2,
