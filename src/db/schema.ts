@@ -601,7 +601,7 @@ export const heroSlide = pgTable(
 );
 
 /*===== Article Editor =====*/
-// What the admin writes (docs/future-plan/cms/phase-one-part-three.md). Drafts and scheduled articles live only here, and
+// What the admin writes (docs/future-plan/cms/phase-one/part-three.md). Drafts and scheduled articles live only here, and
 // `feed_article` only ever holds what's live, so no list that reads it can show one by forgetting a filter.
 
 export const articleDraft = pgTable("article_draft", {

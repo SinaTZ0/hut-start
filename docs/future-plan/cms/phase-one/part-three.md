@@ -2,7 +2,7 @@
 
 Status: every step is built and committed on `main`, not pushed. An admin writes, previews, publishes, schedules and
 translates articles, and chooses the hero's carousel in its own menu. How it works and where to change it is in
-[docs/frontend/article-editor.md](../../frontend/article-editor.md). Your own try of `/admin/articles` is still the real
+[docs/frontend/article-editor.md](../../../frontend/article-editor.md). Your own try of `/admin/articles` is still the real
 test, and the hand checks under [To Check While Building](#to-check-while-building) wait for it. Last updated 2026-11-06.
 
 ## Why
@@ -382,6 +382,6 @@ the carousel has its slides right away. It overwrites nothing.
 
 ## What This Settles in the Older Docs
 
-- [cms-plan.md](./cms-plan.md), open question 5 (blog): no blog for now.
-- [cms-plan.md](./cms-plan.md), open question 6 (home page placement): the mix above until the cutover, then still open.
-- [features-and-pages.md](./features-and-pages.md): the **Blog** entries and the `/blog` pages are dropped for now.
+- [cms-plan.md](../cms-plan.md), open question 5 (blog): no blog for now.
+- [cms-plan.md](../cms-plan.md), open question 6 (home page placement): the mix above until the cutover, then still open.
+- [features-and-pages.md](../features-and-pages.md): the **Blog** entries and the `/blog` pages are dropped for now.

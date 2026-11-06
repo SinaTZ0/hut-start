@@ -1,7 +1,7 @@
 # Editable Pages
 
 How an admin changes a page's content by clicking on the real page, and how to give a page that ability. The plan and
-its reasons are in [future-plan/cms/phase-one-part-two.md](../future-plan/cms/phase-one-part-two.md).
+its reasons are in [future-plan/cms/phase-one/part-two.md](../future-plan/cms/phase-one/part-two.md).
 
 ## The Rules
 

@@ -1,8 +1,9 @@
 # CMS Plan
 
-Status: phase one is built, not pushed: editing on the page ([phase-one.md](./phase-one.md),
-[phase-one-part-two.md](./phase-one-part-two.md)) and the article editor
-([phase-one-part-three.md](./phase-one-part-three.md)). Create/Edit isn't started. Last updated 2026-11-06.
+Status: phase one is built, not pushed: editing on the page ([phase-one/part-one.md](./phase-one/part-one.md),
+[phase-one/part-two.md](./phase-one/part-two.md)) and the article editor
+([phase-one/part-three.md](./phase-one/part-three.md)). Phase two, the form builder, is planned in
+[phase-two/form-builder.md](./phase-two/form-builder.md). Create/Edit isn't started. Last updated 2026-11-06.
 Feature details and the per-page breakdown are in [features-and-pages.md](./features-and-pages.md).
 
 ## Goal

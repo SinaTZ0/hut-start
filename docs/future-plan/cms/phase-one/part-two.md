@@ -2,7 +2,7 @@
 
 Status: steps 2 to 7 built and committed on `main`, not pushed. It went ahead on your word to start, so your own try of
 `/departments/ee` is still the real test. How to use it for a new page is in
-[editable-pages.md](../../frontend/editable-pages.md). Last updated 2026-11-04.
+[editable-pages.md](../../../frontend/editable-pages.md). Last updated 2026-11-04.
 
 ## Why
 
@@ -222,4 +222,4 @@ contents moved to `files`, but the running version still reads them during an up
 
 - **`it.hut.ac.ir`:** we have no page for it, and nothing on the new site links to it. It could become an office later, so
   look at it once the edit feature is done.
-- **Agent page creation:** the Create/Edit part of [cms-overview.md](./cms-overview.md) comes later.
+- **Agent page creation:** the Create/Edit part of [cms-overview.md](../cms-overview.md) comes later.

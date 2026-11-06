@@ -1,11 +1,11 @@
 # CMS Phase One: Edit on the Page
 
 Status: built and committed. The code has since moved into a shared system, so the paths and procedure names below are
-history: see [phase-one-part-two.md](./phase-one-part-two.md) and [editable-pages.md](../../frontend/editable-pages.md).
+history: see [part-two.md](./part-two.md) and [editable-pages.md](../../../frontend/editable-pages.md).
 Last updated 2026-11-04.
 
 This is a test of the simplest possible Update. For now it replaces the side panel and the content types in
-[cms-overview.md](./cms-overview.md). That doc stays as it is until the test gives us a result.
+[cms-overview.md](../cms-overview.md). That doc stays as it is until the test gives us a result.
 
 ## The Question
 
@@ -161,4 +161,4 @@ try it locally, and your OK is the result.
 
 ## After Your OK
 
-The next steps, and what has to happen before production, are in [phase-one-part-two.md](./phase-one-part-two.md).
+The next steps, and what has to happen before production, are in [part-two.md](./part-two.md).

@@ -1,7 +1,7 @@
 # Article Editor
 
 How an admin writes the home page's articles on this site, and where to change the editor. The plan and its reasons are
-in [future-plan/cms/phase-one-part-three.md](../future-plan/cms/phase-one-part-three.md). A published article is a home
+in [future-plan/cms/phase-one/part-three.md](../future-plan/cms/phase-one/part-three.md). A published article is a home
 feed row like a mirrored one ([home-feed.md](../backend/home-feed.md#written-articles)), and its photos and files are
 stored as [media.md](../backend/media.md#article-photos-and-files) says.
 
