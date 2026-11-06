@@ -158,7 +158,20 @@ function FormsTable({ forms }: { forms: FormRow[] }) {
                 ? m.form_admin_dates({ opens: formatIranDate(form.opensAt), closes: formatIranDate(form.closesAt) })
                 : null}
             </TableCell>
-            <TableCell>{formatNumber(form.answerCount)}</TableCell>
+            <TableCell>
+              {form.state === "draft" ? (
+                formatNumber(form.answerCount)
+              ) : (
+                <Link
+                  to="/admin/forms/$formId/results"
+                  params={{ formId: form.id }}
+                  aria-label={m.form_admin_results_of({ count: form.answerCount })}
+                  className="font-bold text-heading hover:underline"
+                >
+                  {formatNumber(form.answerCount)}
+                </Link>
+              )}
+            </TableCell>
             <TableCell className="text-end">
               <DuplicateButton form={form} />
             </TableCell>

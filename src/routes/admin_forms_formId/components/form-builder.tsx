@@ -40,7 +40,7 @@ import {
   newQuestion,
   QUESTION_TYPE_INFO,
 } from "#/routes/admin_forms_formId/questions";
-import { DatesButton, DeleteButton, PublishButton, ViewButton } from "./form-actions";
+import { DatesButton, DeleteButton, PublishButton, ResultsButton, ViewButton } from "./form-actions";
 import { QuestionSettings } from "./question-settings";
 import { whenText } from "./schedule";
 import { LocalizedField } from "./text-fields";
@@ -123,6 +123,7 @@ export function FormBuilder({ initial }: { initial: FormDetail }) {
               {m.form_builder_problem_count({ count: allProblems.size })}
             </span>
           )}
+          {form.state !== "draft" && <ResultsButton formId={form.id} />}
           {form.state !== "draft" && <ViewButton slug={form.slug} />}
           {form.state !== "draft" && <DatesButton form={form} onChanged={adoptAnswer} />}
           <DeleteButton form={form} />

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { CalendarClockIcon, ExternalLinkIcon, LockIcon, SendIcon, Trash2Icon } from "lucide-react";
+import { CalendarClockIcon, ChartColumnIcon, ExternalLinkIcon, LockIcon, SendIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
@@ -292,6 +292,18 @@ export function DeleteButton({ form }: { form: FormDetail }) {
       disabled={remove.isPending}
       onConfirm={() => remove.mutate({ id: form.id })}
     />
+  );
+}
+
+/*===== Results =====*/
+
+/** The form's answers: counts, charts and the CSV. */
+export function ResultsButton({ formId }: { formId: string }) {
+  return (
+    <Link to="/admin/forms/$formId/results" params={{ formId }} className={buttonVariants({ variant: "edit-quiet" })}>
+      <ChartColumnIcon data-icon="inline-start" />
+      {m.form_results_title()}
+    </Link>
   );
 }
 

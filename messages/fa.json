@@ -1628,7 +1628,7 @@
   "form_state_open": "باز",
   "form_state_closed": "بسته",
   "form_admin_title": "فرم‌ها",
-  "form_admin_lede": "نظرسنجی‌ها و فرم‌هایی که با نشانی /form/… در سایت باز می‌شوند.",
+  "form_admin_lede": "نظرسنجی‌ها و فرم‌هایی که در سایت پر می‌شوند، هر کدام با نشانی خودش.",
   "form_admin_start_failed": "فرم ساخته نشد. کمی بعد دوباره تلاش کنید.",
   "form_admin_new": "فرم تازه",
   "form_admin_new_description": "نشانی فرم را بنویسید. بعد از ساخت عوض نمی‌شود و هیچ فرم دیگری هم آن را نمی‌گیرد.",
@@ -1788,5 +1788,111 @@
   "form_builder_delete_question": "این فرم حذف شود؟",
   "form_builder_delete_draft_detail": "این فرم هرگز منتشر نشده است؛ برای همیشه پاک می‌شود و نشانی‌اش آزاد می‌شود.",
   "form_builder_delete_published_detail": "از فهرست بیرون می‌رود، اما پاسخ‌هایش می‌مانند و نشانی‌اش از این پس می‌گوید فرم بسته شده است.",
-  "form_builder_view": "دیدن صفحه"
+  "form_builder_view": "دیدن صفحه",
+  "form_admin_results_of": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "نتیجه‌ها: {countText} پاسخ"
+      }
+    }
+  ],
+  "form_results_title": "نتیجه‌ها",
+  "form_results_back": "ساخت فرم",
+  "form_results_tab_summary": "خلاصه",
+  "form_results_tab_answers": "پاسخ‌ها",
+  "form_results_export": "دریافت فایل CSV",
+  "form_results_total": "پاسخ‌ها",
+  "form_results_per_day": "پاسخ‌ها در هر روز",
+  "form_results_none_yet": "هنوز پاسخی نرسیده است.",
+  "form_results_version_line": [
+    {
+      "declarations": [
+        "input number",
+        "input count",
+        "input date",
+        "local numberText = number: number",
+        "local countText = count: number"
+      ],
+      "match": {
+        "": "نسخهٔ {numberText}، منتشرشده در {date}: {countText} پاسخ"
+      }
+    }
+  ],
+  "form_results_version": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "نسخهٔ {numberText}"
+      }
+    }
+  ],
+  "form_results_removed": "در نسخهٔ تازه نیست",
+  "form_results_answered": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} پاسخ"
+      }
+    }
+  ],
+  "form_results_many_note": "هر کس می‌توانست چند گزینه را انتخاب کند؛ سهم‌ها از شمار پاسخ‌دهندگان است و جمعشان از ۱۰۰٪ بیشتر می‌شود.",
+  "form_results_count_share": [
+    {
+      "declarations": ["input count", "input share", "local countText = count: number"],
+      "match": {
+        "": "{countText} · {share}"
+      }
+    }
+  ],
+  "form_results_average_of": [
+    {
+      "declarations": ["input points", "input average", "local pointsText = points: number"],
+      "match": {
+        "": "میانگین {average} از {pointsText}"
+      }
+    }
+  ],
+  "form_results_lowest": "کمترین",
+  "form_results_average": "میانگین",
+  "form_results_highest": "بیشترین",
+  "form_results_latest": "تازه‌ترین پاسخ‌ها؛ همه در زبانهٔ «پاسخ‌ها» است.",
+  "form_results_column": [
+    {
+      "declarations": ["input count", "input label", "local countText = count: number"],
+      "match": {
+        "": "{label}: {countText} پاسخ"
+      }
+    }
+  ],
+  "form_results_agreed": "پذیرفت",
+  "form_results_list_separator": "، ",
+  "form_results_no_answer": "بی‌پاسخ",
+  "form_results_pages": "صفحه‌های پاسخ",
+  "form_results_page_of": [
+    {
+      "declarations": ["input page", "input pages", "local pageText = page: number", "local pagesText = pages: number"],
+      "match": {
+        "": "صفحهٔ {pageText} از {pagesText}"
+      }
+    }
+  ],
+  "form_results_newer": "تازه‌تر",
+  "form_results_older": "قدیمی‌تر",
+  "form_results_total_line": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "روی هم {countText} پاسخ"
+      }
+    }
+  ],
+  "form_results_more": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} پاسخ دیگر"
+      }
+    }
+  ]
 }

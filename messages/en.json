@@ -1646,7 +1646,7 @@
   "form_state_open": "Open",
   "form_state_closed": "Closed",
   "form_admin_title": "Forms",
-  "form_admin_lede": "Surveys and forms that open on the site at /form/….",
+  "form_admin_lede": "Surveys and forms filled in on the site, each at its own address.",
   "form_admin_start_failed": "The form couldn't be created. Try again in a moment.",
   "form_admin_new": "New form",
   "form_admin_new_description": "Choose the form's address. It can't change once the form is made, and no other form can ever have it.",
@@ -1806,5 +1806,111 @@
   "form_builder_delete_question": "Delete this form?",
   "form_builder_delete_draft_detail": "It was never published, so it goes for good and its address is freed.",
   "form_builder_delete_published_detail": "It leaves the list, but its answers are kept and its address says the form has closed.",
-  "form_builder_view": "View page"
+  "form_builder_view": "View page",
+  "form_admin_results_of": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "Results: {countText} answers"
+      }
+    }
+  ],
+  "form_results_title": "Results",
+  "form_results_back": "Form builder",
+  "form_results_tab_summary": "Summary",
+  "form_results_tab_answers": "Answers",
+  "form_results_export": "Download CSV",
+  "form_results_total": "Answers",
+  "form_results_per_day": "Answers per day",
+  "form_results_none_yet": "No answers yet.",
+  "form_results_version_line": [
+    {
+      "declarations": [
+        "input number",
+        "input count",
+        "input date",
+        "local numberText = number: number",
+        "local countText = count: number"
+      ],
+      "match": {
+        "": "Version {numberText}, published {date}: {countText} answers"
+      }
+    }
+  ],
+  "form_results_version": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "Version {numberText}"
+      }
+    }
+  ],
+  "form_results_removed": "Not in the current version",
+  "form_results_answered": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} answered"
+      }
+    }
+  ],
+  "form_results_many_note": "Each person could choose several, so shares are of those who answered and add up to more than 100%.",
+  "form_results_count_share": [
+    {
+      "declarations": ["input count", "input share", "local countText = count: number"],
+      "match": {
+        "": "{countText} · {share}"
+      }
+    }
+  ],
+  "form_results_average_of": [
+    {
+      "declarations": ["input points", "input average", "local pointsText = points: number"],
+      "match": {
+        "": "Average {average} of {pointsText}"
+      }
+    }
+  ],
+  "form_results_lowest": "Lowest",
+  "form_results_average": "Average",
+  "form_results_highest": "Highest",
+  "form_results_latest": "The latest answers; all of them are in the Answers tab.",
+  "form_results_column": [
+    {
+      "declarations": ["input count", "input label", "local countText = count: number"],
+      "match": {
+        "": "{label}: {countText} answers"
+      }
+    }
+  ],
+  "form_results_agreed": "Agreed",
+  "form_results_list_separator": ", ",
+  "form_results_no_answer": "No answer",
+  "form_results_pages": "Answer pages",
+  "form_results_page_of": [
+    {
+      "declarations": ["input page", "input pages", "local pageText = page: number", "local pagesText = pages: number"],
+      "match": {
+        "": "Page {pageText} of {pagesText}"
+      }
+    }
+  ],
+  "form_results_newer": "Newer",
+  "form_results_older": "Older",
+  "form_results_total_line": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} answers in all"
+      }
+    }
+  ],
+  "form_results_more": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} more"
+      }
+    }
+  ]
 }

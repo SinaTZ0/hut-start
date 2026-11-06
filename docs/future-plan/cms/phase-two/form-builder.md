@@ -1,8 +1,8 @@
 # CMS Phase Two: The Form Builder
 
-Status: steps 0–5 built (the PDF page at `/documents`; the catalogue, compiler, tables and procedures in
+Status: steps 0–6 built (the PDF page at `/documents`; the catalogue, compiler, tables and procedures in
 `src/orpc/form/`; the form page at `/form/<slug>`, its questions drawn by `src/components/shared/form-questions/`; the
-builder at `/admin/forms`); step 6, the results page, next. Last updated 2026-11-06.
+builder at `/admin/forms`; the results at `/admin/forms/<id>/results`); step 7, the guide, next. Last updated 2026-11-06.
 
 ## Why
 
