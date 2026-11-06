@@ -35,4 +35,6 @@ export const commonErrors = {
 export const ERROR_STATUS_MAP = {
   INVALID_INPUT: 422,
   CAPTCHA_FAILED: 400,
+  // A built form past its close date, or before it opens (src/orpc/form/).
+  FORM_CLOSED: 409,
 };

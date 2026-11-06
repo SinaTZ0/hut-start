@@ -719,6 +719,25 @@
   "form_builder_error_min_above_max": "The minimum is above the maximum.",
   "form_builder_error_choices_out_of_range": "This is more than the number of options.",
   "form_builder_error_invalid": "This question's settings don't fit together.",
+  "form_error_closed": "This form has closed and takes no new answers.",
+  "form_error_not_open": "This form isn't open yet.",
+  "form_builder_error_slug_invalid": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "Lowercase Latin letters, digits and dashes only, {minText} to {maxText} characters, like food-1405."
+      }
+    }
+  ],
+  "form_builder_error_slug_taken": "Another form has this address. A form's address is never used again.",
+  "form_builder_error_close_before_open": "The close time must be after the open time.",
+  "form_builder_error_close_in_past": "The close time must be in the future.",
+  "form_builder_error_not_published": "This form hasn't been published yet.",
+  "form_builder_error_type_changed": "This question's type differs from a version that has answers. Add a new question instead of changing its type.",
+  "form_builder_conflict": "This form was changed in another tab. Reload the page.",
+  "form_export_tracking_code": "Tracking code",
+  "form_export_sent_at": "Sent at",
+  "form_export_version": "Version",
   "form_receipt_code_label": "Tracking code",
   "form_receipt_copy": "Copy code",
   "form_receipt_copied": "Copied",

@@ -1,7 +1,7 @@
 # CMS Phase Two: The Form Builder
 
-Status: steps 0–2 built (the PDF page at `/documents`; the catalogue and compiler in `src/orpc/form/`; the tables);
-step 3 next. Last updated 2026-11-06.
+Status: steps 0–3 built (the PDF page at `/documents`; the catalogue, compiler, tables and procedures in
+`src/orpc/form/`); step 4, the form page, next. Last updated 2026-11-06.
 
 ## Why
 
@@ -63,10 +63,11 @@ the better choice: it keeps each term's answers and charts apart.
 
 ### 5. An address is never reused
 
-A form's address (`/form/<slug>`) belongs to that form for good, even after it's closed or deleted.
+A form's address (`/form/<slug>`) belongs to that form for good, even after it's closed or deleted. The one exception is a
+form never published: deleting it removes it for good and frees its address, which is how a mistyped address is fixed.
 
 **Why:** links to forms travel in channels and groups and stay there. An old link must lead to "this form has closed",
-never to a newer form.
+never to a newer form. A form never published had no link to share.
 
 ### 6. Answers stay readable forever
 
@@ -253,8 +254,9 @@ are; only the address changes.
    server. Tests for what matters: each preset's normalizing, the national ID check digit, a dropped extra key, and that
    a closed form refuses answers.
 2. **Tables and migration.** `form`, `form_version`, `form_submission`.
-3. **Procedures.** Admin: list, create, save the working copy, publish, move the close date (which also reopens), duplicate, delete, results,
-   answers, export. Public: read a form, submit (dates, captcha, rate limit).
+3. **Procedures.** Admin: list, create, save the working copy, publish, move the close date (which also reopens), close
+   now, duplicate, delete, results, answers, export. Public: read a form, submit (dates, captcha, rate limit). Built in
+   `src/orpc/form/`, with an integration test.
 4. **The form page.** The renderer inside `FormPage`, the not-yet-open and closed notices, and the receipt.
 5. **The builder.** `/admin/forms` and `/admin/forms/$formId`, with the live preview and the close-date presets.
 6. **The results page.** Summary charts, the answers table and the CSV export.

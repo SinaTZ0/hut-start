@@ -701,6 +701,25 @@
   "form_builder_error_min_above_max": "کمینه از بیشینه بیشتر است.",
   "form_builder_error_choices_out_of_range": "این عدد از شمار گزینه‌ها بیشتر است.",
   "form_builder_error_invalid": "تنظیم‌های این پرسش با هم جور نیستند.",
+  "form_error_closed": "این فرم بسته شده است و پاسخ تازه نمی‌پذیرد.",
+  "form_error_not_open": "این فرم هنوز باز نشده است.",
+  "form_builder_error_slug_invalid": [
+    {
+      "declarations": ["input min", "input max", "local minText = min: number", "local maxText = max: number"],
+      "match": {
+        "": "فقط حروف کوچک انگلیسی، عدد و خط تیره، از {minText} تا {maxText} نویسه؛ مانند food-1405."
+      }
+    }
+  ],
+  "form_builder_error_slug_taken": "این نشانی را فرم دیگری گرفته است. نشانی هیچ فرمی دوباره به کار نمی‌رود.",
+  "form_builder_error_close_before_open": "زمان بسته شدن باید پس از زمان باز شدن باشد.",
+  "form_builder_error_close_in_past": "زمان بسته شدن باید در آینده باشد.",
+  "form_builder_error_not_published": "این فرم هنوز منتشر نشده است.",
+  "form_builder_error_type_changed": "نوع این پرسش با نسخه‌ای که پاسخ گرفته فرق دارد. به جای تغییر نوع، پرسش تازه‌ای بسازید.",
+  "form_builder_conflict": "این فرم در زبانهٔ دیگری تغییر کرده است. صفحه را دوباره بارگذاری کنید.",
+  "form_export_tracking_code": "کد پیگیری",
+  "form_export_sent_at": "زمان ارسال",
+  "form_export_version": "نسخه",
   "form_receipt_code_label": "کد پیگیری",
   "form_receipt_copy": "کپی کد",
   "form_receipt_copied": "کپی شد",

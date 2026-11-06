@@ -31,6 +31,22 @@ import { getPhonebookProcedure } from "#/orpc/directory/procedure";
 import { editFieldProcedure, editFileProcedure } from "#/orpc/edit/procedure";
 import { submitFeedbackProcedure } from "#/orpc/feedback/procedure";
 import {
+  closeFormProcedure,
+  createFormProcedure,
+  deleteFormProcedure,
+  duplicateFormProcedure,
+  exportFormProcedure,
+  formAnswersProcedure,
+  formResultsProcedure,
+  getFormProcedure,
+  listFormsProcedure,
+  moveFormCloseDateProcedure,
+  publishFormProcedure,
+  readFormProcedure,
+  saveFormProcedure,
+  submitFormProcedure,
+} from "#/orpc/form/procedure";
+import {
   addHeroSlideProcedure,
   listHeroSlidesProcedure,
   moveHeroSlideProcedure,
@@ -97,6 +113,22 @@ export const router = implementer.router({
   },
   feedback: {
     submit: submitFeedbackProcedure,
+  },
+  form: {
+    list: listFormsProcedure,
+    get: getFormProcedure,
+    create: createFormProcedure,
+    save: saveFormProcedure,
+    publish: publishFormProcedure,
+    moveCloseDate: moveFormCloseDateProcedure,
+    close: closeFormProcedure,
+    duplicate: duplicateFormProcedure,
+    delete: deleteFormProcedure,
+    results: formResultsProcedure,
+    answers: formAnswersProcedure,
+    export: exportFormProcedure,
+    read: readFormProcedure,
+    submit: submitFormProcedure,
   },
   heroSlide: {
     list: listHeroSlidesProcedure,

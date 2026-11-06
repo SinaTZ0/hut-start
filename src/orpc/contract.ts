@@ -5,6 +5,7 @@ import { departmentContract } from "#/orpc/department/contract";
 import { directoryContract } from "#/orpc/directory/contract";
 import { editContract } from "#/orpc/edit/contract";
 import { feedbackContract } from "#/orpc/feedback/contract";
+import { formContract } from "#/orpc/form/contract";
 import { heroSlideContract } from "#/orpc/hero-slide/contract";
 import { homeFeedContract } from "#/orpc/home-feed/contract";
 import { libraryContract } from "#/orpc/library/contract";
@@ -24,6 +25,7 @@ export const contract = {
   directory: directoryContract,
   edit: editContract,
   feedback: feedbackContract,
+  form: formContract,
   heroSlide: heroSlideContract,
   homeFeed: homeFeedContract,
   library: libraryContract,

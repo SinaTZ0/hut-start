@@ -1,20 +1,8 @@
+import { isUniqueViolation } from "#/db/errors.server";
 import { createTrackingCode, type TrackingCodeKind } from "#/lib/tracking-code";
 
 /*===== Issuing Codes =====*/
-// Postgres' code for a unique index violation. Drizzle wraps the driver's error, so the code may be on its `cause`.
-const UNIQUE_VIOLATION = "23505";
 const ATTEMPTS = 3;
-
-function errorCode(value: unknown): unknown {
-  return (value as { code?: unknown } | null)?.code;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    errorCode(error) === UNIQUE_VIOLATION ||
-    errorCode((error as { cause?: unknown } | null)?.cause) === UNIQUE_VIOLATION
-  );
-}
 
 /**
  * Runs `insert` with a fresh tracking code, and again with a new code if that one is taken. With 32⁸ codes a year a
