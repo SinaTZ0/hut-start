@@ -4,6 +4,8 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
 import type { LocalizedText } from "#/lib/localized-text";
 import type { ArticleContent } from "#/orpc/article-draft/content";
+import type { FormAnswers } from "#/orpc/form/compile";
+import type { FormContent } from "#/orpc/form/content";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 
 /*===== Database Schema =====*/
@@ -689,6 +691,78 @@ export const consultationRequest = pgTable("consultation_request", {
   question: text("question").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+/*===== Built Forms =====*/
+// Forms an admin builds and opens for a while, mostly student surveys (`/form/<slug>`, src/orpc/form/,
+// docs/future-plan/cms/phase-two/form-builder.md). A form's questions are data checked against the question catalogue
+// (`src/orpc/form/catalogue.ts`), not columns, so its answers are jsonb keyed by question id.
+
+export const form = pgTable("form", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /**
+   * The address, `/form/<slug>`. Taken for good, even after the form is deleted (the plan's rule 5): an old link must
+   * lead to "this form has closed", never to a newer form.
+   */
+  slug: text("slug").notNull().unique(),
+  /** The working copy, saved as the admin types. Visitors only see a published version. */
+  content: jsonb("content").$type<FormContent>().notNull(),
+  /** The version visitors get, or null while it has never been published. */
+  currentVersionId: uuid("current_version_id").references((): AnyPgColumn => formVersion.id),
+  /** When it starts taking answers, and when it stops. Both set on publishing; a form is never open without an end. */
+  opensAt: timestamp("opens_at"),
+  closesAt: timestamp("closes_at"),
+  /** Hidden from the admin's list and its page answers "not found", but the row stays so its slug stays taken. */
+  deletedAt: timestamp("deleted_at"),
+  /** Moves on every change to `content`, so a save from an older tab is refused instead of overwriting newer work. */
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+// What a form looked like when it was published. Frozen once it has an answer (rule 6): publishing a form whose version
+// has answers adds a new version, so every answer stays beside the questions it answered.
+export const formVersion = pgTable(
+  "form_version",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    formId: uuid("form_id")
+      .notNull()
+      .references(() => form.id, { onDelete: "cascade" }),
+    /** 1, 2, 3… within its form, shown on the results page. */
+    number: integer("number").notNull(),
+    content: jsonb("content").$type<FormContent>().notNull(),
+    publishedAt: timestamp("published_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("form_version_form_id_number_idx").on(table.formId, table.number)],
+);
+
+// One visitor's answers. Anyone with the link may answer (no sign-in yet), so nothing points at a user, and no address
+// or browser details are stored.
+export const formSubmission = pgTable(
+  "form_submission",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Its version's form, kept here too: the results page counts and lists a form's answers across its versions. */
+    formId: uuid("form_id")
+      .notNull()
+      .references(() => form.id, { onDelete: "cascade" }),
+    versionId: uuid("version_id")
+      .notNull()
+      .references(() => formVersion.id, { onDelete: "cascade" }),
+    /** `HUT-F…` (`src/lib/tracking-code.ts`). */
+    trackingCode: text("tracking_code").notNull().unique(),
+    /** By question id, as `compileForm` stores them; a question left blank has no key. */
+    answers: jsonb("answers").$type<FormAnswers>().notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("form_submission_form_id_created_at_idx").on(table.formId, table.createdAt),
+    index("form_submission_version_id_idx").on(table.versionId),
+  ],
+);
 
 /*===== Deploy Steps =====*/
 // The server's record of the deploy steps it ran (`deploy/steps/`, docs/deployment.md → Deploy Steps). Only the deploy

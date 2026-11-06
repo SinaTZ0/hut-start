@@ -5,8 +5,11 @@ import { toLatinDigits } from "#/lib/digits";
 // + 8 random characters, e.g. `HUT-C057K4Q9M2X`. The characters are Crockford's base32 alphabet, which leaves out
 // I, L, O and U, so a code read aloud or copied by hand can't mix up 1/I/L or 0/O.
 
-/** The form a code belongs to: `C` for complaints and feedback, `M` for an online consultation. */
-export type TrackingCodeKind = "C" | "M";
+/**
+ * The form a code belongs to: `C` for complaints and feedback, `M` for an online consultation, `F` for an answer to a
+ * form an admin built (`/form/<slug>`).
+ */
+export type TrackingCodeKind = "C" | "M" | "F";
 
 const ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const RANDOM_LENGTH = 8;
@@ -16,7 +19,7 @@ const RANDOM_LENGTH = 8;
 const jalaliYear = new Intl.DateTimeFormat("en-u-ca-persian-nu-latn", { year: "numeric", timeZone: "Asia/Tehran" });
 
 /** Matches a well-formed code, after `normalizeTrackingCode`. */
-export const TRACKING_CODE_PATTERN = /^HUT-[CM]\d{2}[0-9A-HJKMNP-TV-Z]{8}$/;
+export const TRACKING_CODE_PATTERN = /^HUT-[CMF]\d{2}[0-9A-HJKMNP-TV-Z]{8}$/;
 
 /** Creates a new random code for a submission made at `now`. Unique only by chance: the table's unique index decides. */
 export function createTrackingCode({ kind, now = new Date() }: { kind: TrackingCodeKind; now?: Date }): string {

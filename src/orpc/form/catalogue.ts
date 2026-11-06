@@ -51,7 +51,7 @@ export function newQuestionId(): string {
 /*===== Questions =====*/
 
 /** Text the admin writes in each language. Persian is the one a published form needs; empty English shows the Persian. */
-function localizedText(max: number) {
+export function localizedText(max: number) {
   const text = persianText().max(max, { error: () => m.form_error_text_too_long({ max }) });
   return z.object({ fa: text, en: text.optional() });
 }

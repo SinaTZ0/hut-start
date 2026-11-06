@@ -1,7 +1,7 @@
 # CMS Phase Two: The Form Builder
 
-Status: steps 0 and 1 built (the PDF page at `/documents`; the catalogue and compiler in `src/orpc/form/`), not
-committed; step 2 next. Last updated 2026-11-06.
+Status: steps 0–2 built (the PDF page at `/documents`; the catalogue and compiler in `src/orpc/form/`; the tables);
+step 3 next. Last updated 2026-11-06.
 
 ## Why
 
@@ -132,11 +132,15 @@ A form also has a title and intro (Persian, optional English), an open date (now
 
 ## Storage
 
-| Table             | What it holds                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| `form`            | slug, title, intro, published or draft, open and close dates, the working copy's questions |
-| `form_version`    | form id, `fields` jsonb, published time. Frozen once it has an answer (rule 6)             |
-| `form_submission` | version id, tracking code (`HUT-F…`), `answers` jsonb keyed by question id, created time   |
+| Table             | What it holds                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| `form`            | slug, the working copy's `content`, the current version, open and close dates, deleted time        |
+| `form_version`    | form id, number (1, 2, 3…), `content` jsonb, published time. Frozen once it has an answer (rule 6) |
+| `form_submission` | form id, version id, tracking code (`HUT-F…`), `answers` jsonb keyed by question id, created time  |
+
+A form's **content** is its title, intro and questions together (`src/orpc/form/content.ts`). The working copy is one,
+and each version keeps its own copy, so visitors only ever see published text, title included, never what the admin is
+still typing. A form is a draft while it has no current version.
 
 Whether a form is open follows from its dates, checked when the page loads and again on submit. Nothing runs on a timer.
 
