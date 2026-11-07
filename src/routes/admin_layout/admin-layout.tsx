@@ -1,10 +1,12 @@
-import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { createFileRoute, Outlet, redirect, useMatch } from "@tanstack/react-router";
 import { useEffect } from "react";
 
+import { SidebarInset, SidebarProvider } from "#/components/primitive/sidebar/sidebar";
 import { setReportedUser } from "#/lib/error-reporting.browser";
 import { roleHomePath } from "#/lib/viewer";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
+import { AdminSidebar } from "#/routes/admin_layout/components/admin-sidebar";
 
 /*===== Guard =====*/
 /**
@@ -25,21 +27,36 @@ export const Route = createFileRoute("/_admin-layout")({
 
 /*===== Admin Layout =====*/
 
-/** The frame of the admin's tools: no site header or footer, and computers only, since writing is computer work. */
+/**
+ * The frame of the admin's tools: the admin sidebar instead of the site header and footer, and computers only, since
+ * writing is computer work. The preview is the exception: it shows the article as a visitor will see it, so it keeps
+ * the whole screen.
+ */
 function AdminLayout() {
   const { viewer } = Route.useRouteContext();
+  const isPreview = Boolean(useMatch({ from: "/_admin-layout/admin/articles/$draftId/preview", shouldThrow: false }));
 
   // Browser reports carry the signed-in user's ID, as the site's layout arranges for its pages.
   useEffect(() => setReportedUser(viewer.id), [viewer.id]);
 
   return (
-    <main id="main" className="min-h-svh">
-      <p className="grid min-h-svh place-items-center p-8 text-center text-muted-foreground md:hidden">
-        {m.admin_computer_only()}
-      </p>
-      <div className="max-md:hidden">
-        <Outlet />
-      </div>
-    </main>
+    <>
+      <main className="grid min-h-svh place-items-center p-8 text-center text-muted-foreground md:hidden">
+        <p>{m.admin_computer_only()}</p>
+      </main>
+      {isPreview ? (
+        <main id="main" className="min-h-svh max-md:hidden">
+          <Outlet />
+        </main>
+      ) : (
+        // The provider stays mounted from one admin page to the next, so the sidebar stays folded or open between them.
+        <SidebarProvider className="max-md:hidden">
+          <AdminSidebar viewer={viewer} />
+          <SidebarInset id="main">
+            <Outlet />
+          </SidebarInset>
+        </SidebarProvider>
+      )}
+    </>
   );
 }

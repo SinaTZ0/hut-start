@@ -1,10 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, EyeOffIcon, Trash2Icon } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { ArrowDownIcon, ArrowUpIcon, EyeOffIcon, Trash2Icon } from "lucide-react";
 
 import { Badge } from "#/components/primitive/badge/badge";
 import { Button } from "#/components/primitive/button/button";
-import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { formatDate, isoToDate } from "#/lib/locale";
 import { pageMeta } from "#/lib/seo";
 import { KIND_LABELS } from "#/lib/university/feed";
@@ -34,11 +33,6 @@ function HeroPage() {
 
   return (
     <div className="mx-auto grid max-w-site gap-6 px-gutter py-8">
-      <Link to="/admin/articles" className={buttonVariants({ variant: "ghost", size: "sm", className: "w-fit" })}>
-        <ArrowRightIcon data-icon="inline-start" className="ltr:rotate-180" />
-        {m.article_admin_title()}
-      </Link>
-
       <div className="flex items-start justify-between gap-6">
         <div className="grid max-w-160 gap-1.5">
           <h1 className="text-h2 text-heading">{m.hero_admin_title()}</h1>

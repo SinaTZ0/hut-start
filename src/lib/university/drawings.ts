@@ -69,7 +69,7 @@ export const NAV_DRAWINGS: Record<string, string> = {
 /** The plain pages' drawings, at the end of their title (`PageHero`): an iwan with its office counter for an office, a
  * printing press for the news archive, a switchboard for the phone book, a cabinet of rolled documents for the forms,
  * a hub of gears for the systems and payments, and a Persian astrolabe for the academic calendar (the Jalali calendar's
- * months were set by the sun's passage through the zodiac). */
+ * months were set by the sun's passage through the zodiac). The hub also lies at the foot of the admin sidebar. */
 export const PAGE_DRAWINGS = {
   office: "/images/pages/office.webp",
   archive: "/images/pages/archive.webp",

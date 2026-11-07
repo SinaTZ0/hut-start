@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRightIcon, ClipboardListIcon, GalleryHorizontalIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 
 import { Button } from "#/components/primitive/button/button";
-import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/primitive/table/table";
 import { toast } from "#/components/primitive/toast/toast";
 import { ArticleStateBadge } from "#/components/shared/article-state/article-state";
@@ -43,24 +42,9 @@ function ArticlesPage() {
 
   return (
     <div className="mx-auto grid max-w-site gap-6 px-gutter py-8">
-      <Link to="/" className={buttonVariants({ variant: "ghost", size: "sm", className: "w-fit" })}>
-        <ArrowRightIcon data-icon="inline-start" className="ltr:rotate-180" />
-        {m.article_admin_back_to_site()}
-      </Link>
-
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-h2 text-heading">{m.article_admin_title()}</h1>
-        <div className="flex items-center gap-2.5">
-          <Link to="/admin/hero" className={buttonVariants({ variant: "edit-outline" })}>
-            <GalleryHorizontalIcon data-icon="inline-start" />
-            {m.nav_admin_hero()}
-          </Link>
-          <Link to="/admin/forms" className={buttonVariants({ variant: "edit-outline" })}>
-            <ClipboardListIcon data-icon="inline-start" />
-            {m.nav_admin_forms()}
-          </Link>
-          <NewArticleButton />
-        </div>
+        <NewArticleButton />
       </div>
 
       {drafts.length > 0 ? <ArticlesTable drafts={drafts} /> : <NoArticles />}

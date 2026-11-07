@@ -41,7 +41,8 @@ below.
 | `src/routes/admin_forms_formId/questions.ts` | Each type's name and icon, each format's name, what a new question starts as                  |
 | `src/routes/admin_forms_formId_results/`     | The results: the summary's charts and the answers                                             |
 
-The admin gets there from the account menu (Forms). `/forms` is the PDF page's old address and redirects to
+The admin gets there from the account menu (Forms), and moves between it and the other admin tools by the admin
+sidebar (`src/routes/admin_layout/components/admin-sidebar.tsx`). `/forms` is the PDF page's old address and redirects to
 `/documents`.
 
 ## What Never Changes

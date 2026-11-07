@@ -1,9 +1,8 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRightIcon, CopyIcon, PlusIcon } from "lucide-react";
+import { CopyIcon, PlusIcon } from "lucide-react";
 
 import { Button } from "#/components/primitive/button/button";
-import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#/components/primitive/table/table";
 import { FormStateBadge } from "#/components/shared/form-state/form-state";
 import { describeApiFailure } from "#/lib/api-error";
@@ -30,11 +29,6 @@ function FormsPage() {
 
   return (
     <div className="mx-auto grid max-w-site gap-6 px-gutter py-8">
-      <Link to="/admin/articles" className={buttonVariants({ variant: "ghost", size: "sm", className: "w-fit" })}>
-        <ArrowRightIcon data-icon="inline-start" className="ltr:rotate-180" />
-        {m.article_admin_title()}
-      </Link>
-
       <div className="flex items-center justify-between gap-4">
         <div className="grid gap-1">
           <h1 className="text-h2 text-heading">{m.form_admin_title()}</h1>

@@ -84,6 +84,9 @@ translation ([i18n.md](./i18n.md)).
   gears, a worm screw and a wing for research, and students under a chenar for campus life. Its ink is fainter than a
   page's, since links sit on it: `art-menu` on the paper cards, `art-menu-glass` on the dark glass card over the hero.
   English mirrors it.
+- **Admin sidebar**: the admin's tools sit beside a pine band (the `sidebar` tokens point at the band ones, in both
+  themes). The hub of gears (`PAGE_DRAWINGS.hub`) lies faint at its foot, its groups are numbered in gold and ruled
+  like a department page's sections, and gold marks only the page you are on (a bar at the row's start and its icon).
 - **Rules out**: stock photography, illustrations other than the signature drawings, gradients as decoration, a second
   accent colour, and gold on large areas.
 - **References**: the Kaj homepage source and screenshot in [reference/kaj/](./reference/kaj/), and its

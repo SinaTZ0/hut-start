@@ -45,7 +45,9 @@ stored as [media.md](../backend/media.md#article-photos-and-files) says.
 | `src/components/shared/article/`             | The article page's parts: the public page, the preview and the editor's blocks all draw these |
 
 The admin gets there from the account menu (Articles, Hero), or from the floating **Edit** button on a written article's
-own page (`articleDraft.findForPage`).
+own page (`articleDraft.findForPage`), and moves between the admin tools by the admin sidebar
+(`src/routes/admin_layout/components/admin-sidebar.tsx`). A new admin page goes under `admin_layout` and, if it is a
+tool of its own rather than a step inside one, gets a row in that sidebar's `GROUPS`.
 
 ## States
 
