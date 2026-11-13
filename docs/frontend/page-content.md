@@ -54,6 +54,10 @@ whole document is checked on every write, so it holds whoever writes.
 Text that reads as paragraphs is one `multiline` text with a blank line between them. The page splits it with
 `paragraphs()` (`src/lib/content/text.ts`) and edits it as one block.
 
+A list whose length is fixed, such as a table's column headings or one row's cells, is plain `z.array(text(…))`: each
+item is typed in place by its place (`cells[1]`), and none can be added or taken off. `/offices/library`'s hours tables
+are the example, with a `.refine()` keeping a cell under each column.
+
 ## Reading It in the Page
 
 ```tsx
@@ -92,7 +96,10 @@ New rows get a uuid. Rows a page starts with may use readable ids, which double 
 
 ## What a Write Does
 
-The procedures are in `src/orpc/page/`, all admin only except `page.get` and `page.dates`:
+The procedures are in `src/orpc/page/`, all admin only except the three reads: `page.get`, `page.dates`, and
+`page.list`, which gives every stored page of a registry group to a page that lists them (`/contact` reads the moved
+offices' numbers). A page reading another's document checks the part it reads with its own small zod schema, since that
+page may differ from its siblings.
 
 | Procedure     | Does                                                                                         |
 | ------------- | -------------------------------------------------------------------------------------------- |
@@ -107,3 +114,18 @@ are attached to the page, and photos and files no longer used are deleted. Text 
 Persian first, and emptying a translation brings the Persian back. Each write logs the user and the path.
 
 There's no undo and no history. The database is where page content lives, so its backups matter.
+
+## Moving an Office
+
+An office's rows stay in the office tables until every office has moved. Moving one:
+
+1. Copy `src/content/office-library.ts` to `src/content/office-<slug>.ts`, shape it to what the office has, and write
+   its `initial` from the seed (`src/db/pages/offices*.ts`, photos `null`). Add it to `STORED_PAGES`.
+2. Give its registry entry a `description` message (its old lede), and copy `src/routes/offices_library/` to a slice of
+   its own, declared before `/offices/$officeSlug` in `src/routes.ts`.
+3. Run `pnpm db:seed:pages offices`: `src/db/move-offices.ts` builds the document from the office's rows, keeping their
+   ids, photos and «last updated», and checks it against the page's schema. The commit adds a deploy step running the
+   same on the server (the `how-update-server` skill).
+
+`officeDocument` builds the library's shape; an office with parts the library has no place for (former heads, card
+lists, notices) needs those added to it first.

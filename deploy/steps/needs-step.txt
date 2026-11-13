@@ -11,6 +11,10 @@ src/db/seed-media.ts
 src/db/pages/*
 src/db/seed-pages.ts
 
+# An office moved to the content store: its document is built from its rows on the server (`seed pages offices`).
+src/content/office-*
+src/db/move-offices.ts
+
 # How the home feed reads and cleans an article before storing it: stored articles keep the old result.
 src/orpc/home-feed/parse.server.ts
 src/orpc/home-feed/validation.ts

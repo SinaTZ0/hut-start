@@ -51,6 +51,12 @@ export const getPageContract = oc
   .input(getPageInputSchema)
   .output(pageOutputSchema);
 
+/** Every stored page of a registry group, for a page that lists them (`/contact` lists the offices' numbers). */
+export const listPagesContract = oc
+  .errors(commonErrors)
+  .input(z.strictObject({ group: z.string().max(40) }))
+  .output(z.array(pageOutputSchema.extend({ pageId: z.string() })));
+
 /** When each edited page last changed, for `sitemap.xml`. */
 export const listPageDatesContract = oc
   .errors(commonErrors)
@@ -73,6 +79,7 @@ export const putPageFileContract = oc.errors(editErrors).input(putPageFileInputS
 
 export const pageContract = {
   get: getPageContract,
+  list: listPagesContract,
   dates: listPageDatesContract,
   set: setPageValueContract,
   add: addPageRowContract,

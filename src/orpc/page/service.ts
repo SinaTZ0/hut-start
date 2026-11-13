@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { z } from "zod";
 
-import { storedPage, type PageContent } from "#/content/pages";
+import { storedPage, storedPageIds, type PageContent } from "#/content/pages";
 import type { Database } from "#/db/client.server";
 import { type ContentField, FILE_TITLE_MAX_LENGTH, type Parsed } from "#/lib/content/field";
 import {
@@ -17,6 +17,7 @@ import {
   slotValue,
 } from "#/lib/content/path";
 import type { LocalizedText } from "#/lib/localized-text";
+import { PAGES } from "#/lib/pages";
 import { createLogger } from "#/lib/logger.server";
 import { discardFile, storeFile } from "#/lib/stored-file.server";
 import { toPublicMedia } from "#/orpc/media/mapper";
@@ -69,6 +70,22 @@ export async function getPage({
 }
 
 /** When each edited page last changed, by registry id, for `sitemap.xml`. */
+/**
+ * Every stored page in a registry group, each as `getPage` returns it. A page reading another's document trusts only
+ * what it checks: the other page may differ from its siblings.
+ */
+export async function listPages({
+  db,
+  group,
+}: {
+  db: Database;
+  group: string;
+}): Promise<{ pageId: string; content: unknown; updatedAt: Date | null }[]> {
+  const ids = storedPageIds().filter((id) => PAGES.some((entry) => entry.id === id && entry.group === group));
+  const pages = await Promise.all(ids.map(async (pageId) => ({ pageId, page: await getPage({ db, id: pageId }) })));
+  return pages.flatMap(({ pageId, page }) => (page ? [{ pageId, ...page }] : []));
+}
+
 export async function listPageDates({ db }: { db: Database }): Promise<{ pageId: string; updatedAt: Date }[]> {
   return findPageDates({ db });
 }

@@ -7,6 +7,7 @@ import {
   addPageRow,
   getPage,
   listPageDates,
+  listPages,
   type PageEditResult,
   putPageFile,
   removePageItem,
@@ -36,6 +37,10 @@ export const getPageProcedure = base.page.get.use(provideDbMiddleware).handler(a
   if (!page) throw errors.NOT_FOUND({ data: NO_DETAILS });
   return page;
 });
+
+export const listPagesProcedure = base.page.list
+  .use(provideDbMiddleware)
+  .handler(({ context, input }) => listPages({ db: context.db, group: input.group }));
 
 export const listPageDatesProcedure = base.page.dates
   .use(provideDbMiddleware)

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { db } from "#/db/client.server";
 import { directory } from "#/db/pages/directory";
+import { clearOfficeDocuments, moveOffices, unmovedOffices } from "#/db/move-offices";
 import { library as forms } from "#/db/pages/library";
 import { offices as mainOffices } from "#/db/pages/offices";
 import { researchOffices, researchOfficeFiles } from "#/db/pages/offices-research";
@@ -21,7 +22,9 @@ import {
   officeMember,
 } from "#/db/schema";
 import { normalizePersianText } from "#/lib/persian-text";
+import { storedPage } from "#/content/pages";
 import { attachMedia, deleteMedia } from "#/orpc/media/service";
+import { contentAssets } from "#/orpc/page/mapper";
 
 /*===== Seed Pages =====*/
 // Loads the pages moved from the old site that hold content rather than links (`src/db/pages/`): the offices, the forms
@@ -31,6 +34,10 @@ import { attachMedia, deleteMedia } from "#/orpc/media/service";
 // A part that already has rows is skipped, so an editor's changes are never overwritten; the offices and the library
 // only add what's missing (an office or a section added to the seed since). `--replace` deletes a part first and loads
 // it again; name parts after it to limit the run: `-- --replace phonebook`.
+//
+// An office whose page has moved to the content store gets its document built from its rows right after they're
+// loaded, and on a server that already has the offices, the first time this runs after the move
+// (`src/db/move-offices.ts`).
 
 // The offices of hut.ac.ir, then the ones moved from the university's own subsites (the vice-presidencies and their
 // units). The files of those come in their own seed files.
@@ -152,12 +159,21 @@ async function seedOffices(): Promise<string> {
   return `${missing.length} offices, ${photoCount} photos`;
 }
 
-/** Deletes every office, its rows (cascade) and then its photos' and covers' files. */
+/**
+ * Deletes every office, its rows (cascade), the documents of the offices moved to the store, and then the photos' and
+ * covers' files of both.
+ */
 async function clearOffices(): Promise<void> {
   const photos = await db.select({ id: officeMember.photoMediaId }).from(officeMember);
   const covers = await db.select({ id: officeListItem.imageMediaId }).from(officeListItem);
+  const documents = await clearOfficeDocuments({ db });
   await db.delete(office);
-  for (const { id } of [...photos, ...covers]) if (id) await deleteMedia({ db, mediaId: id });
+  const mediaIds = new Set([...photos, ...covers].flatMap(({ id }) => (id ? [id] : [])));
+  for (const { pageId, content } of documents) {
+    const schema = storedPage(pageId)?.schema;
+    if (schema) for (const id of contentAssets({ schema, content }).mediaIds) mediaIds.add(id);
+  }
+  for (const mediaId of mediaIds) await deleteMedia({ db, mediaId });
 }
 
 /*===== Library =====*/
@@ -210,9 +226,9 @@ type Part = { has: () => Promise<boolean>; clear: () => Promise<void>; seed: () 
 // In load order: the library's office sections need their offices.
 const PARTS: Record<string, Part> = {
   offices: {
-    has: async () => (await missingOffices()).length === 0,
+    has: async () => (await missingOffices()).length === 0 && (await unmovedOffices({ db })).length === 0,
     clear: clearOffices,
-    seed: seedOffices,
+    seed: async () => `${await seedOffices()}, ${await moveOffices({ db })} moved to the content store`,
   },
   library: {
     // Replacing the offices drops their sections (cascade); this part then loads just those again.

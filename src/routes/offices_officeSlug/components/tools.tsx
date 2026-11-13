@@ -7,10 +7,10 @@ import { Editable, EditableInPopup } from "#/components/shared/editable/editable
 import { hostOf, LinkRow } from "#/components/shared/link-row/link-row";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
+import { LINK_ICONS } from "#/lib/university/office-icons";
 import { cn } from "#/lib/utils";
 import type { Office } from "#/orpc/office/contract";
 import { m } from "#/paraglide/messages";
-import { LINK_ICONS } from "../content";
 
 type OfficeLink = Office["links"][number];
 

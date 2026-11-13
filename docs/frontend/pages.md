@@ -44,7 +44,8 @@ sibling, and may then grow its own way. Review is where someone says it went too
 
 Departments and offices are still served by one route each (`/departments/$departmentSlug`, `/offices/$officeSlug`),
 with their content in the database. They move to a file per page with the page content store
-(`docs/future-plan/flat-pages/plan.md`).
+(`docs/future-plan/flat-pages/plan.md`); `/offices/library` is the first that has. An office that has moved takes a
+`description` message in its entry, since its lede is page content now.
 
 ## Not Listed
 

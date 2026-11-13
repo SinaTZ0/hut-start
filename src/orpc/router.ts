@@ -61,7 +61,7 @@ import {
   syncHomeFeedProcedure,
 } from "#/orpc/home-feed/procedure";
 import { implementer } from "#/orpc/implementer.server";
-import { getLibraryFormsProcedure } from "#/orpc/library/procedure";
+import { getLibraryFormsProcedure, getLibrarySectionsProcedure } from "#/orpc/library/procedure";
 import { uploadMediaProcedure } from "#/orpc/media/procedure";
 import { createNoteProcedure, deleteNoteProcedure, listNotesProcedure } from "#/orpc/note/procedure";
 import { getOfficeProcedure, listOfficesProcedure } from "#/orpc/office/procedure";
@@ -70,6 +70,7 @@ import { siteOriginProcedure } from "#/orpc/site/procedure";
 import {
   addPageRowProcedure,
   getPageProcedure,
+  listPagesProcedure,
   listPageDatesProcedure,
   putPageFileProcedure,
   removePageItemProcedure,
@@ -118,6 +119,7 @@ export const router = implementer.router({
   },
   page: {
     get: getPageProcedure,
+    list: listPagesProcedure,
     dates: listPageDatesProcedure,
     set: setPageValueProcedure,
     add: addPageRowProcedure,
@@ -162,6 +164,7 @@ export const router = implementer.router({
   },
   library: {
     forms: getLibraryFormsProcedure,
+    sections: getLibrarySectionsProcedure,
   },
   media: {
     upload: uploadMediaProcedure,

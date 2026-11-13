@@ -74,15 +74,27 @@ function departmentPages<const Slug extends string>({
 function officePage<const Slug extends string>({
   slug,
   title,
+  description,
   section,
   purpose,
 }: {
   slug: Slug;
   title: () => string;
+  /** An office in the content store has its own; the others' is still their lede in the office tables. */
+  description?: () => string;
   section: SectionId;
   purpose: string;
 }): Page & { id: `office-${Slug}` } {
-  return { id: `office-${slug}`, path: `/offices/${slug}`, group: "office", purpose, title, section, sitemap: true };
+  return {
+    id: `office-${slug}`,
+    path: `/offices/${slug}`,
+    group: "office",
+    purpose,
+    title,
+    description,
+    section,
+    sitemap: true,
+  };
 }
 
 /*------ Pages ------*/
@@ -297,6 +309,7 @@ const PAGE_LIST = [
   officePage({
     slug: "library",
     title: m.office_name_library,
+    description: m.office_description_library,
     section: "research",
     purpose: "The central library: its hours, its catalogue and digital library, its rules.",
   }),

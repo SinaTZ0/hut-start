@@ -36,6 +36,13 @@ export type LibraryForms = z.infer<typeof libraryFormsSchema>;
 /** The forms page: every section that belongs to no office, with its groups and files. */
 export const getLibraryFormsContract = oc.errors(commonErrors).output(libraryFormsSchema);
 
+/** Sections by key, for a stored page that shows some of the library (an office's files). */
+export const getLibrarySectionsContract = oc
+  .errors(commonErrors)
+  .input(z.strictObject({ keys: z.array(z.string().max(64)).max(20) }))
+  .output(z.array(librarySectionSchema));
+
 export const libraryContract = {
   forms: getLibraryFormsContract,
+  sections: getLibrarySectionsContract,
 };

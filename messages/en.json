@@ -1923,5 +1923,12 @@
   "content_label_steps": "Steps",
   "content_label_step_title": "Step title",
   "content_label_step_text": "Step description",
-  "content_label_link": "Link address"
+  "content_label_link": "Link address",
+  "office_description_library": "Borrowing, reserving and renewing books, the reading room, research databases, and guides to searching and writing a thesis.",
+  "content_label_tables": "Tables",
+  "content_label_table_title": "Table title",
+  "content_label_table_rows": "Rows",
+  "content_label_table_cell": "Table cell",
+  "content_label_people": "Staff",
+  "content_label_questions": "Questions"
 }

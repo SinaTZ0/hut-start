@@ -13,6 +13,7 @@ import {
   StampIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { z } from "zod";
 
 import { ItemGroup } from "#/components/primitive/item/item";
 import { LinkRow } from "#/components/shared/link-row/link-row";
@@ -29,12 +30,27 @@ import { OFFICE_SECTIONS } from "#/orpc/office/constants";
 import type { OfficeSummary } from "#/orpc/office/contract";
 import { m } from "#/paraglide/messages";
 
-/*===== Query =====*/
+/*===== Queries =====*/
 const officesQuery = () => orpc.office.list.queryOptions();
+
+/** The offices whose pages are in the content store: their numbers are in their documents now, not the office table. */
+const storedOfficesQuery = () => orpc.page.list.queryOptions({ input: { group: "office" } });
+
+/**
+ * What this page reads from an office's document. Each office's page declares its own, so one without these keys
+ * keeps the office table's numbers.
+ */
+const storedContact = z.object({
+  contact: z.object({ phone: z.string().nullable(), email: z.string().nullable() }),
+});
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/contact")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(officesQuery()),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(officesQuery()),
+      context.queryClient.ensureQueryData(storedOfficesQuery()),
+    ]),
   head: (args) => pageMeta({ args, ...pageText("contact") }),
   component: ContactPage,
 });
@@ -72,10 +88,14 @@ const WRITE_TO: { href: string; title: () => string; description: () => string; 
  */
 function ContactPage() {
   const { data: offices } = useSuspenseQuery(officesQuery());
+  const { data: stored } = useSuspenseQuery(storedOfficesQuery());
   // Names and menu sections are the registry's (`src/lib/pages.ts`); an office it doesn't list isn't shown.
   const listed = offices.flatMap((office) => {
     const entry = pageAt(`/offices/${office.slug}`);
-    return entry ? [{ ...office, name: entry.title(), section: entry.section }] : [];
+    if (!entry) return [];
+    const document = stored.find((one) => one.pageId === entry.id);
+    const contact = document && storedContact.safeParse(document.content).data?.contact;
+    return [{ ...office, ...contact, name: entry.title(), section: entry.section }];
   });
   const sections = OFFICE_SECTIONS.map((section) => ({
     section,

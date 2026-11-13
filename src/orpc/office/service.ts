@@ -47,7 +47,7 @@ export async function getOffice({ db, slug }: { db: Database; slug: string }): P
     findOfficeMembers({ db, officeId: record.id }),
     findOfficeLinks({ db, officeId: record.id }),
     findOfficeLists({ db, officeId: record.id }),
-    loadSections({ db, officeId: record.id }),
+    loadSections({ db, scope: { officeId: record.id } }),
     record.feedCategory
       ? findLatestInCategory({ db, category: record.feedCategory, limit: NOTICE_COUNT })
       : Promise.resolve([]),

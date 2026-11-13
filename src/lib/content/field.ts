@@ -82,10 +82,10 @@ export const NAME_MAX_LENGTH = 120;
 export const FILE_TITLE_MAX_LENGTH = 80;
 
 /** The title before a name. The labels are their own messages because a name's message may not show it («Dr» only in English). */
-export const HONORIFIC_OPTIONS: readonly ChoiceOption[] = [
+export const HONORIFIC_OPTIONS = [
   { value: "doctor", label: m.edit_honorific_doctor },
   { value: "engineer", label: m.edit_honorific_engineer },
-];
+] as const satisfies readonly ChoiceOption[];
 
 /*===== Parsing Typed Values =====*/
 

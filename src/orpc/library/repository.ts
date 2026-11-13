@@ -9,19 +9,19 @@ export type LibraryGroupRecord = typeof libraryGroup.$inferSelect;
 export type LibraryDocumentRecord = typeof libraryDocument.$inferSelect;
 
 /*===== Reads =====*/
-/** The sections of one office, or (`officeId: null`) of the forms page, in order. */
-export function findSections({
-  db,
-  officeId,
-}: {
-  db: Database;
-  officeId: string | null;
-}): Promise<LibrarySectionRecord[]> {
-  return db
-    .select()
-    .from(librarySection)
-    .where(officeId === null ? isNull(librarySection.officeId) : eq(librarySection.officeId, officeId))
-    .orderBy(asc(librarySection.position));
+/** Which sections: one office's, the forms page's (`officeId: null`), or the ones a stored page names by key. */
+export type SectionScope = { officeId: string | null } | { keys: string[] };
+
+/** The sections in `scope`, in order. */
+export function findSections({ db, scope }: { db: Database; scope: SectionScope }): Promise<LibrarySectionRecord[]> {
+  if ("keys" in scope && scope.keys.length === 0) return Promise.resolve([]);
+  const where =
+    "keys" in scope
+      ? inArray(librarySection.key, scope.keys)
+      : scope.officeId === null
+        ? isNull(librarySection.officeId)
+        : eq(librarySection.officeId, scope.officeId);
+  return db.select().from(librarySection).where(where).orderBy(asc(librarySection.position));
 }
 
 export function findGroups({ db, sectionIds }: { db: Database; sectionIds: string[] }): Promise<LibraryGroupRecord[]> {
