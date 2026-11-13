@@ -34,8 +34,9 @@ export function PageHero({
   id: string;
   /** The trail after «خانه»; the last one is this page. */
   crumbs: Crumb[];
-  title: string;
-  lede?: string;
+  /** Text, or the control that edits it on a stored page. */
+  title: ReactNode;
+  lede?: ReactNode;
   /** A transparent WebP drawing (`public/images/…`). */
   drawing?: string;
   /** Beside the title on wide screens, under it on phones: a contact card, the main number. */

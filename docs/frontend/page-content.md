@@ -3,7 +3,8 @@
 A content page keeps everything it shows in one document in the database, which an admin edits in place. The document
 belongs to the page: the page declares its shape, and no other page shares it. Why it works this way is in
 [future-plan/flat-pages/plan.md](../future-plan/flat-pages/plan.md). `/privacy` is the worked example
-(`src/content/privacy.ts`, `src/routes/privacy/privacy.tsx`).
+(`src/content/privacy.ts`, `src/routes/privacy/privacy.tsx`); `/new-students` adds rows of links, each link edited in a
+popup beside its row (`LinkRow`'s `linkControl`).
 
 ## What Goes Where
 

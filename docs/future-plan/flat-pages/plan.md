@@ -1,7 +1,7 @@
 # Flat Pages: One Page, One File, Its Own Content
 
 Status: step 1 (the page registry) built, 2026-11-14; step 2 (the content store) built, 2026-11-14, with `/privacy` moved
-to it; step 3 not started. This is groundwork for the CMS's Create/Edit agent
+to it; step 3 started 2026-11-14 with `/new-students` moved. This is groundwork for the CMS's Create/Edit agent
 ([cms-plan.md](../cms/cms-plan.md)), which comes last and isn't part of this plan.
 
 ## Why
@@ -183,7 +183,8 @@ Simplest first, so each move tests one new thing:
 
 1. **`/privacy`** (or `/alumni`): plain text from Paraglide into the store. Proves the store, the seed, in-place
    editing and both languages.
-2. **`/new-students`**: text plus a short list.
+2. **`/new-students`**: text plus a short list. Done: its steps are rows whose title, description and link are
+   edited in place; adding or removing a step waits for an add-row control, which no page has yet.
 3. **One office**: lists, contacts, FAQ, files, and `/contact` reading it.
 4. **The EE department, and its labs page**: members, curriculum, files, the families' index.
 5. **The rest of the offices and departments**, by copying, once 3 and 4 are right.
