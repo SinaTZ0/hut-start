@@ -4,70 +4,17 @@ import type { Database } from "#/db/client.server";
 import type { CurriculumFile } from "#/db/schema";
 import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
-import { normalizePersianText } from "#/lib/persian-text";
 import { discardFile, storeFile } from "#/lib/stored-file.server";
-import {
-  type ChoiceField,
-  type EditField,
-  FILE_TITLE_MAX_LENGTH,
-  type FileField,
-  type FileListField,
-  type Parsed,
-  type TextListField,
-} from "#/orpc/edit/field";
+import { FILE_TITLE_MAX_LENGTH, type Parsed } from "#/lib/content/field";
+import { type EditField, type FileField, type FileListField, type TextListField } from "#/orpc/edit/field";
 import { editFieldOf, type EditTarget } from "#/orpc/edit/fields";
 import { findOwnerId, lockFieldValue, writeFieldValue } from "#/orpc/edit/repository";
 import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
+import { cleanText, nextText, parseChoice, parseText } from "#/orpc/page/values";
 import { m } from "#/paraglide/messages";
 import { baseLocale, type Locale } from "#/paraglide/runtime";
 
 const log = createLogger("edit");
-
-/*===== Text =====*/
-
-/** Normalizes typed text. Line breaks only survive where they mean something; a paste into a title loses them. */
-export function cleanText({ value, multiline = false }: { value: string; multiline?: boolean }): string {
-  return normalizePersianText(multiline ? value : value.replace(/\s*\n\s*/g, " "));
-}
-
-/**
- * The stored text after writing `value` in `locale`; the other language is kept.
- *
- * Persian is the fallback every other language reads, so it can't go missing while anything else remains: emptying it
- * empties an optional field whole and is refused on a required one, and a translation needs Persian to sit beside.
- * Emptying a translation removes it, so the Persian shows again.
- */
-function nextText({
-  current,
-  locale,
-  value,
-  required,
-}: {
-  current: LocalizedText | null;
-  locale: Locale;
-  value: string;
-  required: boolean;
-}): Parsed<LocalizedText | null> {
-  if (locale === baseLocale) {
-    if (value) return { kind: "ok", value: { ...current, [baseLocale]: value } };
-    return required ? { kind: "invalid", message: m.edit_required() } : { kind: "ok", value: null };
-  }
-
-  if (!current) {
-    return value ? { kind: "invalid", message: m.edit_persian_first() } : { kind: "ok", value: null };
-  }
-  if (value) return { kind: "ok", value: { ...current, [locale]: value } };
-  const { [locale]: _removed, ...rest } = current;
-  return { kind: "ok", value: rest as LocalizedText };
-}
-
-/** Refuses a text that's too long before anything is locked. Returns what to write in the value's place. */
-function parseText({ field, value }: { field: { max: number; multiline?: boolean }; value: string }): Parsed<string> {
-  const cleaned = cleanText({ value, multiline: field.multiline });
-  return cleaned.length > field.max
-    ? { kind: "invalid", message: m.edit_too_long({ max: field.max }) }
-    : { kind: "ok", value: cleaned };
-}
 
 /*===== List of Texts =====*/
 
@@ -109,16 +56,6 @@ function nextList({
   if (next.kind === "invalid") return next;
   const nextItem = part ? { ...(item as object), [part]: next.value } : next.value;
   return { kind: "ok", value: current.map((other, place) => (place === index ? nextItem : other)) };
-}
-
-/*===== Choice =====*/
-
-function parseChoice({ field, value }: { field: ChoiceField; value: string }): Parsed<string | null> {
-  if (!value && field.noneLabel) return { kind: "ok", value: null };
-  // Only a forged request gets here: the page offers nothing else.
-  return field.options.some((option) => option.value === value)
-    ? { kind: "ok", value }
-    : { kind: "invalid", message: m.edit_failed() };
 }
 
 /*===== Parsing =====*/

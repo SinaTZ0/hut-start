@@ -16,15 +16,24 @@ type SitemapEntry = { path: string; lastModified?: Date };
  * procedure that returns only published items, with `lastModified` from their update time (`docs/frontend/seo.md`).
  */
 async function handleGet() {
-  // The pages come from the registry; the database only says when a department or office last changed. Until their
-  // content moves to the page store (docs/future-plan/flat-pages/plan.md), that's the only place that knows.
-  const [departments, offices] = await Promise.all([client.department.list(), client.office.list()]);
+  // The pages come from the registry; the database says when each last changed. A stored page's date is its document's
+  // (`page.dates`); departments and offices keep theirs in their own tables until they move to the store
+  // (docs/future-plan/flat-pages/plan.md, step 3).
+  const [stored, departments, offices] = await Promise.all([
+    client.page.dates(),
+    client.department.list(),
+    client.office.list(),
+  ]);
   const updatedAt = new Map<string, Date>([
     ...departments.flatMap((department) => [
       [`/departments/${department.slug}`, department.updatedAt] as const,
       [`/departments/${department.slug}/labs`, department.updatedAt] as const,
     ]),
     ...offices.map((office) => [`/offices/${office.slug}`, office.updatedAt] as const),
+    ...stored.flatMap(({ pageId, updatedAt: date }) => {
+      const entry = PAGES.find((one) => one.id === pageId);
+      return entry ? [[entry.path, date] as const] : [];
+    }),
   ]);
   const entries: SitemapEntry[] = PAGES.filter((entry) => entry.sitemap).map((entry) => ({
     path: entry.path,

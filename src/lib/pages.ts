@@ -402,6 +402,7 @@ const PAGE_LIST = [
     group: "standalone",
     purpose: "What the site collects about visitors and what it does with it.",
     title: m.privacy_title,
+    short: m.privacy_kicker,
     description: m.privacy_description,
     sitemap: true,
   },

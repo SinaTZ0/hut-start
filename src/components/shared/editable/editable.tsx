@@ -14,49 +14,42 @@ import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
 import { MEDIA_ACCEPTED_TYPES } from "#/orpc/media/constants";
 import type { Honorific } from "#/orpc/department/constants";
-import {
-  type ChoiceTarget,
-  editFieldOf,
-  type EditTarget,
-  type ListTarget,
-  type PhotoTarget,
-  type ReferenceTarget,
-  type TypedTarget,
-} from "#/orpc/edit/fields";
+import type { ChoiceTarget, ListTarget, PhotoTarget, ReferenceTarget, TypedTarget } from "#/orpc/edit/fields";
 import { m } from "#/paraglide/messages";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
+import { addressField, addressName, type EditAddress, useValueWrite } from "./address";
 import { useEditing, useRefreshAfterEdit } from "./edit-mode";
 import { EditableText } from "./editable-text";
 
 /*===== Editable Values =====*/
 // The controls a page puts around its values. Which control is decided by what the page shows: text on screen is typed
 // in place, and a value with no text of its own opens a small popup. Outside edit mode each is only the value, so
-// visitors get the same page as ever. What a value may hold is declared once, in its field (`src/orpc/edit/`).
+// visitors get the same page as ever. What a value may hold is declared once, in its field: a page's content schema
+// (`src/lib/content/field.ts`), or a per-table field (`src/orpc/edit/`) on the pages not moved to the store yet. Each
+// control takes either as `target` (`address.ts`); a per-table one also takes its row's `id`.
 
 /*------ Saving ------*/
 
 function useSaveField() {
   const refresh = useRefreshAfterEdit();
   const [saved, setSaved] = useState(false);
-  const save = useMutation(
-    orpc.edit.field.mutationOptions({
-      // Returned, so `isPending` lasts until the page has the new value and the typed text can give way to it.
-      onSuccess: () => {
-        setSaved(true);
-        return refresh();
-      },
-      onError: (error) => {
-        const { message } = describeApiFailure({ error, fallback: m.edit_failed() });
-        toast.add({ title: message ?? m.edit_failed(), type: "error" });
-      },
-    }),
-  );
+  const save = useValueWrite({
+    // Returned, so `isPending` lasts until the page has the new value and the typed text can give way to it.
+    onSuccess: () => {
+      setSaved(true);
+      return refresh();
+    },
+    onError: (error) => {
+      const { message } = describeApiFailure({ error, fallback: m.edit_failed() });
+      toast.add({ title: message ?? m.edit_failed(), type: "error" });
+    },
+  });
 
   return {
     saved,
     pending: save.isPending,
     clearSaved: () => setSaved(false),
-    commit: (input: { target: EditTarget; id: string; value: string; index?: number }) => {
+    commit: (input: { target: EditAddress; id?: string; value: string; index?: number }) => {
       setSaved(false);
       save.mutate(input);
     },
@@ -78,9 +71,9 @@ function SavedTick({ onDone }: { onDone: () => void }) {
 /*===== In Place =====*/
 
 type EditableProps = {
-  target: TypedTarget;
-  /** The row the value is on. */
-  id: string;
+  target: EditAddress<TypedTarget>;
+  /** The row the value is on, for a per-table target. */
+  id?: string;
   value: string | null;
   /** Sits in the text around it with `inline-block`; a block of its own otherwise. */
   className?: string;
@@ -94,7 +87,7 @@ export function Editable(props: EditableProps) {
 
 function EditableField({ target, id, value, className }: EditableProps) {
   const { saved, pending, clearSaved, commit } = useSaveField();
-  const field = editFieldOf(target);
+  const field = addressField(target);
 
   return (
     <span className={cn("relative block", className)}>
@@ -120,8 +113,8 @@ export function EditableListItem({
   value,
   className,
 }: {
-  target: ListTarget;
-  id: string;
+  target: EditAddress<ListTarget>;
+  id?: string;
   index: number;
   value: string;
   className?: string;
@@ -137,8 +130,8 @@ function ListItemField({
   value,
   className,
 }: {
-  target: ListTarget;
-  id: string;
+  target: EditAddress<ListTarget>;
+  id?: string;
   index: number;
   value: string;
   className?: string;
@@ -149,7 +142,7 @@ function ListItemField({
     <span className={cn("relative block", className)}>
       <EditableText
         value={value}
-        label={editFieldOf(target).label()}
+        label={addressField(target).label()}
         pending={pending}
         onCommit={(text) => commit({ target, id, index, value: text })}
       />
@@ -168,8 +161,8 @@ export function AddListItem({
   count,
   className,
 }: {
-  target: ListTarget;
-  id: string;
+  target: EditAddress<ListTarget>;
+  id?: string;
   count: number;
   className?: string;
 }) {
@@ -185,24 +178,22 @@ function AddListItemControl({
   count,
   className,
 }: {
-  target: ListTarget;
-  id: string;
+  target: EditAddress<ListTarget>;
+  id?: string;
   count: number;
   className?: string;
 }) {
   const refresh = useRefreshAfterEdit();
   const [adding, setAdding] = useState(false);
-  const field = editFieldOf(target);
-  const add = useMutation(
-    orpc.edit.field.mutationOptions({
-      onSuccess: refresh,
-      onError: (error) => {
-        const { message } = describeApiFailure({ error, fallback: m.edit_failed() });
-        toast.add({ title: message ?? m.edit_failed(), type: "error" });
-      },
-      onSettled: () => setAdding(false),
-    }),
-  );
+  const field = addressField(target);
+  const add = useValueWrite({
+    onSuccess: refresh,
+    onError: (error) => {
+      const { message } = describeApiFailure({ error, fallback: m.edit_failed() });
+      toast.add({ title: message ?? m.edit_failed(), type: "error" });
+    },
+    onSettled: () => setAdding(false),
+  });
 
   if (!adding) {
     return (
@@ -235,8 +226,8 @@ export function EditablePhone({
   value,
   className,
 }: {
-  target: TypedTarget;
-  id: string;
+  target: EditAddress<TypedTarget>;
+  id?: string;
   /** The stored digits. */
   value: string | null;
   className?: string;
@@ -254,8 +245,8 @@ export function EditableEmail({
   value,
   className,
 }: {
-  target: TypedTarget;
-  id: string;
+  target: EditAddress<TypedTarget>;
+  id?: string;
   value: string | null;
   className?: string;
 }) {
@@ -279,9 +270,9 @@ export function EditablePersonName({
   id,
   person,
 }: {
-  target: TypedTarget;
-  honorificTarget: ChoiceTarget;
-  id: string;
+  target: EditAddress<TypedTarget>;
+  honorificTarget: EditAddress<ChoiceTarget>;
+  id?: string;
   person: { honorific: Honorific | null; name: string };
 }) {
   const editing = useEditing();
@@ -307,15 +298,15 @@ export function EditableInPopup({
   value,
   icon: Icon,
 }: {
-  target: TypedTarget;
-  id: string;
+  target: EditAddress<TypedTarget>;
+  id?: string;
   value: string | null;
   icon: LucideIcon;
 }) {
   const { saved, clearSaved, commit } = useSaveField();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const label = editFieldOf(target).label();
+  const label = addressField(target).label();
 
   const saveAndClose = () => {
     const text = input.current?.value.trim() ?? "";
@@ -368,16 +359,24 @@ export function EditableInPopup({
  * A button in the corner of a photo while the page is edited, with a popup to upload a new one or take it off. Replacing
  * or removing deletes the old file. Sits in a `relative` frame.
  */
-export function EditablePhoto({ target, id, hasPhoto }: { target: PhotoTarget; id: string; hasPhoto: boolean }) {
+export function EditablePhoto({
+  target,
+  id,
+  hasPhoto,
+}: {
+  target: EditAddress<PhotoTarget>;
+  id?: string;
+  hasPhoto: boolean;
+}) {
   const editing = useEditing();
   return editing ? <PhotoControl target={target} id={id} hasPhoto={hasPhoto} /> : null;
 }
 
-function PhotoControl({ target, id, hasPhoto }: { target: PhotoTarget; id: string; hasPhoto: boolean }) {
+function PhotoControl({ target, id, hasPhoto }: { target: EditAddress<PhotoTarget>; id?: string; hasPhoto: boolean }) {
   const { saved, pending, clearSaved, commit } = useSaveField();
   const [open, setOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
-  const label = editFieldOf(target).label();
+  const label = addressField(target).label();
   const upload = useMutation(
     orpc.media.upload.mutationOptions({
       onSuccess: (media) => {
@@ -457,14 +456,14 @@ export function EditableChoice({
   value,
   className,
 }: {
-  target: ChoiceTarget;
-  id: string;
+  target: EditAddress<ChoiceTarget>;
+  id?: string;
   value: string | null;
   className?: string;
 }) {
   const editing = useEditing();
-  const field = editFieldOf(target);
-  if (field.kind !== "choice") throw new Error(`${target} isn't a choice`);
+  const field = addressField(target);
+  if (field.kind !== "choice") throw new Error(`${addressName(target)} isn't a choice`);
   const current = field.options.find((option) => option.value === value)?.label();
 
   return editing ? (
@@ -496,8 +495,8 @@ export function EditableReference({
   options,
   children,
 }: {
-  target: ReferenceTarget;
-  id: string;
+  target: EditAddress<ReferenceTarget>;
+  id?: string;
   value: string | null;
   options: { value: string; label: string }[];
   children: string;
@@ -509,7 +508,7 @@ export function EditableReference({
       id={id}
       value={value}
       current={children}
-      label={editFieldOf(target).label()}
+      label={addressField(target).label()}
       options={options}
     />
   ) : (
@@ -526,8 +525,8 @@ function ChoiceControl({
   options,
   className,
 }: {
-  target: EditTarget;
-  id: string;
+  target: EditAddress;
+  id?: string;
   value: string | null;
   current: string | undefined;
   label: string;

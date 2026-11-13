@@ -1,15 +1,13 @@
 import { RANK_LABELS } from "#/lib/university/people";
 import { ACADEMIC_RANKS, DOCUMENT_FORMATS, LAB_FILE_FORMATS } from "#/orpc/department/constants";
+import { FILE_TITLE_MAX_LENGTH, HONORIFIC_OPTIONS, NAME_MAX_LENGTH } from "#/lib/content/field";
 import {
   choiceField,
   countField,
   emailField,
-  FILE_TITLE_MAX_LENGTH,
   fileField,
   fileListField,
-  HONORIFIC_OPTIONS,
   linkField,
-  NAME_MAX_LENGTH,
   phoneField,
   photoField,
   referenceField,

@@ -19,10 +19,10 @@ import { Spinner } from "#/components/primitive/spinner/spinner";
 import { toast } from "#/components/primitive/toast/toast";
 import { describeApiFailure } from "#/lib/api-error";
 import { fileAccept, FILE_MAX_BYTES, type FileFormat, fileFormatNames } from "#/lib/stored-file";
-import { orpc } from "#/orpc/client";
-import { editFieldOf, type FileListTarget, type FileTarget, type ListTarget } from "#/orpc/edit/fields";
+import type { FileListTarget, FileTarget, ListTarget } from "#/orpc/edit/fields";
 import { m } from "#/paraglide/messages";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
+import { addressField, addressName, type EditAddress, itemAddress, useFileWrite, useValueWrite } from "./address";
 import { useEditing, useRefreshAfterEdit } from "./edit-mode";
 
 /*===== Editable Files =====*/
@@ -56,22 +56,29 @@ function FileLimits({ formats }: { formats: readonly FileFormat[] }) {
 /*===== Change a File =====*/
 
 /** A row's only file, in edit mode: a button that opens a popup to choose another. Choosing saves at once. */
-export function EditableFile({ target, id, label }: { target: FileTarget; id: string; label: string }) {
+export function EditableFile({
+  target,
+  id,
+  label,
+}: {
+  target: EditAddress<FileTarget>;
+  /** The row, for a per-table target. */
+  id?: string;
+  label: string;
+}) {
   const refresh = useRefreshAfterEdit();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const field = editFieldOf(target);
-  if (field.kind !== "file") throw new Error(`${target} isn't a file`);
+  const field = addressField(target);
+  if (field.kind !== "file") throw new Error(`${addressName(target)} isn't a file`);
 
-  const upload = useMutation(
-    orpc.edit.file.mutationOptions({
-      onSuccess: () => {
-        setOpen(false);
-        return refresh();
-      },
-      onError: showSaveFailure,
-    }),
-  );
+  const upload = useFileWrite({
+    onSuccess: () => {
+      setOpen(false);
+      return refresh();
+    },
+    onError: showSaveFailure,
+  });
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -117,9 +124,11 @@ export function EditableFileItem({
   title,
   format,
 }: {
-  target: FileListTarget;
-  titleTarget: ListTarget;
-  id: string;
+  target: EditAddress<FileListTarget>;
+  /** A per-table target's titles; a stored page's are each file's `title`. */
+  titleTarget?: ListTarget;
+  /** The row, for a per-table target. */
+  id?: string;
   index: number;
   title: string;
   format: string;
@@ -128,20 +137,23 @@ export function EditableFileItem({
   const [open, setOpen] = useState(false);
   const titleInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const field = editFieldOf(target);
-  if (field.kind !== "fileList") throw new Error(`${target} isn't a list of files`);
+  const field = addressField(target);
+  if (field.kind !== "fileList") throw new Error(`${addressName(target)} isn't a list of files`);
 
   const close = () => {
     setOpen(false);
     return refresh();
   };
-  const upload = useMutation(orpc.edit.file.mutationOptions({ onSuccess: close, onError: showSaveFailure }));
-  const change = useMutation(orpc.edit.field.mutationOptions({ onSuccess: close, onError: showSaveFailure }));
+  const upload = useFileWrite({ onSuccess: close, onError: showSaveFailure });
+  const change = useValueWrite({ onSuccess: close, onError: showSaveFailure });
   const busy = upload.isPending || change.isPending;
 
   const saveTitle = () => {
     const text = titleInput.current?.value.trim() ?? "";
-    if (text && text !== title) change.mutate({ target: titleTarget, id, index, value: text });
+    if (!text || text === title) return setOpen(false);
+    if (typeof target === "string") {
+      if (titleTarget) change.mutate({ target: titleTarget, id, index, value: text });
+    } else change.mutate({ target: itemAddress({ target, index, key: "title" }), value: text });
     setOpen(false);
   };
 

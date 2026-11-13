@@ -1,0 +1,23 @@
+import type { z } from "zod";
+
+import * as privacy from "#/content/privacy";
+import type { PageId } from "#/lib/pages";
+
+/*===== Stored Pages =====*/
+// Every page whose content is in the store, by its registry id. The server finds a page's schema here to check a write,
+// and its starting document to show before the first one. A page's own route imports its file directly, never this map,
+// so a page doesn't carry every other page's schema to the browser.
+
+export type PageContent = { schema: z.ZodType; initial: unknown };
+
+const STORED_PAGES = { privacy } satisfies Partial<Record<PageId, PageContent>>;
+
+/** The page's content declaration, or nothing for a page whose content isn't stored (or an id that isn't a page). */
+export function storedPage(id: string): PageContent | undefined {
+  return Object.hasOwn(STORED_PAGES, id) ? (STORED_PAGES as Record<string, PageContent>)[id] : undefined;
+}
+
+/** The ids of every stored page. */
+export function storedPageIds(): string[] {
+  return Object.keys(STORED_PAGES);
+}

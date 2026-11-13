@@ -1,6 +1,7 @@
 # Flat Pages: One Page, One File, Its Own Content
 
-Status: step 1 (the page registry) built, 2026-11-14; steps 2 and 3 not started. This is groundwork for the CMS's Create/Edit agent
+Status: step 1 (the page registry) built, 2026-11-14; step 2 (the content store) built, 2026-11-14, with `/privacy` moved
+to it; step 3 not started. This is groundwork for the CMS's Create/Edit agent
 ([cms-plan.md](../cms/cms-plan.md)), which comes last and isn't part of this plan.
 
 ## Why
@@ -55,13 +56,16 @@ whether it's listed) lives in the registry. A page reads its own entry and never
 **Why:** phase one hit this. A department's name lived in the database and in `site_dept_*` messages, so a rename on the
 page only half applied. One source fixes that for every page.
 
-### 4. Metadata comes from code
+### 4. Metadata is kept apart from what the page shows
 
-A page's title, description and JSON-LD come from the registry and Paraglide, never from the content store.
+A page's title, description and JSON-LD come from the registry and Paraglide, never from the content store. What the page
+shows, its visible heading and the line under it included, is content, and an admin can change all of it. How other
+pages name a page (menu, breadcrumbs, lists) goes with the metadata. An admin page for managing metadata comes later.
 
-**Why:** the CMS rule already in place (`docs/frontend/editable-pages.md`): text that feeds metadata stays in a developer's
-hands so an edit can't hurt search results. The registry makes it hold by construction: the store has nowhere to put a
-title.
+**Why:** an edit can't hurt search results when search never reads what's edited. Keeping the two apart also frees every
+visible text for editing: before, a department's lede and a labs page's intro were locked only because search read them.
+The registry makes it hold by construction: the store has nowhere to put a title. Decided 2026-11-14, replacing "text
+that feeds metadata isn't editable".
 
 ### 5. Page content lives in one store, shaped by the page
 
@@ -130,44 +134,48 @@ render exactly as before.
 
 ## Step 2: The Content Store
 
-### Shape (recommended, settled in this step)
+### Built (2026-11-14)
 
-One table:
+The guide is [docs/frontend/page-content.md](../../frontend/page-content.md).
 
-```text
-page_content
-  page_id     text primary key   -- the registry id
-  content     jsonb not null     -- the page's whole document
-  updated_at  timestamp          -- «last updated» and sitemap lastmod
-```
+- **Table** `page_content(page_id, content, updated_at)`, migration `0013_page-content`.
+- **Schemas** in `src/content/<page-id>.ts`, built from helpers in `src/lib/content/field.ts` that declare a value an
+  admin may change and carry its control's label and limits. `src/content/pages.ts` maps page ids to them for the
+  server. Each file also declares the starting document, shown until the first edit stores it, so a new page needs no
+  seed and no deploy step.
+- **Paths** (`src/lib/content/path.ts`): `members[id=…].phone`, `duties[2]`. A row is named by its id, a plain list's
+  item by its place. Paths are typed from the schema, so a typo is a type error.
+- **Procedures** `page.get`, `page.dates` (for `sitemap.xml`), `page.set`, `page.add`, `page.remove`, `page.file`
+  (`src/orpc/page/`). Every write checks the whole document against the page's schema and rolls back if it doesn't
+  fit. Photos and files are attached or deleted by comparing the document before and after.
+- **Edit controls** take either a stored page's address (`contentAt`) or a per-table target, until step 3 removes the
+  per-table targets.
+- **`/privacy`** moved to the store as the test page. Its heading, lede and sections are editable; its title and
+  description stay in the registry.
+- **Test** `src/orpc/page/integration.test.ts`: anything not declared, outside the schema, or breaking the page's own
+  rules is refused, and nothing is stored.
 
-Each page declares its document's schema with zod, in a file the server can import (not inside the route slice, since
-the server checks every write against it). Text values are `LocalizedText` (`{ fa, en }`), as today. Files are
-`stored-file` urls, as today. Lists are arrays of objects with an `id`, so an edit can name one row.
+### Decided on paper (EE)
 
-The edit system keeps its controls (`src/components/shared/editable/`) and changes what's behind them: a target becomes
-`{ pageId, path }` (`intro`, `members[id=…].phone`) instead of a named column. The server looks up the page's schema,
-checks the path exists and the value fits, and writes the document. One procedure for every page replaces the per-family
-edit fields (`src/orpc/department/edit-fields.ts`, `src/orpc/office/edit-fields.ts`).
+All eight departments' seeds convert to documents that fit (`.tmp-claude/flat-pages/step2/`). For step 3:
 
-Reads: a page reads its own document (`page.get({ id })`). A page that lists others reads the parts it needs from
-theirs, through one procedure (`page.list({ group, pick })`), e.g. `/contact` reading each office's phone, email and
-hours, and `/departments` reading each department's counts.
+- A department's labs page has its own document. People stay in the department's document, each with an optional
+  `lab: { role, note }`. Each page reads the other's parts it shows. An edit names the document it writes, not the page
+  it's shown on.
+- Section headings and their ledes move into each page's document. Buttons, empty states and labels stay in Paraglide.
+- A department's name and lede, and a labs page's intro, become content. The registry gets a description message for
+  each, copied from today's text.
+- Computed values (faculty order, counts, paragraphs) are never stored.
+- No old versions are kept (decided 2026-11-14).
 
-### Questions this step answers before building
+### Left for step 3
 
-- Does the EE department fit? Write its document by hand from today's tables (members, fields with tracks, labs with
-  files, documents, milestones) and check every edit control in use today has a path to point at.
-- Where do the schemas live (`src/content/<page-id>.ts` is the first guess)?
-- What does "computed" look like (lab count = `labs.length`, never stored)?
-- How does a seed load a document, and how does `deploy.sh` move today's tables into the store on the server?
-- What happens to `updated_at` per family, which sitemap and «last updated» read today?
-
-### Done when
-
-- The table, the schema lookup, `page.get`, `page.list` and the edit procedure exist, with a test that a write outside
-  the page's schema is refused (a security boundary, so worth a test).
-- The edit controls work against the store on one test page.
+- **`page.list`**, for pages that list others (`/departments`, `/contact`). It's built with the first listed group to
+  move, against real documents rather than guessed ones.
+- **Adding a row with a file in one step** (a curriculum row, a labs file). `page.add` takes texts, values and choices
+  only; it gains a file when the department pages need it.
+- **Moving today's tables** into documents on the server, with a deploy step that keeps row ids, photos and uploaded
+  files. Then the `department*` and `office*` tables are dropped in a later deploy.
 
 ## Step 3: Rebuilding the Pages
 

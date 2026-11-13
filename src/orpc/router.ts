@@ -67,6 +67,14 @@ import { createNoteProcedure, deleteNoteProcedure, listNotesProcedure } from "#/
 import { getOfficeProcedure, listOfficesProcedure } from "#/orpc/office/procedure";
 import { viewerProcedure } from "#/orpc/session/procedure";
 import { siteOriginProcedure } from "#/orpc/site/procedure";
+import {
+  addPageRowProcedure,
+  getPageProcedure,
+  listPageDatesProcedure,
+  putPageFileProcedure,
+  removePageItemProcedure,
+  setPageValueProcedure,
+} from "#/orpc/page/procedure";
 
 /*===== API Router =====*/
 // Assembled with the undecorated implementer (see `implementer.server.ts`).
@@ -107,6 +115,14 @@ export const router = implementer.router({
   edit: {
     field: editFieldProcedure,
     file: editFileProcedure,
+  },
+  page: {
+    get: getPageProcedure,
+    dates: listPageDatesProcedure,
+    set: setPageValueProcedure,
+    add: addPageRowProcedure,
+    remove: removePageItemProcedure,
+    file: putPageFileProcedure,
   },
   directory: {
     phonebook: getPhonebookProcedure,

@@ -19,6 +19,7 @@ and a typo in a link is a type error.
 | `group`       | Which family the page belongs to (below)                                                |
 | `purpose`     | One English sentence on what the page is for, for developers and agents; never shown    |
 | `title`       | The page's name as a message: its `<title>`, and its label in breadcrumbs and lists     |
+|               | Not its visible heading, which is page content ([page-content.md](page-content.md))     |
 | `short`       | A shorter name where space is tight (departments: «برق»)                                |
 | `description` | The search description, when it's a message                                             |
 | `section`     | The main menu section it sits under, for its breadcrumb and the contact page's grouping |

@@ -139,6 +139,18 @@ export const note = pgTable(
   (table) => [index("note_owner_id_created_at_idx").on(table.ownerId, table.createdAt)],
 );
 
+/*===== Page Content =====*/
+// One document per page (src/orpc/page/, docs/frontend/page-content.md), keyed by the page's registry id
+// (`src/lib/pages.ts`). The page declares the document's shape (`src/content/<page-id>.ts`), and every write is checked
+// against it as a whole. A page with no row shows the starting document its file declares; the first edit stores it.
+
+export const pageContent = pgTable("page_content", {
+  pageId: text("page_id").primaryKey(),
+  content: jsonb("content").notNull(),
+  /** Shown as «last updated» and in `sitemap.xml`. */
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 /*===== Departments =====*/
 // A department's page (`/departments/$departmentSlug`, src/orpc/department/). Every text a visitor reads is
 // `LocalizedText` jsonb (`{ fa, en? }`), so a later editor can change it without a deploy. Plain-text kinds, ranks and

@@ -3,10 +3,15 @@
 How an admin changes a page's content by clicking on the real page, and how to give a page that ability. The plan and
 its reasons are in [future-plan/cms/phase-one/part-two.md](../future-plan/cms/phase-one/part-two.md).
 
+A page whose content is in the page store ([page-content.md](page-content.md)) declares its values in its schema and
+passes each control an address from `contentAt` instead of a target and an id. Everything below about targets,
+`edit-fields.ts` and `edit.field` is for the department and office pages until they move to the store too.
+
 ## The Rules
 
-- **Only database content that doesn't feed metadata.** Anything the route's `head` reads (title, description, JSON-LD)
-  stays locked, because SEO isn't left to in-place edits. Check `head` by hand: the code can't enforce this.
+- **Never metadata.** Anything the route's `head` reads (title, description, JSON-LD) stays locked, because SEO isn't
+  left to in-place edits. On a stored page `head` reads only the registry, so everything the page shows can be edited.
+  On the per-table pages, check `head` by hand: the code can't enforce this.
 - **Edit mode keeps the page's shape.** The only additions are controls for something not on the page yet.
 - **What the page shows decides the control.** Text on screen is typed in place. Everything else opens a small popup.
 - **A field is declared once.** A value missing from the declarations can't be changed from a page.

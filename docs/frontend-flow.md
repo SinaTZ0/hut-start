@@ -13,6 +13,7 @@ decide. The `notes` route (`src/routes/notes/`) is the worked example.
 | [frontend/jotai.md](./frontend/jotai.md)                       | Shared client state                                        |
 | [frontend/view-transitions.md](./frontend/view-transitions.md) | The page fade and slide, in-page changes CSS can't animate |
 | [frontend/pages.md](./frontend/pages.md)                       | The page registry, page groups, adding a page              |
+| [frontend/page-content.md](./frontend/page-content.md)         | A page's stored, editable content and its schema           |
 | [frontend/seo.md](./frontend/seo.md)                           | Page meta, link previews, what to index, the sitemap       |
 | [frontend/i18n.md](./frontend/i18n.md)                         | Messages, Persian and English, direction, numbers, dates   |
 | [frontend/editable-pages.md](./frontend/editable-pages.md)     | Letting an admin change a page's content from the page     |

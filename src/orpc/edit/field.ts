@@ -1,5 +1,3 @@
-import { z } from "zod";
-
 import type {
   department,
   departmentDocument,
@@ -14,10 +12,9 @@ import type {
   officeListItem,
   officeMember,
 } from "#/db/schema";
-import { toLatinDigits } from "#/lib/digits";
+import { type ChoiceOption, type Parsed, parseCount, parseEmail, parseLink, parsePhone } from "#/lib/content/field";
 import type { LocalizedText } from "#/lib/localized-text";
 import type { FileFormat } from "#/lib/stored-file";
-import { m } from "#/paraglide/messages";
 
 /*===== Edit Fields =====*/
 // How a value an admin can change from a page gets declared: where it's stored, what it's called, what it may hold. A
@@ -57,13 +54,8 @@ type FieldBase = { row: EditRowName; column: string; label: () => string };
 /** Text in each language. What's typed changes the language the admin is viewing and leaves the other alone. */
 export type TextField = FieldBase & { kind: "text"; max: number; required: boolean; multiline: boolean };
 
-/** What came of reading a typed value: what to store, or what to tell the admin. */
-export type Parsed<Value> = { kind: "ok"; value: Value } | { kind: "invalid"; message: string };
-
 /** One value for both languages. `parse` turns what's typed into what's stored, or says why it can't be. */
 export type ValueField = FieldBase & { kind: "value"; parse: (typed: string) => Parsed<string | number | null> };
-
-export type ChoiceOption = { value: string; label: () => string };
 
 /** One of a fixed set, for both languages. `noneLabel` is what choosing nothing is called, where that's allowed. */
 export type ChoiceField = FieldBase & { kind: "choice"; options: readonly ChoiceOption[]; noneLabel?: () => string };
@@ -105,18 +97,6 @@ export type FileListField = FieldBase & { kind: "fileList"; formats: readonly Fi
 export type EditField =
   TextField | ValueField | ChoiceField | TextListField | ReferenceField | PhotoField | FileField | FileListField;
 
-/*===== Shared Values =====*/
-export const NAME_MAX_LENGTH = 120;
-
-/** A file's title in a row's list, which is a button's label. */
-export const FILE_TITLE_MAX_LENGTH = 80;
-
-/** The title before a name. The labels are their own messages because a name's message may not show it («Dr» only in English). */
-export const HONORIFIC_OPTIONS: readonly ChoiceOption[] = [
-  { value: "doctor", label: m.edit_honorific_doctor },
-  { value: "engineer", label: m.edit_honorific_engineer },
-];
-
 /*===== Declaring =====*/
 export function textField<Row extends EditRowName>({
   required = false,
@@ -148,18 +128,9 @@ export function countField<Row extends EditRowName>({
   return {
     kind: "value",
     ...field,
-    parse: (typed) => {
-      const digits = toLatinDigits(typed.trim());
-      const count = Number(digits);
-      return /^\d+$/.test(digits) && count >= 1 && count <= max
-        ? { kind: "ok", value: count }
-        : { kind: "invalid", message: message() };
-    },
+    parse: (typed) => parseCount({ typed, max, message }),
   };
 }
-
-const PHONE_SEPARATORS = /[\s\-()]/g;
-const PHONE_FORMAT = /^0\d{10}$/;
 
 /**
  * An 11-digit phone. The pages show «۰۸۱-۳۸۴۱۱۵۲۶» and link to `tel:08138411526`, so what's typed comes back to the
@@ -173,15 +144,9 @@ export function phoneField<Row extends EditRowName>(field: {
   return {
     kind: "value",
     ...field,
-    parse: (typed) => {
-      const phone = toLatinDigits(typed).replace(PHONE_SEPARATORS, "");
-      if (!phone) return { kind: "ok", value: null };
-      return PHONE_FORMAT.test(phone) ? { kind: "ok", value: phone } : { kind: "invalid", message: m.edit_phone() };
-    },
+    parse: parsePhone,
   };
 }
-
-const EMAIL_FORMAT = z.email().max(254);
 
 /** An address, byte-exact apart from the trim: no Persian text normalization. Empty clears it. */
 export function emailField<Row extends EditRowName>(field: {
@@ -192,17 +157,9 @@ export function emailField<Row extends EditRowName>(field: {
   return {
     kind: "value",
     ...field,
-    parse: (typed) => {
-      const email = typed.trim();
-      if (!email) return { kind: "ok", value: null };
-      return EMAIL_FORMAT.safeParse(email).success
-        ? { kind: "ok", value: email }
-        : { kind: "invalid", message: m.form_error_email_invalid() };
-    },
+    parse: parseEmail,
   };
 }
-
-const LINK_FORMAT = /^(https?:\/\/\S+|\/\S*)$/;
 
 /**
  * A link: another site's address or a path on this one. Nothing else, so a page can't be made to run a `javascript:`
@@ -220,11 +177,7 @@ export function linkField<Row extends EditRowName>({
   return {
     kind: "value",
     ...field,
-    parse: (typed) => {
-      const link = typed.trim();
-      if (!link && !required) return { kind: "ok", value: null };
-      return LINK_FORMAT.test(link) ? { kind: "ok", value: link } : { kind: "invalid", message: m.edit_link() };
-    },
+    parse: (typed) => parseLink({ typed, required }),
   };
 }
 

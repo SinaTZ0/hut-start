@@ -1,12 +1,11 @@
 import { toLatinDigits } from "#/lib/digits";
 import { RANK_LABELS } from "#/lib/university/people";
 import { ACADEMIC_RANKS } from "#/orpc/department/constants";
+import { HONORIFIC_OPTIONS, NAME_MAX_LENGTH } from "#/lib/content/field";
 import {
   choiceField,
   emailField,
-  HONORIFIC_OPTIONS,
   linkField,
-  NAME_MAX_LENGTH,
   phoneField,
   photoField,
   textField,

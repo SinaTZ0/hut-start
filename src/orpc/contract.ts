@@ -14,6 +14,7 @@ import { noteContract } from "#/orpc/note/contract";
 import { officeContract } from "#/orpc/office/contract";
 import { sessionContract } from "#/orpc/session/contract";
 import { siteContract } from "#/orpc/site/contract";
+import { pageContract } from "#/orpc/page/contract";
 
 /*===== API Contract =====*/
 // Source of truth for the API. The browser client is typed from this, never from the router.
@@ -24,6 +25,7 @@ export const contract = {
   department: departmentContract,
   directory: directoryContract,
   edit: editContract,
+  page: pageContract,
   feedback: feedbackContract,
   form: formContract,
   heroSlide: heroSlideContract,

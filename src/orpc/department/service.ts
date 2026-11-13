@@ -33,7 +33,8 @@ import {
   insertLabFileAtEnd,
   touchDepartment,
 } from "#/orpc/department/repository";
-import { cleanText, type EditResult } from "#/orpc/edit/service";
+import type { EditResult } from "#/orpc/edit/service";
+import { cleanText } from "#/orpc/page/values";
 import { m } from "#/paraglide/messages";
 import { baseLocale, type Locale } from "#/paraglide/runtime";
 

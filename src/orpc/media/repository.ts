@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull, lt } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
 import { media } from "#/db/schema";
@@ -16,6 +16,11 @@ export type MediaValues = Pick<
 export async function findMediaById({ db, id }: { db: Database; id: string }): Promise<MediaRecord | undefined> {
   const [row] = await db.select().from(media).where(eq(media.id, id)).limit(1);
   return row;
+}
+
+/** The media rows among `ids`; unknown ones are left out. */
+export async function findMediaByIds({ db, ids }: { db: Database; ids: string[] }): Promise<MediaRecord[]> {
+  return ids.length > 0 ? db.select().from(media).where(inArray(media.id, ids)) : [];
 }
 
 /** IDs of unattached media uploaded before `uploadedBefore`, oldest first. Served by `media_attached_at_created_at_idx`. */
