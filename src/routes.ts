@@ -54,6 +54,7 @@ export const routes = rootRoute("__root.tsx", [
     route("/offices/vp-education", "offices_vp-education/offices-vp-education.tsx"),
     route("/offices/graduate", "offices_graduate/offices-graduate.tsx"),
     route("/offices/press", "offices_press/offices-press.tsx"),
+    route("/offices/recruitment", "offices_recruitment/offices-recruitment.tsx"),
     route("/offices/library", "offices_library/offices-library.tsx"),
     route("/offices/$officeSlug", "offices_officeSlug/offices-office-slug.tsx"),
     route("/departments", "departments/departments.tsx"),

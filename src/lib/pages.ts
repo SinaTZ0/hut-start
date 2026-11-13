@@ -300,6 +300,7 @@ const PAGE_LIST = [
   officePage({
     slug: "recruitment",
     title: m.office_name_recruitment,
+    description: m.office_description_recruitment,
     section: "about",
     purpose: "The faculty recruitment board: open positions and how to apply for a faculty post.",
   }),

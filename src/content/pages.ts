@@ -5,6 +5,7 @@ import * as officeGraduate from "#/content/office-graduate";
 import * as officeLibrary from "#/content/office-library";
 import * as officePresident from "#/content/office-president";
 import * as officePress from "#/content/office-press";
+import * as officeRecruitment from "#/content/office-recruitment";
 import * as officeVpEducation from "#/content/office-vp-education";
 import * as privacy from "#/content/privacy";
 import type { PageId } from "#/lib/pages";
@@ -23,6 +24,7 @@ const STORED_PAGES = {
   "office-vp-education": officeVpEducation,
   "office-graduate": officeGraduate,
   "office-press": officePress,
+  "office-recruitment": officeRecruitment,
   "office-library": officeLibrary,
 } satisfies Partial<Record<PageId, PageContent>>;
 

@@ -134,4 +134,5 @@ page has no place for, including a section of the forms library the office owns 
 `/offices/library` is the example to copy; `/offices/president` adds notices (the archive's newest posts of the
 category its route names, through `homeFeed.latest`) and former presidents, each placed by years an admin edits;
 `/offices/vp-education` adds numbered duties and a card list; `/offices/graduate` adds notes, beside its notices or
-under their own title when there are none; `/offices/press` adds a shelf of books, each cover a photo edited in place.
+under their own title when there are none; `/offices/press` adds a shelf of books, each cover a photo edited in place;
+`/offices/recruitment` puts duties, notes and files together, with no part of its own.

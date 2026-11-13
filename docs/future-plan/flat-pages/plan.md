@@ -201,7 +201,8 @@ Simplest first, so each move tests one new thing:
    numbered duties (a list of texts, added and removed in place) and card lists (each a section; an entry's link is
    edited in a popup). Then the graduate studies office, adding notes (beside the notices, or a section of their own
    when there are none) beside files and notices together. Then the press, adding shelves (a card list whose entries
-   have pictures: books, each cover a photo edited in place, and its link in a popup).
+   have pictures: books, each cover a photo edited in place, and its link in a popup). Then the recruitment board,
+   which needed no new part: its duties, notes and files are copies of the vice-presidency's and the graduate office's.
 4. **The EE department, and its labs page**: members, curriculum, files, the families' index.
 5. **The rest of the offices and departments**, by copying, once 3 and 4 are right.
 6. **Section landings** (about, education, research, campus-life), if they turn out to hold content worth editing.

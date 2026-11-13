@@ -7,6 +7,7 @@ import type * as officeGraduate from "#/content/office-graduate";
 import type * as officeLibrary from "#/content/office-library";
 import type * as officePresident from "#/content/office-president";
 import type * as officePress from "#/content/office-press";
+import type * as officeRecruitment from "#/content/office-recruitment";
 import type * as officeVpEducation from "#/content/office-vp-education";
 import { storedPage, storedPageIds } from "#/content/pages";
 import type { Database } from "#/db/client.server";
@@ -30,7 +31,8 @@ type OfficeDocument = z.input<typeof officeLibrary.schema> &
   z.input<typeof officePresident.schema> &
   z.input<typeof officeVpEducation.schema> &
   z.input<typeof officeGraduate.schema> &
-  z.input<typeof officePress.schema>;
+  z.input<typeof officePress.schema> &
+  z.input<typeof officeRecruitment.schema>;
 
 type Person = NonNullable<OfficeDocument["head"]>;
 type Book = OfficeDocument["shelves"][number]["books"][number];
