@@ -1932,5 +1932,8 @@
   "content_label_people": "Staff",
   "content_label_questions": "Questions",
   "content_label_former": "Former heads",
-  "office_description_president": "The president of Hamedan University of Technology, the president's office, and the university's former presidents."
+  "content_label_lists": "Card lists",
+  "content_label_list_items": "List entries",
+  "office_description_president": "The president of Hamedan University of Technology, the president's office, and the university's former presidents.",
+  "office_description_vp_education": "The university's education and research policy, and the offices that carry it out."
 }

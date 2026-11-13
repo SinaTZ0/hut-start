@@ -5,9 +5,10 @@ import { type z, ZodObject } from "zod";
 
 import type * as officeLibrary from "#/content/office-library";
 import type * as officePresident from "#/content/office-president";
+import type * as officeVpEducation from "#/content/office-vp-education";
 import { storedPage, storedPageIds } from "#/content/pages";
 import type { Database } from "#/db/client.server";
-import { office, officeLink, officeList, officeMember, pageContent } from "#/db/schema";
+import { office, officeLink, officeList, officeListItem, officeMember, pageContent } from "#/db/schema";
 import type { LocalizedText } from "#/lib/localized-text";
 import { page, type PageId } from "#/lib/pages";
 import type { OfficeLinkIcon } from "#/orpc/office/constants";
@@ -23,7 +24,9 @@ import { m } from "#/paraglide/messages";
  * Every part a moved office's document can have, with the types its page gives it. Each page declares only the parts
  * it shows, so the document is cut down to the page's schema before it's checked.
  */
-type OfficeDocument = z.input<typeof officeLibrary.schema> & z.input<typeof officePresident.schema>;
+type OfficeDocument = z.input<typeof officeLibrary.schema> &
+  z.input<typeof officePresident.schema> &
+  z.input<typeof officeVpEducation.schema>;
 
 type Person = NonNullable<OfficeDocument["head"]>;
 
@@ -41,8 +44,12 @@ export type OfficeRows = {
   feedCategory: string | null;
   duties: LocalizedText[];
   notes: LocalizedText[];
-  /** How many card lists it has. */
-  lists: number;
+  /** Its card lists, each a section of its page. */
+  lists: {
+    id: string;
+    title: LocalizedText;
+    items: { id: string; title: LocalizedText; text: LocalizedText | null; url: string | null; image: string | null }[];
+  }[];
   faq: { question: LocalizedText; answer: LocalizedText }[];
   schedules: {
     title: LocalizedText;
@@ -70,8 +77,8 @@ type Part<Value> = { value: Value; filled: boolean };
  * schema). `newId` names what had no id of its own (a question, a table, a table's row): a uuid on the server, a
  * readable one for a page's starting document.
  *
- * @throws When the office has something its page has no place for: a part the page leaves out, or duties, notes and
- *   card lists, which no moved page has yet.
+ * @throws When the office has something its page has no place for: a part the page leaves out, or notes and the
+ *   pictures on a card list's entries (the press's covers), which no moved page has yet.
  */
 export function officeDocument({
   rows,
@@ -90,12 +97,13 @@ export function officeDocument({
   const head = rows.members.find((member) => member.role === "head");
   const staff = rows.members.filter((member) => member.role === "staff");
   const former = rows.members.filter((member) => member.role === "former");
+  // The head stands beside what the office is and does; with neither, first among the staff.
+  const hasAbout = !!rows.intro || rows.duties.length > 0;
 
   /*------ Parts no page has yet ------*/
   const unplaced = [
-    rows.duties.length > 0 && "duties",
     rows.notes.length > 0 && "notes",
-    rows.lists > 0 && "card lists",
+    rows.lists.some((list) => list.items.some((item) => item.image)) && "pictures on card lists",
   ].filter(Boolean);
   if (unplaced.length > 0) {
     throw new Error(`${rows.pageId} has ${unplaced.join(", ")}, which no moved office's document has a place for yet`);
@@ -125,7 +133,19 @@ export function officeDocument({
       filled: rows.links.length > 0,
     },
     about: { value: { title: both(m.office_about_title), intro: rows.intro }, filled: !!rows.intro },
+    duties: {
+      value: { title: both(m.office_duties_title), items: rows.duties },
+      filled: rows.duties.length > 0,
+    },
     head: { value: head ? person(head) : null, filled: !!head },
+    lists: {
+      value: rows.lists.map((list) => ({
+        id: list.id,
+        title: list.title,
+        items: list.items.map(({ id, title, text, url }) => ({ id, title, text, href: url })),
+      })),
+      filled: rows.lists.length > 0,
+    },
     notices: { value: { title: both(m.office_notices_title) }, filled: !!rows.feedCategory },
     hours: {
       value: {
@@ -153,8 +173,8 @@ export function officeDocument({
     files: { value: rows.files, filled: rows.files.length > 0 },
     people: {
       value: {
-        // With no intro, the head leads the roster, and the heading says so.
-        title: both(head && !rows.intro ? m.office_people_with_head_title : m.office_people_title),
+        // With nothing about the office, the head leads the roster, and the heading says so.
+        title: both(head && !hasAbout ? m.office_people_with_head_title : m.office_people_title),
         staff: staff.map(person),
       },
       filled: staff.length > 0,
@@ -225,15 +245,40 @@ export async function moveOffices({ db }: { db: Database }): Promise<number> {
     const [members, links, lists] = await Promise.all([
       db.select().from(officeMember).where(eq(officeMember.officeId, record.id)).orderBy(asc(officeMember.position)),
       db.select().from(officeLink).where(eq(officeLink.officeId, record.id)).orderBy(asc(officeLink.position)),
-      db.select({ id: officeList.id }).from(officeList).where(eq(officeList.officeId, record.id)),
+      db.select().from(officeList).where(eq(officeList.officeId, record.id)).orderBy(asc(officeList.position)),
     ]);
+    const items =
+      lists.length === 0
+        ? []
+        : await db
+            .select()
+            .from(officeListItem)
+            .where(
+              inArray(
+                officeListItem.listId,
+                lists.map((list) => list.id),
+              ),
+            )
+            .orderBy(asc(officeListItem.position));
 
     const document = officeDocument({
       keys: documentKeys(stored.schema),
       rows: {
         pageId,
         ...record,
-        lists: lists.length,
+        lists: lists.map((list) => ({
+          id: list.id,
+          title: list.title,
+          items: items
+            .filter((item) => item.listId === list.id)
+            .map((item) => ({
+              id: item.id,
+              title: item.title,
+              text: item.text,
+              url: item.url,
+              image: item.imageMediaId,
+            })),
+        })),
         members: members.map((member) => ({
           id: member.id,
           role: member.role,

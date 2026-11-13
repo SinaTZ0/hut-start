@@ -1914,5 +1914,8 @@
   "content_label_people": "کارکنان",
   "content_label_questions": "پرسش‌ها",
   "content_label_former": "رؤسای پیشین",
-  "office_description_president": "رئیس دانشگاه صنعتی همدان، دفتر ریاست و رؤسای پیشین دانشگاه."
+  "content_label_lists": "فهرست‌ها",
+  "content_label_list_items": "موارد فهرست",
+  "office_description_president": "رئیس دانشگاه صنعتی همدان، دفتر ریاست و رؤسای پیشین دانشگاه.",
+  "office_description_vp_education": "سیاست‌ها و برنامه‌های آموزشی و پژوهشی دانشگاه، و اداره‌هایی که آن‌ها را اجرا می‌کنند."
 }

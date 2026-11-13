@@ -274,6 +274,7 @@ const PAGE_LIST = [
   officePage({
     slug: "vp-education",
     title: m.office_name_vp_education,
+    description: m.office_description_vp_education,
     section: "education",
     purpose: "The vice-presidency for education and research: who runs it, what it oversees, its forms.",
   }),
