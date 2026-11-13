@@ -170,12 +170,17 @@ All eight departments' seeds convert to documents that fit (`.tmp-claude/flat-pa
 
 ### Left for step 3
 
-- **`page.list`**, for pages that list others (`/departments`, `/contact`). It's built with the first listed group to
-  move, against real documents rather than guessed ones.
+- **`page.list`**, for pages that list others (`/departments`, `/contact`). Built with the library (2026-11-14):
+  `/contact` uses it; `/departments` will when the first department moves.
 - **Adding a row with a file in one step** (a curriculum row, a labs file). `page.add` takes texts, values and choices
   only; it gains a file when the department pages need it.
+- **An add-row and a remove-row control** for the page. The server has had `page.add` and `page.remove` since step 2,
+  but no page offers them yet: rows (steps, staff, questions) are only edited, not added or taken off.
 - **Moving today's tables** into documents on the server, with a deploy step that keeps row ids, photos and uploaded
-  files. Then the `department*` and `office*` tables are dropped in a later deploy.
+  files. Offices: built (`src/db/move-offices.ts`, run by `seed pages offices`); it builds the library's shape, and
+  grows card lists, notices and former heads with the offices that have them. Departments: still to build, with EE.
+  Then the `department*` and `office*` tables, and the office seeds, are dropped in a later deploy; from then on a fresh
+  database gets each page's `initial`, whose photos are `null`.
 
 ## Step 3: Rebuilding the Pages
 
