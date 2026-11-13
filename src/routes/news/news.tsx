@@ -11,6 +11,7 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { SearchField } from "#/components/shared/search-field/search-field";
 import { useSearchText } from "#/hooks/use-search-text";
 import { formatNumber } from "#/lib/locale";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveRowLabel, KIND_LABELS, NEWS_CATEGORIES } from "#/lib/university/feed";
@@ -33,7 +34,7 @@ export const Route = createFileRoute("/_site-layout/news")({
   search: { middlewares: [stripSearchParams(newsSearchDefaults)] },
   loaderDeps: ({ search }) => search,
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(archiveQuery(deps)),
-  head: (args) => pageMeta({ args, title: m.news_title(), description: m.news_description() }),
+  head: (args) => pageMeta({ args, ...pageText("news") }),
   component: NewsPage,
 });
 

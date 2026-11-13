@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { FormPage } from "#/components/shared/form-page/form-page";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FORM_DRAWINGS } from "#/lib/university/drawings";
 import { m } from "#/paraglide/messages";
@@ -8,7 +9,7 @@ import { FeedbackForm } from "#/routes/feedback/components/feedback-form";
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/feedback")({
-  head: (args) => pageMeta({ args, title: m.feedback_title(), description: m.feedback_description() }),
+  head: (args) => pageMeta({ args, ...pageText("feedback") }),
   component: FeedbackPage,
 });
 

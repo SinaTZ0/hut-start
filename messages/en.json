@@ -1922,5 +1922,32 @@
         "": "{countText} more"
       }
     }
-  ]
+  ],
+  "office_name_president": "Office of the President",
+  "office_name_public_relations": "Public Relations",
+  "office_name_international": "International Scientific Cooperation",
+  "office_name_shahed": "Shahed and Isargar Student Affairs",
+  "office_name_incubator": "Incubator, Technology and Entrepreneurship Centre",
+  "office_name_academic_services": "Academic Services Office",
+  "office_name_graduate": "Graduate Studies Office",
+  "office_name_alumni_affairs": "Admissions and Alumni Office",
+  "office_name_sports": "Physical Education Office",
+  "office_name_online_learning": "Online Learning",
+  "office_name_continuing_education": "Continuing Education Centre",
+  "office_name_vp_education": "Vice-Presidency for Education and Research",
+  "office_name_vp_student_affairs": "Vice-Presidency for Student and Cultural Affairs",
+  "office_name_vp_admin": "Vice-Presidency for Administration and Finance",
+  "office_name_research_affairs": "Research Affairs",
+  "office_name_recruitment": "Faculty Recruitment Board",
+  "office_name_press": "University Press",
+  "office_name_library": "Central Library",
+  "office_name_industry": "Industry Liaison and Applied Research",
+  "office_name_central_lab": "Central Laboratory",
+  "office_name_welfare": "Student Welfare",
+  "office_name_dorms": "Student Housing",
+  "office_name_dining": "Dining Office",
+  "office_name_discipline": "Disciplinary Council",
+  "office_name_associations": "Scientific Associations",
+  "office_name_clubs": "Cultural Clubs",
+  "office_name_organizations": "Student Organisations"
 }

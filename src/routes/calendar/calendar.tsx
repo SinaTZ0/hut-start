@@ -10,6 +10,7 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { formatNumber } from "#/lib/locale";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { cn } from "#/lib/utils";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
@@ -49,7 +50,7 @@ const cohortOf = (value?: number): Cohort | undefined => COHORTS.find((cohort) =
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/calendar")({
   validateSearch: searchSchema,
-  head: (args) => pageMeta({ args, title: m.nav_education_calendar(), description: m.calendar_lede() }),
+  head: (args) => pageMeta({ args, ...pageText("calendar") }),
   component: CalendarPage,
 });
 

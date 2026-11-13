@@ -21,6 +21,7 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { TextLink } from "#/components/shared/text-link/text-link";
 import { formatDate, formatNumber } from "#/lib/locale";
+import { type Page, page, pageAt } from "#/lib/pages";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { officeDrawing } from "#/lib/university/drawings";
 import { NEWS_CATEGORIES } from "#/lib/university/feed";
@@ -36,10 +37,12 @@ import { FaqList } from "./components/faq-list";
 import { PeopleRoster, PersonCard } from "./components/person-card";
 import { ScheduleTables } from "./components/schedule-tables";
 import { OfficeTools } from "./components/tools";
-import { SECTION_CRUMBS } from "./content";
 
 /*===== Query =====*/
 const officeQuery = (slug: string) => orpc.office.get.queryOptions({ input: { slug } });
+
+/** The office's registry entry: its name and menu section live there (`src/lib/pages.ts`), not in its data. */
+const officeEntry = (slug: string): Page | undefined => pageAt(`/offices/${slug}`);
 
 /** What an edit here changes: this page, and the contact page's list of offices. */
 const EDIT_RELOADS = [orpc.office.get.key(), orpc.office.list.key()];
@@ -48,6 +51,8 @@ const EDIT_RELOADS = [orpc.office.get.key(), orpc.office.list.key()];
 export const Route = createFileRoute("/_site-layout/offices/$officeSlug")({
   validateSearch: z.object({ edit: editSearchParam }),
   loader: async ({ context, params }) => {
+    // An office the registry doesn't list isn't a page of the site, whatever the database holds.
+    if (!officeEntry(params.officeSlug)) throw notFound();
     try {
       return await context.queryClient.ensureQueryData(officeQuery(params.officeSlug));
     } catch (error) {
@@ -57,14 +62,16 @@ export const Route = createFileRoute("/_site-layout/offices/$officeSlug")({
   },
   head: (args) => {
     const office = args.loaderData;
-    if (!office) return pageMeta({ args, title: m.office_not_found_title(), index: false });
+    const entry = office && officeEntry(office.slug);
+    if (!office || !entry) return pageMeta({ args, title: m.office_not_found_title(), index: false });
+    const name = entry.title();
     return {
-      ...pageMeta({ args, title: office.name, description: office.lede }),
+      ...pageMeta({ args, title: name, description: office.lede }),
       scripts: [
         jsonLd({
           "@context": "https://schema.org",
           "@type": "GovernmentOffice",
-          name: office.name,
+          name,
           description: office.lede,
           url: absoluteUrl({ matches: args.matches, path: localizeHref(`/offices/${office.slug}`) }),
           parentOrganization: { "@type": "CollegeOrUniversity", name: m.site_name() },
@@ -88,8 +95,12 @@ export const Route = createFileRoute("/_site-layout/offices/$officeSlug")({
 function OfficePage() {
   const { officeSlug } = Route.useParams();
   const { data: office } = useSuspenseQuery(officeQuery(officeSlug));
-  const crumb = SECTION_CRUMBS[office.section];
   const editing = useEditing();
+  const entry = officeEntry(officeSlug);
+  // The loader already refused a slug the registry doesn't list; this only narrows the type.
+  if (!entry) throw notFound();
+  const menuSection = entry.section && page(entry.section);
+  const name = entry.title();
 
   const head = office.members.find((member) => member.role === "head");
   const staff = office.members.filter((member) => member.role === "staff");
@@ -207,8 +218,8 @@ function OfficePage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="office-title"
-        crumbs={[{ label: crumb.label(), href: crumb.href }, { label: office.name }]}
-        title={office.name}
+        crumbs={[...(menuSection ? [{ label: menuSection.title(), href: menuSection.path }] : []), { label: name }]}
+        title={name}
         lede={office.lede}
         drawing={officeDrawing(office.slug)}
       >

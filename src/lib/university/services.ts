@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { matchesSearch, searchWords } from "#/lib/persian-text";
+import { pageHref } from "#/lib/pages";
 import { m } from "#/paraglide/messages";
 
 /*===== Services =====*/
@@ -109,7 +110,7 @@ export const SERVICES: Service[] = [
     title: m.service_new_students,
     short: m.service_new_students_short,
     description: m.service_new_students_description,
-    href: "/new-students",
+    href: pageHref("new-students"),
     group: "education",
     icon: UserPlusIcon,
     priority: 3,
@@ -144,7 +145,7 @@ export const SERVICES: Service[] = [
     title: m.service_dorm,
     short: m.service_dorm_short,
     description: m.service_dorm_description,
-    href: "/offices/dorms",
+    href: pageHref("office-dorms"),
     group: "living",
     icon: BedDoubleIcon,
     priority: 2,
@@ -155,7 +156,7 @@ export const SERVICES: Service[] = [
     title: m.service_welfare,
     short: m.service_welfare_short,
     description: m.service_welfare_description,
-    href: "/offices/welfare",
+    href: pageHref("office-welfare"),
     group: "living",
     icon: CreditCardIcon,
     priority: 3,
@@ -192,7 +193,7 @@ export const SERVICES: Service[] = [
     title: m.service_counseling,
     short: m.service_counseling_short,
     description: m.service_counseling_description,
-    href: "/consultation",
+    href: pageHref("consultation"),
     group: "support",
     icon: MessagesSquareIcon,
     priority: 2,
@@ -203,7 +204,7 @@ export const SERVICES: Service[] = [
     title: m.service_student_affairs,
     short: m.service_student_affairs_short,
     description: m.service_student_affairs_description,
-    href: "/offices/vp-student-affairs",
+    href: pageHref("office-vp-student-affairs"),
     group: "support",
     icon: UsersIcon,
     priority: 3,
@@ -214,7 +215,7 @@ export const SERVICES: Service[] = [
     title: m.service_forms,
     short: m.service_forms_short,
     description: m.service_forms_description,
-    href: "/documents",
+    href: pageHref("documents"),
     group: "support",
     icon: FileTextIcon,
     priority: 2,
@@ -225,7 +226,7 @@ export const SERVICES: Service[] = [
     title: m.service_payment,
     short: m.service_payment_short,
     description: m.service_payment_description,
-    href: "/payments",
+    href: pageHref("payments"),
     group: "support",
     icon: CreditCardIcon,
     priority: 3,
@@ -261,7 +262,7 @@ export const SERVICES: Service[] = [
     short: m.service_faculty_portal_short,
     description: m.service_faculty_portal_description,
     // The old link only ever opened the list of departments; each department page lists its faculty.
-    href: "/departments",
+    href: pageHref("departments"),
     group: "staff",
     icon: PresentationIcon,
     priority: 2,

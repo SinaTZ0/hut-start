@@ -77,7 +77,7 @@ data (`args.loaderData`) for its title, description and image, so that loader re
 ## Sitemap and robots.txt
 
 - `/sitemap.xml` (`src/routes/sitemap/`) lists the pages to index, once per locale, each with `xhtml:link` alternates
-  for the others. Add each new public page to `STATIC_ENTRIES`, with its plain path.
+  for the others. Its pages are the page registry's entries marked `sitemap` ([pages.md](./pages.md)).
   Content pages add one entry per published item, read through the oRPC `client` (`src/orpc/client.ts`) from a
   procedure that returns only published items, with `lastModified` set to each item's update time. One sitemap holds
   up to 50,000 URLs.

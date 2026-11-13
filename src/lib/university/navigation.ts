@@ -1,3 +1,4 @@
+import { pageHref, pagesIn } from "#/lib/pages";
 import { m } from "#/paraglide/messages";
 
 /*===== Navigation =====*/
@@ -23,78 +24,25 @@ export type NavSection = {
 /*------ Departments ------*/
 
 /** The university's list of departments. */
-export const DEPARTMENTS_HREF = "/departments";
+export const DEPARTMENTS_HREF = pageHref("departments");
 
 /** `name` is the department's subject («مهندسی برق»), `short` the word that tells it apart («برق»). */
 export type Department = { id: string; name: () => string; short: () => string; href: string; labHref: string };
 
-/** A department's labs page. */
-const labsHref = (slug: string) => `/departments/${slug}/labs`;
-
-export const DEPARTMENTS: Department[] = [
-  {
-    id: "ee",
-    name: m.site_dept_ee,
-    short: m.site_dept_ee_short,
-    href: "/departments/ee",
-    labHref: labsHref("ee"),
-  },
-  {
-    id: "ce",
-    name: m.site_dept_ce,
-    short: m.site_dept_ce_short,
-    href: "/departments/ce",
-    labHref: labsHref("ce"),
-  },
-  {
-    id: "mech",
-    name: m.site_dept_mech,
-    short: m.site_dept_mech_short,
-    href: "/departments/mech",
-    labHref: labsHref("mech"),
-  },
-  {
-    id: "bme",
-    name: m.site_dept_bme,
-    short: m.site_dept_bme_short,
-    href: "/departments/bme",
-    labHref: labsHref("bme"),
-  },
-  {
-    id: "materials",
-    name: m.site_dept_materials,
-    short: m.site_dept_materials_short,
-    href: "/departments/materials",
-    labHref: labsHref("materials"),
-  },
-  {
-    id: "chem",
-    name: m.site_dept_chem,
-    short: m.site_dept_chem_short,
-    href: "/departments/chem",
-    labHref: labsHref("chem"),
-  },
-  {
-    id: "mining",
-    name: m.site_dept_mining,
-    short: m.site_dept_mining_short,
-    href: "/departments/mining",
-    labHref: labsHref("mining"),
-  },
-  {
-    id: "bs",
-    name: m.site_dept_bs,
-    short: m.site_dept_bs_short,
-    href: "/departments/bs",
-    labHref: labsHref("bs"),
-  },
-];
+/** The departments, in the registry's order (`src/lib/pages.ts`). */
+export const DEPARTMENTS: Department[] = pagesIn("department").map((entry) => ({
+  id: entry.path.slice(`${DEPARTMENTS_HREF}/`.length),
+  name: entry.title,
+  short: entry.short ?? entry.title,
+  href: entry.path,
+  labHref: `${entry.path}/labs`,
+}));
 
 /*------ Shared Links ------*/
 
-export const CONTACT_LINK: NavLink = { label: m.nav_contact, href: "/contact" };
-const PHONEBOOK_LINK: NavLink = { label: m.nav_about_phonebook, href: "/phonebook" };
-const RECRUITMENT_LINK: NavLink = { label: m.nav_about_recruitment, href: "/offices/recruitment" };
+export const CONTACT_LINK: NavLink = { label: m.nav_contact, href: pageHref("contact") };
+const PHONEBOOK_LINK: NavLink = { label: m.nav_about_phonebook, href: pageHref("phonebook") };
+const RECRUITMENT_LINK: NavLink = { label: m.nav_about_recruitment, href: pageHref("office-recruitment") };
 
 /** The university portal's sign-in, in the utility bar. */
 export const PORTAL_HREF = "https://hut.ac.ir/c/portal/login?p_l_id=13";
@@ -106,24 +54,24 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "about",
     title: m.nav_about,
     summary: m.nav_about_summary,
-    href: "/about",
+    href: pageHref("about"),
     groups: [
       {
         title: m.nav_about_intro,
         links: [
-          { label: m.nav_about_university, href: "/about" },
+          { label: m.nav_about_university, href: pageHref("about") },
           { label: m.nav_about_faculty, href: DEPARTMENTS_HREF },
-          { label: m.nav_about_presidents, href: "/offices/president#office-former" },
-          { label: m.nav_about_international, href: "/offices/international" },
+          { label: m.nav_about_presidents, href: `${pageHref("office-president")}#office-former` },
+          { label: m.nav_about_international, href: pageHref("office-international") },
         ],
       },
       {
         title: m.nav_about_management,
         links: [
-          { label: m.nav_about_president, href: "/offices/president" },
-          { label: m.nav_about_vp_education, href: "/offices/vp-education" },
-          { label: m.nav_about_vp_student, href: "/offices/vp-student-affairs" },
-          { label: m.nav_about_vp_admin, href: "/offices/vp-admin" },
+          { label: m.nav_about_president, href: pageHref("office-president") },
+          { label: m.nav_about_vp_education, href: pageHref("office-vp-education") },
+          { label: m.nav_about_vp_student, href: pageHref("office-vp-student-affairs") },
+          { label: m.nav_about_vp_admin, href: pageHref("office-vp-admin") },
           { label: m.nav_about_trustees, href: "https://omana.basu.ac.ir/" },
         ],
       },
@@ -132,8 +80,8 @@ export const NAV_SECTIONS: NavSection[] = [
         links: [
           CONTACT_LINK,
           PHONEBOOK_LINK,
-          { label: m.nav_about_public_relations, href: "/offices/public-relations" },
-          { label: m.news_title, href: "/news" },
+          { label: m.nav_about_public_relations, href: pageHref("office-public-relations") },
+          { label: m.news_title, href: pageHref("news") },
           RECRUITMENT_LINK,
         ],
       },
@@ -143,7 +91,7 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "education",
     title: m.nav_education,
     summary: m.nav_education_summary,
-    href: "/education",
+    href: pageHref("education"),
     groups: [
       {
         title: m.nav_education_departments,
@@ -153,17 +101,17 @@ export const NAV_SECTIONS: NavSection[] = [
       {
         title: m.nav_education_affairs,
         links: [
-          { label: m.nav_education_services, href: "/offices/academic-services" },
-          { label: m.nav_education_graduate, href: "/offices/graduate" },
-          { label: m.nav_education_admissions, href: "/offices/alumni-affairs" },
-          { label: m.nav_education_calendar, href: "/calendar" },
+          { label: m.nav_education_services, href: pageHref("office-academic-services") },
+          { label: m.nav_education_graduate, href: pageHref("office-graduate") },
+          { label: m.nav_education_admissions, href: pageHref("office-alumni-affairs") },
+          { label: m.nav_education_calendar, href: pageHref("calendar") },
         ],
       },
       {
         title: m.nav_education_open,
         links: [
-          { label: m.nav_education_online, href: "/offices/online-learning" },
-          { label: m.nav_education_continuing, href: "/offices/continuing-education" },
+          { label: m.nav_education_online, href: pageHref("office-online-learning") },
+          { label: m.nav_education_continuing, href: pageHref("office-continuing-education") },
         ],
       },
     ],
@@ -172,24 +120,24 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "research",
     title: m.nav_research,
     summary: m.nav_research_summary,
-    href: "/research",
+    href: pageHref("research"),
     groups: [
       {
         title: m.nav_research_research,
         links: [
-          { label: m.nav_research_affairs, href: "/offices/research-affairs" },
+          { label: m.nav_research_affairs, href: pageHref("office-research-affairs") },
           { label: m.nav_research_journal, href: "https://enai.hut.ac.ir/" },
-          { label: m.nav_research_press, href: "/offices/press" },
-          { label: m.nav_research_library, href: "/offices/library" },
+          { label: m.nav_research_press, href: pageHref("office-press") },
+          { label: m.nav_research_library, href: pageHref("office-library") },
         ],
       },
       {
         title: m.nav_research_technology,
         links: [
-          { label: m.nav_research_incubator, href: "/offices/incubator" },
-          { label: m.nav_research_industry, href: "/offices/industry" },
-          { label: m.nav_research_central_lab, href: "/offices/central-lab" },
-          { label: m.nav_research_labs, href: "/research" },
+          { label: m.nav_research_incubator, href: pageHref("office-incubator") },
+          { label: m.nav_research_industry, href: pageHref("office-industry") },
+          { label: m.nav_research_central_lab, href: pageHref("office-central-lab") },
+          { label: m.nav_research_labs, href: pageHref("research") },
         ],
       },
     ],
@@ -198,32 +146,32 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "campus-life",
     title: m.nav_campus_life,
     summary: m.nav_campus_life_summary,
-    href: "/campus-life",
+    href: pageHref("campus-life"),
     groups: [
       {
         title: m.nav_campus_life_welfare,
         links: [
-          { label: m.nav_campus_life_welfare_services, href: "/offices/welfare" },
-          { label: m.nav_campus_life_dorms, href: "/offices/dorms" },
-          { label: m.nav_campus_life_dining, href: "/offices/dining" },
-          { label: m.nav_campus_life_sports, href: "/offices/sports" },
+          { label: m.nav_campus_life_welfare_services, href: pageHref("office-welfare") },
+          { label: m.nav_campus_life_dorms, href: pageHref("office-dorms") },
+          { label: m.nav_campus_life_dining, href: pageHref("office-dining") },
+          { label: m.nav_campus_life_sports, href: pageHref("office-sports") },
         ],
       },
       {
         title: m.nav_campus_life_culture,
         links: [
-          { label: m.nav_campus_life_clubs, href: "/offices/clubs" },
-          { label: m.nav_campus_life_associations, href: "/offices/associations" },
-          { label: m.nav_campus_life_organizations, href: "/offices/organizations" },
-          { label: m.nav_campus_life_publications, href: "/publications" },
+          { label: m.nav_campus_life_clubs, href: pageHref("office-clubs") },
+          { label: m.nav_campus_life_associations, href: pageHref("office-associations") },
+          { label: m.nav_campus_life_organizations, href: pageHref("office-organizations") },
+          { label: m.nav_campus_life_publications, href: pageHref("publications") },
         ],
       },
       {
         title: m.nav_campus_life_support,
         links: [
-          { label: m.nav_campus_life_counseling, href: "/consultation" },
-          { label: m.nav_campus_life_discipline, href: "/offices/discipline" },
-          { label: m.nav_campus_life_shahed, href: "/offices/shahed" },
+          { label: m.nav_campus_life_counseling, href: pageHref("consultation") },
+          { label: m.nav_campus_life_discipline, href: pageHref("office-discipline") },
+          { label: m.nav_campus_life_shahed, href: pageHref("office-shahed") },
         ],
       },
     ],
@@ -232,7 +180,7 @@ export const NAV_SECTIONS: NavSection[] = [
     id: "systems",
     title: m.nav_systems,
     summary: m.nav_systems_summary,
-    href: "/services",
+    href: pageHref("services"),
     groups: [],
   },
 ];
@@ -240,16 +188,16 @@ export const NAV_SECTIONS: NavSection[] = [
 /*------ Footer ------*/
 
 /** The university's suggestions and complaints form. */
-export const SUGGESTIONS_LINK: NavLink = { label: m.nav_suggestions, href: "/feedback" };
+export const SUGGESTIONS_LINK: NavLink = { label: m.nav_suggestions, href: pageHref("feedback") };
 
 export const FOOTER_LINKS: NavLink[] = [
-  { label: m.nav_sitemap, href: "/sitemap" },
+  { label: m.nav_sitemap, href: pageHref("sitemap") },
   CONTACT_LINK,
   PHONEBOOK_LINK,
   { label: m.nav_ethics, href: "https://hut.ac.ir/documents/38165/453653/نظامنامه+اخلاق+آموزش.pdf" },
   SUGGESTIONS_LINK,
-  { label: m.nav_privacy, href: "/privacy" },
-  { label: m.nav_alumni, href: "/alumni" },
+  { label: m.nav_privacy, href: pageHref("privacy") },
+  { label: m.nav_alumni, href: pageHref("alumni") },
   RECRUITMENT_LINK,
 ];
 

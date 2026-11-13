@@ -16,6 +16,7 @@ import { ItemGroup } from "#/components/primitive/item/item";
 import { LinkRow } from "#/components/shared/link-row/link-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveHref } from "#/lib/university/feed";
@@ -31,7 +32,7 @@ const postsQuery = () => orpc.homeFeed.list.queryOptions({ input: { q: ALUMNI_SE
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/alumni")({
   loader: ({ context }) => context.queryClient.ensureQueryData(postsQuery()),
-  head: (args) => pageMeta({ args, title: m.alumni_title(), description: m.alumni_lede() }),
+  head: (args) => pageMeta({ args, ...pageText("alumni") }),
   component: AlumniPage,
 });
 

@@ -14,6 +14,7 @@ import { SectionHead } from "#/components/shared/section-head/section-head";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
 import { formatNumber } from "#/lib/locale";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PRIVACY_DRAWING } from "#/lib/university/drawings";
 import { CONTACT_LINK } from "#/lib/university/navigation";
@@ -23,7 +24,7 @@ import { STATEMENT_SECTIONS } from "#/routes/privacy/content";
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/privacy")({
-  head: (args) => pageMeta({ args, title: m.privacy_title(), description: m.privacy_description() }),
+  head: (args) => pageMeta({ args, ...pageText("privacy") }),
   component: PrivacyPage,
 });
 

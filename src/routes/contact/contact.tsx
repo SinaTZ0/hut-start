@@ -19,12 +19,13 @@ import { LinkRow } from "#/components/shared/link-row/link-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
+import { page, pageAt, pageHref, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { CONTACT } from "#/lib/university/navigation";
 import { formatPhone } from "#/lib/university/phone";
 import { orpc } from "#/orpc/client";
-import { OFFICE_SECTIONS, type OfficeSection } from "#/orpc/office/constants";
+import { OFFICE_SECTIONS } from "#/orpc/office/constants";
 import type { OfficeSummary } from "#/orpc/office/contract";
 import { m } from "#/paraglide/messages";
 
@@ -34,7 +35,7 @@ const officesQuery = () => orpc.office.list.queryOptions();
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/contact")({
   loader: ({ context }) => context.queryClient.ensureQueryData(officesQuery()),
-  head: (args) => pageMeta({ args, title: m.nav_contact(), description: m.contact_lede() }),
+  head: (args) => pageMeta({ args, ...pageText("contact") }),
   component: ContactPage,
 });
 
@@ -63,13 +64,6 @@ const WRITE_TO: { href: string; title: () => string; description: () => string; 
   },
 ];
 
-const SECTION_TITLES: Record<OfficeSection, () => string> = {
-  about: m.nav_about,
-  education: m.nav_education,
-  research: m.nav_research,
-  "campus-life": m.nav_campus_life,
-};
-
 /*===== Page =====*/
 
 /**
@@ -78,16 +72,21 @@ const SECTION_TITLES: Record<OfficeSection, () => string> = {
  */
 function ContactPage() {
   const { data: offices } = useSuspenseQuery(officesQuery());
+  // Names and menu sections are the registry's (`src/lib/pages.ts`); an office it doesn't list isn't shown.
+  const listed = offices.flatMap((office) => {
+    const entry = pageAt(`/offices/${office.slug}`);
+    return entry ? [{ ...office, name: entry.title(), section: entry.section }] : [];
+  });
   const sections = OFFICE_SECTIONS.map((section) => ({
     section,
-    offices: offices.filter((office) => office.section === section),
+    offices: listed.filter((office) => office.section === section),
   })).filter((group) => group.offices.length > 0);
 
   return (
     <>
       <PageHero
         id="contact-title"
-        crumbs={[{ label: m.nav_about(), href: "/about" }, { label: m.nav_contact() }]}
+        crumbs={[{ label: page("about").title(), href: pageHref("about") }, { label: m.nav_contact() }]}
         title={m.nav_contact()}
         lede={m.contact_lede()}
         drawing={PAGE_DRAWINGS.directory}
@@ -120,7 +119,7 @@ function ContactPage() {
           <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-2">
             {sections.map((group) => (
               <div key={group.section}>
-                <h3 className="text-h4">{SECTION_TITLES[group.section]()}</h3>
+                <h3 className="text-h4">{page(group.section).title()}</h3>
                 <ul className="mt-3">
                   {group.offices.map((office) => (
                     <OfficeRow key={office.slug} office={office} />
@@ -190,7 +189,7 @@ function ContactLines() {
 }
 
 /** An office's name, linking to its page, with its phone and email beside it. */
-function OfficeRow({ office }: { office: OfficeSummary }) {
+function OfficeRow({ office }: { office: Pick<OfficeSummary, "slug" | "name" | "phone" | "email"> }) {
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b py-4">
       <SiteLink href={`/offices/${office.slug}`} className="text-body font-semibold text-heading hover:underline">

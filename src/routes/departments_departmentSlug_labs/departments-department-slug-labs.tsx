@@ -17,6 +17,7 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
+import { pageAt } from "#/lib/pages";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { departmentDrawings } from "#/lib/university/drawings";
 import { DEPARTMENTS, DEPARTMENTS_HREF } from "#/lib/university/navigation";
@@ -31,6 +32,9 @@ import { LabPerson } from "./components/lab-person";
 // The department's own query: its page and its labs page share one cache entry.
 const departmentQuery = (slug: string) => orpc.department.get.queryOptions({ input: { slug } });
 
+/** The department's name, from its registry entry (`src/lib/pages.ts`), or nothing if the registry doesn't list it. */
+const departmentName = (slug: string): string | undefined => pageAt(`/departments/${slug}`)?.title();
+
 /** What an edit here changes: this page and the department's, and the departments index's counts. */
 const EDIT_RELOADS = [orpc.department.get.key(), orpc.department.list.key()];
 
@@ -38,6 +42,7 @@ const EDIT_RELOADS = [orpc.department.get.key(), orpc.department.list.key()];
 export const Route = createFileRoute("/_site-layout/departments/$departmentSlug/labs")({
   validateSearch: z.object({ edit: editSearchParam }),
   loader: async ({ context, params }) => {
+    if (!departmentName(params.departmentSlug)) throw notFound();
     try {
       const department = await context.queryClient.ensureQueryData(departmentQuery(params.departmentSlug));
       // A department without a labs page (no labs, no introduction) has nothing to show here.
@@ -50,9 +55,10 @@ export const Route = createFileRoute("/_site-layout/departments/$departmentSlug/
   },
   head: (args) => {
     const department = args.loaderData;
-    if (!department) return pageMeta({ args, title: m.department_not_found_title(), index: false });
-    const title = m.labs_title({ name: department.name });
-    const description = department.labsIntro[0] ?? m.labs_lede({ name: department.name });
+    const name = department && departmentName(department.slug);
+    if (!department || !name) return pageMeta({ args, title: m.department_not_found_title(), index: false });
+    const title = m.labs_title({ name });
+    const description = department.labsIntro[0] ?? m.labs_lede({ name });
     return {
       ...pageMeta({ args, title, description }),
       scripts: [
@@ -83,8 +89,11 @@ function LabsPage() {
   const people = [...department.faculty, ...department.staff];
   const supervisors = people.filter((member) => member.labRole === "supervisor");
   const experts = people.filter((member) => member.labRole === "expert");
-  const title = m.labs_title({ name: department.name });
   const editing = useEditing();
+  const name = departmentName(departmentSlug);
+  // The loader already refused a slug the registry doesn't list; this only narrows the type.
+  if (!name) throw notFound();
+  const title = m.labs_title({ name });
 
   let number = 0;
   return (
@@ -93,11 +102,11 @@ function LabsPage() {
         id="labs-title"
         crumbs={[
           { label: m.nav_education_departments(), href: DEPARTMENTS_HREF },
-          { label: department.name, href: `/departments/${department.slug}` },
+          { label: name, href: `/departments/${department.slug}` },
           { label: m.nav_research_labs() },
         ]}
         title={title}
-        lede={m.labs_lede({ name: department.name })}
+        lede={m.labs_lede({ name })}
         drawing={drawings?.lab}
       >
         <div className="flex flex-wrap gap-3">

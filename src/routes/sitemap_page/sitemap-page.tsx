@@ -4,6 +4,7 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FOOTER_LINKS, type NavGroup, NAV_SECTIONS } from "#/lib/university/navigation";
 import { SERVICES } from "#/lib/university/services";
@@ -12,7 +13,7 @@ import { m } from "#/paraglide/messages";
 /*===== Route =====*/
 // `/sitemap`; the slice isn't `sitemap/`, which is the search engines' `/sitemap.xml`.
 export const Route = createFileRoute("/_site-layout/sitemap")({
-  head: (args) => pageMeta({ args, title: m.nav_sitemap(), description: m.sitemap_lede() }),
+  head: (args) => pageMeta({ args, ...pageText("sitemap") }),
   component: SitemapPage,
 });
 

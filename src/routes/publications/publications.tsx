@@ -9,6 +9,7 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { TextLink } from "#/components/shared/text-link/text-link";
 import { formatDateParts, isoToDate } from "#/lib/locale";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveHref } from "#/lib/university/feed";
@@ -22,7 +23,7 @@ const postsQuery = () => orpc.homeFeed.list.queryOptions({ input: { q: PUBLICATI
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/publications")({
   loader: ({ context }) => context.queryClient.ensureQueryData(postsQuery()),
-  head: (args) => pageMeta({ args, title: m.nav_campus_life_publications(), description: m.publications_lede() }),
+  head: (args) => pageMeta({ args, ...pageText("publications") }),
   component: PublicationsPage,
 });
 

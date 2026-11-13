@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { PAGES } from "#/lib/pages";
 import { SITE_ORIGIN } from "#/lib/site.server";
 import { client } from "#/orpc/client";
 import { type Locale, localizeHref, locales } from "#/paraglide/runtime";
@@ -6,53 +7,29 @@ import { type Locale, localizeHref, locales } from "#/paraglide/runtime";
 /*===== Entries =====*/
 type SitemapEntry = { path: string; lastModified?: Date };
 
-// Every public page meant for search results, by its plain path (no locale prefix). Pages with
-// `pageMeta({ index: false })` stay out.
-const STATIC_ENTRIES: SitemapEntry[] = [
-  { path: "/" },
-  { path: "/feedback" },
-  { path: "/consultation" },
-  { path: "/privacy" },
-  { path: "/about" },
-  { path: "/education" },
-  { path: "/research" },
-  { path: "/campus-life" },
-  { path: "/departments" },
-  { path: "/services" },
-  { path: "/payments" },
-  { path: "/sitemap" },
-  { path: "/phonebook" },
-  { path: "/documents" },
-  { path: "/news" },
-  { path: "/contact" },
-  { path: "/publications" },
-  { path: "/alumni" },
-  { path: "/calendar" },
-  { path: "/new-students" },
-];
-
 /*===== sitemap.xml =====*/
 /**
  * `GET /sitemap.xml`: the pages search engines should list, for `robots.txt` to point at. Each page is listed once per
  * locale, and each listing names the page in every locale (`xhtml:link`), as `hreflang` does in the page's head.
  *
- * Content pages (articles, products) add one entry each here, read through the oRPC `client` (`#/orpc/client`) from a
+ * Pages are the registry's (`src/lib/pages.ts`) marked `sitemap`. Content items (articles) add one entry each here, read through the oRPC `client` (`#/orpc/client`) from a
  * procedure that returns only published items, with `lastModified` from their update time (`docs/frontend/seo.md`).
  */
 async function handleGet() {
+  // The pages come from the registry; the database only says when a department or office last changed. Until their
+  // content moves to the page store (docs/future-plan/flat-pages/plan.md), that's the only place that knows.
   const [departments, offices] = await Promise.all([client.department.list(), client.office.list()]);
-  const entries: SitemapEntry[] = [
-    ...STATIC_ENTRIES,
-    ...departments.map((department) => ({
-      path: `/departments/${department.slug}`,
-      lastModified: department.updatedAt,
-    })),
-    ...departments.map((department) => ({
-      path: `/departments/${department.slug}/labs`,
-      lastModified: department.updatedAt,
-    })),
-    ...offices.map((office) => ({ path: `/offices/${office.slug}`, lastModified: office.updatedAt })),
-  ];
+  const updatedAt = new Map<string, Date>([
+    ...departments.flatMap((department) => [
+      [`/departments/${department.slug}`, department.updatedAt] as const,
+      [`/departments/${department.slug}/labs`, department.updatedAt] as const,
+    ]),
+    ...offices.map((office) => [`/offices/${office.slug}`, office.updatedAt] as const),
+  ]);
+  const entries: SitemapEntry[] = PAGES.filter((entry) => entry.sitemap).map((entry) => ({
+    path: entry.path,
+    lastModified: updatedAt.get(entry.path),
+  }));
 
   const urls = entries.flatMap(({ path, lastModified }) => {
     const lastmod = lastModified ? `<lastmod>${lastModified.toISOString()}</lastmod>` : "";

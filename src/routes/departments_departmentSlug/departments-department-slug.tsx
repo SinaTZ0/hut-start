@@ -4,6 +4,7 @@ import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-ro
 
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { TextLink } from "#/components/shared/text-link/text-link";
+import { pageAt } from "#/lib/pages";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { DEPARTMENTS_HREF } from "#/lib/university/navigation";
 import { orpc } from "#/orpc/client";
@@ -23,6 +24,9 @@ import { departmentSearchDefaults, departmentSearchSchema, type RankFilter } fro
 /*===== Query =====*/
 const departmentQuery = (slug: string) => orpc.department.get.queryOptions({ input: { slug } });
 
+/** The department's name, from its registry entry (`src/lib/pages.ts`), or nothing if the registry doesn't list it. */
+const departmentName = (slug: string): string | undefined => pageAt(`/departments/${slug}`)?.title();
+
 /** What an edit here changes: this page and its labs page, and the departments index's counts. */
 const EDIT_RELOADS = [orpc.department.get.key(), orpc.department.list.key()];
 
@@ -33,6 +37,8 @@ export const Route = createFileRoute("/_site-layout/departments/$departmentSlug"
   search: { middlewares: [stripSearchParams(departmentSearchDefaults)] },
   // Returns the department as well as caching it, for `head`. An unknown slug is the route's not-found page.
   loader: async ({ context, params }) => {
+    // A department the registry doesn't list isn't a page of the site, whatever the database holds.
+    if (!departmentName(params.departmentSlug)) throw notFound();
     try {
       return await context.queryClient.ensureQueryData(departmentQuery(params.departmentSlug));
     } catch (error) {
@@ -42,9 +48,10 @@ export const Route = createFileRoute("/_site-layout/departments/$departmentSlug"
   },
   head: (args) => {
     const department = args.loaderData;
-    if (!department) return pageMeta({ args, title: m.department_not_found_title(), index: false });
+    const name = department && departmentName(department.slug);
+    if (!department || !name) return pageMeta({ args, title: m.department_not_found_title(), index: false });
 
-    const title = m.department_title({ name: department.name });
+    const title = m.department_title({ name });
     return {
       ...pageMeta({ args, title, description: department.lede }),
       scripts: [
@@ -77,6 +84,9 @@ function DepartmentPage() {
   const { data: department } = useSuspenseQuery(departmentQuery(departmentSlug));
   const drawings = departmentDrawings(department.slug);
   const editing = useEditing();
+  const name = departmentName(departmentSlug);
+  // The loader already refused a slug the registry doesn't list; this only narrows the type.
+  if (!name) throw notFound();
 
   // A filter, not a new page: no history entry and no jump to the top.
   const changeRank = (next: RankFilter) =>
@@ -84,7 +94,7 @@ function DepartmentPage() {
 
   return (
     <EditablePage reloads={EDIT_RELOADS}>
-      <Hero department={department} drawings={drawings} />
+      <Hero department={department} name={name} drawings={drawings} />
       <About department={department} />
       {department.fields.length > 0 && <Fields fields={department.fields} drawings={drawings} />}
       <Faculty department={department} rank={rank} onRankChange={changeRank} />

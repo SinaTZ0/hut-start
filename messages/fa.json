@@ -1904,5 +1904,32 @@
         "": "{countText} پاسخ دیگر"
       }
     }
-  ]
+  ],
+  "office_name_president": "ریاست دانشگاه",
+  "office_name_public_relations": "اداره روابط عمومی",
+  "office_name_international": "اداره همکاری‌های علمی بین‌المللی",
+  "office_name_shahed": "اداره امور دانشجویان شاهد و ایثارگر",
+  "office_name_incubator": "مرکز رشد، فناوری و کارآفرینی",
+  "office_name_academic_services": "اداره امور خدمات آموزشی",
+  "office_name_graduate": "اداره تحصیلات تکمیلی",
+  "office_name_alumni_affairs": "اداره پذیرش و دانش‌آموختگان",
+  "office_name_sports": "اداره تربیت بدنی",
+  "office_name_online_learning": "آموزش مجازی",
+  "office_name_continuing_education": "مرکز آموزش‌های آزاد و مجازی",
+  "office_name_vp_education": "معاونت آموزشی و پژوهشی",
+  "office_name_vp_student_affairs": "معاونت دانشجویی و فرهنگی",
+  "office_name_vp_admin": "معاونت اداری و مالی",
+  "office_name_research_affairs": "مدیریت امور پژوهشی",
+  "office_name_recruitment": "هیئت اجرایی جذب اعضای هیئت علمی",
+  "office_name_press": "اداره انتشارات",
+  "office_name_library": "کتابخانه مرکزی",
+  "office_name_industry": "گروه تحقیقات کاربردی و ارتباط با صنعت",
+  "office_name_central_lab": "آزمایشگاه مرکزی",
+  "office_name_welfare": "خدمات رفاهی دانشجویی",
+  "office_name_dorms": "اداره خوابگاه‌ها",
+  "office_name_dining": "اداره تغذیه",
+  "office_name_discipline": "شورای انضباطی",
+  "office_name_associations": "انجمن‌های علمی",
+  "office_name_clubs": "کانون‌های فرهنگی",
+  "office_name_organizations": "تشکل‌های دانشجویی"
 }

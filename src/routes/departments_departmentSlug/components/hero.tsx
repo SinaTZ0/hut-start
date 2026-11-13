@@ -26,7 +26,16 @@ import { Editable } from "#/components/shared/editable/editable";
  * The department's name over its signature drawing, with the lede, the two ways into the page, and its figures set as
  * dimension lines.
  */
-export function Hero({ department, drawings }: { department: Department; drawings: Drawings | null }) {
+export function Hero({
+  department,
+  name,
+  drawings,
+}: {
+  department: Department;
+  /** From the page registry, not the department's data. */
+  name: string;
+  drawings: Drawings | null;
+}) {
   const editing = useEditing();
   const tracks = department.fields.flatMap((field) => field.tracks);
   const figures = [
@@ -65,7 +74,7 @@ export function Hero({ department, drawings }: { department: Department; drawing
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{department.name}</BreadcrumbPage>
+              <BreadcrumbPage>{name}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
@@ -73,7 +82,7 @@ export function Hero({ department, drawings }: { department: Department; drawing
         {/*===== Title =====*/}
         <div className="mt-10 max-w-3xl md:mt-16">
           <h1 id="department-title" className="text-display-xl">
-            {department.name}
+            {name}
           </h1>
           <p className="mt-8 max-w-xl text-body-lg text-muted-foreground">{department.lede}</p>
 

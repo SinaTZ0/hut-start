@@ -12,6 +12,7 @@ decide. The `notes` route (`src/routes/notes/`) is the worked example.
 | [frontend/search-params.md](./frontend/search-params.md)       | URL state                                                  |
 | [frontend/jotai.md](./frontend/jotai.md)                       | Shared client state                                        |
 | [frontend/view-transitions.md](./frontend/view-transitions.md) | The page fade and slide, in-page changes CSS can't animate |
+| [frontend/pages.md](./frontend/pages.md)                       | The page registry, page groups, adding a page              |
 | [frontend/seo.md](./frontend/seo.md)                           | Page meta, link previews, what to index, the sitemap       |
 | [frontend/i18n.md](./frontend/i18n.md)                         | Messages, Persian and English, direction, numbers, dates   |
 | [frontend/editable-pages.md](./frontend/editable-pages.md)     | Letting an admin change a page's content from the page     |
@@ -24,13 +25,13 @@ decide. The `notes` route (`src/routes/notes/`) is the worked example.
 1. **Design**: decide what the page is for and design it around its real content. Read
    [app-identity.md](./frontend/app-identity.md) for the mood and tone. The existing pages, primitives and tokens are
    a starting point, not a template to repeat: if the design needs something they don't do, change them.
-2. **Route and data**: register the route in `routes.ts` and create its flat slice folder with a `createFileRoute`
+2. **Route and data**: add the page to the page registry ([pages.md](./frontend/pages.md)), register the route in `routes.ts` and create its flat slice folder with a `createFileRoute`
    file ([architecture.md](./frontend/architecture.md) → Route Slices). If it needs a signed-in user, put it under a
    guarded layout (`notes_layout`), and read the viewer from route context with `Route.useRouteContext()`. Fill the
    Query cache in the `loader` with `context.queryClient.ensureQueryData(orpc.<feature>.<procedure>.queryOptions())`,
    and read the same options in the component with `useSuspenseQuery` ([data-loading.md](./frontend/data-loading.md)).
-   Set the page's tags in `head` with `pageMeta(...)` ([seo.md](./frontend/seo.md)), with its title and description
-   as messages.
+   Set the page's tags in `head` with `pageMeta({ args, ...pageText("<id>") })` ([seo.md](./frontend/seo.md)), its
+   title and description being the registry's messages.
    - The page's data comes from oRPC procedures. If one it needs doesn't exist yet, add it first with
      [backend-flow.md](./backend-flow.md).
    - Shareable view state (filters, tabs, pagination) goes in the URL through the route's `validateSearch`

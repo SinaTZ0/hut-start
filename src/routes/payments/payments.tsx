@@ -2,6 +2,7 @@ import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
 import { useCallback } from "react";
 
 import { LinkHub } from "#/components/shared/link-hub/link-hub";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
@@ -12,7 +13,7 @@ import { m } from "#/paraglide/messages";
 export const Route = createFileRoute("/_site-layout/payments")({
   validateSearch: listSearchSchema,
   search: { middlewares: [stripSearchParams(listSearchDefaults)] },
-  head: (args) => pageMeta({ args, title: m.payments_title(), description: m.payments_description() }),
+  head: (args) => pageMeta({ args, ...pageText("payments") }),
   component: PaymentsPage,
 });
 

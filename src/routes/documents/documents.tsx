@@ -23,6 +23,7 @@ import { useSearchText } from "#/hooks/use-search-text";
 import { formatDate, formatNumber } from "#/lib/locale";
 import { matchesSearch, searchWords } from "#/lib/persian-text";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { cn } from "#/lib/utils";
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/_site-layout/documents")({
   validateSearch: listSearchSchema.pick({ q: true }),
   search: { middlewares: [stripSearchParams({ q: listSearchDefaults.q })] },
   loader: ({ context }) => context.queryClient.ensureQueryData(formsQuery()),
-  head: (args) => pageMeta({ args, title: m.service_forms(), description: m.forms_description() }),
+  head: (args) => pageMeta({ args, ...pageText("documents") }),
   component: DocumentsPage,
 });
 

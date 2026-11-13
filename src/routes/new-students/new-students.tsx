@@ -7,6 +7,7 @@ import { NoticeList } from "#/components/shared/notice-list/notice-list";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { TextLink } from "#/components/shared/text-link/text-link";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { NEW_STUDENTS_DRAWING } from "#/lib/university/drawings";
 import { orpc } from "#/orpc/client";
@@ -19,7 +20,7 @@ const newStudentPostsQuery = () => orpc.homeFeed.newStudents.queryOptions();
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/new-students")({
   loader: ({ context }) => context.queryClient.ensureQueryData(newStudentPostsQuery()),
-  head: (args) => pageMeta({ args, title: m.new_students_title(), description: m.new_students_lede() }),
+  head: (args) => pageMeta({ args, ...pageText("new-students") }),
   component: NewStudentsPage,
 });
 

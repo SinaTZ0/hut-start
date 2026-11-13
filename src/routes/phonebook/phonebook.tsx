@@ -11,6 +11,7 @@ import { useSearchText } from "#/hooks/use-search-text";
 import { formatDate } from "#/lib/locale";
 import { matchesSearch, searchWords } from "#/lib/persian-text";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { formatPhone } from "#/lib/university/phone";
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_site-layout/phonebook")({
   validateSearch: listSearchSchema,
   search: { middlewares: [stripSearchParams(listSearchDefaults)] },
   loader: ({ context }) => context.queryClient.ensureQueryData(phonebookQuery()),
-  head: (args) => pageMeta({ args, title: m.nav_about_phonebook(), description: m.phonebook_description() }),
+  head: (args) => pageMeta({ args, ...pageText("phonebook") }),
   component: PhonebookPage,
 });
 

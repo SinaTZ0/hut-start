@@ -4,6 +4,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DepartmentGrid } from "#/components/shared/department-grid/department-grid";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
+import { pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { NAV_DRAWINGS } from "#/lib/university/drawings";
 import { orpc } from "#/orpc/client";
@@ -15,7 +16,7 @@ const departmentsQuery = orpc.department.list.queryOptions();
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/departments")({
-  head: (args) => pageMeta({ args, title: m.nav_education_departments(), description: m.departments_lede() }),
+  head: (args) => pageMeta({ args, ...pageText("departments") }),
   loader: ({ context }) => context.queryClient.ensureQueryData(departmentsQuery),
   component: DepartmentsPage,
 });
