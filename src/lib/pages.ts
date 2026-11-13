@@ -207,6 +207,7 @@ const PAGE_LIST = [
   officePage({
     slug: "president",
     title: m.office_name_president,
+    description: m.office_description_president,
     section: "about",
     purpose: "The president's office: the president, the office's staff and the former presidents.",
   }),

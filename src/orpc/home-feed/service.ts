@@ -34,6 +34,7 @@ import {
   findArticlesByUrl,
   findArticlesWithoutPage,
   findArticleWithPage,
+  findLatestInCategory,
   findNewestWrittenArticles,
   findPlacedArticleIds,
   findPlacedArticles,
@@ -170,6 +171,21 @@ const NEW_STUDENT_POSTS_SHOWN = 8;
 /** The newest posts for new students, for `/new-students`. */
 export async function listNewStudentPosts({ db }: { db: Database }): Promise<FeedItem[]> {
   const rows = await findNewStudentArticles({ db, limit: NEW_STUDENT_POSTS_SHOWN });
+  return rows.map(toListedItem);
+}
+
+/*===== One Category =====*/
+const CATEGORY_POSTS_SHOWN = 5;
+
+/** The newest posts of one category, for an office page's notices. */
+export async function listLatestInCategory({
+  db,
+  category,
+}: {
+  db: Database;
+  category: FeedCategory;
+}): Promise<FeedItem[]> {
+  const rows = await findLatestInCategory({ db, category, limit: CATEGORY_POSTS_SHOWN });
   return rows.map(toListedItem);
 }
 

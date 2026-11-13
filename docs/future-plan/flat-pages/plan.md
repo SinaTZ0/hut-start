@@ -177,8 +177,9 @@ All eight departments' seeds convert to documents that fit (`.tmp-claude/flat-pa
 - **An add-row and a remove-row control** for the page. The server has had `page.add` and `page.remove` since step 2,
   but no page offers them yet: rows (steps, staff, questions) are only edited, not added or taken off.
 - **Moving today's tables** into documents on the server, with a deploy step that keeps row ids, photos and uploaded
-  files. Offices: built (`src/db/move-offices.ts`, run by `seed pages offices`); it builds the library's shape, and
-  grows card lists, notices and former heads with the offices that have them. Departments: still to build, with EE.
+  files. Offices: built (`src/db/move-offices.ts`, run by `seed pages offices`); it builds every part an office can
+  have and keeps the ones the page's schema declares, refusing an office with something its page has no place for.
+  Notices and former heads are in; card lists, duties and notes are still to add. Departments: still to build, with EE.
   Then the `department*` and `office*` tables, and the office seeds, are dropped in a later deploy; from then on a fresh
   database gets each page's `initial`, whose photos are `null`.
 
@@ -193,7 +194,9 @@ Simplest first, so each move tests one new thing:
 3. **One office**: lists, contacts, FAQ, files, and `/contact` reading it. Done with the central library (people with
    photos, systems and links, hours tables, FAQ, files): its document is built from its rows by `seed pages offices`
    (`src/db/move-offices.ts`), so the server keeps its edits and photos; its files stay the forms library's, named by
-   key; `/contact` reads its numbers through `page.list`. Card lists, notices and former heads come with the next
+   key; `/contact` reads its numbers through `page.list`. The president's office followed (2026-11-14), adding
+   notices (the archive's posts of one category, through `homeFeed.latest`; the category is in the page's code) and
+   former heads (a roster of their own, each with editable years). Card lists, duties and notes come with the next
    offices that have them.
 4. **The EE department, and its labs page**: members, curriculum, files, the families' index.
 5. **The rest of the offices and departments**, by copying, once 3 and 4 are right.

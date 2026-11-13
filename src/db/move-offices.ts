@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 
 import { asc, eq, inArray, like } from "drizzle-orm";
-import type { z } from "zod";
+import { type z, ZodObject } from "zod";
 
 import type * as officeLibrary from "#/content/office-library";
+import type * as officePresident from "#/content/office-president";
 import { storedPage, storedPageIds } from "#/content/pages";
 import type { Database } from "#/db/client.server";
-import { office, officeLink, officeMember, pageContent } from "#/db/schema";
+import { office, officeLink, officeList, officeMember, pageContent } from "#/db/schema";
 import type { LocalizedText } from "#/lib/localized-text";
 import { page, type PageId } from "#/lib/pages";
 import type { OfficeLinkIcon } from "#/orpc/office/constants";
@@ -18,8 +19,11 @@ import { m } from "#/paraglide/messages";
 // rows once, keeping their ids and photos, so what an editor already changed on the server comes along. The seed's
 // `offices` part runs it, on a fresh database right after loading the offices and on the server as a deploy step.
 
-/** The shape every moved office starts from: the library's, which the others copy. */
-type OfficeDocument = z.input<typeof officeLibrary.schema>;
+/**
+ * Every part a moved office's document can have, with the types its page gives it. Each page declares only the parts
+ * it shows, so the document is cut down to the page's schema before it's checked.
+ */
+type OfficeDocument = z.input<typeof officeLibrary.schema> & z.input<typeof officePresident.schema>;
 
 type Person = NonNullable<OfficeDocument["head"]>;
 
@@ -33,13 +37,19 @@ export type OfficeRows = {
   phone: string | null;
   fax: string | null;
   email: string | null;
+  /** Whose notices it shows; the page names the category in its own code. */
+  feedCategory: string | null;
+  duties: LocalizedText[];
+  notes: LocalizedText[];
+  /** How many card lists it has. */
+  lists: number;
   faq: { question: LocalizedText; answer: LocalizedText }[];
   schedules: {
     title: LocalizedText;
     columns: LocalizedText[];
     rows: { label: LocalizedText; cells: LocalizedText[] }[];
   }[];
-  members: (Omit<Person, "id" | "photo"> & { id: string; role: string; photo: string | null })[];
+  members: (Omit<Person, "id" | "photo"> & { id: string; role: string; term: string | null; photo: string | null })[];
   links: { id: string; title: LocalizedText; description: LocalizedText | null; url: string; icon: OfficeLinkIcon }[];
   /** Its sections in the forms library, by key. */
   files: string[];
@@ -52,68 +62,125 @@ function both(message: Message): LocalizedText {
   return { fa: message({}, { locale: "fa" }), en: message({}, { locale: "en" }) };
 }
 
+/** A part of the document, and whether the office has anything in it: a page may leave out only an empty part. */
+type Part<Value> = { value: Value; filled: boolean };
+
 /**
- * An office's document from its rows. `newId` names what had no id of its own (a question, a table, a table's row): a
- * uuid on the server, a readable one for a page's starting document.
+ * An office's document from its rows, with only the parts its page declares (`keys`, the top-level keys of its
+ * schema). `newId` names what had no id of its own (a question, a table, a table's row): a uuid on the server, a
+ * readable one for a page's starting document.
  *
- * @throws When the office has former heads, which the library's shape has no place for yet.
+ * @throws When the office has something its page has no place for: a part the page leaves out, or duties, notes and
+ *   card lists, which no moved page has yet.
  */
 export function officeDocument({
   rows,
+  keys,
   newId = () => randomUUID(),
 }: {
   rows: OfficeRows;
+  keys: ReadonlySet<string>;
   newId?: (hint: string) => string;
-}): OfficeDocument {
+}): Partial<OfficeDocument> {
   const entry = page(rows.pageId);
-  const person = ({ role: _role, ...member }: OfficeRows["members"][number]): Person => ({
+  const person = ({ role: _role, term: _term, ...member }: OfficeRows["members"][number]): Person => ({
     ...member,
     photo: member.photo as Person["photo"],
   });
   const head = rows.members.find((member) => member.role === "head");
-  if (rows.members.some((member) => member.role === "former")) {
-    throw new Error(`${rows.pageId} lists former heads, which its document has no place for yet`);
+  const staff = rows.members.filter((member) => member.role === "staff");
+  const former = rows.members.filter((member) => member.role === "former");
+
+  /*------ Parts no page has yet ------*/
+  const unplaced = [
+    rows.duties.length > 0 && "duties",
+    rows.notes.length > 0 && "notes",
+    rows.lists > 0 && "card lists",
+  ].filter(Boolean);
+  if (unplaced.length > 0) {
+    throw new Error(`${rows.pageId} has ${unplaced.join(", ")}, which no moved office's document has a place for yet`);
   }
 
-  return {
+  /*------ Parts ------*/
+  const parts: { [Key in keyof OfficeDocument]-?: Part<OfficeDocument[Key]> } = {
     // The registry's name, which the page showed as its heading until now.
-    title: both(entry.title as Message),
-    lede: rows.lede,
-    contact: { phone: rows.phone, fax: rows.fax, email: rows.email, place: rows.place, hours: rows.hours },
-    tools: {
-      title: both(m.office_tools_title),
-      systemsTitle: both(m.office_tools_systems),
-      systems: rows.links.flatMap(({ id, icon, title, description, url }) =>
-        description ? [{ id, icon, title, description, href: url }] : [],
-      ),
-      linksTitle: both(m.office_tools_links),
-      links: rows.links.flatMap(({ id, icon, title, description, url }) =>
-        description ? [] : [{ id, icon, title, href: url }],
-      ),
+    title: { value: both(entry.title as Message), filled: true },
+    lede: { value: rows.lede, filled: true },
+    contact: {
+      value: { phone: rows.phone, fax: rows.fax, email: rows.email, place: rows.place, hours: rows.hours },
+      filled: true,
     },
-    about: { title: both(m.office_about_title), intro: rows.intro },
-    head: head ? person(head) : null,
+    tools: {
+      value: {
+        title: both(m.office_tools_title),
+        systemsTitle: both(m.office_tools_systems),
+        systems: rows.links.flatMap(({ id, icon, title, description, url }) =>
+          description ? [{ id, icon, title, description, href: url }] : [],
+        ),
+        linksTitle: both(m.office_tools_links),
+        links: rows.links.flatMap(({ id, icon, title, description, url }) =>
+          description ? [] : [{ id, icon, title, href: url }],
+        ),
+      },
+      filled: rows.links.length > 0,
+    },
+    about: { value: { title: both(m.office_about_title), intro: rows.intro }, filled: !!rows.intro },
+    head: { value: head ? person(head) : null, filled: !!head },
+    notices: { value: { title: both(m.office_notices_title) }, filled: !!rows.feedCategory },
     hours: {
-      title: both(m.office_hours_title),
-      tables: rows.schedules.map((table) => ({
-        id: newId(table.title.en ?? table.title.fa),
-        title: table.title,
-        corner: both(m.office_schedule_service),
-        columns: table.columns,
-        rows: table.rows.map((row) => ({ id: newId(row.label.en ?? row.label.fa), ...row })),
-      })),
+      value: {
+        title: both(m.office_hours_title),
+        tables: rows.schedules.map((table) => ({
+          id: newId(table.title.en ?? table.title.fa),
+          title: table.title,
+          corner: both(m.office_schedule_service),
+          columns: table.columns,
+          rows: table.rows.map((row) => ({ id: newId(row.label.en ?? row.label.fa), ...row })),
+        })),
+      },
+      filled: rows.schedules.length > 0,
     },
     faq: {
-      title: both(m.office_faq_title),
-      entries: rows.faq.map((question) => ({ id: newId(question.question.en ?? question.question.fa), ...question })),
+      value: {
+        title: both(m.office_faq_title),
+        entries: rows.faq.map((question) => ({
+          id: newId(question.question.en ?? question.question.fa),
+          ...question,
+        })),
+      },
+      filled: rows.faq.length > 0,
     },
-    files: rows.files,
+    files: { value: rows.files, filled: rows.files.length > 0 },
     people: {
-      // The head is beside the intro, so the roster is the staff alone.
-      title: both(m.office_people_title),
-      staff: rows.members.filter((member) => member.role === "staff").map(person),
+      value: {
+        // With no intro, the head leads the roster, and the heading says so.
+        title: both(head && !rows.intro ? m.office_people_with_head_title : m.office_people_title),
+        staff: staff.map(person),
+      },
+      filled: staff.length > 0,
+    },
+    former: {
+      value: {
+        title: both(m.office_former_title),
+        people: former.map((member) => ({ ...person(member), term: member.term })),
+      },
+      filled: former.length > 0,
     },
   };
+
+  /*------ Cut to the page ------*/
+  const document: Partial<OfficeDocument> = {};
+  for (const [key, part] of Object.entries(parts) as [keyof OfficeDocument, Part<unknown>][]) {
+    if (keys.has(key)) Object.assign(document, { [key]: part.value });
+    else if (part.filled) throw new Error(`${rows.pageId} has ${key}, which its document has no place for`);
+  }
+  return document;
+}
+
+/** The top-level keys a page's schema declares. */
+export function documentKeys(schema: z.ZodType): Set<string> {
+  if (!(schema instanceof ZodObject)) throw new Error("An office page's schema must be an object");
+  return new Set(Object.keys(schema.shape));
 }
 
 /*===== Move =====*/
@@ -155,15 +222,18 @@ export async function moveOffices({ db }: { db: Database }): Promise<number> {
     if (!record) continue;
     const stored = storedPage(pageId);
     if (!stored) continue;
-    const [members, links] = await Promise.all([
+    const [members, links, lists] = await Promise.all([
       db.select().from(officeMember).where(eq(officeMember.officeId, record.id)).orderBy(asc(officeMember.position)),
       db.select().from(officeLink).where(eq(officeLink.officeId, record.id)).orderBy(asc(officeLink.position)),
+      db.select({ id: officeList.id }).from(officeList).where(eq(officeList.officeId, record.id)),
     ]);
 
     const document = officeDocument({
+      keys: documentKeys(stored.schema),
       rows: {
         pageId,
         ...record,
+        lists: lists.length,
         members: members.map((member) => ({
           id: member.id,
           role: member.role,
@@ -175,12 +245,13 @@ export async function moveOffices({ db }: { db: Database }): Promise<number> {
           phone: member.phone,
           email: member.email,
           resumeUrl: member.resumeUrl,
+          term: member.term,
           photo: member.photoMediaId,
         })),
         links: links.map((link) => ({ ...link, icon: link.icon as OfficeLinkIcon })),
         // Which of the forms library's sections it shows is the developer's, so it comes from the page's code. The
         // library may not even be loaded yet: the seed loads it after the offices.
-        files: (stored.initial as Pick<OfficeDocument, "files">).files,
+        files: (stored.initial as Partial<Pick<OfficeDocument, "files">>).files ?? [],
       },
     });
     const checked = stored.schema.safeParse(document);

@@ -58,6 +58,7 @@ import {
   getHomeFeedProcedure,
   listArchiveProcedure,
   listNewStudentPostsProcedure,
+  listLatestInCategoryProcedure,
   syncHomeFeedProcedure,
 } from "#/orpc/home-feed/procedure";
 import { implementer } from "#/orpc/implementer.server";
@@ -160,6 +161,7 @@ export const router = implementer.router({
     article: getArticleProcedure,
     list: listArchiveProcedure,
     newStudents: listNewStudentPostsProcedure,
+    latest: listLatestInCategoryProcedure,
     sync: syncHomeFeedProcedure,
   },
   library: {

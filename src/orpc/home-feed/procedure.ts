@@ -3,7 +3,13 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { ORPCError, os } from "@orpc/server";
 
 import { env } from "#/env.server";
-import { getArticle, getHomeFeed, listArchive, listNewStudentPosts } from "#/orpc/home-feed/service";
+import {
+  getArticle,
+  getHomeFeed,
+  listArchive,
+  listLatestInCategory,
+  listNewStudentPosts,
+} from "#/orpc/home-feed/service";
 import { runHomeFeedSync } from "#/orpc/home-feed/sync.server";
 import { base } from "#/orpc/implementer.server";
 import { provideDbMiddleware } from "#/orpc/middleware/db/db.middleware";
@@ -38,6 +44,12 @@ export const listArchiveProcedure = base.homeFeed.list
 export const listNewStudentPostsProcedure = base.homeFeed.newStudents
   .use(provideDbMiddleware)
   .handler(({ context }) => listNewStudentPosts({ db: context.db }));
+
+/*===== One Category =====*/
+// Public, like the archive it reads from.
+export const listLatestInCategoryProcedure = base.homeFeed.latest
+  .use(provideDbMiddleware)
+  .handler(({ context, input }) => listLatestInCategory({ db: context.db, category: input.category }));
 
 /*===== Sync =====*/
 // Each call reads the old site, so it's limited well below the general policy. The secret is long and random, so the

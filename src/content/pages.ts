@@ -2,6 +2,7 @@ import type { z } from "zod";
 
 import * as newStudents from "#/content/new-students";
 import * as officeLibrary from "#/content/office-library";
+import * as officePresident from "#/content/office-president";
 import * as privacy from "#/content/privacy";
 import type { PageId } from "#/lib/pages";
 
@@ -12,9 +13,12 @@ import type { PageId } from "#/lib/pages";
 
 export type PageContent = { schema: z.ZodType; initial: unknown };
 
-const STORED_PAGES = { privacy, "new-students": newStudents, "office-library": officeLibrary } satisfies Partial<
-  Record<PageId, PageContent>
->;
+const STORED_PAGES = {
+  privacy,
+  "new-students": newStudents,
+  "office-president": officePresident,
+  "office-library": officeLibrary,
+} satisfies Partial<Record<PageId, PageContent>>;
 
 /** The page's content declaration, or nothing for a page whose content isn't stored (or an id that isn't a page). */
 export function storedPage(id: string): PageContent | undefined {

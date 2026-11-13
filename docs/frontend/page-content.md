@@ -127,5 +127,9 @@ An office's rows stay in the office tables until every office has moved. Moving 
    ids, photos and «last updated», and checks it against the page's schema. The commit adds a deploy step running the
    same on the server (the `how-update-server` skill).
 
-`officeDocument` builds the library's shape; an office with parts the library has no place for (former heads, card
-lists, notices) needs those added to it first.
+`officeDocument` builds every part an office can have (contacts, tools, about, head, notices, hours, questions, files,
+people, former heads) and keeps the ones the page's schema declares, so a page leaves out what it doesn't show. It
+refuses an office that has something its page has no place for, and an office with card lists, duties or notes, which
+no moved page has yet: those are added to it with the first office that has them. `/offices/library` and
+`/offices/president` are the examples; the president's shows notices (the archive's newest posts of the category its
+route names, through `homeFeed.latest`) and former presidents, each placed by years an admin edits.

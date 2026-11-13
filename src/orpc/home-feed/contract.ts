@@ -157,6 +157,12 @@ export const listArchiveContract = oc.errors(commonErrors).input(archiveInputSch
 /** The newest posts addressed to new students, for `/new-students`. */
 export const listNewStudentPostsContract = oc.errors(commonErrors).output(z.array(feedItemSchema));
 
+/** The newest posts of one category, for an office page's notices. */
+export const listLatestInCategoryContract = oc
+  .errors(commonErrors)
+  .input(z.strictObject({ category: z.enum(FEED_CATEGORIES) }))
+  .output(z.array(feedItemSchema));
+
 /**
  * Reads the old homepage now, instead of waiting for the timer. Needs the sync secret
  * (`Authorization: Bearer <HOME_FEED_SYNC_SECRET>`); without that variable set it always answers `UNAUTHORIZED`.
@@ -171,5 +177,6 @@ export const homeFeedContract = {
   article: getArticleContract,
   list: listArchiveContract,
   newStudents: listNewStudentPostsContract,
+  latest: listLatestInCategoryContract,
   sync: syncHomeFeedContract,
 };

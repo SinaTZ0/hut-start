@@ -123,6 +123,9 @@ everything the old site's three listings hold (`listing.server.ts`): اخبار,
 about 2,400 posts back to 2021. They're Liferay search pages, read newest first (`?sort=createDate-&delta=60&start=<n>`).
 Its search reads the titles and summaries in both languages.
 
+Two pages read a slice of it: `/new-students` (`homeFeed.newStudents`) and an office page that shows notices
+(`homeFeed.latest`, the five newest of one category, which the page names in its code).
+
 ```text
 timer (after the homepage) / pnpm crawl:archive
   → read each listing's first page (every page with crawl:archive)
@@ -210,7 +213,7 @@ At the cutover, when the new site's editors take over:
    `startHomeFeedSync()` call in `src/server.ts`.
 3. Remove both variables from `src/env.server.ts`, `.env.example`, `.env.production.example`, `compose.prod.yaml`,
    the deploy tool's settings registry (`tools/deploy/internal/settings/settings.go`) and `playwright.config.ts`.
-4. Keep the tables, `homeFeed.get`, `homeFeed.article`, `homeFeed.list`, `article-body.ts` and `article-text.ts` (the
+4. Keep the tables, `homeFeed.get`, `homeFeed.article`, `homeFeed.list`, `homeFeed.latest`, `article-body.ts` and `article-text.ts` (the
    cleaning the editor shares). The editor already writes the same rows, with addresses of their own (`pageId`).
 5. Decide what the home page's blocks show once the mirrored lists stop changing: `mixWritten` and `feed_placement`
    stay or go together. The old slider's slides stop with the sync: drop `findPlacedPosters`, `posterPlaces` and the
