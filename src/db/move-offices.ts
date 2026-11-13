@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { asc, eq, inArray, like } from "drizzle-orm";
 import { type z, ZodObject } from "zod";
 
+import type * as officeGraduate from "#/content/office-graduate";
 import type * as officeLibrary from "#/content/office-library";
 import type * as officePresident from "#/content/office-president";
 import type * as officeVpEducation from "#/content/office-vp-education";
@@ -26,7 +27,8 @@ import { m } from "#/paraglide/messages";
  */
 type OfficeDocument = z.input<typeof officeLibrary.schema> &
   z.input<typeof officePresident.schema> &
-  z.input<typeof officeVpEducation.schema>;
+  z.input<typeof officeVpEducation.schema> &
+  z.input<typeof officeGraduate.schema>;
 
 type Person = NonNullable<OfficeDocument["head"]>;
 
@@ -77,8 +79,8 @@ type Part<Value> = { value: Value; filled: boolean };
  * schema). `newId` names what had no id of its own (a question, a table, a table's row): a uuid on the server, a
  * readable one for a page's starting document.
  *
- * @throws When the office has something its page has no place for: a part the page leaves out, or notes and the
- *   pictures on a card list's entries (the press's covers), which no moved page has yet.
+ * @throws When the office has something its page has no place for: a part the page leaves out, or the pictures on a
+ *   card list's entries (the press's covers), which no moved page has yet.
  */
 export function officeDocument({
   rows,
@@ -101,12 +103,8 @@ export function officeDocument({
   const hasAbout = !!rows.intro || rows.duties.length > 0;
 
   /*------ Parts no page has yet ------*/
-  const unplaced = [
-    rows.notes.length > 0 && "notes",
-    rows.lists.some((list) => list.items.some((item) => item.image)) && "pictures on card lists",
-  ].filter(Boolean);
-  if (unplaced.length > 0) {
-    throw new Error(`${rows.pageId} has ${unplaced.join(", ")}, which no moved office's document has a place for yet`);
+  if (rows.lists.some((list) => list.items.some((item) => item.image))) {
+    throw new Error(`${rows.pageId} has pictures on card lists, which no moved office's document has a place for yet`);
   }
 
   /*------ Parts ------*/
@@ -147,6 +145,10 @@ export function officeDocument({
       filled: rows.lists.length > 0,
     },
     notices: { value: { title: both(m.office_notices_title) }, filled: !!rows.feedCategory },
+    notes: {
+      value: { title: both(m.office_notes_title), items: rows.notes },
+      filled: rows.notes.length > 0,
+    },
     hours: {
       value: {
         title: both(m.office_hours_title),

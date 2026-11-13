@@ -128,9 +128,9 @@ An office's rows stay in the office tables until every office has moved. Moving 
    same on the server (the `how-update-server` skill).
 
 `officeDocument` builds every part an office can have (contacts, tools, about, head, notices, hours, questions, files,
-people, former heads, duties, card lists) and keeps the ones the page's schema declares, so a page leaves out what it
-doesn't show. It refuses an office that has something its page has no place for, and an office with notes or with
-pictures on a card list's entries, which no moved page has yet: those are added to it with the first office that has
-them. `/offices/library` is the example to copy; `/offices/president` adds notices (the archive's newest posts of the
+people, former heads, duties, card lists, notes) and keeps the ones the page's schema declares, so a page leaves out
+what it doesn't show. It refuses an office that has something its page has no place for, and an office with pictures on
+a card list's entries, which no moved page has yet: those are added to it with the first office that has them. `/offices/library` is the example to copy; `/offices/president` adds notices (the archive's newest posts of the
 category its route names, through `homeFeed.latest`) and former presidents, each placed by years an admin edits;
-`/offices/vp-education` adds numbered duties and a card list.
+`/offices/vp-education` adds numbered duties and a card list; `/offices/graduate` adds notes, beside its notices or
+under their own title when there are none.

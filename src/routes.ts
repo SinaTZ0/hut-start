@@ -52,6 +52,7 @@ export const routes = rootRoute("__root.tsx", [
     // An office moved to the content store has its own route; the rest share the family one until they move.
     route("/offices/president", "offices_president/offices-president.tsx"),
     route("/offices/vp-education", "offices_vp-education/offices-vp-education.tsx"),
+    route("/offices/graduate", "offices_graduate/offices-graduate.tsx"),
     route("/offices/library", "offices_library/offices-library.tsx"),
     route("/offices/$officeSlug", "offices_officeSlug/offices-office-slug.tsx"),
     route("/departments", "departments/departments.tsx"),

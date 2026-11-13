@@ -1,6 +1,7 @@
 import type { z } from "zod";
 
 import * as newStudents from "#/content/new-students";
+import * as officeGraduate from "#/content/office-graduate";
 import * as officeLibrary from "#/content/office-library";
 import * as officePresident from "#/content/office-president";
 import * as officeVpEducation from "#/content/office-vp-education";
@@ -19,6 +20,7 @@ const STORED_PAGES = {
   "new-students": newStudents,
   "office-president": officePresident,
   "office-vp-education": officeVpEducation,
+  "office-graduate": officeGraduate,
   "office-library": officeLibrary,
 } satisfies Partial<Record<PageId, PageContent>>;
 

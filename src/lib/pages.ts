@@ -246,6 +246,7 @@ const PAGE_LIST = [
     title: m.office_name_graduate,
     section: "education",
     purpose: "Graduate studies: master's and doctoral admissions, theses and defences.",
+    description: m.office_description_graduate,
   }),
   officePage({
     slug: "alumni-affairs",

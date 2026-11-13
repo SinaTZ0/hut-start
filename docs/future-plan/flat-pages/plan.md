@@ -179,7 +179,7 @@ All eight departments' seeds convert to documents that fit (`.tmp-claude/flat-pa
 - **Moving today's tables** into documents on the server, with a deploy step that keeps row ids, photos and uploaded
   files. Offices: built (`src/db/move-offices.ts`, run by `seed pages offices`); it builds every part an office can
   have and keeps the ones the page's schema declares, refusing an office with something its page has no place for.
-  Notices, former heads, duties and card lists are in; notes and the pictures on a card list's entries (the press's
+  Notices, former heads, duties, card lists and notes are in; the pictures on a card list's entries (the press's
   covers) are still to add. Departments: still to build, with EE.
   Then the `department*` and `office*` tables, and the office seeds, are dropped in a later deploy; from then on a fresh
   database gets each page's `initial`, whose photos are `null`.
@@ -199,7 +199,8 @@ Simplest first, so each move tests one new thing:
    notices (the archive's posts of one category, through `homeFeed.latest`; the category is in the page's code) and
    former heads (a roster of their own, each with editable years). Then the vice-presidency for education, adding
    numbered duties (a list of texts, added and removed in place) and card lists (each a section; an entry's link is
-   edited in a popup). Notes and card pictures come with the next offices that have them.
+   edited in a popup). Then the graduate studies office, adding notes (beside the notices, or a section of their own
+   when there are none) beside files and notices together. Card pictures come with the press.
 4. **The EE department, and its labs page**: members, curriculum, files, the families' index.
 5. **The rest of the offices and departments**, by copying, once 3 and 4 are right.
 6. **Section landings** (about, education, research, campus-life), if they turn out to hold content worth editing.
