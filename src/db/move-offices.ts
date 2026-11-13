@@ -6,10 +6,11 @@ import { type z, ZodObject } from "zod";
 import type * as officeGraduate from "#/content/office-graduate";
 import type * as officeLibrary from "#/content/office-library";
 import type * as officePresident from "#/content/office-president";
+import type * as officePress from "#/content/office-press";
 import type * as officeVpEducation from "#/content/office-vp-education";
 import { storedPage, storedPageIds } from "#/content/pages";
 import type { Database } from "#/db/client.server";
-import { office, officeLink, officeList, officeListItem, officeMember, pageContent } from "#/db/schema";
+import { librarySection, office, officeLink, officeList, officeListItem, officeMember, pageContent } from "#/db/schema";
 import type { LocalizedText } from "#/lib/localized-text";
 import { page, type PageId } from "#/lib/pages";
 import type { OfficeLinkIcon } from "#/orpc/office/constants";
@@ -28,9 +29,11 @@ import { m } from "#/paraglide/messages";
 type OfficeDocument = z.input<typeof officeLibrary.schema> &
   z.input<typeof officePresident.schema> &
   z.input<typeof officeVpEducation.schema> &
-  z.input<typeof officeGraduate.schema>;
+  z.input<typeof officeGraduate.schema> &
+  z.input<typeof officePress.schema>;
 
 type Person = NonNullable<OfficeDocument["head"]>;
+type Book = OfficeDocument["shelves"][number]["books"][number];
 
 /** An office's rows, as the tables or the seed hold them. */
 export type OfficeRows = {
@@ -79,8 +82,7 @@ type Part<Value> = { value: Value; filled: boolean };
  * schema). `newId` names what had no id of its own (a question, a table, a table's row): a uuid on the server, a
  * readable one for a page's starting document.
  *
- * @throws When the office has something its page has no place for: a part the page leaves out, or the pictures on a
- *   card list's entries (the press's covers), which no moved page has yet.
+ * @throws When the office has something its page has no place for: a part the page leaves out.
  */
 export function officeDocument({
   rows,
@@ -101,11 +103,10 @@ export function officeDocument({
   const former = rows.members.filter((member) => member.role === "former");
   // The head stands beside what the office is and does; with neither, first among the staff.
   const hasAbout = !!rows.intro || rows.duties.length > 0;
-
-  /*------ Parts no page has yet ------*/
-  if (rows.lists.some((list) => list.items.some((item) => item.image))) {
-    throw new Error(`${rows.pageId} has pictures on card lists, which no moved office's document has a place for yet`);
-  }
+  // A card list with pictures (the press's books) is a shelf of covers; the rest stay card lists.
+  const hasPictures = (list: OfficeRows["lists"][number]) => list.items.some((item) => item.image);
+  const shelves = rows.lists.filter(hasPictures);
+  const lists = rows.lists.filter((list) => !hasPictures(list));
 
   /*------ Parts ------*/
   const parts: { [Key in keyof OfficeDocument]-?: Part<OfficeDocument[Key]> } = {
@@ -137,12 +138,26 @@ export function officeDocument({
     },
     head: { value: head ? person(head) : null, filled: !!head },
     lists: {
-      value: rows.lists.map((list) => ({
+      value: lists.map((list) => ({
         id: list.id,
         title: list.title,
         items: list.items.map(({ id, title, text, url }) => ({ id, title, text, href: url })),
       })),
-      filled: rows.lists.length > 0,
+      filled: lists.length > 0,
+    },
+    shelves: {
+      value: shelves.map((list) => ({
+        id: list.id,
+        title: list.title,
+        books: list.items.map(({ id, title, text, url, image }) => ({
+          id,
+          title,
+          text,
+          href: url,
+          cover: image as Book["cover"],
+        })),
+      })),
+      filled: shelves.length > 0,
     },
     notices: { value: { title: both(m.office_notices_title) }, filled: !!rows.feedCategory },
     notes: {
@@ -244,11 +259,21 @@ export async function moveOffices({ db }: { db: Database }): Promise<number> {
     if (!record) continue;
     const stored = storedPage(pageId);
     if (!stored) continue;
-    const [members, links, lists] = await Promise.all([
+    const [members, links, lists, sections] = await Promise.all([
       db.select().from(officeMember).where(eq(officeMember.officeId, record.id)).orderBy(asc(officeMember.position)),
       db.select().from(officeLink).where(eq(officeLink.officeId, record.id)).orderBy(asc(officeLink.position)),
       db.select().from(officeList).where(eq(officeList.officeId, record.id)).orderBy(asc(officeList.position)),
+      db.select({ key: librarySection.key }).from(librarySection).where(eq(librarySection.officeId, record.id)),
     ]);
+    // Which of the forms library's sections it shows is the developer's, so it comes from the page's code. The library
+    // may not even be loaded yet (the seed loads it after the offices); when it is, a section the office owns and the
+    // page leaves out would vanish from the page.
+    const files = (stored.initial as Partial<Pick<OfficeDocument, "files">>).files ?? [];
+    const missing = sections.filter((section) => !files.includes(section.key));
+    if (missing.length > 0) {
+      const keys = missing.map((section) => section.key).join(", ");
+      throw new Error(`The office ${slug} has the library's ${keys}, which its page's files leave out`);
+    }
     const items =
       lists.length === 0
         ? []
@@ -296,9 +321,7 @@ export async function moveOffices({ db }: { db: Database }): Promise<number> {
           photo: member.photoMediaId,
         })),
         links: links.map((link) => ({ ...link, icon: link.icon as OfficeLinkIcon })),
-        // Which of the forms library's sections it shows is the developer's, so it comes from the page's code. The
-        // library may not even be loaded yet: the seed loads it after the offices.
-        files: (stored.initial as Partial<Pick<OfficeDocument, "files">>).files ?? [],
+        files,
       },
     });
     const checked = stored.schema.safeParse(document);

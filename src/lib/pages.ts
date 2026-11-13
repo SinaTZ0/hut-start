@@ -306,6 +306,7 @@ const PAGE_LIST = [
   officePage({
     slug: "press",
     title: m.office_name_press,
+    description: m.office_description_press,
     section: "research",
     purpose: "The university press: its books and how to publish with it.",
   }),
