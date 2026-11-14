@@ -97,7 +97,9 @@ In the template's order, each a commit with its rebuilt `deploy/bin/`:
 2. **The manual split** (`8fe81aa`): the deploy tool's own manual moves out of `deployment.md` into `deploy-tool.md`,
    keeping our seed and step commands.
 3. **A deploy key** (`79e1dea`): the server clones with a read-only key of its own, so the repository can go private
-   (the user's plan) without a personal token on the server.
+   (the user's plan) without a personal token on the server. Ours adds a Deploy key action
+   (`deploy/deploy.sh deploy-key`) that moves the server's existing https clone onto a key, which the template,
+   cloning fresh, doesn't need.
 4. **The schedule** (`44355fe`, with `56996a1`, which put back what it cut from `deployment.md`):
    `deploy/deploy.sh schedule on` writes cron jobs: the database every night, the image store weekly, a restore test on
    Sundays, and an hourly check (app down, no recent backup, disk 90% full) that sends an alert

@@ -19,10 +19,11 @@ lines, the `.env` check, deploy steps and the database browser.
   8) Status            containers, health, disk
   9) Logs              pick a service, follow
  10) Email alerts      where alerts are mailed, with a test mail
- 11) Make admin        promote an account by email
- 12) Seed              the forms, phone book and news archive
- 13) Deploy steps      list them, run the pending ones
- 14) Database browser  browse and edit the database, for a set time
+ 11) Deploy key        read the repository with a key, before it goes private
+ 12) Make admin        promote an account by email
+ 13) Seed              the forms, phone book and news archive
+ 14) Deploy steps      list them, run the pending ones
+ 15) Database browser  browse and edit the database, for a set time
   0) Quit
 
   ● Project      up to date  (381286c)
@@ -105,6 +106,10 @@ no Go. `deploy/deploy.sh` only picks the binary for the machine's architecture a
 pnpm deploy:build                # amd64; --arch arm64 for an ARM server, --arch all for both
 git add tools/deploy deploy/bin
 ```
+
+`tools/deploy/repository.txt` holds the project's git URL, which the binary offers when Set up runs on a server
+with no checkout yet ([deployment.md](./deployment.md) → First Deploy). It's part of the source, so changing it needs
+a rebuild too.
 
 The build runs `go vet` and the tool's tests first, and writes `SOURCE_HASH` next to each binary. A pre-commit hook
 fails a commit that changes `tools/deploy/` without the matching binary, for every architecture that's committed. Every

@@ -30,6 +30,8 @@ With no command, a menu with the stack's status under it.
   logs [<service>]              follow a service's logs: %s
   mail [--test]                 the account alerts are mailed from and who gets them: asks, sends a test mail,
                                 saves once it arrived; --test sends another with the saved settings
+  deploy-key                    give the server a read-only key of its own to the repository, so updates
+                                keep coming once it's private; with one in use, checks that it still reads
   admin [<email>]               give an account the admin role
   seed [all]                    all loads pages and archive, in this order; without a part, on a terminal, it
                                 asks which
