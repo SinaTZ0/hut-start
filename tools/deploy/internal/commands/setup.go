@@ -113,6 +113,12 @@ func (t *Tool) Setup(args []string) error {
 		}
 	}
 
+	// Before the first build, which starts the error viewer with them.
+	ui.Step("Email alerts")
+	if err := t.setUpMailDuringSetup(); err != nil {
+		return err
+	}
+
 	// Mirrors, when this server can't reach npm's registry or Go's module proxy: probed rather than asked, since few
 	// people know whether their server can.
 	ui.Step("Package registries")

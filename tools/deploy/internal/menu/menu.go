@@ -32,6 +32,9 @@ var items = []item{
 	{"restore", "Restore", "from a backup file", func(t *commands.Tool) error { return t.Restore(nil) }},
 	{"cert", "SSL certificate", "automatic or your own files", func(t *commands.Tool) error { return t.Cert(nil) }},
 	{"status", "Status", "containers, health, disk", func(t *commands.Tool) error { return t.Status(nil) }},
+	{"mail", "Email alerts", "where alerts are mailed, with a test mail", func(t *commands.Tool) error {
+		return t.Mail(nil)
+	}},
 	{"logs", "Logs", "pick a service, follow", func(t *commands.Tool) error { return t.Logs(nil) }},
 	{"admin", "Make admin", "promote an account by email", func(t *commands.Tool) error { return t.Admin(nil) }},
 	{"seed", "Seed", "the forms, phone book and news archive", func(t *commands.Tool) error { return t.Seed(nil) }},

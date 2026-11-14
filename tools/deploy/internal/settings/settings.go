@@ -56,6 +56,14 @@ var Registry = []Setting{
 	{"ERROR_VIEWER_PUBLIC_KEY", "secret:16", Stack},
 	{"ERROR_VIEWER_ADMIN_PASSWORD", "password:12", Stack},
 	{"ERROR_VIEWER_SESSION_SECRET", "secret:32:32", Stack},
+	// The mail alerts: written and tested by `deploy/deploy.sh mail` (commands/mail.go), which checks each value.
+	{"ALERT_SMTP_HOST", "optional", Stack},
+	{"ALERT_SMTP_PORT", "optional", Stack},
+	{"ALERT_SMTP_SECURITY", "optional", Stack},
+	{"ALERT_SMTP_USER", "optional", Stack},
+	{"ALERT_SMTP_PASSWORD", "optional", Stack},
+	{"ALERT_EMAIL_FROM", "optional", Stack},
+	{"ALERT_EMAIL_TO", "optional", Stack},
 	{"SENTRY_DSN", "derived", Stack},
 	{"GOPROXY", "optional", Stack},
 	{"NPM_REGISTRY", "registry", Stack},
@@ -74,6 +82,7 @@ var Registry = []Setting{
 	{"LOG_SLOW_REQUEST_MS", "int", Stack},
 	{"LOG_SLOW_QUERY_MS", "int", Stack},
 	{"LOG_QUERY_PARAMS", "optional", Stack},
+	{"ERROR_VIEWER_MAX_DB_MB", "int", Stack},
 }
 
 // Lookup finds a key's entry.

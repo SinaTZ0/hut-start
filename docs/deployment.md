@@ -42,10 +42,11 @@ gets the `admin` key.
   7) SSL certificate   automatic or your own files
   8) Status            containers, health, disk
   9) Logs              pick a service, follow
- 10) Make admin        promote an account by email
- 11) Seed              the forms, phone book and news archive
- 12) Deploy steps      list them, run the pending ones
- 13) Database browser  browse and edit the database, for a set time
+ 10) Email alerts      where alerts are mailed, with a test mail
+ 11) Make admin        promote an account by email
+ 12) Seed              the forms, phone book and news archive
+ 13) Deploy steps      list them, run the pending ones
+ 14) Database browser  browse and edit the database, for a set time
   0) Quit
 
   ● Project      up to date  (381286c)
@@ -57,14 +58,15 @@ gets the `admin` key.
   ● Ports        80 ✓  443 ✓  (Caddy)
   ● SSL          automatic (Let's Encrypt)
   ● Last backup  2026-10-15 03:00  (1 day ago)
+  ● Alerts       by email to admin@example.com
 ```
 
 Green is fine, yellow needs attention (commits to pull, an edit to apply, a certificate under 30 days, a backup older
-than a week, an open database browser), red is missing or broken. **Project** compares the checkout with its upstream
-branch. **App** is the version the app container runs and its health, yellow when it isn't the checkout's (Rolling
-Back below). **Settings** says whether `.env` is complete and whether the running stack uses it (Settings below).
-**Steps** says whether every deploy step ran: yellow when some wait for the next deploy, red when one stopped partway
-(Deploy Steps below).
+than a week, alerts that are off, an open database browser), red is missing or broken. **Project** compares the
+checkout with its upstream branch. **App** is the version the app container runs and its health, yellow when it isn't
+the checkout's (Rolling Back below). **Settings** says whether `.env` is complete and whether the running stack uses it
+(Settings below). **Steps** says whether every deploy step ran: yellow when some wait for the next deploy, red when one
+stopped partway (Deploy Steps below).
 **Site** and **Errors** request `/healthz` from outside, through Caddy. **Ports** says whether Caddy holds 80 and 443,
 or what else does. **pgweb** appears only while the database browser is open, with the time it has left (Database
 Browser below). Before setup, only Set up is available; after it, everything else.
@@ -228,9 +230,44 @@ doesn't match). The viewer also prints it in its log at startup
 Settings → Apply does: the server reads it at startup, but the browser bundle has it baked in at build time.
 
 Until `SENTRY_DSN` is set, nothing is reported; errors are still in the logs. The viewer keeps its SQLite file in the
-`error-viewer-data` volume, separate from the app's backups, and deletes events older than 30 days or beyond the
-newest 50 000 (`RETENTION_DAYS`, `MAX_EVENTS` in `tools/error-viewer/README.md`). Losing the volume loses error
-history, nothing else.
+`error-viewer-data` volume, separate from the app's backups. It deletes events older than 30 days or beyond the
+newest 50 000, and the oldest ones once the file passes 1 GB (`ERROR_VIEWER_MAX_DB_MB` in `.env`, in MB), so it can't
+fill the disk. Losing the volume loses error history, nothing else.
+
+**Release.** Each build carries the commit it was made from (`APP_RELEASE`, set by the deploy tool for the build), and
+the viewer shows it on every event: `release:<commit>` in its search box lists what one build reported. A build
+started by hand has none unless you pass it: `APP_RELEASE=$(git rev-parse --short=7 HEAD) docker compose … build`.
+
+**Browser stacks.** The app keeps its client source maps next to the built files, and the viewer reads them from the
+app inside the stack (`SOURCEMAP_ORIGIN`) to show a browser error's stack as source files and lines. The maps hold the
+source, so Caddy answers `404` for every `.map` path from outside, a trailing `/` included, since the app serves
+the map there too (`deploy/Caddyfile`). Keep that rule if you change the Caddyfile, and add the same to any other
+proxy you put in front of the app.
+
+**Notifications.** With email alerts set up (Alerts by Email below), the viewer mails the alert addresses when a kind
+of error shows up that is new, or back after six hours of silence: the title, where it happened and the link to the
+event. At most five at once, then one a minute. The mail leaves the server: an error's title can hold whatever the
+error message held. Without them it sends nothing.
+
+### Alerts by Email
+
+Alerts go by email from an account on a mail server: the university gives the site one. The error viewer mails each
+new kind of error; the deploy tool will mail its own (a failed backup) once backups are scheduled. Both send over SMTP
+themselves, with no mail service in between.
+
+Set it up from the menu's **Email alerts** (`deploy/deploy.sh mail`), never by editing `.env`. It asks for the mail
+server, its security (`starttls` on port 587, the usual one; `tls` on 465; `none` on 25, for a relay inside the
+network, which never gets a password), the port, the account and its password, the address mail is sent from, and who
+gets it (several addresses, separated by commas). It then sends a test mail, and saves the settings only once you say
+it arrived; then it restarts the error viewer with them, which needs no Apply. Run again, it shows where alerts go and
+offers to change them, send another test mail, or turn them off. Set up offers it before the first build, and the
+**Alerts** status line says whether they're on. `deploy/deploy.sh mail --test` sends a test mail with the saved
+settings, from a script too.
+
+The settings are `ALERT_SMTP_HOST`, `ALERT_SMTP_PORT`, `ALERT_SMTP_SECURITY`, `ALERT_SMTP_USER`,
+`ALERT_SMTP_PASSWORD`, `ALERT_EMAIL_FROM` and `ALERT_EMAIL_TO`. The password is kept base64-encoded, so a `$`, `#`,
+quote or space in it reaches the error viewer as typed (Compose would read them itself). Without the settings, alerts
+show only in the logs and the status lines.
 
 ## Package Registries
 

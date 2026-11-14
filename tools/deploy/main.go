@@ -56,6 +56,7 @@ func main() {
 		"seed":     t.Seed,
 		"steps":    t.Steps,
 		"pgweb":    t.Pgweb,
+		"mail":     t.Mail,
 	}[command]
 	if run == nil {
 		commands.Help(ui.Err)

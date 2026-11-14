@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -22,16 +23,21 @@ import (
 /*===== Configuration =====*/
 
 type config struct {
-	ListenAddr    string
-	DataDir       string
-	ProjectID     string
-	PublicKey     string
-	AdminPassword string
-	SessionSecret string
-	AllowedOrigin string
-	BaseURL       *url.URL
-	RetentionDays int
-	MaxEvents     int
+	ListenAddr     string
+	DataDir        string
+	ProjectID      string
+	PublicKey      string
+	AdminPassword  string
+	SessionSecret  string
+	AllowedOrigin  string
+	BaseURL        *url.URL
+	RetentionDays  int
+	MaxEvents      int
+	MaxDBMegabytes int
+	// Optional: where the app serves its client source maps, and the mail account that announces new kinds of errors
+	// (nil without SMTP_HOST).
+	SourcemapOrigin *url.URL
+	Mail            *mailConfig
 }
 
 // loadConfig reads the environment. Every problem is collected, so one start shows all of them.
@@ -63,15 +69,62 @@ func loadConfig() (config, error) {
 	}
 
 	cfg := config{
-		ListenAddr:    optional("LISTEN_ADDR", ":8000"),
-		DataDir:       optional("DATA_DIR", "/data"),
-		ProjectID:     optional("PROJECT_ID", "1"),
-		PublicKey:     required("PUBLIC_KEY"),
-		AdminPassword: required("ADMIN_PASSWORD"),
-		SessionSecret: required("SESSION_SECRET"),
-		AllowedOrigin: required("ALLOWED_ORIGIN"),
-		RetentionDays: positiveInt("RETENTION_DAYS", 30),
-		MaxEvents:     positiveInt("MAX_EVENTS", 50_000),
+		ListenAddr:     optional("LISTEN_ADDR", ":8000"),
+		DataDir:        optional("DATA_DIR", "/data"),
+		ProjectID:      optional("PROJECT_ID", "1"),
+		PublicKey:      required("PUBLIC_KEY"),
+		AdminPassword:  required("ADMIN_PASSWORD"),
+		SessionSecret:  required("SESSION_SECRET"),
+		AllowedOrigin:  required("ALLOWED_ORIGIN"),
+		RetentionDays:  positiveInt("RETENTION_DAYS", 30),
+		MaxEvents:      positiveInt("MAX_EVENTS", 50_000),
+		MaxDBMegabytes: positiveInt("MAX_DB_MB", 1024),
+	}
+	optionalURL := func(name string) *url.URL {
+		value := os.Getenv(name)
+		if value == "" {
+			return nil
+		}
+		u, err := url.Parse(value)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			problems = append(problems, fmt.Errorf("%s must be an http(s) URL", name))
+			return nil
+		}
+		return u
+	}
+	cfg.SourcemapOrigin = optionalURL("SOURCEMAP_ORIGIN")
+
+	/*------ Mail ------*/
+	if host := os.Getenv("SMTP_HOST"); host != "" {
+		security := optional("SMTP_SECURITY", "starttls")
+		if security != "starttls" && security != "tls" && security != "none" {
+			problems = append(problems, errors.New("SMTP_SECURITY must be starttls, tls or none"))
+		}
+		m := &mailConfig{
+			Host:     host,
+			Port:     positiveInt("SMTP_PORT", defaultPort(security)),
+			Security: security,
+			User:     os.Getenv("SMTP_USER"),
+			From:     required("MAIL_FROM"),
+		}
+		// Base64, so a password with `$`, `#`, quotes or spaces reaches the viewer as typed: Compose would read those
+		// itself in a plain .env value.
+		password, err := base64.StdEncoding.DecodeString(os.Getenv("SMTP_PASSWORD_BASE64"))
+		if err != nil {
+			problems = append(problems, errors.New("SMTP_PASSWORD_BASE64 isn't base64"))
+		}
+		m.Password = string(password)
+		if m.From != "" {
+			if _, err := parseAddresses(m.From); err != nil {
+				problems = append(problems, fmt.Errorf("MAIL_FROM: %w", err))
+			}
+		}
+		to, err := parseAddresses(os.Getenv("MAIL_TO"))
+		if err != nil {
+			problems = append(problems, fmt.Errorf("MAIL_TO: %w", err))
+		}
+		m.To = to
+		cfg.Mail = m
 	}
 
 	if baseURL := required("BASE_URL"); baseURL != "" {
@@ -134,8 +187,20 @@ func run(log *slog.Logger) error {
 	retentionDone := make(chan struct{})
 	go func() {
 		defer close(retentionDone)
-		st.runRetention(ctx, time.Duration(cfg.RetentionDays)*24*time.Hour, cfg.MaxEvents)
+		st.runRetention(ctx, retention{
+			MaxAge:    time.Duration(cfg.RetentionDays) * 24 * time.Hour,
+			MaxEvents: cfg.MaxEvents,
+			MaxBytes:  int64(cfg.MaxDBMegabytes) << 20,
+		})
 	}()
+
+	/*------ Notifications ------*/
+	closeNotifier := func() {}
+	if cfg.Mail != nil {
+		notify := newNotifier(ctx, cfg, log)
+		st.setAnnouncer(notify.offer)
+		closeNotifier = notify.close
+	}
 
 	/*------ HTTP ------*/
 	handler, err := newHandler(st, cfg, log)
@@ -160,6 +225,7 @@ func run(log *slog.Logger) error {
 		stop()
 		<-retentionDone
 		_ = st.close()
+		closeNotifier()
 		return err
 	case <-ctx.Done():
 	}
@@ -172,7 +238,9 @@ func run(log *slog.Logger) error {
 		log.Error("http shutdown", "err", err)
 	}
 	<-retentionDone
-	return st.close()
+	err = st.close()
+	closeNotifier()
+	return err
 }
 
 // healthcheck asks the running server's /healthz and returns the process exit code.

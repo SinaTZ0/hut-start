@@ -19,6 +19,7 @@ import (
 	"deploy/internal/certs"
 	"deploy/internal/envfile"
 	"deploy/internal/gitrepo"
+	"deploy/internal/mail"
 	"deploy/internal/pgweb"
 	"deploy/internal/ports"
 	"deploy/internal/project"
@@ -75,6 +76,12 @@ func Lines(p *project.Project, s *stack.Stack, env *envfile.Settings) []string {
 		func() *Line { return Ports(s) },
 		func() *Line { return SSL(p) },
 		func() *Line { return Backup(p) },
+		func() *Line {
+			if !p.IsSetUp() {
+				return nil
+			}
+			return Alerts(p)
+		},
 		func() *Line {
 			if !p.IsSetUp() {
 				return nil
@@ -314,6 +321,15 @@ func Backup(p *project.Project) *Line {
 		return &Line{Yellow, "Last backup", text}
 	}
 	return &Line{Green, "Last backup", text}
+}
+
+// Alerts says where alerts are mailed: yellow while they're off, since then nobody hears of a failure.
+func Alerts(p *project.Project) *Line {
+	cfg, ok := mail.FromEnv(p.EnvFile())
+	if !ok {
+		return &Line{Yellow, "Alerts", "off  (Email alerts in the menu)"}
+	}
+	return &Line{Green, "Alerts", "by email to " + strings.Join(cfg.To, ", ")}
 }
 
 // Pgweb shows an open database browser, with the time it has left.

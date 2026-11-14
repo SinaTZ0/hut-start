@@ -1,7 +1,8 @@
 # Template Port
 
 Bringing what `../template-start` gained since 2026-10-30 into this site, before the Small CMS's last tools
-([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Part 1 is done (2026-11-15); part 2 is next.
+([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 and 2 are done (2026-11-15); part 3
+is next.
 
 ## Why
 
@@ -172,8 +173,9 @@ These are where it starts. After its first week on the live site, compare them w
 
 The template sends its alerts (a failed scheduled job, the hourly check's findings, a new kind of error) to a chat
 bot. Here they go by email, the one channel the admin and we already read (the user, 2026-11-14). The university's
-mail server gives the site an account; everything else is ours to build, since nothing here sends mail yet. The
-sender and its settings come in parts 2 and 4, where the template has its chat; what's watched is part 7.
+mail server gives the site an account; everything else is ours to build, since nothing here sent mail. Part 2 brought
+the error viewer's sender and the Email alerts action below; part 4 adds the deploy tool's own alerts, which use the
+same settings; what's watched is part 7.
 
 - **Sending is ours.** The error viewer sends the alerts (part 7), and the deploy tool its own few, over SMTP (Go's
   `net/smtp`, with STARTTLS or TLS as the server asks), with no mail service in between. **Why the deploy tool too:**
