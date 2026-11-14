@@ -74,7 +74,7 @@ It runs on the same agent and runtime as the page builder, with its own instruct
 ### Page Builder
 
 The studio, for a new page or a change to a page's code: a new section or field, a different layout, a page reshaped.
-The agent works in its own copy of the repo, the admin sees the real page rebuilt after each turn, and on submit the
+The agent works in its own copy of the repo and data, the admin sees the real page change as it works, and on submit the
 change goes live by what it touched: content only is written at once, small code is committed to `main`, the rest
 becomes a PR. A page it builds follows the same rules as ours: a registry entry with its default name and description
 ([pages.md](./frontend/pages.md) → Adding a Page) and its text in its document. Plan:

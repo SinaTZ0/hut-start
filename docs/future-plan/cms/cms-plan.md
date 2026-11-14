@@ -1,9 +1,10 @@
 # CMS Plan
 
-Status, 2026-11-14: editing on the page, the article editor (with the hero's carousel) and the form builder are
-built, committed and not pushed, and so is page metadata (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
-Next is the template port ([../template-port.md](../template-port.md)), then what's left of the Small CMS (Part 1). The studio (Part 3) comes last, built from the working prototype in
-`../sdk-page-builder` (The Prototype).
+Status, 2026-11-15: editing on the page, the article editor (with the hero's carousel and general pictures), the form
+builder and page metadata (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)) are built,
+committed and not pushed. Next is the template port ([../template-port.md](../template-port.md)), then what's left of
+the Small CMS (Part 1). The studio (Part 3) comes last, built from the working prototype in `../sdk-page-builder` (The
+Prototype).
 
 ## Goal
 
@@ -81,9 +82,9 @@ touched (Decisions). [../../cms.md](../../cms.md) is the overview of every tool.
 - **In-place editing fixes what's there; the agent changes a page's shape** (the user, 2026-11-14). An admin edits any
   text, link, number, photo or file a page already shows, to correct a mistake or bring it up to date. A new row, a
   removed row, a new section or a different layout is a Create/Edit request. Edit mode has no add or remove controls
-  (the ones built earlier were removed), and the agent must make small additions ("add a link to /contact") quick.
-- **Metadata has its own admin page, built before Create/Edit** ([pages.md](../../frontend/pages.md#what-the-admin-chooses)). It's
-  never edited on the page.
+  , and the agent must make small additions ("add a link to /contact") quick.
+- **Metadata has its own admin page, built before Create/Edit**
+  ([pages.md](../../frontend/pages.md#what-the-admin-chooses)). It's never edited on the page.
 
 ### Dropped Ideas
 
@@ -91,9 +92,11 @@ Don't reintroduce these without a new reason:
 
 - Drag-and-drop builder and fixed block catalog
 - Locked or linked templates
-- AI pages stored in the database (`.tmp-claude/cms-agent/` has that prototype, kept for reference only)
+- AI pages stored in the database
+- One shared preview database for all chats: a second chat would see the first's changes (The Chat's Data)
+- A preview domain of its own: a sandboxed iframe does the same job (Sandbox)
 - Linking the phone book to department members
-- A side panel listing a page's editable parts, Update mode's first design: editing on the page itself won
+- A side panel listing a page's editable parts: editing on the page itself won
 - Revisions and change history of page content (the user, 2026-11-14). The agent keeps a copy before its own writes
 
 ## Part 1: Small CMS
@@ -106,13 +109,13 @@ the form builder ([form-builder.md](../../frontend/form-builder.md)). Still to b
   way to start a new term.
 - **Phone book manager:** write procedures and a UI for `directory_unit` and `directory_entry`, kept apart from
   department members.
-- **Submissions inbox:** `/feedback` and `/consultation` store what's sent, but nothing reads it (Open Question 6).
-- **The cutover:** the crawler is removed, after the photos and files hotlinked from the old site are copied, and the home
-  page needs a rule for which articles it shows (Open Question 5).
+- **Submissions inbox:** `/feedback` and `/consultation` store what's sent, but nothing reads it (Open Question 4).
+- **The cutover:** the crawler is removed, after the photos and files hotlinked from the old site are copied, and the
+  home page needs a rule for which articles it shows (Open Question 3).
 
 ## Part 2: Edit Mode
 
-Built. It differs from the first design: no side panel, the admin clicks a value on the real page and types or picks
+Built: the admin clicks a value on the real page and types or picks
 in place. Every page in the registry keeps its text in its own document, edit mode only fixes what's there, and
 metadata isn't edited on the page. The guide is [page-content.md](../../frontend/page-content.md).
 
@@ -126,10 +129,9 @@ through its TypeScript SDK, a gateway that adds the model key on the way out so 
 turn, and a `look` skill that screenshots the page. Its `docs/plan.md` marks what was a shortcut for a local prototype
 (**prototype only**: no auth, SQLite, internet in the boxes) and its `docs/progress.md` what was tried and measured.
 
-Start the studio from it rather than from this plan's first design. Where the two differ, the prototype has been run
-and this plan hasn't: it previews with the box's Vite dev server instead of a build per turn, and its agent is `dsh`
-rather than Pi Durable. Checking the server's access and DeepSeek's work on this repo (Build Order) are the first
-steps of building it, not separate ones before.
+Start the studio from it. Where it and this plan differ, follow the prototype: it previews with the box's Vite dev
+server, and its agent is the DeepSeek Harness. Checking the server's access and DeepSeek's work on this repo (Build
+Order) are the first steps of building it.
 
 ### The Page
 
@@ -144,9 +146,9 @@ breaks its build, the chat still works and the admin can ask it to fix the probl
 │                      │ ┌─────────────────────────────────────────┐ │
 │ You: like this page, │ │                                         │ │
 │ with this data…      │ │       The real page from the clone      │ │
-│                      │ │       (iframe, replaced after a build)  │ │
+│                      │ │       (iframe, updated as files change) │ │
 │ Agent: Page created. │ │                                         │ │
-│ ▸ Changes  ↶ Undo    │ │                                         │ │
+│ ▸ Changes            │ │                                         │ │
 │ ✓ Checks passed      │ │                                         │ │
 │ [Ask for a change…📎]│ └─────────────────────────────────────────┘ │
 └──────────────────────┴─────────────────────────────────────────────┘
@@ -154,20 +156,46 @@ breaks its build, the chat still works and the admin can ask it to fix the probl
 
 ### The Flow
 
-1. **Start:** the supervisor creates a container from a prebuilt image with `node_modules`, clones `main` and builds.
-2. **Each prompt:** the last working preview stays visible under a spinner showing the steps (Writing page → Checking →
-   Building). The agent works, then checks and the build run, and the preview swaps in.
-3. **After each turn:** the supervisor commits and pushes to the request's branch. Undo goes back one commit.
-4. **Build fails:** errors go back to the agent for a limited number of retries. If it still fails, the last good preview
-   stays and the admin is told.
-5. **Submit:** lint, typecheck and build run, phone and desktop screenshots are saved, and the change goes one of
-   the three ways under Decisions (content only, a commit to `main`, or a PR). Then the clone is deleted.
-6. **In review → Live:** the request shows its status. Reopen rebuilds the preview from the branch.
-7. **Cleanup:** an idle clone is deleted after a set time, such as 24 hours. Its branch stays.
+1. **Start:** the supervisor creates a box (a container) from a prebuilt image with `node_modules`, clones `main`, gives
+   the chat its own database and bucket (The Chat's Data), and starts the dev server.
+2. **Each prompt:** the agent works, and the preview follows the files as they change. It runs the checks before it
+   ends its turn, and a compile error shows over the preview.
+3. **After each turn:** the supervisor commits and pushes to the chat's branch.
+4. **Submit:** lint, typecheck and build run, phone and desktop screenshots are saved, and the change goes one of the
+   three ways under Decisions (content only, a commit to `main`, or a PR).
+5. **In review → Live:** the chat shows its status. Reopening starts the box again from the branch.
+6. **Cleanup:** an idle box is stopped, then deleted after a set time, such as 24 hours. Deleting the chat deletes its
+   database and its bucket; its branch stays.
 
-Building each time instead of running a dev server is simpler, and the preview matches production. The cost is a wait
-on every change. The last timed build took about 135 s while swapping on the old 1.6 GiB server; 8 cores and 16 GB should
-beat that, but it's unmeasured.
+### The Chat's Data
+
+Each chat works on data of its own, so two chats on the same page never see each other's changes: trying another
+version of a page is just another chat.
+
+**Its database** is a plain copy, made when the chat starts, from the live site, into the studio's own Postgres (never
+the live one). It's a few MB, so it takes seconds, and it's as current as the site. What's copied:
+
+| Copy               | Tables                                                                                               | Why                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Whole              | `page_content`, `page_meta`                                                                          | The documents are what the agent changes; the names are what menus show |
+| Whole              | The library, the phone book, hero slides, general pictures, published forms (`form`, `form_version`) | Pages show them; they're small and rarely change                        |
+| Cut down           | `feed_article`, `feed_placement`: what the home page places, plus the newest 200                     | What pages show, not the archive, the one table that grows              |
+| Only the rows used | `media`                                                                                              | The photos stay in the live image store, read from there                |
+| Never              | Users, sessions, accounts, drafts, form answers, feedback, consultation requests, `deploy_step`      | Private, and no page needs them                                         |
+
+The agent changes page documents only: articles and forms have their own editors. The chat records the starting
+version of each document it changes; at submit, a document that has changed on the site since then (an admin's edit,
+another chat's submit) is shown to the admin to choose, never overwritten in silence.
+
+**Its media** go in a bucket of its own, in the studio's SeaweedFS, one container that all chats share and that never
+holds keys to the live store. Photos the page already has are read from the live store as they are; a chat stores only
+what it adds. At submit, the files the submitted documents still use are copied into the live store as media and the
+documents point to them there; a photo tried and dropped never reaches the site. A design image (`generate_image`) is
+not content: it stays in `public/images` on the branch and is reviewed with the code.
+
+Later, if the copy ever grows: a template database copied in once and cloned per chat. Postgres 18's
+`file_copy_method = clone` then shares the snapshot's disk between chats on XFS or btrfs. Not now: at a few MB a plain
+copy is simpler and always current.
 
 ### What the Agent Can Do
 
@@ -205,31 +233,29 @@ shell and reads outside web pages. So each container gets:
 - **Limited internet:** a Docker `internal` network plus a small proxy allowing only the AI APIs and the npm mirror
 - **Limited privileges:** non-root, `cap_drop: ALL`, `no-new-privileges`
 - **Resource caps:** CPU, memory, processes and disk, so a build can't slow the live site. For example 4 cores and 6 GB
-- **Its own throwaway Postgres** with public content only, never `user`, `session`, `account`, `verification`,
-  `feedback_message` or `consultation_request`
+- **Its own database and bucket,** with public content only (The Chat's Data)
 - **The home feed crawler switched off**
 
-The preview gets its own domain (`preview.new.hut.ac.ir`), behind admin login, so AI code there can't act with the
-admin's session. gVisor is an optional later hardening step, untested on this server.
+**Security hardening: the preview runs in a sandboxed iframe.** The preview is shown only inside the studio, so it needs
+no domain of its own, but it runs code the agent wrote, served from our server. The studio's iframe gets a `sandbox`
+attribute without `allow-same-origin`: the page then has an anonymous origin, the browser sends it none of the admin's
+cookies, and the API's origin check refuses its calls, so code in it can't act with the admin's session. The box's
+Vite accepts such a page (CORS for the anonymous origin). gVisor is an optional later step, untested on this server.
 
-Clones are about 1 GB if each one installs its own `node_modules` (923 MB), and that server has filled its disk once, which
-is why the image is prebuilt.
+Clones are about 1 GB if each one installs its own `node_modules` (923 MB), and that server has filled its disk once,
+which is why the image is prebuilt.
+
+### Left Out for Now
+
+- **Limits** on commands, output, turns or spending (the user, 2026-11-15): none until one is needed. The prototype's
+  Stop and idle stop are what end a runaway turn.
+- **Undo** (the user, 2026-11-15): too complex for a first version. A commit per turn is kept, so it can come later; it
+  would have to move the conversation back with the commit, or the agent remembers work that's gone.
 
 ### Agent Library
 
-**Superseded by the prototype,** which uses the DeepSeek Harness through `@deepseek-ai/dsh-sdk-client` and dropped Pi
-Durable (The Prototype). The first recommendation, kept for its reasons:
-
-**Pi Durable, with the exact version pinned.**
-
-- It has read, write, edit and bash tools and a built-in DeepSeek provider.
-- It stores runs in SQLite, which fits one long-lived container. Its limits (one process owning storage, no Postgres) only
-  mattered when it would have run inside the production app.
-- It's experimental and its API changes between releases, hence the pin.
-- The chat panel needs a small custom connection, because it doesn't speak `useChat`'s AG-UI protocol out of the box.
-
-TanStack AI's core is stable and was the better fit for the dropped database-page idea, but this plan needs a coding
-agent rather than a few narrow tools.
+The prototype's: the DeepSeek Harness (`dsh`) through `@deepseek-ai/dsh-sdk-client`, version pinned and kept behind
+our own small interface.
 
 ## Repo and Server Changes
 
@@ -237,7 +263,7 @@ agent rather than a few narrow tools.
 - `main` needs a ruleset: a PR for everyone except the agent's own account, which may push its small commits. It can't
   merge or approve a PR.
 - Server: 16 GB, 8 cores.
-- Caddy needs the preview domain.
+- Caddy routes each chat's preview to its box, behind admin login; no domain of its own (Sandbox).
 - A direct agent commit runs `deploy/deploy.sh update` (about 4 minutes); a merged PR is deployed by hand, as now. Seed
   or data changes still need a deploy step (`deploy/steps/`).
 - The database backups need to run before anything risky, as `update` already does.
@@ -267,17 +293,15 @@ is done.
 1. Can the server reach DeepSeek, OpenAI and GitHub? OpenAI doesn't list Iran as a supported country and the server is
    already behind upstream filtering, so expect a proxy or gateway.
 2. Is DeepSeek's code good enough on this repo? The prototype says yes on a small page project; this repo is larger.
-3. Pi Durable: dropped for the DeepSeek Harness in the prototype. Confirm when building.
-4. What does "workspace" mean? Asked earlier and never settled. The per-request clones may already cover it.
-5. Home page placement: what decides which articles appear there after the crawler goes? Until the cutover, written
+3. Home page placement: what decides which articles appear there after the crawler goes? Until the cutover, written
    articles are mixed in by date. Recommendation after it: newest per category, plus a pin.
-6. Feedback and consultation submissions are stored, but nothing can read them. Who reads them, and where?
-7. What's the review time in the agreement?
-8. The menu, the footer and the services catalogue are code. Do they stay code, changed by the agent, or move to the
+4. Feedback and consultation submissions are stored, but nothing can read them. Who reads them, and where?
+5. What's the review time in the agreement?
+6. The menu, the footer and the services catalogue are code. Do they stay code, changed by the agent, or move to the
    store? Recommendation: stay code; they're shared by every page, so a change deserves review.
-9. The scoring table's points and threshold (Decisions) are a first guess, to tune on real requests.
-10. The agents' instructions (Build Order 6): what each tool's prompt says, how agentic editing decides a request
-    needs code, and how much of the docs each reads. Decided after the first working version, not before.
+7. The scoring table's points and threshold (Decisions) are a first guess, to tune on real requests.
+8. The agents' instructions (Build Order 6): what each tool's prompt says, how agentic editing decides a request
+   needs code, and how much of the docs each reads. Decided after the first working version, not before.
 
 ## Risks
 
@@ -288,23 +312,18 @@ is done.
 | Malicious instructions on a reference page  | No secrets in the clone, limited internet, PR review                  |
 | Agent library API changes                   | Pin the version; keep it behind our own small interface               |
 | Admin frustrated by waits                   | Keep the last preview visible; show steps; state review time up front |
-| Agent content write over a newer admin edit | Written at submit onto the live document; a copy kept for undo        |
+| Agent content write over a newer admin edit | A document changed on the site since the chat started is shown first  |
 | A small direct commit breaks the site       | Our checks before the push; one commit per submit; a daily digest     |
 | Disk fills with clones                      | Prebuilt image, idle cleanup, disk caps                               |
 
 ## Reference
 
-Server access check, run on the server. `401` means the API is reachable. Also try `git ls-remote` on the repo with a token
-that can push.
+Server access check, run on the server. `401` means the API is reachable. Also try `git ls-remote` on the repo with a
+token that can push.
 
 ```sh
 curl -sS -m 15 -o /dev/null -w "%{http_code}\n" https://api.deepseek.com/models
 curl -sS -m 15 -o /dev/null -w "%{http_code}\n" https://api.openai.com/v1/models
 ```
 
-Sources for the library choice, read 2026-11-03; both move fast, so recheck before building:
-
-- [Pi Durable README](https://github.com/earendil-works/pi/tree/main/packages/durable) (1.5.0)
-- [Cloudflare's Pi docs](https://developers.cloudflare.com/agents/harnesses/pi/), which list its current limits
-- [TanStack AI 1.0](https://tanstack.com/blog/tanstack-ai-1-0)
-- [DeepSeek tool calls](https://api-docs.deepseek.com/guides/tool_calls/)
+DeepSeek's tool calls: [api-docs.deepseek.com/guides/tool_calls](https://api-docs.deepseek.com/guides/tool_calls/).
