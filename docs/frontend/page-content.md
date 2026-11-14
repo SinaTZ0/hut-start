@@ -17,7 +17,8 @@ offices can differ without a migration. `/privacy` is the worked example (`src/c
   `head` never reads the document. So everything the page shows can be edited, and no edit can change a search result.
   Metadata gets its own admin page, `/admin/pages` ([pages.md](pages.md#what-the-admin-chooses)).
 - **What the page shows decides the control.** Text on screen is typed in place. Everything else opens a small popup,
-  so the page keeps its look while it's edited.
+  so the page keeps its look while it's edited. A popup with a box to type in closes only once its save succeeds: a
+  refused value stays in the box with the server's reason under it, so nothing typed is lost.
 - **A field is declared once.** A value missing from the page's schema can't be changed from a page, whoever sends the
   write.
 - **Work bigger than changing a value gets its own tool.** Articles have their editor

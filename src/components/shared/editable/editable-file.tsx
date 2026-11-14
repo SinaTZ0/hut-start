@@ -2,6 +2,7 @@ import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
+import { FieldError } from "#/components/primitive/field/field";
 import { Input } from "#/components/primitive/input/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "#/components/primitive/popover/popover";
 import { Spinner } from "#/components/primitive/spinner/spinner";
@@ -89,7 +90,8 @@ export function EditableFile({ target, label }: { target: EditAddress; label: st
 
 /**
  * One of a row's files, in edit mode: the button the page shows, opening a popup to rename it or replace it. As with the
- * texts, Enter or clicking away saves the title and Esc cancels. Replacing saves at once.
+ * texts, Enter or clicking away saves the title and Esc cancels. Replacing saves at once. The popup closes once a save
+ * succeeds: a refused title stays in its box with the reason under it.
  */
 export function EditableFileItem({
   target,
@@ -104,24 +106,36 @@ export function EditableFileItem({
 }) {
   const refresh = useRefreshAfterEdit();
   const [open, setOpen] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const titleInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const field = addressField(target);
   if (field.kind !== "fileList") throw new Error(`${addressName(target)} isn't a list of files`);
 
   const close = () => {
+    setRefused(null);
     setOpen(false);
+  };
+  const closeAndRefresh = () => {
+    close();
     return refresh();
   };
-  const upload = useFileWrite({ onSuccess: close, onError: showSaveFailure });
-  const change = useValueWrite({ onSuccess: close, onError: showSaveFailure });
+  const upload = useFileWrite({ onSuccess: closeAndRefresh, onError: showSaveFailure });
+  const change = useValueWrite({
+    onSuccess: closeAndRefresh,
+    onError: (error) => {
+      setRefused(describeApiFailure({ error, fallback: m.edit_file_failed() }).message ?? m.edit_file_failed());
+      titleInput.current?.focus();
+    },
+  });
   const busy = upload.isPending || change.isPending;
 
   const saveTitle = () => {
+    if (busy) return;
     const text = titleInput.current?.value.trim() ?? "";
-    if (!text || text === title) return setOpen(false);
+    if (!text || text === title) return close();
+    setRefused(null);
     change.mutate({ target: itemAddress({ target, index, key: "title" }), value: text });
-    setOpen(false);
   };
 
   return (
@@ -129,7 +143,7 @@ export function EditableFileItem({
       open={open}
       onOpenChange={(next, details) => {
         if (next) setOpen(true);
-        else if (details.reason === "escape-key") setOpen(false);
+        else if (details.reason === "escape-key") close();
         else saveTitle();
       }}
     >
@@ -146,11 +160,14 @@ export function EditableFileItem({
           ref={titleInput}
           defaultValue={title}
           aria-label={m.edit_file_title()}
+          aria-invalid={refused !== null}
+          readOnly={change.isPending}
           placeholder={m.edit_file_title()}
           onKeyDown={(event) => {
             if (event.key === "Enter") saveTitle();
           }}
         />
+        <FieldError>{refused}</FieldError>
         <FileLimits formats={field.formats} />
         <Button variant="outline" size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>
           {upload.isPending && <Spinner data-icon="inline-start" />}

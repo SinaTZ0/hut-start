@@ -3,6 +3,7 @@ import { CameraIcon, CheckIcon, ChevronDownIcon, type LucideIcon } from "lucide-
 import { useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
+import { FieldError } from "#/components/primitive/field/field";
 import { Input } from "#/components/primitive/input/input";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "#/components/primitive/popover/popover";
 import { Spinner } from "#/components/primitive/spinner/spinner";
@@ -212,7 +213,8 @@ export function EditablePersonName({
 
 /**
  * A value the page shows only as an icon button, in edit mode. It has no text to click on, so it opens a small popup,
- * and the page keeps its shape. As with the texts, Enter or clicking away saves and Esc cancels.
+ * and the page keeps its shape. As with the texts, Enter or clicking away saves and Esc cancels. The popup closes once
+ * the save succeeds: a refused value stays in its box with the reason under it, so nothing typed is lost.
  */
 export function EditableInPopup({
   target,
@@ -223,15 +225,35 @@ export function EditableInPopup({
   value: string | null;
   icon: LucideIcon;
 }) {
-  const { saved, clearSaved, commit } = useSaveField();
+  const refresh = useRefreshAfterEdit();
   const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const label = addressField(target).label();
 
-  const saveAndClose = () => {
-    const text = input.current?.value.trim() ?? "";
-    if (text !== (value ?? "")) commit({ target, value: text });
+  const close = () => {
+    setRefused(null);
     setOpen(false);
+  };
+  const save = useValueWrite({
+    onSuccess: () => {
+      setSaved(true);
+      close();
+      return refresh();
+    },
+    onError: (error) => {
+      setRefused(describeApiFailure({ error, fallback: m.edit_failed() }).message ?? m.edit_failed());
+      input.current?.focus();
+    },
+  });
+
+  const saveOrClose = () => {
+    if (save.isPending) return;
+    const text = input.current?.value.trim() ?? "";
+    if (text === (value ?? "")) return close();
+    setRefused(null);
+    save.mutate({ target, value: text });
   };
 
   return (
@@ -239,8 +261,8 @@ export function EditableInPopup({
       open={open}
       onOpenChange={(next, details) => {
         if (next) setOpen(true);
-        else if (details.reason === "escape-key") setOpen(false);
-        else saveAndClose();
+        else if (details.reason === "escape-key") close();
+        else saveOrClose();
       }}
     >
       <PopoverTrigger
@@ -254,19 +276,27 @@ export function EditableInPopup({
           />
         }
       >
-        <Icon aria-hidden className="size-4" />
-        {saved && <SavedTick onDone={clearSaved} />}
+        {save.isPending ? <Spinner /> : <Icon aria-hidden className="size-4" />}
+        {saved && <SavedTick onDone={() => setSaved(false)} />}
       </PopoverTrigger>
       <PopoverContent side="top" className="edit-popup">
         <form
           className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            saveAndClose();
+            saveOrClose();
           }}
         >
           <PopoverTitle>{label}</PopoverTitle>
-          <Input ref={input} aria-label={label} defaultValue={value ?? ""} dir="ltr" />
+          <Input
+            ref={input}
+            aria-label={label}
+            aria-invalid={refused !== null}
+            readOnly={save.isPending}
+            defaultValue={value ?? ""}
+            dir="ltr"
+          />
+          <FieldError>{refused}</FieldError>
         </form>
       </PopoverContent>
     </Popover>
