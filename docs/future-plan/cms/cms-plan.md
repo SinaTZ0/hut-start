@@ -29,10 +29,44 @@ Rule of thumb: if it changes data, it's the CMS or Update mode. If it changes co
 
 - **One admin.** No per-department accounts or permissions.
 - **Content is public**, so it can be sent to AI providers. Private tables never can (see Sandbox).
-- **The agent writes real code in a clone of the repo**, not page data in the database. It can do anything in the clone.
-- **A PR is the gate.** Agent code reaches production only after we review, merge and update the server by hand.
+- **The agent writes real code in a clone of the repo**, and for a page that's already stored, its content too. It can
+  do anything in the clone. A new page is always code; its text starts as the page's `initial`.
+- **The agent edits existing pages as well as building new ones** (the user, 2026-11-14). Anything edit mode can't do
+  (a row added or taken off, a new section, a different layout) is an agent request.
+- **How a submitted change reaches the site is decided after the admin submits** (the user, 2026-11-14). From then on
+  the admin can't change the request or send another message, so nothing can argue the result.
+  1. **No code changed** (the clone's `git diff` is empty): the change is only to stored page content, which the
+     page's schema already allows (a curriculum row, a duty, a lab). The runtime writes the documents through the
+     page store, with the same schema check edit mode uses, and keeps a copy of each document from before the write
+     so one bad request can be undone. No commit, no rebuild: it's live at once. It's data, like an admin's edit, so
+     the next server update leaves it alone.
+  2. **Code changed, score under 3:** the agent commits to `main` and pushes, like a co-worker, and the server is
+     updated.
+  3. **Code changed, score 3 or more:** a PR, which we review and merge.
+- **The score comes from a script, not the agent.** It reads the final diff (which paths, how many lines) and adds
+  points by what's touched. A starting table, to be tuned:
+
+  | The diff touches                                                      | Points           |
+  | --------------------------------------------------------------------- | ---------------- |
+  | One page's own files (its route slice, its `src/content/<id>.ts`)     | +1 per page      |
+  | `messages/*.json`                                                     | +1               |
+  | Shared components, primitives, `src/styles.css`                       | +2               |
+  | The registry, navigation, `src/routes.ts` (a new page, a menu change) | +2               |
+  | Size                                                                  | +1 per 100 lines |
+
+  Always a PR, whatever the points: the database schema and `drizzle/`, `src/orpc/` and auth, `deploy/`,
+  `package.json` and the lockfile, `.env*`, the hooks and CI, and the scoring script and its rules (so the agent can't
+  change its own gate; CODEOWNERS guards them too).
+
+- **A direct commit meets the same bar as ours.** The hooks run (never `--no-verify`), then typecheck, lint, tests
+  and build in the container; any failure turns it into a PR instead of a broken `main`. If `main` moved, the agent
+  rebases and checks again; a conflict turns it into a PR. It commits as its own GitHub account, which a ruleset lets
+  push to `main`. One submit is one commit, so one revert undoes it, and a daily digest lists what it pushed.
+- **Code and content together:** the commit or PR goes first. Content that needs the new code is written once that
+  code is live on the server, never before; a content change the new code reshapes goes with it as a deploy step.
 - **The review gate is part of the business model.** It's why the university keeps a Maintenance and Support Agreement
-  with us. The agreement should state a review time, because the admin can't publish a new page alone.
+  with us. Small changes go live alone (above); new pages and shared code still wait for us, and the agreement should
+  state a review time for them.
 - **Docker for isolation**, not a second VM.
 - **A small Go service manages the clones.** The app never gets Docker access.
 - **The phone book stays separate from department members.** Adding a professor doesn't touch it, by choice: it's
@@ -40,8 +74,8 @@ Rule of thumb: if it changes data, it's the CMS or Update mode. If it changes co
 - **Existing pages stay as code.** Their content moves to the database where needed, not the pages themselves.
 - **In-place editing fixes what's there; the agent changes a page's shape** (the user, 2026-11-14). An admin edits any
   text, link, number, photo or file a page already shows, to correct a mistake or bring it up to date. A new row, a
-  removed row, a new section or a different layout is a Create/Edit request, reviewed as a PR. So edit mode needs no
-  add-row or remove-row controls, and the agent must make small additions ("add a link to /contact") quick.
+  removed row, a new section or a different layout is a Create/Edit request. Edit mode has no add or remove controls
+  (the ones built earlier were removed), and the agent must make small additions ("add a link to /contact") quick.
 - **Metadata has its own admin page, built before Create/Edit** ([../metadata/plan.md](../metadata/plan.md)). It's
   never edited on the page.
 
@@ -140,8 +174,8 @@ breaks its build, the chat still works and the admin can ask it to fix the probl
 3. **After each turn:** the supervisor commits and pushes to the request's branch. Undo goes back one commit.
 4. **Build fails:** errors go back to the agent for a limited number of retries. If it still fails, the last good preview
    stays and the admin is told.
-5. **Send for review:** lint, typecheck and build run, the PR opens, phone and desktop screenshots are saved, and the clone
-   is deleted.
+5. **Submit:** lint, typecheck and build run, phone and desktop screenshots are saved, and the change goes one of
+   the three ways under Decisions (content only, a commit to `main`, or a PR). Then the clone is deleted.
 6. **In review → Live:** the request shows its status. Reopen rebuilds the preview from the branch.
 7. **Cleanup:** an idle clone is deleted after a set time, such as 24 hours. Its branch stays.
 
