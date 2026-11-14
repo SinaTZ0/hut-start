@@ -42,7 +42,8 @@ function serves(route: string, path: string): boolean {
 }
 
 // Routes inside the site's layout that aren't pages in the registry's sense (`src/lib/pages.ts` → its opening note).
-const NOT_PAGES = ["/auth", "/notes", "/form/$slug", "/articles/$articleId"];
+// The departments' and offices' not-found routes answer only addresses that aren't pages.
+const NOT_PAGES = ["/auth", "/notes", "/form/$slug", "/articles/$articleId", "/offices/$", "/departments/$slug/$"];
 
 /*===== Tests =====*/
 

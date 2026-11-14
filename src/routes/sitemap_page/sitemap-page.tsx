@@ -4,7 +4,7 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
-import { pageText } from "#/lib/pages";
+import { pagesIn, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FOOTER_LINKS, type NavGroup, NAV_SECTIONS } from "#/lib/university/navigation";
 import { SERVICES } from "#/lib/university/services";
@@ -18,6 +18,14 @@ export const Route = createFileRoute("/_site-layout/sitemap")({
 });
 
 /*===== Page =====*/
+
+/**
+ * Each department's labs page, by the department's path. The menus link only the departments; here each one's labs page
+ * sits under it, so the page names everything the site serves.
+ */
+const LABS_UNDER = new Map(pagesIn("department-labs").map((entry) => [entry.path.replace(/\/labs$/, ""), entry]));
+
+const LINK_CLASS = "text-muted-foreground underline-offset-4 hover:text-brand-text hover:underline";
 
 /** Every page and system the menus link to, built from the same lists the header and footer read. */
 function SitemapPage() {
@@ -70,16 +78,25 @@ function SitemapPage() {
                     )}
                   </h3>
                   <ul className="mt-3 grid gap-2">
-                    {group.links.map((link) => (
-                      <li key={link.href}>
-                        <SiteLink
-                          href={link.href}
-                          className="text-body text-muted-foreground underline-offset-4 hover:text-brand-text hover:underline"
-                        >
-                          {link.label()}
-                        </SiteLink>
-                      </li>
-                    ))}
+                    {group.links.map((link) => {
+                      const labs = LABS_UNDER.get(link.href);
+                      return (
+                        <li key={link.href}>
+                          <SiteLink href={link.href} className={`text-body ${LINK_CLASS}`}>
+                            {link.label()}
+                          </SiteLink>
+                          {labs && (
+                            <ul className="ms-4 mt-1 border-s ps-3">
+                              <li>
+                                <SiteLink href={labs.path} className={`text-body-sm ${LINK_CLASS}`}>
+                                  {labs.title()}
+                                </SiteLink>
+                              </li>
+                            </ul>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}

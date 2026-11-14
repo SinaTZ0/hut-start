@@ -49,7 +49,8 @@ export const routes = rootRoute("__root.tsx", [
     route("/phonebook", "phonebook/phonebook.tsx"),
     route("/documents", "documents/documents.tsx"),
     route("/form/$slug", "form_slug/form-slug.tsx"),
-    // An office moved to the content store has its own route; the rest share the family one until they move.
+    // Each office and department is a route of its own. An address under them that's none of those is the section's
+    // own not-found page rather than the site's.
     route("/offices/president", "offices_president/offices-president.tsx"),
     route("/offices/vp-education", "offices_vp-education/offices-vp-education.tsx"),
     route("/offices/graduate", "offices_graduate/offices-graduate.tsx"),
@@ -77,6 +78,7 @@ export const routes = rootRoute("__root.tsx", [
     route("/offices/associations", "offices_associations/offices-associations.tsx"),
     route("/offices/clubs", "offices_clubs/offices-clubs.tsx"),
     route("/offices/organizations", "offices_organizations/offices-organizations.tsx"),
+    route("/offices/$", "offices_splat/offices-splat.tsx"),
     route("/departments", "departments/departments.tsx"),
     route("/departments/ee", "departments_ee/departments-ee.tsx"),
     route("/departments/ee/labs", "departments_ee_labs/departments-ee-labs.tsx"),
@@ -94,6 +96,7 @@ export const routes = rootRoute("__root.tsx", [
     route("/departments/mining/labs", "departments_mining_labs/departments-mining-labs.tsx"),
     route("/departments/bs", "departments_bs/departments-bs.tsx"),
     route("/departments/bs/labs", "departments_bs_labs/departments-bs-labs.tsx"),
+    route("/departments/$slug/$", "departments_slug_splat/departments-slug-splat.tsx"),
     route("/news", "news/news.tsx"),
     route("/contact", "contact/contact.tsx"),
     route("/publications", "publications/publications.tsx"),

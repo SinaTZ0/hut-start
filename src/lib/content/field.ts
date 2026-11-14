@@ -125,7 +125,10 @@ export function parseLink({ typed, required }: { typed: string; required: boolea
   return LINK_FORMAT.test(address) ? { kind: "ok", value: address } : { kind: "invalid", message: m.edit_link() };
 }
 
-/** A whole number from 1 up. Zero is refused because the pages hide it: the number would be gone with no place to fix it. */
+/**
+ * A whole number from 1 up. Zero is refused because the pages hide it: the number would be gone with no place to fix it.
+ * Empty clears it.
+ */
 export function parseCount({
   typed,
   max,
@@ -134,8 +137,9 @@ export function parseCount({
   typed: string;
   max: number;
   message: () => string;
-}): Parsed<number> {
+}): Parsed<number | null> {
   const digits = toLatinDigits(typed.trim());
+  if (!digits) return { kind: "ok", value: null };
   const number = Number(digits);
   return /^\d+$/.test(digits) && number >= 1 && number <= max
     ? { kind: "ok", value: number }
