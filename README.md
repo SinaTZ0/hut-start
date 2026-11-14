@@ -15,7 +15,7 @@ English as a second language.
 
 ## Getting Started
 
-Requirements: Node 24, pnpm, Docker (for the dev services), Go 1.26+ (for the error viewer).
+Requirements: Node 26 (`.nvmrc`), pnpm, Docker (for the dev services), Go 1.26+ (for the error viewer).
 
 ```bash
 pnpm install
@@ -33,19 +33,21 @@ linted and formatted before each commit, and commit messages must follow
 
 ## Scripts
 
-| Script                            | What it does                                     |
-| --------------------------------- | ------------------------------------------------ |
-| `pnpm dev` / `build` / `start`    | Dev server, production build, production server  |
-| `pnpm lint` / `typecheck`         | oxlint; message compile + tsc                    |
-| `pnpm lint:tw`                    | Lists non-canonical Tailwind classes (advisory)  |
-| `pnpm i18n:compile`               | Compiles `messages/` into `src/paraglide/`       |
-| `pnpm format`                     | Prettier (sorts Tailwind classes)                |
-| `pnpm test`                       | Vitest (integration tests need the database)     |
-| `pnpm test:e2e`                   | Playwright against the production build          |
-| `pnpm storybook`                  | Component previews on port 6006                  |
-| `pnpm db:generate` / `db:migrate` | Record a schema change as a migration; apply it  |
-| `pnpm services`                   | Starts `compose.dev.yaml` and creates the bucket |
-| `pnpm errors`                     | The error viewer on port 8000, with `go run`     |
+| Script                            | What it does                                         |
+| --------------------------------- | ---------------------------------------------------- |
+| `pnpm dev` / `build` / `start`    | Dev server, production build, production server      |
+| `pnpm lint` / `typecheck`         | oxlint + message check; message compile + tsc        |
+| `pnpm lint:tw`                    | Lists non-canonical Tailwind classes (advisory)      |
+| `pnpm i18n:compile`               | Compiles `messages/` into `src/paraglide/`           |
+| `pnpm format`                     | Prettier (sorts Tailwind classes)                    |
+| `pnpm test`                       | Vitest (integration tests need the database)         |
+| `pnpm test:e2e`                   | Playwright against the production build              |
+| `pnpm storybook`                  | Component previews on port 6006                      |
+| `pnpm db:generate` / `db:migrate` | Record a schema change as a migration; apply it      |
+| `pnpm check`                      | typecheck, lint, format check and tests              |
+| `pnpm services` / `services:down` | Starts `compose.dev.yaml` and creates the bucket     |
+| `pnpm db:reset`                   | Empties `compose.dev.yaml`'s database, then migrates |
+| `pnpm errors`                     | The error viewer on port 8000, with `go run`         |
 
 ## Layout
 

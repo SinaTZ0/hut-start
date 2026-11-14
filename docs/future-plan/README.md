@@ -8,7 +8,7 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 | Plan                                 | What                                                                           | State          |
 | ------------------------------------ | ------------------------------------------------------------------------------ | -------------- |
 | [cms/cms-plan.md](cms/cms-plan.md)   | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent | After the port |
-| [template-port.md](template-port.md) | What `../template-start` gained since: security, error viewer, backups, jobs   | Part 3 next    |
+| [template-port.md](template-port.md) | What `../template-start` gained since: security, error viewer, backups, jobs   | Part 4 next    |
 
 The finished plans and where they went:
 

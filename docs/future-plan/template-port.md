@@ -1,7 +1,7 @@
 # Template Port
 
 Bringing what `../template-start` gained since 2026-10-30 into this site, before the Small CMS's last tools
-([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 and 2 are done (2026-11-15); part 3
+([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 to 3 are done (2026-11-15); part 4
 is next.
 
 ## Why
@@ -84,8 +84,9 @@ places ([deployment.md](../deployment.md) → Adding a Variable).
 
 The Dockerfile's `node:24-slim` becomes `node:26-slim`, with `.nvmrc` and `engines` (this machine already runs 26).
 Then the template's safer defaults: Postgres and S3 bound to `127.0.0.1` in `compose.dev.yaml`, the `check`,
-`services:down` and `db:reset` scripts, hooks installed only inside a repository, the message files checked on commit,
-and `.gitattributes`, `.dockerignore`.
+`services:down` and `db:reset` scripts, hooks installed only inside a repository, the message files checked on commit
+and by `pnpm lint` (the template's `scripts/i18n-check.mjs` from `c6c911e`, without the plugin check, which comes with
+part 4's build without jsDelivr), build-only packages in `devDependencies`, and `.gitattributes`, `.dockerignore`.
 
 ### 4. Deploy Tool: Backups
 

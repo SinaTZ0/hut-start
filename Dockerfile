@@ -5,17 +5,19 @@
 # `deploy/deploy.sh seed departments` runs. See docs/deployment.md.
 
 # ===== Base =====
-FROM node:24-slim AS base
+FROM node:26-slim AS base
 WORKDIR /app
 # pnpm at the version in package.json's `packageManager`.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-# The npm registry, for corepack's download of pnpm and for pnpm's of the packages: `NPM_REGISTRY` in .env, a mirror
-# for a server that can't reach registry.npmjs.org (docs/deployment.md). Empty uses npm's. pnpm reads
+# The npm registry, for npm's download of corepack, corepack's of pnpm and pnpm's of the packages: `NPM_REGISTRY` in
+# .env, a mirror for a server that can't reach registry.npmjs.org (docs/deployment.md). Empty uses npm's. pnpm reads
 # `pnpm_config_registry` (not `npm_config_registry`), with the trailing slash.
 ARG NPM_REGISTRY=""
 ENV COREPACK_NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmjs.org} \
+    npm_config_registry=${NPM_REGISTRY:-https://registry.npmjs.org}/ \
     pnpm_config_registry=${NPM_REGISTRY:-https://registry.npmjs.org}/
-RUN corepack enable
+# Node stopped bundling corepack in v25, so it comes from npm, pinned like any other tool.
+RUN npm install --global corepack@0.36.0 && corepack enable
 
 # ===== Dependencies =====
 FROM base AS deps
@@ -43,11 +45,11 @@ RUN pnpm build
 # has no TypeScript loader or `#/` alias: the forms and phone book (`pages`), the news archive (`archive`) and the home
 # feed (`feed`). Packages stay imports, read from the runtime's node_modules.
 RUN pnpm exec esbuild src/db/seed-pages.ts src/db/sync-feed-archive.ts src/db/sync-home-feed.ts --bundle \
-    --platform=node --format=esm --target=node24 --packages=external --sourcemap --outdir=/app/deploy-dist \
+    --platform=node --format=esm --target=node26 --packages=external --sourcemap --outdir=/app/deploy-dist \
     --out-extension:.js=.mjs
 
 # ===== Runtime =====
-FROM node:24-slim AS runtime
+FROM node:26-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
