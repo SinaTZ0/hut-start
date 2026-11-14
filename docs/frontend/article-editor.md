@@ -22,6 +22,9 @@ stored as [media.md](../backend/media.md#article-photos-and-files) says.
 - **A file is deleted only when nothing can bring it back:** at the next publish that doesn't use it, or with its draft.
 - **The editor and the crawler stay out of each other's rows** until the cutover. A written article has no `url` for the
   sync to match, and the editor lists only its own drafts. A typo in a mirrored article is fixed on the old site.
+- **A written article always has a picture, when there's one to give.** Without a cover it shows a general picture
+  ([General Pictures](#general-pictures)). **Why:** the media team often sends no photo, and a card without one looks
+  broken beside its neighbours; the admin can't be made to supply one.
 - **The hero shows a choice.** Writing an article never puts it in the carousel, and choosing one never changes it.
 - **Admins, on a computer.** Every procedure has `requireRoleMiddleware("admin")`; the pages sit under `admin_layout`,
   whose guard only shapes navigation. They're desktop only, `index: false`, and in the cyan `edit` tokens.
@@ -34,6 +37,7 @@ stored as [media.md](../backend/media.md#article-photos-and-files) says.
 | `src/orpc/article-draft/validation.ts`       | What a save drops, what publishing asks for, the Persian cleaning. Browser-safe               |
 | `src/orpc/article-draft/service.ts`          | Save, publish, schedule, unpublish, discard, delete, uploads                                  |
 | `src/orpc/article-draft/schedule.server.ts`  | The minute timer that sends out what's due                                                    |
+| `src/orpc/general-image/`                    | The general pictures: list, add, delete, and which one an article without a cover shows       |
 | `src/orpc/hero-slide/`                       | The hero's carousel and its menu ([home-feed.md](../backend/home-feed.md#the-heros-carousel)) |
 | `src/orpc/home-feed/article-body.ts`         | What an article can hold, and which links it may have                                         |
 | `src/orpc/home-feed/article-text.ts`         | The text cleaning imports and publishing share                                                |
@@ -92,6 +96,23 @@ through the same `goLive`, on the locked row, so an article goes out once even w
 whose time passed while the server was down goes out when it's back. One that no longer has what publishing asks for
 stays off, its schedule ends (`publishMissedAt`), and the error goes to the error viewer. Trying every minute would send
 it out half written the moment it became valid.
+
+## General Pictures
+
+Stock photos for written articles without a cover, kept by the admin in a dialog under the cover field
+(`general-pictures.tsx`): pick one for this article, add one (the plus tile), or delete one (its trash button). They're
+shared by every article, so the dialog says so, and a delete says how many live articles show the picture.
+
+- **Which one an article shows:** its pick (`content.generalImage`), else the first, the oldest added. Picking the first
+  stores no pick, so the article follows the default. A cover always wins.
+- **The live row holds a copy.** Publishing writes the picture's `full` place into `feed_article.image_url`, as a cover's,
+  with `general_image_id` naming it, so the cards, the hero, the article page and link previews need no change. The
+  picture stays share-locked until the publish commits, so a delete can't miss it.
+- **Every change keeps those copies right.** Adding a picture gives it to the written articles published without any;
+  deleting one moves its articles to the first left, or to none. A draft that picked a deleted picture gets the first
+  at its next publish.
+- **Only written articles.** A mirrored one shows what the old site has.
+- The picture is an `article` media, attached to its `general_image` row and deleted with it.
 
 ## The Writing Page
 

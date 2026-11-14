@@ -32,6 +32,7 @@ import {
 } from "#/orpc/article-draft/repository";
 import { keepAllowed, parsePublishable, usedAssetKeys, type PublishableContent } from "#/orpc/article-draft/validation";
 import type { Article } from "#/orpc/home-feed/contract";
+import { generalImageForArticle } from "#/orpc/general-image/service";
 import { drawnArticle } from "#/orpc/home-feed/service";
 import { dropSlidesWithoutPhoto } from "#/orpc/hero-slide/service";
 import { getMediaVariantSize, MEDIA_VARIANTS } from "#/orpc/media/constants";
@@ -101,7 +102,7 @@ export async function previewDraft({ db, id }: { db: Database; id: string }): Pr
   const article = await drawnArticle({
     db,
     article: {
-      ...liveValues({ ...content, kind }),
+      ...(await liveValues({ db, content: { ...content, kind } })),
       // The live row's own, so the three shown under it don't include it.
       id: draft.feedArticleId ?? draft.id,
       url: null,
@@ -266,17 +267,21 @@ function todayInIran(): string {
   return fromJalali(todayInTehran()).toISOString().slice(0, 10);
 }
 
-/** What the live row holds for this content. */
-function liveValues(content: PublishableContent): LiveArticleValues {
+/**
+ * What the live row holds for this content. Without a cover it takes a general picture, the one picked or the first
+ * (`generalImageForArticle`), locked until `db`'s transaction ends.
+ */
+async function liveValues({ db, content }: { db: Database; content: PublishableContent }): Promise<LiveArticleValues> {
   const { kind, category, title, summary, cover, body, en, source } = content;
+  const image = cover
+    ? { imageUrl: cover.src, imageWidth: cover.width, imageHeight: cover.height, generalImageId: null }
+    : await generalImageForArticle({ db, chosen: content.generalImage ?? null });
   return {
     kind,
     category: KIND_CATEGORY[kind] ?? category,
     title: { fa: title, ...(en ? { en: en.title } : {}) },
     summary: { fa: summary, ...(en ? { en: en.summary } : {}) },
-    imageUrl: cover?.src ?? null,
-    imageWidth: cover?.width ?? null,
-    imageHeight: cover?.height ?? null,
+    ...image,
     body,
     bodyEn: en?.body ?? null,
     source: source || null,
@@ -301,7 +306,7 @@ async function goLive({
   now: Date;
 }) {
   /*------ The Live Row ------*/
-  const values = liveValues(content);
+  const values = await liveValues({ db, content });
   let feedArticleId = draft.feedArticleId;
   // Only an article that was live already can be a slide of the hero's carousel.
   let heroSlideDropped = false;

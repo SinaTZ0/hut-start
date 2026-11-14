@@ -35,6 +35,11 @@ import {
   submitFormProcedure,
 } from "#/orpc/form/procedure";
 import {
+  addGeneralImageProcedure,
+  listGeneralImagesProcedure,
+  removeGeneralImageProcedure,
+} from "#/orpc/general-image/procedure";
+import {
   addHeroSlideProcedure,
   listHeroSlidesProcedure,
   moveHeroSlideProcedure,
@@ -99,6 +104,11 @@ export const router = implementer.router({
   pageMeta: {
     list: listPageMetaProcedure,
     set: setPageMetaProcedure,
+  },
+  generalImage: {
+    list: listGeneralImagesProcedure,
+    add: addGeneralImageProcedure,
+    remove: removeGeneralImageProcedure,
   },
   directory: {
     phonebook: getPhonebookProcedure,

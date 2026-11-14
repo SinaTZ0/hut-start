@@ -7,6 +7,7 @@ import { pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 import { ArticleWriter } from "./components/article-writer";
+import { generalImagesQuery } from "./components/general-pictures";
 
 /*===== Query =====*/
 const draftQuery = (id: string) => orpc.articleDraft.get.queryOptions({ input: { id } });
@@ -17,7 +18,11 @@ export const Route = createFileRoute("/_admin-layout/admin/articles/$draftId")({
   // an old copy would only end in being told another tab has moved on. An address that can't be a draft is not found too.
   loader: async ({ context, params }) => {
     try {
-      await context.queryClient.fetchQuery({ ...draftQuery(params.draftId), staleTime: 0 });
+      await Promise.all([
+        context.queryClient.fetchQuery({ ...draftQuery(params.draftId), staleTime: 0 }),
+        // The cover field shows the general pictures; a cached list is fine, they change rarely.
+        context.queryClient.ensureQueryData(generalImagesQuery()),
+      ]);
     } catch (error) {
       if (error instanceof ORPCError && ["NOT_FOUND", "BAD_REQUEST", "INVALID_INPUT"].includes(error.code))
         throw notFound();

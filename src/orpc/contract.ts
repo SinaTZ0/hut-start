@@ -4,6 +4,7 @@ import { consultationContract } from "#/orpc/consultation/contract";
 import { directoryContract } from "#/orpc/directory/contract";
 import { feedbackContract } from "#/orpc/feedback/contract";
 import { formContract } from "#/orpc/form/contract";
+import { generalImageContract } from "#/orpc/general-image/contract";
 import { heroSlideContract } from "#/orpc/hero-slide/contract";
 import { homeFeedContract } from "#/orpc/home-feed/contract";
 import { libraryContract } from "#/orpc/library/contract";
@@ -25,6 +26,7 @@ export const contract = {
   pageMeta: pageMetaContract,
   feedback: feedbackContract,
   form: formContract,
+  generalImage: generalImageContract,
   heroSlide: heroSlideContract,
   homeFeed: homeFeedContract,
   library: libraryContract,

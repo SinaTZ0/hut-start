@@ -294,6 +294,11 @@ export const feedArticle = pgTable(
     imageUrl: text("image_url"),
     imageWidth: integer("image_width"),
     imageHeight: integer("image_height"),
+    /**
+     * Set when a written article has no cover of its own and `imageUrl` is this general picture's (`generalImage`).
+     * Deleting the picture moves its articles to the first one left (`src/orpc/general-image/service.ts`).
+     */
+    generalImageId: uuid("general_image_id").references(() => generalImage.id, { onDelete: "set null" }),
     /** Tiptap JSON (`src/orpc/home-feed/article-body.ts`). Null until the article's own page is read. */
     body: jsonb("body").$type<ArticleBody>(),
     /** A written article's English body. Null without an English version: its title and summary have no `en` either. */
@@ -347,6 +352,23 @@ export const heroSlide = pgTable(
   },
   // One slide per article: two of the same story in five slides would only crowd the others out.
   (table) => [uniqueIndex("hero_slide_article_id_idx").on(table.articleId)],
+);
+
+/*===== General Pictures =====*/
+// The admin's stock photos for written articles with no cover of their own (docs/frontend/article-editor.md → General
+// Pictures). An article may pick one; without a pick it shows the first, the oldest.
+
+export const generalImage = pgTable(
+  "general_image",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** An `article` media, as a cover is, so it's stored, sized and shown the same way. */
+    mediaId: uuid("media_id")
+      .notNull()
+      .references(() => media.id, { onDelete: "restrict" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("general_image_created_at_idx").on(table.createdAt)],
 );
 
 /*===== Article Editor =====*/

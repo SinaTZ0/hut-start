@@ -1341,6 +1341,37 @@
       }
     }
   ],
+  "article_editor_general_title": "General pictures",
+  "article_editor_general_hint": "For articles without a cover. Pick one for this article; without a pick it shows the first. These pictures are shared by every article.",
+  "article_editor_general_shown": "Until you add a cover, it shows this general picture:",
+  "article_editor_general_none": "No general pictures yet. Add one, and articles without a cover will show it.",
+  "article_editor_general_change": "Choose a general picture",
+  "article_editor_general_add": "Add a general picture",
+  "article_editor_general_use": "Show this picture",
+  "article_editor_general_default": "Default",
+  "article_editor_general_delete": "Delete picture",
+  "article_editor_general_delete_question": "Delete this general picture?",
+  "article_editor_general_delete_unused": "No article shows it now.",
+  "article_editor_general_delete_used": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} article shows it; it will show the first picture left instead.",
+        "countPlural=other": "{countText} articles show it; they'll show the first picture left instead."
+      }
+    }
+  ],
+  "article_editor_general_delete_last": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} article shows it, and it's the only general picture; that article will have no picture.",
+        "countPlural=other": "{countText} articles show it, and it's the only general picture; those articles will have no picture."
+      }
+    }
+  ],
   "article_action_preview": "Preview",
   "article_action_publish": "Publish",
   "article_action_publish_now": "Publish now",
@@ -1848,5 +1879,6 @@
   "office_description_discipline": "Student misconduct and complaints, and the disciplinary rules.",
   "office_description_associations": "The student scientific associations of each field: classes, talks, visits and their journals.",
   "office_description_clubs": "The students' cultural clubs, from poetry and theatre to travel and entrepreneurship.",
-  "office_description_organizations": "The student religious circles, the Basij, and the university's prayer hall."
+  "office_description_organizations": "The student religious circles, the Basij, and the university's prayer hall.",
+  "general_image_error_unusable": "This picture can't be added. Upload it again."
 }

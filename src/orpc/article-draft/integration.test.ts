@@ -80,6 +80,7 @@ const whole = (changes: Partial<ArticleContent> = {}): ArticleContent => ({
   summary: "خلاصه آزمون",
   body: text("متن آزمون"),
   cover: null,
+  generalImage: null,
   source: "",
   en: null,
   ...changes,

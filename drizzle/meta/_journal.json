@@ -113,6 +113,13 @@
       "when": 1794660094424,
       "tag": "0015_page-meta",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794685432818,
+      "tag": "0016_general-image",
+      "breakpoints": true
     }
   ]
 }

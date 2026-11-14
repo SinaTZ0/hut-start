@@ -6,23 +6,29 @@ import type { ArticleContent } from "#/orpc/article-draft/content";
 import { MEDIA_ACCEPTED_TYPES, MEDIA_MAX_BYTES } from "#/orpc/media/constants";
 import { m } from "#/paraglide/messages";
 import { pickFiles, useArticleFiles } from "../article-uploads";
+import { GeneralPicture } from "./general-pictures";
 
 /*===== Cover Field =====*/
 
-/** The article's main photo, which its cards and header show. It's never cropped here, so the admin sees all of it. */
+/**
+ * The article's main photo, which its cards and header show. It's never cropped here, so the admin sees all of it.
+ * Without one, the article shows a general picture, picked here or the first.
+ */
 export function CoverField({
   cover,
+  generalImage,
   onChange,
 }: {
   cover: ArticleContent["cover"];
-  onChange: (cover: ArticleContent["cover"]) => void;
+  generalImage: ArticleContent["generalImage"];
+  onChange: (patch: Pick<Partial<ArticleContent>, "cover" | "generalImage">) => void;
 }) {
   const { fileUrl, uploads, readOnly } = useArticleFiles();
 
   const choose = async () => {
     const [file] = await pickFiles({ accept: MEDIA_ACCEPTED_TYPES });
     const photo = file && (await uploads.photo(file));
-    if (photo) onChange(photo);
+    if (photo) onChange({ cover: photo });
   };
 
   return (
@@ -42,25 +48,28 @@ export function CoverField({
               <RefreshCwIcon data-icon="inline-start" />
               {m.article_editor_replace()}
             </Button>
-            <Button variant="secondary" size="xs" disabled={readOnly} onClick={() => onChange(null)}>
+            <Button variant="secondary" size="xs" disabled={readOnly} onClick={() => onChange({ cover: null })}>
               <Trash2Icon data-icon="inline-start" />
               {m.article_editor_remove()}
             </Button>
           </div>
         </div>
       ) : (
-        <Button
-          variant="edit-outline"
-          disabled={readOnly}
-          className="aspect-16/10 h-auto w-full flex-col"
-          onClick={() => void choose()}
-        >
-          <UploadIcon aria-hidden />
-          {m.article_editor_cover_add()}
-          <span className="text-caption font-medium text-muted-foreground">
-            {m.article_editor_cover_limit({ max: MEDIA_MAX_BYTES / 1024 / 1024 })}
-          </span>
-        </Button>
+        <div className="grid gap-3">
+          <Button
+            variant="edit-outline"
+            disabled={readOnly}
+            className="h-24 w-full flex-col"
+            onClick={() => void choose()}
+          >
+            <UploadIcon aria-hidden />
+            {m.article_editor_cover_add()}
+            <span className="text-caption font-medium text-muted-foreground">
+              {m.article_editor_cover_limit({ max: MEDIA_MAX_BYTES / 1024 / 1024 })}
+            </span>
+          </Button>
+          <GeneralPicture chosen={generalImage} readOnly={readOnly} onChoose={(id) => onChange({ generalImage: id })} />
+        </div>
       )}
     </Field>
   );

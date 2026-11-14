@@ -68,7 +68,7 @@ export function SettingsPanel({
         </Field>
       )}
 
-      <CoverField cover={content.cover} onChange={(cover) => onChange({ cover })} />
+      <CoverField cover={content.cover} generalImage={content.generalImage} onChange={onChange} />
 
       <Field>
         <FieldLabel htmlFor="article-source">{m.article_editor_source()}</FieldLabel>

@@ -1327,6 +1327,33 @@
       }
     }
   ],
+  "article_editor_general_title": "عکس‌های عمومی",
+  "article_editor_general_hint": "برای مطلب‌هایی که عکس اصلی ندارند. یکی را برای این مطلب انتخاب کنید؛ اگر انتخاب نکنید، اولی نشان داده می‌شود. این عکس‌ها میان همه مطلب‌ها مشترک‌اند.",
+  "article_editor_general_shown": "تا عکس اصلی نگذارید، این عکس عمومی نشان داده می‌شود:",
+  "article_editor_general_none": "هنوز عکس عمومی‌ای نیست. با افزودن آن، مطلب‌های بی‌عکس آن را نشان می‌دهند.",
+  "article_editor_general_change": "انتخاب عکس عمومی",
+  "article_editor_general_add": "افزودن عکس عمومی",
+  "article_editor_general_use": "نشان دادن این عکس",
+  "article_editor_general_default": "پیش‌فرض",
+  "article_editor_general_delete": "حذف عکس",
+  "article_editor_general_delete_question": "این عکس عمومی حذف شود؟",
+  "article_editor_general_delete_unused": "هیچ مطلبی اکنون آن را نشان نمی‌دهد.",
+  "article_editor_general_delete_used": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "این عکس اکنون در {countText} مطلب نشان داده می‌شود؛ پس از حذف، آن مطلب‌ها اولین عکس باقی‌مانده را نشان خواهند داد."
+      }
+    }
+  ],
+  "article_editor_general_delete_last": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "این عکس اکنون در {countText} مطلب نشان داده می‌شود و عکس عمومی دیگری نیست؛ پس از حذف، آن مطلب‌ها بی‌عکس می‌مانند."
+      }
+    }
+  ],
   "article_action_preview": "پیش‌نمایش",
   "article_action_publish": "انتشار",
   "article_action_publish_now": "انتشار فوری",
@@ -1834,5 +1861,6 @@
   "office_description_discipline": "رسیدگی به تخلفات و شکایات دانشجویی، و آشنایی با قوانین انضباطی.",
   "office_description_associations": "انجمن‌های علمی دانشجویی هر رشته: کلاس‌ها، نشست‌ها، بازدیدها و نشریه‌های علمی.",
   "office_description_clubs": "کانون‌های فرهنگی دانشجویی، از شعر و تئاتر تا ایرانگردی و کارآفرینی.",
-  "office_description_organizations": "هیئت‌های دانشجویی، بسیج دانشجویی و نمازخانه دانشگاه."
+  "office_description_organizations": "هیئت‌های دانشجویی، بسیج دانشجویی و نمازخانه دانشگاه.",
+  "general_image_error_unusable": "این عکس را نمی‌توان افزود. دوباره بارگذاری کنید."
 }

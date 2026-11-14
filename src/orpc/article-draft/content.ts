@@ -47,6 +47,11 @@ export const articleContentSchema = z.object({
   summary: z.string(),
   body: articleBodySchema,
   cover: articleCoverSchema.nullable(),
+  /**
+   * The general picture it shows while it has no cover (`src/orpc/general-image/`); null for the first one. Missing on
+   * drafts saved before there were general pictures.
+   */
+  generalImage: z.uuid().nullable().default(null),
   /** Who wrote it («روابط‌عمومی …»); empty for nobody named. */
   source: z.string(),
   en: articleEnglishSchema.nullable(),
@@ -62,6 +67,7 @@ export const EMPTY_CONTENT: ArticleContent = {
   summary: "",
   body: EMPTY_BODY,
   cover: null,
+  generalImage: null,
   source: "",
   en: null,
 };

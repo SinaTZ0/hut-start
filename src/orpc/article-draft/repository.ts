@@ -14,7 +14,17 @@ export type ArticleDraftWithDate = ArticleDraftRecord & { publishedOn: string | 
 export type LiveArticleValues = Required<
   Pick<
     typeof feedArticle.$inferInsert,
-    "kind" | "category" | "title" | "summary" | "imageUrl" | "imageWidth" | "imageHeight" | "body" | "bodyEn" | "source"
+    | "kind"
+    | "category"
+    | "title"
+    | "summary"
+    | "imageUrl"
+    | "imageWidth"
+    | "imageHeight"
+    | "generalImageId"
+    | "body"
+    | "bodyEn"
+    | "source"
   >
 >;
 
