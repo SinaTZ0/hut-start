@@ -1,5 +1,7 @@
-import type { SectionId } from "#/lib/university/sections";
 import { m } from "#/paraglide/messages";
+
+/** The main menu's four sections, each a page of its own. */
+export type SectionId = "about" | "education" | "research" | "campus-life";
 
 /*===== Page Registry =====*/
 // Every page the site serves, and the facts about it that other places read: its path, its name, its group and the
@@ -480,6 +482,7 @@ const PAGE_LIST = [
     group: "standalone",
     purpose: "Every online system the university runs, grouped by who uses it.",
     title: m.services_title,
+    short: m.nav_systems,
     description: m.services_description,
     sitemap: true,
   },

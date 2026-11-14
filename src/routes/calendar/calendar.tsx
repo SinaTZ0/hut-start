@@ -6,11 +6,16 @@ import { z } from "zod";
 import { Badge } from "#/components/primitive/badge/badge";
 import { Button } from "#/components/primitive/button/button";
 import { FilterChips } from "#/components/shared/filter-chips/filter-chips";
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { formatNumber } from "#/lib/locale";
-import { pageText } from "#/lib/pages";
+import { page, pageText } from "#/lib/pages";
+import { schema } from "#/content/calendar";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { pageMeta } from "#/lib/seo";
 import { cn } from "#/lib/utils";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
@@ -42,14 +47,22 @@ const searchSchema = z.object({
     .refine((value) => COHORTS.some((cohort) => Number(cohort) === value))
     .optional()
     .catch(undefined),
+  edit: editSearchParam,
 });
 
 /** The search's year as the semester's dates name it; none until the reader picks one. */
 const cohortOf = (value?: number): Cohort | undefined => COHORTS.find((cohort) => Number(cohort) === value);
 
 /*===== Route =====*/
+// The page's heading is its stored document (`src/content/calendar.ts`); its `<title>` and description are the registry's.
+
+const EDIT_RELOADS = [pageContentQuery("calendar").queryKey];
+
+const at = contentAt({ page: "calendar", schema });
+
 export const Route = createFileRoute("/_site-layout/calendar")({
   validateSearch: searchSchema,
+  loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("calendar")),
   head: (args) => pageMeta({ args, ...pageText("calendar") }),
   component: CalendarPage,
 });
@@ -93,6 +106,9 @@ function SourceLink() {
  * crawlers read it).
  */
 function CalendarPage() {
+  const { content } = usePageContent<typeof schema>("calendar");
+  const editing = useEditing();
+  const entry = page("calendar");
   const cohort = cohortOf(Route.useSearch().cohort);
   const navigate = Route.useNavigate();
 
@@ -136,12 +152,12 @@ function CalendarPage() {
   const showBar = useScrolledPast({ ref: headingRef, enabled: cohort !== undefined });
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="calendar-title"
-        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: m.nav_education_calendar() }]}
-        title={m.nav_education_calendar()}
-        lede={m.calendar_lede()}
+        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: (entry.short ?? entry.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.calendar}
       >
         {/*------ Term ------*/}
@@ -278,7 +294,11 @@ function CalendarPage() {
       {/*===== Rules =====*/}
       <section aria-labelledby="calendar-rules-title" className="border-t bg-background">
         <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
-          <RuledHeading id="calendar-rules-title" title={m.calendar_rules_title()} action={<SourceLink />} />
+          <RuledHeading
+            id="calendar-rules-title"
+            title={<Editable target={at("rulesTitle")} value={content.rulesTitle} />}
+            action={<SourceLink />}
+          />
           <ol className="mt-6 max-w-4xl">
             {CALENDAR_RULES.map((rule, index) => (
               <li
@@ -294,6 +314,6 @@ function CalendarPage() {
           </ol>
         </div>
       </section>
-    </>
+    </EditablePage>
   );
 }

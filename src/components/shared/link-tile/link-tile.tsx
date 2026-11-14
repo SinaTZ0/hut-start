@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { Card, CardArrow, CardContent, CardDescription, CardTitle } from "#/components/primitive/card/card";
 import { SiteLink } from "#/components/shared/site-link/site-link";
@@ -31,8 +31,8 @@ export function LinkTile({
   internalOnly = false,
 }: {
   href: string;
-  title: string;
-  description?: string;
+  title: ReactNode;
+  description?: ReactNode;
   icon?: LucideIcon;
   art?: string;
   internalOnly?: boolean;

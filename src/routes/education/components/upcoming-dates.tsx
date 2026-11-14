@@ -1,8 +1,7 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import { formatDate, formatDateParts, formatDateRange } from "#/lib/locale";
 import { fromJalali, SEMESTER, semesterState, todayInTehran } from "#/lib/university/semester";
-import { m } from "#/paraglide/messages";
 
 /*===== Constants =====*/
 
@@ -10,8 +9,8 @@ const DATE_COUNT = 3;
 
 /*===== Upcoming Dates =====*/
 
-/** The semester's next milestones, under way or ahead, as calendar leaves with their dates. */
-export function UpcomingDates() {
+/** The semester's next milestones, under way or ahead, as calendar leaves with their dates, under `title`. */
+export function UpcomingDates({ title }: { title: ReactNode }) {
   // Today in Tehran, once per page view, as on the home page.
   const events = useMemo(() => {
     const state = semesterState({ events: SEMESTER.events, today: todayInTehran() });
@@ -24,7 +23,7 @@ export function UpcomingDates() {
     <aside aria-labelledby="upcoming-dates-title" className="rounded-md border bg-card p-5 sm:p-6">
       <p className="text-caption text-muted-foreground">{SEMESTER.name()}</p>
       <h3 id="upcoming-dates-title" className="text-h4">
-        {m.section_upcoming_title()}
+        {title}
       </h3>
       <ul className="mt-3">
         {events.map((event) => {

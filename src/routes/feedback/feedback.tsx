@@ -1,35 +1,54 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { FormPage } from "#/components/shared/form-page/form-page";
-import { pageText } from "#/lib/pages";
+import { schema } from "#/content/feedback";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
+import { page, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FORM_DRAWINGS } from "#/lib/university/drawings";
-import { m } from "#/paraglide/messages";
 import { FeedbackForm } from "#/routes/feedback/components/feedback-form";
 
 /*===== Route =====*/
+// The text around the form is the page's stored document (`src/content/feedback.ts`); its `<title>` and description are
+// the registry's. The form itself, its fields, errors and receipt, stays with the form.
+
+const EDIT_RELOADS = [pageContentQuery("feedback").queryKey];
+
+const at = contentAt({ page: "feedback", schema });
+
 export const Route = createFileRoute("/_site-layout/feedback")({
+  validateSearch: z.object({ edit: editSearchParam }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("feedback")),
   head: (args) => pageMeta({ args, ...pageText("feedback") }),
   component: FeedbackPage,
 });
 
 /*===== Page =====*/
 function FeedbackPage() {
+  const { content } = usePageContent<typeof schema>("feedback");
+  const editing = useEditing();
+  const entry = page("feedback");
   return (
-    <FormPage
-      id="feedback"
-      kicker={m.feedback_kicker()}
-      title={m.feedback_title()}
-      lede={m.feedback_lede()}
-      steps={[
-        { title: m.feedback_step_fill(), description: m.feedback_step_fill_description() },
-        { title: m.feedback_step_send(), description: m.feedback_step_send_description() },
-        { title: m.form_step_code(), description: m.form_step_code_description() },
-      ]}
-      privacy={m.feedback_privacy()}
-      drawing={FORM_DRAWINGS.feedback}
-    >
-      <FeedbackForm />
-    </FormPage>
+    <EditablePage reloads={EDIT_RELOADS}>
+      <FormPage
+        id="feedback"
+        crumb={(entry.short ?? entry.title)()}
+        kicker={<Editable target={at("kicker")} value={content.kicker} />}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
+        steps={content.steps.map((step) => ({
+          title: <Editable target={at(`steps[id=${step.id}].title`)} value={step.title} />,
+          description: <Editable target={at(`steps[id=${step.id}].description`)} value={step.description} />,
+        }))}
+        privacy={<Editable target={at("privacy")} value={content.privacy} />}
+        drawing={FORM_DRAWINGS.feedback}
+      >
+        <FeedbackForm />
+      </FormPage>
+    </EditablePage>
   );
 }

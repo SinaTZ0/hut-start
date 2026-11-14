@@ -36,7 +36,7 @@ import { m } from "#/paraglide/messages";
 // The public forms' page (FORMS.md): the heading, then one card with the form beside a pine rail that says what
 // happens after sending and how the details are used. On phones the rail follows the form.
 
-export type FormStep = { title: string; description: string };
+export type FormStep = { title: ReactNode; description: ReactNode };
 
 /** Two-digit step and section numbers, as the department pages set them. */
 function stepNumber(value: number): string {
@@ -50,6 +50,7 @@ function stepNumber(value: number): string {
  */
 export function FormPage({
   id,
+  crumb,
   kicker,
   title,
   lede,
@@ -60,11 +61,13 @@ export function FormPage({
 }: {
   /** Prefix for the page's element ids. */
   id: string;
-  kicker: string;
-  title: string;
+  /** The page's name in the breadcrumb, which isn't edited with the heading. */
+  crumb: string;
+  kicker: ReactNode;
+  title: ReactNode;
   lede: ReactNode;
   steps: FormStep[];
-  privacy: string;
+  privacy: ReactNode;
   drawing: { src: string; aspect: string };
   children: ReactNode;
 }) {
@@ -77,7 +80,7 @@ export function FormPage({
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>
-            <BreadcrumbPage>{title}</BreadcrumbPage>
+            <BreadcrumbPage>{crumb}</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>
       </Breadcrumb>
@@ -113,7 +116,7 @@ export function FormPage({
                 </h2>
                 <ol className="mt-4">
                   {steps.map((step, index) => (
-                    <li key={step.title} className="flex gap-4 border-b border-band-line py-5">
+                    <li key={index} className="flex gap-4 border-b border-band-line py-5">
                       <span aria-hidden className="pt-0.5 text-kicker font-bold text-highlight">
                         {stepNumber(index + 1)}
                       </span>

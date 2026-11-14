@@ -1,7 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo } from "react";
+import { z } from "zod";
 
+import { EditablePage, editSearchParam } from "#/components/shared/editable/edit-mode";
+import { pageContentQuery } from "#/lib/content/query";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
@@ -21,9 +24,19 @@ import { SEMESTER, semesterState, todayInTehran } from "#/lib/university/semeste
 /*===== Query =====*/
 const homeFeedQuery = () => orpc.homeFeed.get.queryOptions();
 
+const EDIT_RELOADS = [pageContentQuery("home").queryKey];
+
 /*===== Route =====*/
+// The page's own text is its stored document (`src/content/home.ts`), which each section reads (`./content.ts`); what
+// the sections list is the home feed's.
+
 export const Route = createFileRoute("/_site-layout/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(homeFeedQuery()),
+  validateSearch: z.object({ edit: editSearchParam }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("home")),
+      context.queryClient.ensureQueryData(homeFeedQuery()),
+    ]),
   // A public page: the full set of tags, plus structured data that tells search engines the site's name.
   head: (args) => ({
     ...pageMeta({ args }),
@@ -57,7 +70,7 @@ function Home() {
   const semester = useMemo(() => semesterState({ events: SEMESTER.events, today }), [today]);
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <Hero next={semester.nextMilestone} slides={feed.heroSlides}>
         <ServiceRail />
       </Hero>
@@ -88,6 +101,6 @@ function Home() {
         <Courses items={feed.courses} />
         <Welcome />
       </div>
-    </>
+    </EditablePage>
   );
 }

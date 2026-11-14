@@ -1,5 +1,6 @@
 import type { PlainMessage } from "#/lib/locale";
 import type { ArchiveKind, FeedCategory, FeedKind } from "#/orpc/home-feed/constants";
+import type { FeedItem } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
 
 /*===== Feed Kinds =====*/
@@ -54,3 +55,14 @@ export const NEWS_CATEGORIES: Record<FeedCategory, { title: () => string; moreHr
 
 /** Every notice, whatever its category. */
 export const ALL_NOTICES_HREF = "/news?kind=notice";
+
+/*===== Newest Items =====*/
+
+/** The newest items of several feed lists together, each item once, newest first. */
+export function newestItems({ lists, count }: { lists: FeedItem[][]; count: number }): FeedItem[] {
+  const items = new Map<string, FeedItem>();
+  for (const list of lists) for (const item of list) items.set(item.id, item);
+  return [...items.values()]
+    .toSorted((a, b) => (b.publishedOn ?? "").localeCompare(a.publishedOn ?? ""))
+    .slice(0, count);
+}

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { SearchXIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { FilterChips } from "#/components/shared/filter-chips/filter-chips";
 import { ItemGroup } from "#/components/primitive/item/item";
@@ -18,14 +19,23 @@ export type HubItem = {
   id: string;
   href: string;
   title: string;
-  description: string;
+  description: string | null;
   icon: LucideIcon;
   internalOnly?: boolean;
   /** Extra search terms, not shown. */
   keywords?: string[];
+  /** What shows in the title's and the description's places while the page is edited, and what changes the link. */
+  edit?: { title: ReactNode; description: ReactNode; link?: ReactNode };
 };
 
-export type HubGroup = { id: string; title: string; summary: string; items: HubItem[] };
+export type HubGroup = {
+  id: string;
+  title: string;
+  summary: string;
+  items: HubItem[];
+  /** What shows in the title's and the summary's places while the page is edited. */
+  edit?: { title: ReactNode; summary: ReactNode };
+};
 
 /** The chip that shows every group. */
 export const ALL_GROUPS = "all";
@@ -35,7 +45,7 @@ export const ALL_GROUPS = "all";
 /**
  * A page of links grouped by what a person goes there to do (the systems, the payment gateways): a search field and a
  * chip per group over numbered sections, each an index of ruled rows. The page owns `group` and `query` (they live in its URL) and is told
- * of changes.
+ * of changes. Searching reads the texts, so it still works while the page is edited.
  */
 export function LinkHub({
   id,
@@ -53,8 +63,8 @@ export function LinkHub({
 }: {
   id: string;
   crumbs: Crumb[];
-  title: string;
-  lede: string;
+  title: ReactNode;
+  lede: ReactNode;
   drawing: string;
   searchLabel: string;
   searchPlaceholder: string;
@@ -119,18 +129,19 @@ export function LinkHub({
               <RuledHeading
                 id={`${id}-${candidate.id}`}
                 number={groups.findIndex((each) => each.id === candidate.id) + 1}
-                title={candidate.title}
+                title={candidate.edit?.title ?? candidate.title}
               />
-              <p className="mt-2 text-body-sm text-muted-foreground">{candidate.summary}</p>
+              <p className="mt-2 text-body-sm text-muted-foreground">{candidate.edit?.summary ?? candidate.summary}</p>
               <ItemGroup variant="strips" className="mt-6">
                 {candidate.items.map((item) => (
                   <LinkRow
                     key={item.id}
                     href={item.href}
-                    title={item.title}
-                    description={item.description}
+                    title={item.edit?.title ?? item.title}
+                    description={item.edit ? item.edit.description : item.description}
                     icon={item.icon}
                     internalOnly={item.internalOnly}
+                    linkControl={item.edit?.link}
                   />
                 ))}
               </ItemGroup>

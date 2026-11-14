@@ -1,6 +1,8 @@
 import { ArrowLeftIcon, CalendarIcon, ExternalLinkIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
+import { Editable } from "#/components/shared/editable/editable";
+import { useEditing } from "#/components/shared/editable/edit-mode";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { textLinkArrowClasses } from "#/components/shared/text-link/text-link.styles";
@@ -11,6 +13,7 @@ import { SERVICES } from "#/lib/university/services";
 import { cn } from "#/lib/utils";
 import type { FeedItem } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
+import { at, useHomeContent } from "../content";
 import { fromJalali, SEMESTER, type EventWithStatus } from "#/lib/university/semester";
 import { HeroCarousel } from "./hero-carousel";
 
@@ -32,14 +35,14 @@ const phoneGlassCardClasses =
 function NameWithAccent() {
   const name = m.site_name();
   const accent = m.home_hero_accent();
-  const at = name.indexOf(accent);
-  if (at === -1) return name;
+  const start = name.indexOf(accent);
+  if (start === -1) return name;
 
   return (
     <>
-      {name.slice(0, at)}
+      {name.slice(0, start)}
       <span className="text-highlight">{accent}</span>
-      {name.slice(at + accent.length)}
+      {name.slice(start + accent.length)}
     </>
   );
 }
@@ -103,6 +106,8 @@ export function Hero({
   slides: FeedItem[];
   children: ReactNode;
 }) {
+  const content = useHomeContent();
+  const editing = useEditing();
   return (
     // The hero slides up under the header (`--header-height`), so the photo starts at the top of the screen.
     <section
@@ -138,19 +143,27 @@ export function Hero({
       <div className="flex min-h-hero-body flex-col px-edge pt-5 pb-4 md:pt-section md:pb-6">
         {/*===== Name and Actions =====*/}
         <div className="max-w-215">
-          {/* The year's slogan, named at each Nowruz: `home_hero_slogan` changes with it. A gold dash, like a section's
+          {/* The year's slogan, named at each Nowruz: an admin changes it on the page. A gold dash, like a section's
               kicker. */}
-          <p className="mb-1.5 flex items-center gap-2.5 text-kicker text-highlight text-shadow-photo before:block before:h-1 before:w-4.5 before:rounded-xs before:bg-highlight">
-            {m.home_hero_slogan()}
-          </p>
+          {(content.hero.slogan || editing) && (
+            <p className="mb-1.5 flex items-center gap-2.5 text-kicker text-highlight text-shadow-photo before:block before:h-1 before:w-4.5 before:rounded-xs before:bg-highlight">
+              <Editable target={at("hero.slogan")} value={content.hero.slogan} />
+            </p>
+          )}
           <h1 id="home-hero" className="mb-2 text-display text-balance text-on-band text-shadow-photo">
             <NameWithAccent />
           </h1>
           {/* On wide screens one line as wide as the name, its subtitle, rather than a short, ragged pair; on phones,
               where it can't fit, a sentence per line, so a wrap never strands a word. */}
           <p className="text-start text-lede text-balance text-on-band text-shadow-photo">
-            <span className="block md:inline">{m.home_hero_lede_1()}</span>{" "}
-            <span className="block md:inline">{m.home_hero_lede_2()}</span>
+            <span className="block md:inline">
+              <Editable target={at("hero.ledeFirst")} value={content.hero.ledeFirst} />
+            </span>{" "}
+            {(content.hero.ledeSecond || editing) && (
+              <span className="block md:inline">
+                <Editable target={at("hero.ledeSecond")} value={content.hero.ledeSecond} />
+              </span>
+            )}
           </p>
           {/* Rendered twice, once per place; `hidden` keeps the other copy out of the page and the accessibility tree. */}
           <div className="mt-6 hidden md:block">

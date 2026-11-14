@@ -5,13 +5,18 @@ import { useCallback } from "react";
 
 import { Card, CardContent } from "#/components/primitive/card/card";
 import { FilterChips } from "#/components/shared/filter-chips/filter-chips";
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { SearchField } from "#/components/shared/search-field/search-field";
 import { useSearchText } from "#/hooks/use-search-text";
+import { schema } from "#/content/phonebook";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { formatDate } from "#/lib/locale";
 import { matchesSearch, searchWords } from "#/lib/persian-text";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
-import { pageText } from "#/lib/pages";
+import { page, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { formatPhone } from "#/lib/university/phone";
@@ -25,10 +30,20 @@ import { GROUP_LABELS, ROLE_LABELS } from "./content";
 const phonebookQuery = () => orpc.directory.phonebook.queryOptions();
 
 /*===== Route =====*/
+// The page's heading is its stored document (`src/content/phonebook.ts`); its `<title>` and description are the registry's.
+
+const EDIT_RELOADS = [pageContentQuery("phonebook").queryKey];
+
+const at = contentAt({ page: "phonebook", schema });
+
 export const Route = createFileRoute("/_site-layout/phonebook")({
-  validateSearch: listSearchSchema,
+  validateSearch: listSearchSchema.extend({ edit: editSearchParam }),
   search: { middlewares: [stripSearchParams(listSearchDefaults)] },
-  loader: ({ context }) => context.queryClient.ensureQueryData(phonebookQuery()),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("phonebook")),
+      context.queryClient.ensureQueryData(phonebookQuery()),
+    ]),
   head: (args) => pageMeta({ args, ...pageText("phonebook") }),
   component: PhonebookPage,
 });
@@ -40,6 +55,9 @@ export const Route = createFileRoute("/_site-layout/phonebook")({
  * names, roles, offices and extensions. Everything is already loaded; filtering happens in the browser.
  */
 function PhonebookPage() {
+  const { content } = usePageContent<typeof schema>("phonebook");
+  const editing = useEditing();
+  const self = page("phonebook");
   const { data: phonebook } = useSuspenseQuery(phonebookQuery());
   const { q, group } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -70,12 +88,12 @@ function PhonebookPage() {
     .filter(({ entries }) => entries.length > 0);
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="phonebook-title"
-        crumbs={[{ label: m.nav_about(), href: "/about" }, { label: m.nav_about_phonebook() }]}
-        title={m.nav_about_phonebook()}
-        lede={m.phonebook_lede()}
+        crumbs={[{ label: m.nav_about(), href: "/about" }, { label: (self.short ?? self.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.directory}
         aside={
           <Card size="sm">
@@ -136,6 +154,6 @@ function PhonebookPage() {
           </p>
         )}
       </div>
-    </>
+    </EditablePage>
   );
 }

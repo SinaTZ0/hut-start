@@ -1,6 +1,8 @@
 import { ArrowLeftIcon, ClockIcon, SproutIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { Editable } from "#/components/shared/editable/editable";
+import { useEditing } from "#/components/shared/editable/edit-mode";
 import {
   Card,
   CardBody,
@@ -18,6 +20,7 @@ import { HOME_DRAWINGS } from "#/lib/university/drawings";
 import { cn } from "#/lib/utils";
 import type { FeedItem } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
+import { at, useHomeContent } from "../content";
 import { NEWS_CATEGORIES } from "#/lib/university/feed";
 import { FeedMedia } from "#/components/shared/feed-media/feed-media";
 
@@ -27,6 +30,8 @@ import { FeedMedia } from "#/components/shared/feed-media/feed-media";
  * beside it as compact cards, each ending like a news card: the date (when it has one) and the call below a hairline.
  * Every card is the incubator's, so they carry no category kicker. */
 export function Incubator({ items }: { items: FeedItem[] }) {
+  const content = useHomeContent();
+  const editing = useEditing();
   return (
     <section aria-labelledby="home-incubator" className="grid grid-cols-1 gap-10 lg:grid-cols-3">
       {/*===== Panel =====*/}
@@ -49,9 +54,13 @@ export function Incubator({ items }: { items: FeedItem[] }) {
         <SectionHead
           tone="band"
           id="home-incubator"
-          kicker={m.home_incubator_kicker()}
-          title={m.nav_research_incubator()}
-          lede={m.home_incubator_lede()}
+          kicker={<Editable target={at("incubator.kicker")} value={content.incubator.kicker} />}
+          title={<Editable target={at("incubator.title")} value={content.incubator.title} />}
+          lede={
+            (content.incubator.lede || editing) && (
+              <Editable target={at("incubator.lede")} value={content.incubator.lede} />
+            )
+          }
           className="mb-6"
         />
         <SiteLink

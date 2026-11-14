@@ -49,12 +49,14 @@ function BuiltFormPage() {
   const { slug } = Route.useParams();
   const { data: form } = useSuspenseQuery(formQuery(slug));
   const intro = localize(form.intro);
+  const title = localize(form.title);
 
   return (
     <FormPage
       id="form"
+      crumb={title}
       kicker={m.form_page_kicker()}
-      title={localize(form.title)}
+      title={title}
       // `<bdi>`: an English page shows the Persian intro where there's no English one.
       lede={intro && <bdi className="whitespace-pre-line">{intro}</bdi>}
       steps={[

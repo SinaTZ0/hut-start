@@ -1,6 +1,8 @@
 import { ExternalLinkIcon, PlayIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
+import { Editable } from "#/components/shared/editable/editable";
+import { useEditing } from "#/components/shared/editable/edit-mode";
 import { SectionHead } from "#/components/shared/section-head/section-head";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
@@ -11,7 +13,7 @@ import { DEPARTMENTS, DEPARTMENTS_HREF, SOCIAL_LINKS } from "#/lib/university/na
 import { cn } from "#/lib/utils";
 import type { FeedItem } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
-import { STATS } from "../content";
+import { at, useHomeContent } from "../content";
 import { FeedMedia } from "#/components/shared/feed-media/feed-media";
 
 /*===== Constants =====*/
@@ -27,6 +29,8 @@ const VIDEO_CHANNEL = SOCIAL_LINKS.find((link) => link.href.includes("aparat"));
  * link stands alone on the band's deep green.
  */
 export function Glance({ spotlight }: { spotlight: FeedItem | null }) {
+  const content = useHomeContent();
+  const editing = useEditing();
   return (
     <section aria-labelledby="home-glance" className="relative isolate overflow-hidden bg-band text-on-band">
       {/*===== Drawing =====*/}
@@ -44,28 +48,43 @@ export function Glance({ spotlight }: { spotlight: FeedItem | null }) {
           <SectionHead
             tone="band"
             id="home-glance"
-            kicker={m.home_glance_kicker()}
+            kicker={<Editable target={at("glance.kicker")} value={content.glance.kicker} />}
             title={
               <>
                 {m.site_name()}
                 <br />
-                {m.home_glance_title()}
+                <Editable target={at("glance.title")} value={content.glance.title} />
               </>
             }
             className="mb-6"
           />
-          <p className="text-body-sm text-on-band-soft">{m.home_glance_mission()}</p>
+          <p className="text-body-sm text-on-band-soft">
+            <Editable target={at("glance.mission")} value={content.glance.mission} />
+          </p>
 
           {/* Each figure hangs from a dimension line, as on a department's page. */}
           <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
-            {STATS.map((stat) => (
-              <div key={stat.value} className="flex flex-col">
+            {content.glance.stats.map((stat) => (
+              <div key={stat.id} className="flex flex-col">
                 <span
                   aria-hidden
                   className="relative block h-3 border-x border-band-line-strong before:absolute before:inset-x-0 before:top-1/2 before:h-px before:bg-band-line-strong"
                 />
-                <dt className="order-last mt-1 text-caption text-on-band-muted">{stat.label()}</dt>
-                <dd className="mt-3 text-stat text-highlight">{formatNumber(stat.value)}+</dd>
+                <dt className="order-last mt-1 text-caption text-on-band-muted">
+                  <Editable target={at(`glance.stats[id=${stat.id}].label`)} value={stat.label} />
+                </dt>
+                <dd className="mt-3 text-stat text-highlight">
+                  {editing ? (
+                    <Editable
+                      target={at(`glance.stats[id=${stat.id}].value`)}
+                      value={formatNumber(stat.value, { useGrouping: false })}
+                      className="inline-block"
+                    />
+                  ) : (
+                    formatNumber(stat.value)
+                  )}
+                  +
+                </dd>
               </div>
             ))}
           </dl>

@@ -1,35 +1,54 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { FormPage } from "#/components/shared/form-page/form-page";
-import { pageText } from "#/lib/pages";
+import { schema } from "#/content/consultation";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
+import { page, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FORM_DRAWINGS } from "#/lib/university/drawings";
-import { m } from "#/paraglide/messages";
 import { ConsultationForm } from "#/routes/consultation/components/consultation-form";
 
 /*===== Route =====*/
+// The text around the form is the page's stored document (`src/content/consultation.ts`); its `<title>` and description are
+// the registry's. The form itself, its fields, errors and receipt, stays with the form.
+
+const EDIT_RELOADS = [pageContentQuery("consultation").queryKey];
+
+const at = contentAt({ page: "consultation", schema });
+
 export const Route = createFileRoute("/_site-layout/consultation")({
+  validateSearch: z.object({ edit: editSearchParam }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("consultation")),
   head: (args) => pageMeta({ args, ...pageText("consultation") }),
   component: ConsultationPage,
 });
 
 /*===== Page =====*/
 function ConsultationPage() {
+  const { content } = usePageContent<typeof schema>("consultation");
+  const editing = useEditing();
+  const entry = page("consultation");
   return (
-    <FormPage
-      id="consultation"
-      kicker={m.consultation_kicker()}
-      title={m.consultation_title()}
-      lede={m.consultation_lede()}
-      steps={[
-        { title: m.consultation_step_details(), description: m.consultation_step_details_description() },
-        { title: m.consultation_step_send(), description: m.consultation_step_send_description() },
-        { title: m.form_step_code(), description: m.form_step_code_description() },
-      ]}
-      privacy={m.consultation_privacy()}
-      drawing={FORM_DRAWINGS.consultation}
-    >
-      <ConsultationForm />
-    </FormPage>
+    <EditablePage reloads={EDIT_RELOADS}>
+      <FormPage
+        id="consultation"
+        crumb={(entry.short ?? entry.title)()}
+        kicker={<Editable target={at("kicker")} value={content.kicker} />}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
+        steps={content.steps.map((step) => ({
+          title: <Editable target={at(`steps[id=${step.id}].title`)} value={step.title} />,
+          description: <Editable target={at(`steps[id=${step.id}].description`)} value={step.description} />,
+        }))}
+        privacy={<Editable target={at("privacy")} value={content.privacy} />}
+        drawing={FORM_DRAWINGS.consultation}
+      >
+        <ConsultationForm />
+      </FormPage>
+    </EditablePage>
   );
 }

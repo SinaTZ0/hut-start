@@ -7,11 +7,16 @@ import { Button } from "#/components/primitive/button/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/primitive/select/select";
 import { FeedList, FeedRow } from "#/components/shared/feed-row/feed-row";
 import { FilterChips } from "#/components/shared/filter-chips/filter-chips";
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { SearchField } from "#/components/shared/search-field/search-field";
 import { useSearchText } from "#/hooks/use-search-text";
 import { formatNumber } from "#/lib/locale";
-import { pageText } from "#/lib/pages";
+import { page, pageText } from "#/lib/pages";
+import { schema } from "#/content/news";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveRowLabel, KIND_LABELS, NEWS_CATEGORIES } from "#/lib/university/feed";
@@ -29,11 +34,22 @@ const archiveQuery = ({ q, ...filters }: NewsSearch) =>
   orpc.homeFeed.list.queryOptions({ input: { ...filters, q: q || undefined } });
 
 /*===== Route =====*/
+// The page's heading is its stored document (`src/content/news.ts`); its `<title>` and description are the registry's.
+
+const EDIT_RELOADS = [pageContentQuery("news").queryKey];
+
+const at = contentAt({ page: "news", schema });
+
 export const Route = createFileRoute("/_site-layout/news")({
-  validateSearch: newsSearchSchema,
+  validateSearch: newsSearchSchema.extend({ edit: editSearchParam }),
   search: { middlewares: [stripSearchParams(newsSearchDefaults)] },
-  loaderDeps: ({ search }) => search,
-  loader: ({ context, deps }) => context.queryClient.ensureQueryData(archiveQuery(deps)),
+  // Edit mode isn't a filter: the archive's query leaves it out.
+  loaderDeps: ({ search: { edit: _edit, ...search } }) => search,
+  loader: ({ context, deps }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("news")),
+      context.queryClient.ensureQueryData(archiveQuery(deps)),
+    ]),
   head: (args) => pageMeta({ args, ...pageText("news") }),
   component: NewsPage,
 });
@@ -56,8 +72,12 @@ const yearLabel = (year: number) => formatNumber(year, { useGrouping: false });
  * counts and the pages come from the server; every filter lives in the URL, so a filtered list can be shared.
  */
 function NewsPage() {
+  const { content } = usePageContent<typeof schema>("news");
+  const editing = useEditing();
+  const entry = page("news");
   const search = Route.useSearch();
-  const { data: archive } = useSuspenseQuery(archiveQuery(search));
+  const { edit: _edit, ...filters } = search;
+  const { data: archive } = useSuspenseQuery(archiveQuery(filters));
   const navigate = Route.useNavigate();
 
   // A filter change starts again from the first page, which might otherwise be past the new list's end.
@@ -72,12 +92,12 @@ function NewsPage() {
   const filtered = Boolean(search.kind || search.category || search.q || search.year !== undefined);
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="news-title"
-        crumbs={[{ label: m.news_title() }]}
-        title={m.news_title()}
-        lede={m.news_lede()}
+        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.archive}
       >
         <SearchField
@@ -143,7 +163,7 @@ function NewsPage() {
           <ArchivePages page={archive.page} pageCount={archive.pageCount} sort={search.sort} />
         </div>
       </div>
-    </>
+    </EditablePage>
   );
 }
 

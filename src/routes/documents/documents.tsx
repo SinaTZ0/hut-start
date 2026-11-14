@@ -16,6 +16,8 @@ import { useCallback } from "react";
 import { ItemGroup } from "#/components/primitive/item/item";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { FileRow } from "#/components/shared/file-row/file-row";
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SearchField } from "#/components/shared/search-field/search-field";
@@ -23,7 +25,10 @@ import { useSearchText } from "#/hooks/use-search-text";
 import { formatDate, formatNumber } from "#/lib/locale";
 import { matchesSearch, searchWords } from "#/lib/persian-text";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
-import { pageText } from "#/lib/pages";
+import { page, pageText } from "#/lib/pages";
+import { schema } from "#/content/documents";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { cn } from "#/lib/utils";
@@ -46,11 +51,21 @@ const SECTION_ICONS: Record<LibraryIcon, LucideIcon> = {
 };
 
 /*===== Route =====*/
+// The page's heading is its stored document (`src/content/documents.ts`); its `<title>` and description are the registry's.
+
+const EDIT_RELOADS = [pageContentQuery("documents").queryKey];
+
+const at = contentAt({ page: "documents", schema });
+
 export const Route = createFileRoute("/_site-layout/documents")({
   // Only the search text; `group` is unused here and falls away.
-  validateSearch: listSearchSchema.pick({ q: true }),
+  validateSearch: listSearchSchema.pick({ q: true }).extend({ edit: editSearchParam }),
   search: { middlewares: [stripSearchParams({ q: listSearchDefaults.q })] },
-  loader: ({ context }) => context.queryClient.ensureQueryData(formsQuery()),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("documents")),
+      context.queryClient.ensureQueryData(formsQuery()),
+    ]),
   head: (args) => pageMeta({ args, ...pageText("documents") }),
   component: DocumentsPage,
 });
@@ -62,6 +77,9 @@ export const Route = createFileRoute("/_site-layout/documents")({
  * every file's title. The section links under the search jump to each section.
  */
 function DocumentsPage() {
+  const { content } = usePageContent<typeof schema>("documents");
+  const editing = useEditing();
+  const entry = page("documents");
   const { data } = useSuspenseQuery(formsQuery());
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -90,12 +108,12 @@ function DocumentsPage() {
     section.groups.reduce((sum, group) => sum + group.documents.length, 0);
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="forms-title"
-        crumbs={[{ label: m.service_forms() }]}
-        title={m.service_forms()}
-        lede={m.forms_lede()}
+        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.documents}
       >
         <SearchField
@@ -170,6 +188,6 @@ function DocumentsPage() {
           {m.phonebook_updated({ date: formatDate(data.updatedAt, { dateStyle: "long" }) })}
         </p>
       )}
-    </>
+    </EditablePage>
   );
 }

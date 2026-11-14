@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   BookUserIcon,
   HeartHandshakeIcon,
+  LinkIcon,
   type LucideIcon,
   MailIcon,
   MapPinIcon,
@@ -16,17 +17,21 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 
 import { ItemGroup } from "#/components/primitive/item/item";
+import { Editable, EditableInPopup } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { LinkRow } from "#/components/shared/link-row/link-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
+import { type CONTACT_WRITE_ICONS, schema } from "#/content/contact";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { page, pageHref, pagesIn, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { CONTACT } from "#/lib/university/navigation";
 import { formatPhone } from "#/lib/university/phone";
 import { orpc } from "#/orpc/client";
-import { OFFICE_SECTIONS } from "#/orpc/office/constants";
 import { m } from "#/paraglide/messages";
 
 /*===== Queries =====*/
@@ -41,37 +46,32 @@ const storedContact = z.object({
   contact: z.object({ phone: z.string().nullable(), email: z.string().nullable() }),
 });
 
+const EDIT_RELOADS = [pageContentQuery("contact").queryKey];
+
+const at = contentAt({ page: "contact", schema });
+
 /*===== Route =====*/
+// The page's text and where-to-write rows are its stored document (`src/content/contact.ts`); its `<title>` and
+// description are the registry's. The university's address and numbers are the footer's too, so they stay messages.
+
 export const Route = createFileRoute("/_site-layout/contact")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(storedOfficesQuery()),
+  validateSearch: z.object({ edit: editSearchParam }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("contact")),
+      context.queryClient.ensureQueryData(storedOfficesQuery()),
+    ]),
   head: (args) => pageMeta({ args, ...pageText("contact") }),
   component: ContactPage,
 });
 
-/*===== Content =====*/
-
-/** Where to write, by what the message is about. The old page's form only asked which office to send it to. */
-const WRITE_TO: { href: string; title: () => string; description: () => string; icon: LucideIcon }[] = [
-  {
-    href: "/feedback",
-    title: m.nav_suggestions,
-    description: m.contact_write_feedback,
-    icon: MessageSquareTextIcon,
-  },
-  {
-    href: "/consultation",
-    title: m.nav_campus_life_counseling,
-    description: m.contact_write_consultation,
-    icon: HeartHandshakeIcon,
-  },
-  { href: "/phonebook", title: m.nav_about_phonebook, description: m.contact_write_phonebook, icon: BookUserIcon },
-  {
-    href: "https://erp.msrt.ir/Dashboard",
-    title: m.nav_related_complaints,
-    description: m.contact_write_ministry,
-    icon: ScaleIcon,
-  },
-];
+/*===== Icons =====*/
+const WRITE_ICONS: Record<(typeof CONTACT_WRITE_ICONS)[number], LucideIcon> = {
+  feedback: MessageSquareTextIcon,
+  counseling: HeartHandshakeIcon,
+  phonebook: BookUserIcon,
+  ministry: ScaleIcon,
+};
 
 /*===== Page =====*/
 
@@ -80,6 +80,9 @@ const WRITE_TO: { href: string; title: () => string; description: () => string; 
  * office with its own phone and email, under the menu section it belongs to.
  */
 function ContactPage() {
+  const { content } = usePageContent<typeof schema>("contact");
+  const editing = useEditing();
+  const self = page("contact");
   const { data: stored } = useSuspenseQuery(storedOfficesQuery());
   // Names and menu sections are the registry's (`src/lib/pages.ts`), numbers the documents'; by address, as before.
   const listed = pagesIn("office")
@@ -95,18 +98,18 @@ function ContactPage() {
       };
     })
     .toSorted((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
-  const sections = OFFICE_SECTIONS.map((section) => ({
-    section,
-    offices: listed.filter((office) => office.section === section),
-  })).filter((group) => group.offices.length > 0);
+  // In the menu's order.
+  const sections = pagesIn("section")
+    .map((section) => ({ section, offices: listed.filter((office) => office.section === section.id) }))
+    .filter((group) => group.offices.length > 0);
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="contact-title"
-        crumbs={[{ label: page("about").title(), href: pageHref("about") }, { label: m.nav_contact() }]}
-        title={m.nav_contact()}
-        lede={m.contact_lede()}
+        crumbs={[{ label: page("about").title(), href: pageHref("about") }, { label: (self.short ?? self.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.directory}
       >
         <ContactLines />
@@ -115,17 +118,33 @@ function ContactPage() {
       {/*===== Write To =====*/}
       <section aria-labelledby="contact-write-title" className="border-t bg-background">
         <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
-          <RuledHeading id="contact-write-title" number={1} title={m.contact_write_title()} />
+          <RuledHeading
+            id="contact-write-title"
+            number={1}
+            title={<Editable target={at("writeTitle")} value={content.writeTitle} />}
+          />
           <ItemGroup variant="strips" className="mt-8">
-            {WRITE_TO.map((item) => (
-              <LinkRow
-                key={item.href}
-                href={item.href}
-                title={item.title()}
-                description={item.description()}
-                icon={item.icon}
-              />
-            ))}
+            {content.write.map((item) => {
+              const itemAt = `write[id=${item.id}]` as const;
+              return (
+                <LinkRow
+                  key={item.id}
+                  href={item.href}
+                  title={<Editable target={at(`${itemAt}.title`)} value={item.title} />}
+                  description={
+                    (item.description || editing) && (
+                      <Editable target={at(`${itemAt}.description`)} value={item.description} />
+                    )
+                  }
+                  icon={WRITE_ICONS[item.icon]}
+                  linkControl={
+                    editing ? (
+                      <EditableInPopup target={at(`${itemAt}.href`)} value={item.href} icon={LinkIcon} />
+                    ) : undefined
+                  }
+                />
+              );
+            })}
           </ItemGroup>
         </div>
       </section>
@@ -133,11 +152,15 @@ function ContactPage() {
       {/*===== Offices =====*/}
       <section aria-labelledby="contact-offices-title" className="border-t bg-background-alt">
         <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
-          <RuledHeading id="contact-offices-title" number={2} title={m.contact_offices_title()} />
+          <RuledHeading
+            id="contact-offices-title"
+            number={2}
+            title={<Editable target={at("officesTitle")} value={content.officesTitle} />}
+          />
           <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-2">
             {sections.map((group) => (
-              <div key={group.section}>
-                <h3 className="text-h4">{page(group.section).title()}</h3>
+              <div key={group.section.id}>
+                <h3 className="text-h4">{group.section.title()}</h3>
                 <ul className="mt-3">
                   {group.offices.map((office) => (
                     <OfficeRow key={office.slug} office={office} />
@@ -148,7 +171,7 @@ function ContactPage() {
           </div>
         </div>
       </section>
-    </>
+    </EditablePage>
   );
 }
 

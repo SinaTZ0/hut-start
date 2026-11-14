@@ -1,18 +1,32 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
 
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
-import { pagesIn, pageText } from "#/lib/pages";
+import { schema } from "#/content/sitemap";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
+import { page, pagesIn, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FOOTER_LINKS, type NavGroup, NAV_SECTIONS } from "#/lib/university/navigation";
 import { SERVICES } from "#/lib/university/services";
 import { m } from "#/paraglide/messages";
 
 /*===== Route =====*/
-// `/sitemap`; the slice isn't `sitemap/`, which is the search engines' `/sitemap.xml`.
+// `/sitemap`; the slice isn't `sitemap/`, which is the search engines' `/sitemap.xml`. Its heading is its stored document
+// (`src/content/sitemap.ts`); the lists are the menus' and the registry's.
+
+const EDIT_RELOADS = [pageContentQuery("sitemap").queryKey];
+
+const at = contentAt({ page: "sitemap", schema });
+
 export const Route = createFileRoute("/_site-layout/sitemap")({
+  validateSearch: z.object({ edit: editSearchParam }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("sitemap")),
   head: (args) => pageMeta({ args, ...pageText("sitemap") }),
   component: SitemapPage,
 });
@@ -29,6 +43,9 @@ const LINK_CLASS = "text-muted-foreground underline-offset-4 hover:text-brand-te
 
 /** Every page and system the menus link to, built from the same lists the header and footer read. */
 function SitemapPage() {
+  const { content } = usePageContent<typeof schema>("sitemap");
+  const editing = useEditing();
+  const entry = page("sitemap");
   const systemsSection = NAV_SECTIONS.find((section) => section.id === "systems");
   const sections = NAV_SECTIONS.filter((section) => section.groups.length > 0);
   const extras: NavGroup[] = [
@@ -37,16 +54,17 @@ function SitemapPage() {
       href: systemsSection?.href,
       links: SERVICES.map((s) => ({ label: s.title, href: s.href })),
     },
-    { title: m.sitemap_more, links: FOOTER_LINKS.filter((link) => link.href !== "/sitemap") },
+    // Under the last section, named the same.
+    { title: () => content.moreTitle, links: FOOTER_LINKS.filter((link) => link.href !== "/sitemap") },
   ];
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="sitemap-title"
-        crumbs={[{ label: m.nav_sitemap() }]}
-        title={m.nav_sitemap()}
-        lede={m.sitemap_lede()}
+        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
       />
       {[
         ...sections.map((section) => ({
@@ -55,7 +73,12 @@ function SitemapPage() {
           href: section.href,
           groups: section.groups,
         })),
-        { id: "more", title: m.sitemap_more(), href: undefined, groups: extras },
+        {
+          id: "more",
+          title: <Editable target={at("moreTitle")} value={content.moreTitle} />,
+          href: undefined,
+          groups: extras,
+        },
       ].map((section, index) => (
         <section key={section.id} aria-labelledby={`sitemap-${section.id}`} className="border-t">
           <div className="mx-auto max-w-site px-gutter py-12">
@@ -104,6 +127,6 @@ function SitemapPage() {
           </div>
         </section>
       ))}
-    </>
+    </EditablePage>
   );
 }

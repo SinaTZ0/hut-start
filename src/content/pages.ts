@@ -47,6 +47,22 @@ import * as officeOrganizations from "#/content/office-organizations";
 import * as privacy from "#/content/privacy";
 import * as alumni from "#/content/alumni";
 import * as publications from "#/content/publications";
+import * as about from "#/content/about";
+import * as education from "#/content/education";
+import * as research from "#/content/research";
+import * as campusLife from "#/content/campus-life";
+import * as departments from "#/content/departments";
+import * as contact from "#/content/contact";
+import * as services from "#/content/services";
+import * as payments from "#/content/payments";
+import * as sitemap from "#/content/sitemap";
+import * as phonebook from "#/content/phonebook";
+import * as documents from "#/content/documents";
+import * as news from "#/content/news";
+import * as calendar from "#/content/calendar";
+import * as feedback from "#/content/feedback";
+import * as consultation from "#/content/consultation";
+import * as home from "#/content/home";
 import type { PageId } from "#/lib/pages";
 
 /*===== Stored Pages =====*/
@@ -60,6 +76,22 @@ const STORED_PAGES = {
   privacy,
   alumni,
   publications,
+  about,
+  education,
+  research,
+  "campus-life": campusLife,
+  departments,
+  contact,
+  services,
+  payments,
+  sitemap,
+  phonebook,
+  documents,
+  news,
+  calendar,
+  feedback,
+  consultation,
+  home,
   "new-students": newStudents,
   "department-ee": departmentEe,
   "department-ee-labs": departmentEeLabs,

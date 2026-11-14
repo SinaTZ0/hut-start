@@ -3,9 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 import { DepartmentGrid } from "#/components/shared/department-grid/department-grid";
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
-import { pageText } from "#/lib/pages";
+import { schema } from "#/content/departments";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
+import { page, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { NAV_DRAWINGS } from "#/lib/university/drawings";
 import { orpc } from "#/orpc/client";
@@ -27,11 +32,20 @@ const storedDepartment = z.object({
 });
 const storedLabs = z.object({ labs: z.object({ items: z.array(z.unknown()) }) });
 
+const EDIT_RELOADS = [pageContentQuery("departments").queryKey];
+
+const at = contentAt({ page: "departments", schema });
+
 /*===== Route =====*/
+// The page's heading and titles are its stored document (`src/content/departments.ts`); its `<title>` and description
+// are the registry's.
+
 export const Route = createFileRoute("/_site-layout/departments")({
+  validateSearch: z.object({ edit: editSearchParam }),
   head: (args) => pageMeta({ args, ...pageText("departments") }),
   loader: ({ context }) =>
     Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("departments")),
       context.queryClient.ensureQueryData(storedDepartmentsQuery),
       context.queryClient.ensureQueryData(storedLabsQuery),
     ]),
@@ -42,6 +56,9 @@ export const Route = createFileRoute("/_site-layout/departments")({
 
 /** The eight departments as shelves of the fields they teach, then the same eight as cards into their labs. */
 function DepartmentsPage() {
+  const { content } = usePageContent<typeof schema>("departments");
+  const editing = useEditing();
+  const entry = page("departments");
   const { data: stored } = useSuspenseQuery(storedDepartmentsQuery);
   const { data: storedLabPages } = useSuspenseQuery(storedLabsQuery);
 
@@ -61,12 +78,12 @@ function DepartmentsPage() {
   });
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="departments-title"
-        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: m.nav_education_departments() }]}
-        title={m.nav_education_departments()}
-        lede={m.departments_lede()}
+        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: (entry.short ?? entry.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={NAV_DRAWINGS.education}
       />
       <section aria-label={m.nav_education_departments()} className="mx-auto max-w-site px-gutter pb-section">
@@ -74,12 +91,12 @@ function DepartmentsPage() {
       </section>
       <section aria-labelledby="departments-labs" className="border-t bg-background-alt">
         <div className="mx-auto max-w-site px-gutter py-section">
-          <RuledHeading id="departments-labs" title={m.nav_research_labs()} />
+          <RuledHeading id="departments-labs" title={<Editable target={at("labsTitle")} value={content.labsTitle} />} />
           <div className="mt-8">
             <DepartmentGrid to="labs" />
           </div>
         </div>
       </section>
-    </>
+    </EditablePage>
   );
 }

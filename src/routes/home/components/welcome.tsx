@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, ExternalLinkIcon, FileTextIcon, type LucideIcon, MessagesSquareIcon } from "lucide-react";
+import { ArrowLeftIcon, ExternalLinkIcon, LinkIcon } from "lucide-react";
 import type { CSSProperties } from "react";
 
 import { buttonVariants } from "#/components/primitive/button/button.styles";
@@ -11,46 +11,29 @@ import {
   ItemMedia,
   ItemTitle,
 } from "#/components/primitive/item/item";
+import { Editable, EditableInPopup } from "#/components/shared/editable/editable";
+import { useEditing } from "#/components/shared/editable/edit-mode";
 import { actionOf } from "#/components/shared/link-row/link-row";
 import { SectionHead } from "#/components/shared/section-head/section-head";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { HOME_DRAWINGS } from "#/lib/university/drawings";
-import { DEPARTMENTS_HREF, SUGGESTIONS_LINK } from "#/lib/university/navigation";
+import { DEPARTMENTS_HREF } from "#/lib/university/navigation";
 import { SERVICES } from "#/lib/university/services";
 import { m } from "#/paraglide/messages";
+import { at, useHomeContent } from "../content";
+import { ICONS } from "../icons";
 
 /*===== Constants =====*/
 
 const NEW_STUDENTS = SERVICES.find((service) => service.id === "new-students");
-const COUNSELING = SERVICES.find((service) => service.id === "counseling");
-
-type HelpLink = { title: () => string; description: () => string; href: string; icon: LucideIcon };
-
-const HELP: HelpLink[] = [
-  {
-    title: m.home_help_voice,
-    description: m.home_help_voice_description,
-    href: SUGGESTIONS_LINK.href,
-    icon: FileTextIcon,
-  },
-  ...(COUNSELING
-    ? [
-        {
-          title: m.home_help_counseling,
-          description: () =>
-            m.home_help_counseling_description({ service: COUNSELING.title(), description: COUNSELING.description() }),
-          href: COUNSELING.href,
-          icon: MessagesSquareIcon,
-        },
-      ]
-    : []),
-];
 
 /*===== Welcome =====*/
 
 /** The closing split card: a welcome for new students on pine, over a drawing of a book, dividers and an iwan, and two
  * ways to reach the university beside it. */
 export function Welcome() {
+  const { welcome } = useHomeContent();
+  const editing = useEditing();
   return (
     <section
       aria-labelledby="home-welcome"
@@ -61,9 +44,9 @@ export function Welcome() {
         <SectionHead
           tone="band"
           id="home-welcome"
-          kicker={m.home_welcome_kicker()}
-          title={m.home_welcome_title()}
-          lede={m.home_welcome_lede()}
+          kicker={<Editable target={at("welcome.kicker")} value={welcome.kicker} />}
+          title={<Editable target={at("welcome.title")} value={welcome.title} />}
+          lede={(welcome.lede || editing) && <Editable target={at("welcome.lede")} value={welcome.lede} />}
           className="mb-0"
         />
         <div className="mt-10 flex flex-wrap gap-3">
@@ -89,25 +72,39 @@ export function Welcome() {
 
       {/*===== Help =====*/}
       <ItemGroup variant="divided" className="grid auto-rows-fr">
-        {HELP.map((help) => (
-          <li key={help.href}>
-            <Item size="lg" render={<SiteLink href={help.href} />}>
-              <ItemMedia variant="icon">
-                <help.icon />
-              </ItemMedia>
-              <ItemContent>
-                <ItemTitle>{help.title()}</ItemTitle>
-                <ItemDescription>{help.description()}</ItemDescription>
-              </ItemContent>
-              {/* From `md` up the arrow becomes a pill saying what pressing the row does, as in the site's link
-                  lists; a phone keeps the bare arrow. */}
-              <ItemActions variant="pill">
-                <span data-slot="item-action-label">{actionOf(help.href)}</span>
-                <ArrowLeftIcon data-icon="forward" />
-              </ItemActions>
-            </Item>
-          </li>
-        ))}
+        {welcome.help.map((help) => {
+          const helpAt = `welcome.help[id=${help.id}]` as const;
+          const Icon = ICONS[help.icon];
+          return (
+            <li key={help.id}>
+              <Item size="lg" render={<SiteLink href={help.href} />}>
+                <ItemMedia variant="icon">
+                  <Icon />
+                </ItemMedia>
+                <ItemContent>
+                  <ItemTitle>
+                    <Editable target={at(`${helpAt}.title`)} value={help.title} />
+                  </ItemTitle>
+                  {(help.description || editing) && (
+                    <ItemDescription>
+                      <Editable target={at(`${helpAt}.description`)} value={help.description} />
+                    </ItemDescription>
+                  )}
+                </ItemContent>
+                {/* From `md` up the arrow becomes a pill saying what pressing the row does, as in the site's link
+                    lists; a phone keeps the bare arrow. */}
+                {editing ? (
+                  <EditableInPopup target={at(`${helpAt}.href`)} value={help.href} icon={LinkIcon} />
+                ) : (
+                  <ItemActions variant="pill">
+                    <span data-slot="item-action-label">{actionOf(help.href)}</span>
+                    <ArrowLeftIcon data-icon="forward" />
+                  </ItemActions>
+                )}
+              </Item>
+            </li>
+          );
+        })}
       </ItemGroup>
     </section>
   );
