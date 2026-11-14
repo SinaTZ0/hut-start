@@ -1,26 +1,33 @@
 # Form Builder
 
 How an admin builds a form on this site, and how to add a question type, a setting or a text format without breaking the
-forms already out there. The plan and its reasons are in
-[future-plan/cms/phase-two/form-builder.md](../future-plan/cms/phase-two/form-builder.md); its rule numbers are used
-below.
+forms already out there. The university asks its students things from time to time, mostly short surveys; the admin
+makes a form, opens it for a set time and reads its results as charts, with no developer.
 
 ## The Rules
 
-- **Code defines the list; the admin chooses from it** (rule 1). `src/orpc/form/catalogue.ts` is the list of question
+- **Code defines the list; the admin chooses from it**. `src/orpc/form/catalogue.ts` is the list of question
   types and the settings each one has. A form is data checked against it, on every save and again on publish.
-- **Formats are presets** (rule 2). A text answer's format is a key in `text-formats.ts`, never a pattern the admin
+- **Formats are presets**. A text answer's format is a key in `text-formats.ts`, never a pattern the admin
   writes. A new need is a new preset.
-- **One check on both sides** (rule 3). `compileForm` builds the zod schema that the form page shows errors with and that
+- **One check on both sides**. `compileForm` builds the zod schema that the form page shows errors with and that
   `form.submit` saves by. Never add a check to only one side.
-- **Answers are stored by id** (rule 6). A question's and an option's ids are random, never shown and never reused:
+- **Answers are stored by id**. A question's and an option's ids are random, never shown and never reused:
   `copyQuestion` gives a copy new ones, and the builder gives a question a new id when its type changes. `publishForm`
   refuses an id that an answered version gave another type.
-- **A version with an answer is frozen** (rule 6). Publishing rewrites the current version until it has an answer, then
+- **A version with an answer is frozen**. Publishing rewrites the current version until it has an answer, then
   adds one. Every answer is read beside the version it was given to.
-- **The catalogue only grows** (rule 7). Every version ever published stays in `form_version` and has to keep working.
+- **The catalogue only grows**. Every version ever published stays in `form_version` and has to keep working.
   [What Never Changes](#what-never-changes) says what that means in code.
-- **Admins, on a computer** (rule 10). Every admin procedure has `requireRoleMiddleware("admin")`; the builder and results
+- **Every form has an end.** It can't be published without a close date, and after it the server refuses answers.
+  Reopening asks for a new close date; running it again next term is **Duplicate** (a new address, no answers), which
+  keeps each term's answers apart. The user's rule: no student should fill in last year's form.
+- **An address is never reused.** `/form/<slug>` belongs to its form for good, closed or deleted, because links travel
+  in channels and must lead to "this form has closed", never to a newer form. Only a form never published frees its
+  address when deleted.
+- **Built forms collect; code forms act.** `/feedback` and `/consultation` stay code, with their own tables and pages.
+  A form whose data the app acts on is code; one that only collects answers for a person to read can be built.
+- **Admins, on a computer**. Every admin procedure has `requireRoleMiddleware("admin")`; the builder and results
   are under `admin_layout`, desktop only, `index: false`, in the cyan `edit` tokens. Nothing from an answer reaches a
   public page.
 
@@ -140,6 +147,28 @@ ever one of them. The results then list a removed one beside the others, as `mer
 - `text-formats.test.ts`: each preset's normalizing, the national ID's check digit.
 - `status.test.ts`: when a form takes answers.
 - `integration.test.ts`, against the real database: only an admin reaches the admin procedures, nothing of a draft is
-  public, addresses stay taken (rule 5), publishing's checks, an older tab can't save, a version freezes once answered
-  (rule 6), a type change is refused, answers only while open (rule 4), the summary's counts and the CSV.
+  public, addresses stay taken, publishing's checks, an older tab can't save, a version freezes once answered
+  , a type change is refused, answers only while open, the summary's counts and the CSV.
 - `date-answer.test.ts`: reading a typed date.
+
+## Left for Later
+
+In the order they'd come. Rules across questions ("repeat your email") and forms in steps are left out for good.
+
+1. **Student sign-in**, and with it one answer per student. Until then anyone with the link can answer, more than once;
+   the captcha and the rate limit only slow that down. The user's call: fine for now.
+2. **Conditional questions**, one shape only: show this question if one choice question has one of these options.
+3. **Public results**: the charts students can see, chosen per form.
+4. **Comparing rounds**: one form's results beside its duplicate from an earlier term.
+5. **File uploads**, with size and type limits, tied to the captcha, and cleaned up when a form is never sent.
+6. **An email to the office on each answer**, once the app can send email.
+
+## Considered and Not Used
+
+- **Ajv and JSON Schema** instead of the catalogue and `compileForm`: they check values but don't change them (Persian
+  digits, `+98` phones), their errors are English, the app would have two checkers, and Ajv compiles each schema with
+  `new Function`, unsafe for schemas the admin writes and blocked by a strict CSP. `z.toJSONSchema()` gives a compiled
+  form's JSON Schema if another system ever needs one.
+- **react-jsonschema-form** (the same problems) and **SurveyJS** (its builder and charts are paid).
+- **Other addresses:** `/apply` means applying to the university, `/survey` is too narrow. The PDF page of forms and
+  regulations moved from `/forms` to `/documents` so the two can't be confused.

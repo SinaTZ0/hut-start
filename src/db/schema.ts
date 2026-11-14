@@ -330,7 +330,7 @@ export const heroSlide = pgTable(
 );
 
 /*===== Article Editor =====*/
-// What the admin writes (docs/future-plan/cms/phase-one/part-three.md). Drafts and scheduled articles live only here, and
+// What the admin writes (docs/frontend/article-editor.md). Drafts and scheduled articles live only here, and
 // `feed_article` only ever holds what's live, so no list that reads it can show one by forgetting a filter.
 
 export const articleDraft = pgTable("article_draft", {
@@ -421,7 +421,7 @@ export const consultationRequest = pgTable("consultation_request", {
 
 /*===== Built Forms =====*/
 // Forms an admin builds and opens for a while, mostly student surveys (`/form/<slug>`, src/orpc/form/,
-// docs/future-plan/cms/phase-two/form-builder.md). A form's questions are data checked against the question catalogue
+// docs/frontend/form-builder.md). A form's questions are data checked against the question catalogue
 // (`src/orpc/form/catalogue.ts`), not columns, so its answers are jsonb keyed by question id.
 
 export const form = pgTable("form", {

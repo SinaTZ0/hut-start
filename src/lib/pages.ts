@@ -506,7 +506,7 @@ const PAGE_LIST = [
   },
 
   /*------ Apps ------*/
-  // Pages with their own data and tools, outside in-place editing (docs/future-plan/flat-pages/plan.md → rule 6).
+  // Pages with their own data and tools, outside in-place editing (docs/frontend/pages.md → The Rules).
   {
     id: "news",
     path: "/news",

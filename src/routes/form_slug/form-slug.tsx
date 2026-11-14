@@ -18,7 +18,7 @@ import { FormNotice } from "#/routes/form_slug/components/form-notice";
 const formQuery = (slug: string) => orpc.form.read.queryOptions({ input: { slug }, staleTime: 30_000 });
 
 /*===== Route =====*/
-// A form an admin built (docs/future-plan/cms/phase-two/form-builder.md → The Form Page). Never indexed: it's reached by
+// A form an admin built (docs/frontend/form-builder.md). Never indexed: it's reached by
 // a shared link, and it closes.
 export const Route = createFileRoute("/_site-layout/form/$slug")({
   loader: async ({ context, params }) => {

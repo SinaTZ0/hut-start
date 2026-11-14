@@ -3,6 +3,22 @@
 Every page the site serves is listed once in the page registry, `src/lib/pages.ts`. The registry holds the facts that
 other places read about a page; the page's own file holds everything else.
 
+## The Rules
+
+- **One page, one route file.** Every page has its own slice and its own line in `src/routes.ts`: `/departments/ee` is
+  `departments_ee/`, never a `$slug` route, and no layout is shared between pages of a group. Primitives and `shared/`
+  components are still shared: they're the site's vocabulary, not a page's structure. **Why:** a change to one page
+  touches one file and can't break another, so any page can become something completely different, and an agent can
+  read a page top to bottom before changing it.
+- **Groups stay alike by copying, not by code.** A new page starts as a copy of its closest sibling and may drift. A
+  layout buys sameness and costs flexibility; copying keeps most of the sameness and all of the flexibility, and it's
+  what an agent does well. The cost: a change to "every department" is eight edits.
+- **Shared facts live in the registry, never in a page.** Anything another place reads about a page is in its entry
+  (below), and a page never keeps its own copy.
+- **Its content is the page's own** ([page-content.md](page-content.md)): one document per page, with its own schema.
+  What other places show too (the services, the university's address and numbers, the menu) and what an app lists
+  (the feed, the phone book, the semester, a form's fields) keep their own data and code.
+
 ## Why a Registry
 
 A page's path and name are read in many places: the menu and footer, `sitemap.xml`, the `/sitemap` page,
@@ -73,8 +89,7 @@ or when the registry's departments and offices and the content store's disagree.
 | `page(id)`       | The entry                                                                          |
 | `pageHref(id)`   | Its path, for links                                                                |
 | `pageText(id)`   | Its title and description, called, for `pageMeta`                                  |
-| `pageAt(path)`   | The entry at a path, for a route serving a family by slug; `undefined` if none     |
 | `pagesIn(group)` | A group's entries in the registry's order (the menu's department list is built so) |
 
-A route serving a family by slug answers with its not-found page when the registry doesn't list the slug, whatever the
-database holds.
+A wrong address under `/departments/` or `/offices/` gets that section's not-found page, with a link back
+(`/departments/$slug/$`, `/offices/$`).

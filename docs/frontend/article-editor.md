@@ -1,7 +1,7 @@
 # Article Editor
 
-How an admin writes the home page's articles on this site, and where to change the editor. The plan and its reasons are
-in [future-plan/cms/phase-one/part-three.md](../future-plan/cms/phase-one/part-three.md). A published article is a home
+How an admin writes the home page's articles on this site, and where to change the editor. Until the cutover the home
+page mirrors the old site; this is how the admin writes on the new one instead. A published article is a home
 feed row like a mirrored one ([home-feed.md](../backend/home-feed.md#written-articles)), and its photos and files are
 stored as [media.md](../backend/media.md#article-photos-and-files) says.
 
@@ -115,7 +115,7 @@ it out half written the moment it became valid.
 
 ## Adding to What an Article Can Hold
 
-A quote block, say. All of these, in one change (rule 2):
+A quote block, say. All of these, in one change (the editor offers exactly what the page draws):
 
 1. **The list:** its schema in `article-body.ts`'s block union.
 2. **The page:** draw it in `components/shared/article/article-body.tsx`.
@@ -138,3 +138,18 @@ admin picks, and the home page block that shows it (`getHomeFeed`).
 matters: only an admin reaches any of this, a draft or scheduled article is never readable publicly, an older tab can't
 win, a due article publishes once, English can't go out half done, and files go only when nothing uses them. Deleting the
 `feed_article` rows a test made deletes their hero slides too ([home-feed.md](../backend/home-feed.md#the-heros-carousel)).
+
+## Left Out on Purpose
+
+| Left out                                        | Why                                                                                |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Blog                                            | The home page has none                                                             |
+| A notice under two tabs                         | One category is simpler. Easy to add if it's missed                                |
+| Changing an article's date                      | It's the day it went live, which keeps the home page's order honest                |
+| A scheduled take-down                           | Scheduled release was asked for; unpublishing is by hand                           |
+| Quote blocks, italics, colors, alignment        | The article page doesn't draw them                                                 |
+| Turning Telegram's ✳️ and ◀️ into structure     | The admin can use headings and lists. Could be added on paste                      |
+| Article history                                 | No revisions anywhere, by the user's decision; each publish is logged              |
+| Copying or cutting one selected photo or file   | Chromium doesn't hand those keys to the editor while only a block is selected      |
+| Digits in an English line                       | Cleaning turns every digit in a Persian body Persian («Version ۳.۱۲»), imports too |
+| Moving old photos and files, ending the crawler | That's the cutover                                                                 |

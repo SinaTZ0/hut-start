@@ -1,6 +1,6 @@
 # Page Metadata: Managed by the Admin, Apart from the Page
 
-Status: planned 2026-11-14, not started. It comes after the flat pages ([../flat-pages/plan.md](../flat-pages/plan.md))
+Status: planned 2026-11-14, not started. It comes after the flat pages (every page its own file with its own stored text, [pages.md](../../frontend/pages.md))
 and before the CMS's Create/Edit agent ([../cms/cms-plan.md](../cms/cms-plan.md)), by the user's decision.
 
 ## Why
@@ -41,7 +41,7 @@ overwrites what the admin chose, and the admin can always get back to the origin
 It's stored in its own table, not in `page_content`, and the page's document never holds a title or description for
 search.
 
-**Why:** rule 4 of the flat pages plan (metadata kept apart from what the page shows). The page's `head` must be able to
+**Why:** metadata is kept apart from what the page shows ([page-content.md](../../frontend/page-content.md) → The Rules). The page's `head` must be able to
 read it without the document, and the two have different rules (limits, who sees them, what a change affects).
 
 ### 4. Persian first, English falls back, as everywhere
@@ -63,7 +63,7 @@ warning keeps them free to decide.
 The admin page lists every registry page (`sitemap: true` and the rest, by group). Articles and built forms keep the
 metadata their own editors already give them; the admin tools, sign-in and server routes have none to manage.
 
-**Why:** the registry is the one list of pages (flat pages rule 3), so a page the admin can't find there doesn't exist.
+**Why:** the registry is the one list of pages ([pages.md](../../frontend/pages.md) → The Rules), so a page the admin can't find there doesn't exist.
 
 ## What It Covers
 
