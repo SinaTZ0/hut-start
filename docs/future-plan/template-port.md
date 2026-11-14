@@ -1,7 +1,7 @@
 # Template Port
 
 Bringing what `../template-start` gained since 2026-10-30 into this site, before the Small CMS's last tools
-([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 to 3 are done (2026-11-15); part 4
+([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 to 4 are done (2026-11-15); part 5
 is next.
 
 ## Why
