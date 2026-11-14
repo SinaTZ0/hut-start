@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import { createLogger } from "#/lib/logger.server";
+import { z } from "zod";
+
+import type { Database } from "#/db/client.server";
+import { defineJob } from "#/lib/jobs.server";
 import { deleteObjects, objectUrl, putObject } from "#/lib/storage.server";
 import { FILE_MAX_BYTES, type FileFormat, fileFormatNames } from "#/lib/stored-file";
 import { m } from "#/paraglide/messages";
-
-const log = createLogger("stored-file");
 
 /*===== Stored Files =====*/
 // A downloadable file in our bucket. A row's url column holds its key (`file/<id>.pdf`) or, until it's moved, a link to
@@ -93,16 +94,23 @@ export async function storeFile({
   return { kind: "ok", key, format };
 }
 
-/*===== Discard =====*/
+/*===== Release =====*/
 /**
- * Deletes a file its row no longer points to, once that change is saved. A link to another site is left alone. A failure
- * is logged, not thrown: the row is already saved, and all that's left behind is an unused file.
+ * Deletes a stored file nothing points to any more. Queued by `releaseFile`, so the request never waits on the bucket,
+ * and a bucket that's down is retried (docs/backend/jobs.md). Deleting a key that's already gone is a no-op.
  */
-export async function discardFile(value: string): Promise<void> {
-  if (!isStoredFile(value)) return;
-  try {
-    await deleteObjects({ keys: [value] });
-  } catch (error) {
-    log.error({ err: error, key: value }, "could not delete a stored file");
-  }
+export const discardFileJob = defineJob({
+  name: "file.discard",
+  schema: z.object({ key: z.string().regex(STORED_FILE_KEY) }),
+  run: ({ key }) => deleteObjects({ keys: [key] }),
+});
+
+/**
+ * Lets go of a file its row no longer points to: queues its deletion. Call it with the transaction that changes the row,
+ * so the file is deleted only if that change commits; without one (an upload that was never saved) it's queued at once.
+ * `file` is what the row's url column held, and a link to another site is left alone.
+ */
+export async function releaseFile({ db, file }: { db: Database; file: string }): Promise<void> {
+  if (!isStoredFile(file)) return;
+  await discardFileJob.enqueue({ data: { key: file }, db });
 }

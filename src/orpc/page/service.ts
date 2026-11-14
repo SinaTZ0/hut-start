@@ -7,10 +7,11 @@ import { describePath, locate, type PathSegment, parsePath, type SchemaNode, slo
 import type { LocalizedText } from "#/lib/localized-text";
 import { PAGES } from "#/lib/pages";
 import { createLogger } from "#/lib/logger.server";
-import { discardFile, storeFile } from "#/lib/stored-file.server";
+import { releaseFile, storeFile } from "#/lib/stored-file.server";
 import { toPublicMedia } from "#/orpc/media/mapper";
 import { findMediaByIds } from "#/orpc/media/repository";
-import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
+import { releaseMedia } from "#/orpc/media/jobs.server";
+import { attachMedia } from "#/orpc/media/service";
 import { contentAssets, toPublicContent } from "#/orpc/page/mapper";
 import { findPageContent, findPageDates, lockPageContent, savePageContent } from "#/orpc/page/repository";
 import { nextText, parseChoice, parseText } from "#/orpc/page/values";
@@ -108,7 +109,8 @@ function refused(): { kind: "invalid"; message: string } {
 
 /**
  * Applies `change` to a copy of the page's document and saves it if the result matches the schema. Photos the document
- * takes on are attached to it; photos and stored files it lets go of are deleted once the write is committed.
+ * takes on are attached to it; photos and stored files it lets go of are released in the same transaction, which queues
+ * their deletion.
  * An unchanged document writes nothing, so «last updated» stays.
  */
 async function writePage({
@@ -127,9 +129,7 @@ async function writePage({
   /** For the log: what was asked. */
   what: Record<string, unknown>;
 }): Promise<PageEditResult> {
-  let dropped = { mediaIds: [] as string[], files: [] as string[] };
-
-  const result = await db
+  return db
     .transaction(async (tx): Promise<PageEditResult> => {
       const current = await lockPageContent({ db: tx, pageId, initial: page.initial });
       const document = structuredClone(current);
@@ -151,11 +151,14 @@ async function writePage({
         const attached = await attachMedia({ db: tx, mediaId, kind: "portrait", userId });
         if (attached.kind === "invalid") throw new NoWrite({ kind: "invalid", message: m.edit_photo_unusable() });
       }
-      const releasedMedia = [...before.mediaIds].filter((mediaId) => !after.mediaIds.has(mediaId));
-      for (const mediaId of releasedMedia) await releaseMedia({ db: tx, mediaId });
+      for (const mediaId of before.mediaIds) {
+        if (!after.mediaIds.has(mediaId)) await releaseMedia({ db: tx, mediaId });
+      }
+      for (const file of before.files) {
+        if (!after.files.has(file)) await releaseFile({ db: tx, file });
+      }
 
       await savePageContent({ db: tx, pageId, content: checked.data });
-      dropped = { mediaIds: releasedMedia, files: [...before.files].filter((file) => !after.files.has(file)) };
       log.info({ userId, pageId, ...what }, "page edited");
       return { kind: "success" };
     })
@@ -163,12 +166,6 @@ async function writePage({
       if (error instanceof NoWrite) return error.result;
       throw error;
     });
-
-  if (result.kind === "success") {
-    for (const mediaId of dropped.mediaIds) await discardMedia({ db, mediaId });
-    for (const file of dropped.files) await discardFile(file);
-  }
-  return result;
 }
 
 /** The page and what the path names in its schema, or why there's nothing to edit there. */
@@ -356,10 +353,12 @@ export async function putPageFile({
       return OK;
     },
   }).catch(async (error: unknown) => {
-    await discardFile(stored.key);
+    // The write failed, most likely with the database, which queueing needs too. The write's error is the one to
+    // report; all a failed queueing leaves behind is a file nothing points to.
+    await releaseFile({ db, file: stored.key }).catch(() => undefined);
     throw error;
   });
 
-  if (result.kind !== "success") await discardFile(stored.key);
+  if (result.kind !== "success") await releaseFile({ db, file: stored.key });
   return result;
 }

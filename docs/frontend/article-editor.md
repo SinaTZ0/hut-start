@@ -36,7 +36,7 @@ stored as [media.md](../backend/media.md#article-photos-and-files) says.
 | `src/orpc/article-draft/content.ts`          | The working copy's shape, the states, and each kind's category (`KIND_CATEGORY`)              |
 | `src/orpc/article-draft/validation.ts`       | What a save drops, what publishing asks for, the Persian cleaning. Browser-safe               |
 | `src/orpc/article-draft/service.ts`          | Save, publish, schedule, unpublish, discard, delete, uploads                                  |
-| `src/orpc/article-draft/schedule.server.ts`  | The minute timer that sends out what's due                                                    |
+| `src/orpc/article-draft/jobs.server.ts`      | The `article.publish-due` job, which sends out what's due every minute                        |
 | `src/orpc/general-image/`                    | The general pictures: list, add, delete, and which one an article without a cover shows       |
 | `src/orpc/hero-slide/`                       | The hero's carousel and its menu ([home-feed.md](../backend/home-feed.md#the-heros-carousel)) |
 | `src/orpc/home-feed/article-body.ts`         | What an article can hold, and which links it may have                                         |
@@ -88,14 +88,15 @@ lines dropped), and leaves the English alone but for its outer spaces.
 4. copies the cleaned content into `content` and `liveContent`, ending any schedule;
 5. releases the files the content no longer uses.
 
-After the commit it deletes those files and logs who published what, which stands in for an article's history until
-there's one. The writing page then refreshes the home feed, the offices and the hero's queries.
+Releasing a file queues its deletion in that transaction ([jobs.md](../backend/jobs.md)), so it goes a moment after the
+commit. Then it logs who published what, which stands in for an article's history until there's one. The writing page
+then refreshes the home feed, the offices and the hero's queries.
 
-**Scheduling** stores `publishAt`. `startArticleSchedule` (`src/server.ts`) looks once a minute and publishes what's due
-through the same `goLive`, on the locked row, so an article goes out once even with two processes during a deploy. One
-whose time passed while the server was down goes out when it's back. One that no longer has what publishing asks for
-stays off, its schedule ends (`publishMissedAt`), and the error goes to the error viewer. Trying every minute would send
-it out half written the moment it became valid.
+**Scheduling** stores `publishAt`. The `article.publish-due` job ([jobs.md](../backend/jobs.md)) looks once a minute and
+publishes what's due through the same `goLive`, on the locked row. The schedule fires once however many processes run,
+and the lock would still let only one send an article out. One whose time passed while the server was down goes out when
+it's back. One that no longer has what publishing asks for stays off, its schedule ends (`publishMissedAt`), and the
+error goes to the error viewer. Trying every minute would send it out half written the moment it became valid.
 
 ## General Pictures
 

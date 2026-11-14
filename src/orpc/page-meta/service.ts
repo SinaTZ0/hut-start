@@ -4,7 +4,8 @@ import type { LocalizedText } from "#/lib/localized-text";
 import { createLogger } from "#/lib/logger.server";
 import { PAGES } from "#/lib/pages";
 import { mediaUrl } from "#/lib/storage.server";
-import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
+import { releaseMedia } from "#/orpc/media/jobs.server";
+import { attachMedia } from "#/orpc/media/service";
 import { PAGE_META_LIMITS, type PageMetaText } from "#/orpc/page-meta/constants";
 import type { PageMetaOverride, SetPageMetaInput } from "#/orpc/page-meta/contract";
 import {
@@ -81,8 +82,8 @@ function typedText({
 
 /**
  * Replaces a page's choices with `input`'s. A new image is claimed in the same transaction as the row, and one it
- * replaces is let go, then its files deleted once that commits (docs/backend/media.md). With nothing left to choose,
- * the row is removed and the page is back to the registry's.
+ * replaces is let go, with the deletion of its files queued in that transaction (docs/backend/media.md). With nothing
+ * left to choose, the row is removed and the page is back to the registry's.
  *
  * @returns `not-found` for a page the registry doesn't list; `invalid` with the refused fields, by the input's names.
  * @throws When the database fails.
@@ -121,7 +122,7 @@ export async function setPageMeta({
   };
 
   /*------ The Row and Its Image ------*/
-  const outcome = await db.transaction(async (tx): Promise<SetPageMetaResult & { released?: string }> => {
+  const outcome = await db.transaction(async (tx): Promise<SetPageMetaResult> => {
     const current = await lockPageMeta({ db: tx, pageId });
     const before = current?.imageMediaId ?? null;
 
@@ -137,15 +138,11 @@ export async function setPageMeta({
       await upsertPageMeta({ db: tx, pageId, values });
     }
 
-    if (before && before !== values.imageMediaId) {
-      await releaseMedia({ db: tx, mediaId: before });
-      return { kind: "ok", released: before };
-    }
+    if (before && before !== values.imageMediaId) await releaseMedia({ db: tx, mediaId: before });
     return { kind: "ok" };
   });
 
   if (outcome.kind !== "ok") return outcome;
-  if (outcome.released) await discardMedia({ db, mediaId: outcome.released });
 
   const chosen = Object.entries(values).flatMap(([key, value]) => (value === null ? [] : [key]));
   log.info({ userId, pageId, chosen }, "page metadata saved");

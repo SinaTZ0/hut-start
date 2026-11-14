@@ -122,12 +122,12 @@ files included but without photos, which are added on the site. What an editor c
 **The news archive.** `/news` lists what the home feed's sync has stored, which on a new server is only what the old
 homepage shows. Seed → News archive (`deploy/deploy.sh seed archive`, `pnpm crawl:archive` bundled as
 `deploy/sync-feed-archive.mjs`) reads the old site's listings (about 2,400 posts) and then every article's page: an
-hour or more the first time. Stopping it is safe: the app's timer keeps the archive current and reads 20 more article
-pages each run (docs/backend/home-feed.md → Archive).
+hour or more the first time. Stopping it is safe: the app's scheduled sync keeps the archive current and reads 20 more
+article pages each run (docs/backend/home-feed.md → Archive).
 
 **The home feed now.** Seed → Home feed (`deploy/deploy.sh seed feed`, `pnpm crawl:home` bundled as
-`deploy/sync-home-feed.mjs`) reads the old homepage at once instead of waiting for the timer; `--refresh` reads every
-listed article's page again, after a change to how articles are cleaned. It isn't part of All.
+`deploy/sync-home-feed.mjs`) reads the old homepage at once instead of waiting for the scheduled sync; `--refresh`
+reads every listed article's page again, after a change to how articles are cleaned. It isn't part of All.
 
 ## HTTPS Certificates
 

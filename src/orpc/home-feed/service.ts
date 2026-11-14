@@ -292,7 +292,7 @@ type ReadArticle = FeedArticleInput & { imageWidth: number | null; imageHeight: 
 
 type SyncResult = { kind: "success"; summary: SyncSummary } | { kind: "source-failed"; error: unknown };
 
-/** The most article pages a timed run reads; the rest wait for the next run. */
+/** The most article pages a scheduled run reads; the rest wait for the next run. */
 const MAX_PAGES_PER_RUN = 40;
 
 /** An article the homepage lists, with every block it's in. */
@@ -544,7 +544,7 @@ export type ArchiveSyncSummary = {
   durationMs: number;
 };
 
-/** The most article pages a timed run reads; the backlog after a full listing read drains over the following runs. */
+/** The most article pages a scheduled run reads; the backlog after a full listing read drains over the following runs. */
 const MAX_ARCHIVE_PAGES_PER_RUN = 20;
 
 /** A listed post, checked, with where the archive files it. */
@@ -652,7 +652,7 @@ async function enrichArticle({
  * still without one. Unlike the homepage's sync, nothing is replaced: posts are only added or given categories, and a
  * listing page that fails is counted and skipped.
  *
- * @param listingPages How many pages of each listing to read (1 on the timer: the newest 60 posts).
+ * @param listingPages How many pages of each listing to read (1 in the scheduled job: the newest 60 posts).
  * @param maxArticles The most article pages to read this run.
  * @param pauseMs The wait between pages, to go easy on the old site.
  */

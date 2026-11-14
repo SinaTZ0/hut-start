@@ -85,15 +85,16 @@ One `media` table records every upload (`src/db/schema.ts`). Entities point to i
    two entities never share an image (deleting one would take the other's). An entity whose image didn't change
    doesn't attach it again. An upload can only be attached within 24 hours (`MEDIA_ATTACH_WINDOW_MS`); after that the
    form shows the image as unusable and the user picks it again.
-4. When an entity is deleted or its image replaced, the service calls `releaseMedia` in the same transaction, which
-   clears `attachedAt`, then `discardMedia` once it has committed, which deletes the files and the row (bucket first).
-   If the bucket fails, `discardMedia` logs it and the media stays unattached, so the cleanup below deletes it later.
-   `note` shows both steps (`src/orpc/note/service.ts`).
-5. **Cleanup:** uploads whose form was never saved are orphans. `startMediaCleanup`
-   (`src/orpc/media/cleanup.server.ts`), started from the server entry (`src/server.ts`), runs `deleteOrphanedMedia`
-   hourly in the app's process. It deletes media still unattached 25 hours after upload (`ORPHANED_MEDIA_AGE_MS`), in
-   batches of 200 until none are left, through `deleteMedia`. The extra hour past the attach window means a save and
-   the cleanup can never race. The `attached_at, created_at` index serves the scan.
+4. When an entity is deleted or its image replaced, the service calls `releaseMedia`
+   (`src/orpc/media/jobs.server.ts`) in the same transaction. It clears `attachedAt` and queues the `media.discard`
+   job in that transaction, so the request doesn't wait on the bucket. The job deletes the files and the row (bucket
+   first) a moment after the commit, and is retried when the bucket fails ([jobs.md](./jobs.md)). It leaves a media
+   alone that was attached again in the meantime. `removeNote` shows it (`src/orpc/note/service.ts`).
+5. **Cleanup:** uploads whose form was never saved are orphans. The `media.cleanup` job
+   (`src/orpc/media/jobs.server.ts`) runs `deleteOrphanedMedia` every hour. It deletes media still unattached 25 hours
+   after upload (`ORPHANED_MEDIA_AGE_MS`), in batches of 200 until none are left, through `deleteMedia`. The extra hour
+   past the attach window means a save and the cleanup can never race. The `attached_at, created_at` index serves the
+   scan. It also catches a released media whose `media.discard` job ran out of tries.
 
 ## Files
 
@@ -104,8 +105,10 @@ so they have no variants and no `media` row (`src/lib/stored-file.server.ts`).
   file's `url`, or each entry of a curriculum row's `files` list. `fileUrl` turns it into the address a browser
   uses. A new file gets a new key, so a URL never changes content.
 - **No table, no cleanup job:** an admin replaces a file and saves it in one request (`page.file`), so nothing waits
-  for a form to be saved. Files are only replaced from a page, never added or taken off: that's the agent's work. The old file is deleted once the row is saved. If
-  that delete fails it's logged, and the unused file stays.
+  for a form to be saved. Files are only replaced from a page, never added or taken off: that's the agent's work. The
+  old file is let go with `releaseFile` in the transaction that saves the row, which queues the `file.discard` job
+  ([jobs.md](./jobs.md)): it's deleted a moment after the commit, retried if the bucket fails, and if it runs out of
+  tries the unused file stays. A new file whose save was refused is let go the same way.
 - **Checks:** at most 20 MB (`FILE_MAX_BYTES`), admin only. The format comes from the file's first bytes, not its name or
   `Content-Type`. The name only settles what the bytes can't: `.doc` shares its bytes with Excel and PowerPoint, and
   `.docx` with zip and Office ones, so any other name there is refused.
@@ -124,8 +127,8 @@ changes** can bring back a photo the admin removed. So its files live by its wor
 ```text
 upload:   articleDraft.uploadPhoto / uploadFile (names the draft)
             → store it (an `article` media, or a file) → one transaction: lock the draft, attach, row in article_draft_asset
-publish:  one transaction: go live, release what the content no longer uses → after the commit: delete those files
-delete:   one transaction: release every file of the draft, delete it → after the commit: delete the files
+publish:  one transaction: go live, release what the content no longer uses (queues the deletions)
+delete:   one transaction: release every file of the draft (queues the deletions), delete it
 ```
 
 - **One request.** An upload names its working copy and records itself in `article_draft_asset` there and then. A photo
@@ -133,7 +136,8 @@ delete:   one transaction: release every file of the draft, delete it → after 
   while the file uploaded, the file is deleted and the answer is `NOT_FOUND`.
 - **Kept until a publish leaves them unused** (the editor plan's rule 7). Removing a photo while writing deletes nothing.
   Each publish deletes the files neither language's body nor the cover uses (`usedAssetKeys`). A photo whose delete then
-  fails is already released, so the hourly cleanup deletes it later; a file's failure is logged and it stays.
+  fails is retried by its job, and if it runs out of tries the hourly cleanup still finds it; a file that runs out of
+  tries stays.
 - **Only ours.** A save drops any photo, photo set image, file or cover that isn't in the draft's `article_draft_asset`
   rows (`keepAllowed`), so a written article can't hotlink. The editor can't produce one; it would take a forged request,
   or undo bringing back a photo a publish has deleted.

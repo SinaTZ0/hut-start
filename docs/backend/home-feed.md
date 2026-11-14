@@ -22,10 +22,10 @@ cutover (see [Removing It](#removing-it)).
 ## How a Sync Runs
 
 ```text
-timer / homeFeed.sync / pnpm crawl:home
+home-feed.sync job / homeFeed.sync / pnpm crawl:home
   → read https://hut.ac.ir/ (parse.server.ts)
   → check and normalize each item (validation.ts)
-  → read the page of each article not read yet (at most 40 per timed run, 300 ms apart), measure its photos and files
+  → read the page of each article not read yet (at most 40 per run of the job, 300 ms apart), measure photos and files
   → one transaction: store the articles, replace every placement
 ```
 
@@ -127,7 +127,7 @@ Two pages read a slice of it: `/new-students` (`homeFeed.newStudents`) and an of
 (`homeFeed.latest`, the five newest of one category, which the page names in its code).
 
 ```text
-timer (after the homepage) / pnpm crawl:archive
+home-feed.sync job (after the homepage) / pnpm crawl:archive
   → read each listing's first page (every page with crawl:archive)
   → store posts not stored yet; give stored ones the categories their labels add
   → read the pages of up to 20 articles without a body, newest first (all of them with crawl:archive)
@@ -176,10 +176,10 @@ in headless screenshots. Set a normal Chrome user agent there; real browsers are
 
 | Way                  | When                                                                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The server's timer   | Every `HOME_FEED_SYNC_MINUTES` (default 30). The first run is 30 seconds after start. `0` turns it off.                                                                                          |
+| The scheduled job    | `home-feed.sync` ([jobs.md](./jobs.md)), every `HOME_FEED_SYNC_MINUTES` (default 30) on the clock: at :00 and :30. It runs once however many app containers run. `0` turns it off.               |
 | `pnpm crawl:home`    | By hand, in development; on the server `deploy/deploy.sh seed feed`. Needs no server running and no secret. Reads every page it needs in one go. `--refresh` reads every article's page again.   |
 | `pnpm crawl:archive` | The archive, by hand: every listing page, then every unread article page. `-- --listings-only`, `--pages <n>` and `--articles <n>` cut it short. On the server: `deploy/deploy.sh seed archive`. |
-| `homeFeed.sync`      | On demand over HTTP, with the secret. A call during a timed run joins it.                                                                                                                        |
+| `homeFeed.sync`      | On demand over HTTP, with the secret. A call during a scheduled run in the same process joins it.                                                                                                |
 
 ```sh
 curl -X POST -H "Authorization: Bearer $HOME_FEED_SYNC_SECRET" https://<domain>/rpc/homeFeed/sync
@@ -194,10 +194,10 @@ It answers with `{"json":{"added":…,"updated":…,"removed":…,"enriched":…
 - `429` after 5 calls in a minute from one address;
 - `502` when the old homepage couldn't be read.
 
-| Variable                 | Default | Meaning                                                                                                  |
-| ------------------------ | ------- | -------------------------------------------------------------------------------------------------------- |
-| `HOME_FEED_SYNC_MINUTES` | `30`    | How often the timer runs; `0` turns it off. Playwright's server sets `0`, so tests never read hut.ac.ir. |
-| `HOME_FEED_SYNC_SECRET`  | empty   | Enables `homeFeed.sync`. At least 32 characters; `deploy/deploy.sh` generates it.                        |
+| Variable                 | Default | Meaning                                                                                                                                    |
+| ------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `HOME_FEED_SYNC_MINUTES` | `30`    | How often the job runs, a part of an hour (15, 20, 30, 60); `0` turns it off. Playwright's server sets `0`, so tests never read hut.ac.ir. |
+| `HOME_FEED_SYNC_SECRET`  | empty   | Enables `homeFeed.sync`. At least 32 characters; `deploy/deploy.sh` generates it.                                                          |
 
 A fresh database has an empty feed: the home page hides the blocks it can't fill until the first sync.
 
@@ -209,8 +209,8 @@ At the cutover, when the new site's editors take over:
    `fixtures/` folder, `parse.server.test.ts`, `src/db/sync-home-feed.ts` and `src/db/sync-feed-archive.ts` with their
    `crawl:home` and `crawl:archive` scripts, the `seed archive` and `seed feed` parts in `tools/deploy` with their
    bundles in the `Dockerfile`, and the home-feed lines in `deploy/steps/needs-step.txt`.
-2. Delete `syncHomeFeed`, `syncFeedArchive` and their helpers from `service.ts`, the `sync` procedure and contract, and the
-   `startHomeFeedSync()` call in `src/server.ts`.
+2. Delete `syncHomeFeed`, `syncFeedArchive` and their helpers from `service.ts`, the `sync` procedure and contract, and
+   `jobs.server.ts` with its line in `src/jobs.server.ts`. The next start takes its schedule away.
 3. Remove both variables from `src/env.server.ts`, `.env.example`, `.env.production.example`, `compose.prod.yaml`,
    the deploy tool's settings registry (`tools/deploy/internal/settings/settings.go`) and `playwright.config.ts`.
 4. Keep the tables, `homeFeed.get`, `homeFeed.article`, `homeFeed.list`, `homeFeed.latest`, `article-body.ts` and `article-text.ts` (the

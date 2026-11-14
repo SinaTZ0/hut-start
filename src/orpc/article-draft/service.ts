@@ -4,7 +4,7 @@ import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
 import { mediaKey } from "#/lib/storage.server";
 import { FILE_FORMATS } from "#/lib/stored-file";
-import { discardFile, storeFile } from "#/lib/stored-file.server";
+import { releaseFile, storeFile } from "#/lib/stored-file.server";
 import type { UserRole } from "#/lib/user-constants";
 import { fromJalali, todayInTehran } from "#/lib/university/semester";
 import { EMPTY_CONTENT, KIND_CATEGORY } from "#/orpc/article-draft/content";
@@ -36,7 +36,8 @@ import { generalImageForArticle } from "#/orpc/general-image/service";
 import { drawnArticle } from "#/orpc/home-feed/service";
 import { dropSlidesWithoutPhoto } from "#/orpc/hero-slide/service";
 import { getMediaVariantSize, MEDIA_VARIANTS } from "#/orpc/media/constants";
-import { attachMedia, discardMedia, releaseMedia, uploadMedia } from "#/orpc/media/service";
+import { releaseMedia } from "#/orpc/media/jobs.server";
+import { attachMedia, uploadMedia } from "#/orpc/media/service";
 
 const log = createLogger("article-draft");
 
@@ -161,12 +162,14 @@ export async function saveDraft({
 
 /*===== Files =====*/
 /**
- * Lets go of files inside the transaction that stops using them, so a photo whose delete then fails is left to the media
- * cleanup instead of being forgotten.
+ * Lets go of files inside the transaction that stops using them. Each one's deletion is queued in that transaction
+ * (docs/backend/jobs.md), so the files go shortly after it commits, are retried if the bucket fails, and stay if it
+ * rolls back.
  */
 async function releaseAssets({ db, assets }: { db: Database; assets: ArticleDraftAssetRecord[] }): Promise<void> {
   for (const asset of assets) {
     if (asset.mediaId) await releaseMedia({ db, mediaId: asset.mediaId });
+    else await releaseFile({ db, file: asset.key });
   }
 }
 
@@ -207,7 +210,7 @@ export async function uploadDraftPhoto({
     return true;
   });
   if (!recorded) {
-    await discardMedia({ db, mediaId: media.id });
+    await releaseMedia({ db, mediaId: media.id });
     return { kind: "not-found" };
   }
 
@@ -245,20 +248,12 @@ export async function uploadDraftFile({
     return true;
   });
   if (!recorded) {
-    await discardFile(stored.key);
+    await releaseFile({ db, file: stored.key });
     return { kind: "not-found" };
   }
 
   const label = file.name.replace(/\.[^.]+$/, "");
   return { kind: "success", file: { href: stored.key, label, ext: stored.format, size: file.size } };
-}
-
-/** Deletes released files, once the transaction has committed. A failure is logged by each, and nothing is undone. */
-async function discardAssets({ db, assets }: { db: Database; assets: ArticleDraftAssetRecord[] }): Promise<void> {
-  for (const asset of assets) {
-    if (asset.mediaId) await discardMedia({ db, mediaId: asset.mediaId });
-    else await discardFile(asset.key);
-  }
 }
 
 /*===== Publish =====*/
@@ -292,7 +287,8 @@ async function liveValues({ db, content }: { db: Database; content: PublishableC
  * Puts a locked working copy on the site, inside the caller's transaction. The working copy takes the cleaned text, so it
  * matches what went live.
  *
- * @returns The files it no longer uses, for `finishPublish` to delete once the transaction has committed (rule 7).
+ * @returns The files it no longer uses, already released in the caller's transaction, which queues their deletion
+ * (rule 7).
  */
 async function goLive({
   db,
@@ -340,19 +336,8 @@ async function goLive({
   return { kind: "success", unused, feedArticleId, pageId: draft.pageId, heroSlideDropped } as const;
 }
 
-/** After the commit: deletes what `goLive` left unused, and records who sent it out. */
-async function finishPublish({
-  db,
-  id,
-  by,
-  outcome,
-}: {
-  db: Database;
-  id: string;
-  by: string;
-  outcome: Awaited<ReturnType<typeof goLive>>;
-}): Promise<void> {
-  await discardAssets({ db, assets: outcome.unused });
+/** After the commit: records who sent it out. */
+function logPublish({ id, by, outcome }: { id: string; by: string; outcome: Awaited<ReturnType<typeof goLive>> }) {
   // The log stands in for an article's history until there's one (the plan's Left Out).
   log.info(
     {
@@ -360,7 +345,7 @@ async function finishPublish({
       draftId: id,
       pageId: outcome.pageId,
       feedArticleId: outcome.feedArticleId,
-      filesRemoved: outcome.unused.length,
+      filesReleased: outcome.unused.length,
       heroSlideDropped: outcome.heroSlideDropped,
     },
     "article published",
@@ -368,7 +353,7 @@ async function finishPublish({
 }
 
 /**
- * Puts the saved working copy on the site, in one transaction, then deletes the files it no longer uses (rule 7).
+ * Puts the saved working copy on the site, in one transaction that also releases the files it no longer uses (rule 7).
  *
  * @param version The version the admin was looking at, so what goes out is what they saw.
  * @returns `invalid` with what's still missing as field messages. `heroSlideDropped` when the article was a slide of the
@@ -402,7 +387,7 @@ export async function publishDraft({
 
   if (outcome.kind !== "success") return outcome;
 
-  await finishPublish({ db, id, by: userId, outcome });
+  logPublish({ id, by: userId, outcome });
   return { ...(await freshDraft({ db, id })), heroSlideDropped: outcome.heroSlideDropped };
 }
 
@@ -514,7 +499,7 @@ async function publishIfDue({
     return "missed";
   }
 
-  await finishPublish({ db, id, by: "schedule", outcome });
+  logPublish({ id, by: "schedule", outcome });
   return "published";
 }
 
@@ -619,11 +604,10 @@ export async function deleteDraft({
     const assets = await findDraftAssets({ db: tx, draftId: id });
     await releaseAssets({ db: tx, assets });
     await deleteDraftRow({ db: tx, id });
-    return { kind: "success", assets, pageId: draft.pageId } as const;
+    return { kind: "success", pageId: draft.pageId } as const;
   });
 
   if (outcome.kind !== "success") return outcome;
-  await discardAssets({ db, assets: outcome.assets });
   log.info({ userId, draftId: id, pageId: outcome.pageId }, "article draft deleted");
   return { kind: "success" };
 }

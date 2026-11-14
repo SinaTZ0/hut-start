@@ -2,7 +2,8 @@ import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
 import { mediaKey, mediaUrl } from "#/lib/storage.server";
 import { getMediaVariantSize, MEDIA_VARIANTS } from "#/orpc/media/constants";
-import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
+import { releaseMedia } from "#/orpc/media/jobs.server";
+import { attachMedia } from "#/orpc/media/service";
 import type { GeneralImage } from "#/orpc/general-image/contract";
 import {
   type ArticleGeneralImage,
@@ -112,8 +113,8 @@ export async function addGeneralImage({
 /*===== Remove =====*/
 
 /**
- * Deletes a picture and its files. The articles showing it move to the first picture left, or to none. A draft that
- * picked it gets the first when it's next published.
+ * Deletes a picture, and queues the deletion of its files in the same transaction. The articles showing it move to the
+ * first picture left, or to none. A draft that picked it gets the first when it's next published.
  */
 export async function removeGeneralImage({
   db,
@@ -131,11 +132,10 @@ export async function removeGeneralImage({
     const moved = await moveArticlesOffGeneralImage({ db: tx, from: id, to: articleValues(next) });
     await deleteGeneralImage({ db: tx, id });
     await releaseMedia({ db: tx, mediaId: current.mediaId });
-    return { kind: "ok", mediaId: current.mediaId, moved } as const;
+    return { kind: "ok", moved } as const;
   });
   if (outcome.kind === "not-found") return outcome;
 
-  await discardMedia({ db, mediaId: outcome.mediaId });
   log.info({ userId, id, moved: outcome.moved }, "general picture removed");
   return { kind: "ok" };
 }

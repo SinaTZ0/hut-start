@@ -8,6 +8,7 @@ import { afterAll, describe, expect, it, vi } from "vitest";
 import { db } from "#/db/client.server";
 import { articleDraft, articleDraftAsset, feedArticle, media, user } from "#/db/schema";
 import { objectUrl } from "#/lib/storage.server";
+import { discardFileJob } from "#/lib/stored-file.server";
 import type { ArticleContent } from "#/orpc/article-draft/content";
 import {
   cancelArticleDraftScheduleProcedure,
@@ -42,6 +43,7 @@ import {
 } from "#/orpc/article-draft/service";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import { getArticle, listArchive } from "#/orpc/home-feed/service";
+import { deleteReleasedMedia } from "#/orpc/media/service";
 import { overwriteGetLocale } from "#/paraglide/runtime";
 
 // The role check is under test too, so the session comes from the request's own test header.
@@ -633,8 +635,9 @@ describe("an article's files", () => {
       expect(pdf.file).toMatchObject({ label: "فرم نمونه", ext: "pdf" });
 
       const [record] = await db.select().from(media).where(eq(media.uploadedBy, uploader.id));
+      if (!record) throw new Error("expected the photo's row");
       // Attached, or the orphan cleanup would delete it a day later.
-      expect(record?.attachedAt).toBeInstanceOf(Date);
+      expect(record.attachedAt).toBeInstanceOf(Date);
 
       const body: ArticleBody = {
         type: "doc",
@@ -649,7 +652,12 @@ describe("an article's files", () => {
       if (reread.kind !== "success") throw new Error("expected the draft to be there");
       expect(reread.draft.content.body).toEqual(body);
 
+      // The delete releases both and queues their deletion, which no test runs: what the jobs run is called here.
       expect(await deleteDraft({ db, userId, id: draft.id })).toEqual({ kind: "success" });
+      const [released] = await db.select().from(media).where(eq(media.uploadedBy, uploader.id));
+      expect(released?.attachedAt).toBeNull();
+      await deleteReleasedMedia({ db, mediaId: record.id });
+      await discardFileJob.run({ key: pdf.file.href });
       expect(await db.select().from(media).where(eq(media.uploadedBy, uploader.id))).toEqual([]);
     } finally {
       await db.delete(user).where(eq(user.id, uploader.id));

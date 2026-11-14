@@ -1,7 +1,7 @@
 # Template Port
 
 Bringing what `../template-start` gained since 2026-10-30 into this site, before the Small CMS's last tools
-([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 to 4 are done (2026-11-15); part 5
+([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 to 5 are done (2026-11-15); part 6
 is next.
 
 ## Why
@@ -128,8 +128,10 @@ fire once however many containers run, and a job queued in the same transaction 
 | The home feed's 30-minute sync (`src/orpc/home-feed/`)                        | `home-feed.sync`, every 30 minutes, until the cutover |
 | The article schedule's minute timer (`schedule.server.ts`)                    | `article.publish-due`, every minute                   |
 
-`discardFile` (a page's or an article's PDF) gets the same treatment. `docs/backend/home-feed.md` and
-`article-editor.md` say how their timers run; both change.
+`discardFile` (a page's or an article's PDF) gets the same treatment: `releaseFile` queues `file.discard` in the
+transaction. `docs/backend/home-feed.md` and `article-editor.md` say how their timers run; both change. Ours on top
+of the template: `quiet` on a job that runs every minute, and `HOME_FEED_SYNC_MINUTES` limited to a part of an hour,
+since it's a cron line now.
 
 ### 6. Time Zones in the Database
 

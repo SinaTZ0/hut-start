@@ -164,7 +164,7 @@ export const listLatestInCategoryContract = oc
   .output(z.array(feedItemSchema));
 
 /**
- * Reads the old homepage now, instead of waiting for the timer. Needs the sync secret
+ * Reads the old homepage now, instead of waiting for the scheduled job. Needs the sync secret
  * (`Authorization: Bearer <HOME_FEED_SYNC_SECRET>`); without that variable set it always answers `UNAUTHORIZED`.
  */
 export const syncHomeFeedContract = oc

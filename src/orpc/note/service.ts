@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import type { Database } from "#/db/client.server";
 import { issuesToErrorData } from "#/lib/schema-issues";
-import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
+import { releaseMedia } from "#/orpc/media/jobs.server";
+import { attachMedia } from "#/orpc/media/service";
 import { findMediaById } from "#/orpc/media/repository";
 import type { Note } from "#/orpc/note/contract";
 import { toPublicNote } from "#/orpc/note/mapper";
@@ -60,9 +61,9 @@ export async function addNote({
 type RemoveNoteResult = { kind: "ok" } | { kind: "not-found" };
 
 /**
- * Deletes one of the owner's notes, then its image. The note's row and the image's release are one transaction, so the
- * image is never left attached to nothing. Its files are deleted after that commits; if the bucket fails, the image is
- * unattached and the cleanup deletes it later (docs/backend/media.md).
+ * Deletes one of the owner's notes and lets go of its image. The note's row, the image's release and the job that
+ * deletes the image's files are one transaction, so the image is never left attached to nothing, and its files go
+ * shortly after the commit (docs/backend/media.md).
  *
  * @returns `not-found` for an unknown ID or another user's note.
  */
@@ -85,8 +86,5 @@ export async function removeNote({
     if (owned.imageMediaId) await releaseMedia({ db: tx, mediaId: owned.imageMediaId });
     return owned;
   });
-  if (!record) return { kind: "not-found" };
-
-  if (record.imageMediaId) await discardMedia({ db, mediaId: record.imageMediaId });
-  return { kind: "ok" };
+  return record ? { kind: "ok" } : { kind: "not-found" };
 }

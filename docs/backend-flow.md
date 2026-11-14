@@ -8,6 +8,7 @@ step links to the doc that holds its rules. Read that doc when you reach the ste
 | [backend/architecture.md](./backend/architecture.md)       | Structure, layers, contracts, validation, errors, middleware, auth, database, naming |
 | [backend/logging.md](./backend/logging.md)                 | Writing logs, error reporting (error viewer), request timing, slow-request reports   |
 | [backend/media.md](./backend/media.md)                     | Image uploads, processing, storage and rendering; files; an article's photos         |
+| [backend/jobs.md](./backend/jobs.md)                       | Background jobs: work after a request, retries, schedules                            |
 | [backend/home-feed.md](./backend/home-feed.md)             | The home page's feed: mirrored from hut.ac.ir until the cutover, and written here    |
 | [frontend/article-editor.md](./frontend/article-editor.md) | The article editor's drafts, publishing, scheduling and the hero's carousel          |
 | [frontend/form-builder.md](./frontend/form-builder.md)     | Built forms: the question catalogue, versions, answers and results                   |
@@ -38,7 +39,9 @@ The `note` feature (`src/orpc/note/`) is the worked example. Copy its shape.
 5. **Service**: write the rules and orchestration in `service.ts`. It receives `db` and its inputs through one object
    parameter, parses with `validation.ts`, and returns explicit outcomes instead of throwing. `issuesToErrorData`
    (`src/lib/schema-issues.ts`) turns a failed parse into field messages ([architecture.md](./backend/architecture.md)
-   → Services return outcomes, Explicit dependencies). Image uploads follow [media.md](./backend/media.md).
+   → Services return outcomes, Explicit dependencies). Image uploads follow [media.md](./backend/media.md). Work
+   that is slow, should be retried or runs on a schedule (deleting files, reading another site, clean-ups) is a job the
+   service queues in its transaction, declared in the feature's `jobs.server.ts` ([jobs.md](./backend/jobs.md)).
 6. **Mapper**: add `mapper.ts` only if the stored and public shapes differ.
 7. **Procedure**: in `procedure.ts`, start from `base.<feature>.<procedure>` (`implementer.server.ts`), attach the
    middleware it needs (`requireUserMiddleware` or `requireRoleMiddleware`, then `provideDbMiddleware`), call the
