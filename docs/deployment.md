@@ -185,8 +185,9 @@ error message held. Without them it sends nothing.
 ### Alerts by Email
 
 Alerts go by email from an account on a mail server: the university gives the site one. The error viewer mails each
-new kind of error; the deploy tool will mail its own (a failed backup) once backups are scheduled. Both send over SMTP
-themselves, with no mail service in between.
+new kind of error; the deploy tool mails its own: a scheduled job that failed, and what the hourly check finds (Backups
+below). Both send over SMTP themselves, with no mail service in between, and the tool reads the settings from `.env`,
+so its alerts go out with the error viewer stopped.
 
 Set it up from the menu's **Email alerts** (`deploy/deploy.sh mail`), never by editing `.env`. It asks for the mail
 server, its security (`starttls` on port 587, the usual one; `tls` on 465; `none` on 25, for a relay inside the
@@ -393,25 +394,32 @@ Choose Back up, then database + media, database only, or media only, and the fol
 - **Media:** `media-<time>.tar.gz`, the `seaweedfs` volume, with the uploaded images and files. The store is stopped
   while it's copied, so the copy is consistent; images and files don't load for that time.
 
-**Nightly backups.** Each run of the tool makes one backup and exits. To get one every night, schedule it with cron,
-which every Linux server already has. Once, on the server:
+**Nightly backups.** Each run of the tool makes one backup and exits; cron, which every Linux server already has,
+runs it on a schedule. `deploy/deploy.sh schedule on` (the Schedule action; Set up offers it) writes these jobs into
+your crontab, in the server's time zone (`date` shows it), and `schedule off` removes them:
 
-1. Run the backup by hand, the way cron will, to check that it works: `/path/to/app/deploy/deploy.sh backup --db`.
-2. Open your crontab with `crontab -e` and add these lines (Set up prints them with your paths filled in):
+| When              | Job              | What it does                                                  |
+| ----------------- | ---------------- | ------------------------------------------------------------- |
+| Every night 03:00 | `backup --db`    | A database dump. The site keeps running.                      |
+| Fridays 04:00     | `backup --media` | The store's volume. Images and files don't load meanwhile.    |
+| Every hour        | `check`          | Looks for trouble nobody is watching for (Being told, below). |
 
-   ```bash
-   0 3 * * * /path/to/app/deploy/deploy.sh backup --db >>/path/to/app/backups/cron.log 2>&1
-   0 4 * * 5 /path/to/app/deploy/deploy.sh backup --media >>/path/to/app/backups/cron.log 2>&1
-   ```
+The media backup stops the store while it copies, which is why it's weekly; the store holds the only copy of uploaded
+photos and files, so the job matters as much as the nightly one.
 
-3. Save and close. Cron picks up the change by itself.
+Cron has no terminal, so the tool asks nothing: it writes to `BACKUP_DIR` and keeps the newest `BACKUP_KEEP`. The
+jobs' output goes to `cron.log` in the backups' folder. The Schedule status line is yellow while nothing is
+scheduled, and Last backup turns yellow when the newest backup is older than two days (a week without a schedule).
+The usual reason for a job that fails is a user who can't reach Docker: add the user to the `docker` group, or run
+`schedule on` as root. A server that had the two backup lines pasted into its crontab by hand, before the tool kept a
+schedule, should lose them once `schedule on` has run (it names them), or the backups run twice.
 
-`0 3 * * *` is every day at 03:00 and `0 4 * * 5` is Fridays at 04:00, in the server's time zone (`date` shows it). Cron
-has no terminal, so the tool asks nothing: it writes to `BACKUP_DIR` and keeps the newest `BACKUP_KEEP`. `--db` keeps the
-site running. `--media` stops the store while it's copied, so images and files don't load for that time, which is why it
-runs weekly; the bucket holds the only copy of uploaded photos and files, so don't leave it out. The output goes to `cron.log`. If the nightly backups
-stop, the Last backup status line turns yellow after 7 days, and `cron.log` shows why. The usual reason is a user who
-can't reach Docker: add the user to the `docker` group, or put the line in root's crontab (`sudo crontab -e`).
+**Being told.** With email alerts set up (Alerts by Email above), the tool mails the alert addresses when a scheduled
+job fails, and when the hourly check finds the app down, no recent backup, a disk 90% full or your own certificate
+within 30 days of running out. The check speaks when what it finds changes, not every hour, and sends an all-clear
+when it's over. Test the mail with `deploy/deploy.sh check --test`. Without email alerts, the same shows only in
+`cron.log` and the status lines. The check runs on the server, so it can't report a server that's off: that needs a
+monitor outside it.
 
 The backups stay on the server: copy them off it too (another machine, or object storage), or losing the server loses
 them with it.
@@ -444,6 +452,7 @@ docker compose -f compose.prod.yaml start app
   security headers. The directives it needs are in [hardening.md](./hardening.md).
 - Set the site's name, description and link-preview image in `src/lib/site.ts`, and check `/sitemap.xml` lists every
   public page ([seo.md](./frontend/seo.md)).
-- Schedule the nightly backup and a copy off the server (Backups above).
+- Turn the schedule on (`deploy/deploy.sh schedule on`), set up email alerts and test them
+  (`deploy/deploy.sh check --test`), and keep a copy of the backups off the server (Backups above).
 - Go through [hardening.md](./hardening.md) (shared rate limits behind IPv6 or a CDN, the CSP) and fix each item or
   note why it doesn't apply.

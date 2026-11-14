@@ -102,7 +102,7 @@ In the template's order, each a commit with its rebuilt `deploy/bin/`:
    cloning fresh, doesn't need.
 4. **The schedule** (`44355fe`, with `56996a1`, which put back what it cut from `deployment.md`):
    `deploy/deploy.sh schedule on` writes cron jobs: the database every night, the image store weekly, a restore test on
-   Sundays, and an hourly check (app down, no recent backup, disk 90% full) that sends an alert
+   Sundays (with step 6), and an hourly check (app down, no recent backup, disk 90% full) that mails an alert
    ([Alerts by Email](#alerts-by-email)).
 5. **Off-site copies** (`e770082`), **optional:** every backup also goes to an S3-compatible bucket elsewhere, with
    `.env` encrypted beside it (`BACKUP_ENV_PASSWORD`). Here the bucket is SeaweedFS on another university VM. It stays

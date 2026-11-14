@@ -64,7 +64,7 @@ func (t *Tool) Mail(args []string) error {
 // doesn't need them to run.
 func (t *Tool) setUpMailDuringSetup() error {
 	later := func() { ui.Info("  Later: Email alerts in the menu (deploy/deploy.sh mail).") }
-	want, err := ui.Confirm("Set up email alerts now? (new kinds of errors; later, failed backups)", false)
+	want, err := ui.Confirm("Set up email alerts now? (new kinds of errors, failed backups, a server in trouble)", false)
 	if err != nil {
 		return err
 	}
@@ -201,8 +201,9 @@ func (t *Tool) sendTestMail(cfg mail.Config) error {
 	domain := envfile.Get(t.P.EnvFile(), "DOMAIN")
 	ui.Step("Sending a test mail to %s", strings.Join(cfg.To, ", "))
 	err := cfg.Send("Test mail from "+domain, fmt.Sprintf("This is a test from the deploy tool on %s.\n\n"+
-		"Alerts about https://%s will come from this address: each new kind of error the error viewer receives, and, "+
-		"once they're scheduled, failed backups.\n\nNothing needs doing.", domain, domain))
+		"Alerts about https://%s will come from this address: each new kind of error the error viewer receives, a "+
+		"scheduled backup that failed, and what the hourly check finds (the app down, no recent backup, a disk "+
+		"nearly full).\n\nNothing needs doing.", domain, domain))
 	if err != nil {
 		return err
 	}
