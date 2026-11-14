@@ -62,6 +62,7 @@ import {
   putPageFileProcedure,
   setPageValueProcedure,
 } from "#/orpc/page/procedure";
+import { listPageMetaProcedure, setPageMetaProcedure } from "#/orpc/page-meta/procedure";
 
 /*===== API Router =====*/
 // Assembled with the undecorated implementer (see `implementer.server.ts`).
@@ -94,6 +95,10 @@ export const router = implementer.router({
     dates: listPageDatesProcedure,
     set: setPageValueProcedure,
     file: putPageFileProcedure,
+  },
+  pageMeta: {
+    list: listPageMetaProcedure,
+    set: setPageMetaProcedure,
   },
   directory: {
     phonebook: getPhonebookProcedure,

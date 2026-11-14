@@ -151,6 +151,26 @@ export const pageContent = pgTable("page_content", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+/*===== Page Metadata =====*/
+// What the admin chose for a page's name, search title, description and link preview, over the registry's defaults
+// (`src/lib/pages.ts`, src/orpc/page-meta/, docs/future-plan/metadata/plan.md). Kept apart from `page_content`: editing
+// what a page shows never changes how search engines see it. A null value means the registry's; a page with none of
+// its own has no row.
+
+export const pageMeta = pgTable("page_meta", {
+  /** The page's id in `src/lib/pages.ts`. */
+  pageId: text("page_id").primaryKey(),
+  /** What the menu, the footer, the breadcrumbs and `/sitemap` call it, and its `<title>` without a search title. */
+  name: jsonb("name").$type<LocalizedText>(),
+  searchTitle: jsonb("search_title").$type<LocalizedText>(),
+  description: jsonb("description").$type<LocalizedText>(),
+  /** The link preview: an `article` media, as an article's cover is, so both look alike when shared. */
+  imageMediaId: uuid("image_media_id").references(() => media.id, { onDelete: "set null" }),
+  /** The image's alt text; the page's name when there's none. */
+  imageAlt: jsonb("image_alt").$type<LocalizedText>(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
 /*===== Document Library =====*/
 // The university's forms and regulations (`/documents`, src/orpc/library/): numbered sections, each with headed groups of
 // files. A section that belongs to a page (an office's files) shows on that page instead, which names it by key.

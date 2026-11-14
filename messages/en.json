@@ -1105,6 +1105,7 @@
   "calendar_ics_name_cohort": "Academic calendar for entry year {cohort}, {term}",
   "new_students_title": "New students",
   "new_students_lede": "Welcome to Hamedan University of Technology. Enrolment, housing, loans and meals, your classes, and the newest notices for new students, all in one place.",
+  "page_meta_error_image_unusable": "This image can't be used any more. Choose it again.",
   "edit_required": "This can't be empty.",
   "edit_persian_first": "Write this in Persian first.",
   "department_edit_student_count": "Enter a whole number of students.",
