@@ -93,7 +93,7 @@ export const schema = z.strictObject({
    */
   notes: z.strictObject({
     title: sectionTitle(),
-    items: textList({ label: m.office_edit_label_note, max: 1000, addLabel: m.office_edit_add_note }),
+    items: textList({ label: m.office_edit_label_note, max: 1000 }),
   }),
   /** The forms library's sections shown here, by key; each is a section of the page under its own title. */
   files: z.array(z.string()),

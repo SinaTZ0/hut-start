@@ -102,25 +102,6 @@ export function describePath({
   return { node, list: last && isItem(last) ? parent : undefined };
 }
 
-/** Every schema in a row's shape, by key, for building a new row. */
-export function rowShape(list: SchemaNode): Record<string, SchemaNode> | undefined {
-  const element = defOf(list.schema).element;
-  const shape = element ? defOf(look(element).schema).shape : undefined;
-  return shape && Object.fromEntries(Object.entries(shape).map(([key, schema]) => [key, look(schema)]));
-}
-
-/**
- * What a new row starts with where nothing was given: `null` where it may be empty, an empty list for a list, `false`
- * for a yes-or-no. Nothing when the value has to be given.
- */
-export function blankValue(node: SchemaNode): { value: unknown } | undefined {
-  if (node.nullable) return { value: null };
-  const type = defOf(node.schema).type;
-  if (type === "array") return { value: [] };
-  if (type === "boolean") return { value: false };
-  return undefined;
-}
-
 /*===== Document =====*/
 
 /** Where a value sits in a document: its holder and its key there. */
@@ -128,7 +109,7 @@ export type Slot = { holder: Record<string, unknown> | unknown[]; key: string | 
 
 /**
  * The slot a path names in a document, or nothing when a step on the way isn't there. The last step may be one past a
- * list's end, where a new item would go; the caller decides whether that's allowed.
+ * list's end; every write refuses it, since nothing is added from a page.
  */
 export function locate({ document, segments }: { document: unknown; segments: PathSegment[] }): Slot | undefined {
   let current: unknown = document;

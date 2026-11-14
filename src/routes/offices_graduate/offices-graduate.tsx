@@ -6,13 +6,7 @@ import { z } from "zod";
 
 import { ItemGroup } from "#/components/primitive/item/item";
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
-import {
-  AddListItem,
-  Editable,
-  EditableEmail,
-  EditableListItem,
-  EditablePhone,
-} from "#/components/shared/editable/editable";
+import { Editable, EditableEmail, EditableListItem, EditablePhone } from "#/components/shared/editable/editable";
 import { FileRow } from "#/components/shared/file-row/file-row";
 import { NoticeList } from "#/components/shared/notice-list/notice-list";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
@@ -93,8 +87,7 @@ function GraduatePage() {
   const entry = page(PAGE_ID);
   const menuSection = entry.section && page(entry.section);
   const { tools, about, notes, people } = content;
-  // While editing, the notes stay even when there are none, or one could never be added.
-  const showNotes = notes.items.length > 0 || editing;
+  const showNotes = notes.items.length > 0;
 
   /*------ Sections ------*/
   // Built in order, then numbered, so the numbers never skip.
@@ -310,8 +303,6 @@ function About({ intro }: { intro: string | null }) {
 
 /** Rules a student must not miss, as gold-edged callouts. */
 function Notes({ notes }: { notes: string[] }) {
-  const editing = useEditing();
-
   return (
     <ul className="grid content-start gap-3 lg:col-span-5">
       {notes.map((note, index) => (
@@ -321,11 +312,6 @@ function Notes({ notes }: { notes: string[] }) {
           <EditableListItem target={at("notes.items")} index={index} value={note} />
         </li>
       ))}
-      {editing && (
-        <li>
-          <AddListItem target={at("notes.items")} count={notes.length} />
-        </li>
-      )}
     </ul>
   );
 }

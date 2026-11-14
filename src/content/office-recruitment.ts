@@ -62,14 +62,14 @@ export const schema = z.strictObject({
   /** Numbered under the intro, in the same section. */
   duties: z.strictObject({
     title: sectionTitle(),
-    items: textList({ label: m.office_edit_label_duty, max: 1000, addLabel: m.office_edit_add_duty }),
+    items: textList({ label: m.office_edit_label_duty, max: 1000 }),
   }),
   /** Beside the intro and duties when there are any; otherwise first among the staff. */
   head: person.nullable(),
   /** What an applicant must know (how an application goes), as callouts in a section of their own. */
   notes: z.strictObject({
     title: sectionTitle(),
-    items: textList({ label: m.office_edit_label_note, max: 1000, addLabel: m.office_edit_add_note }),
+    items: textList({ label: m.office_edit_label_note, max: 1000 }),
   }),
   /** The forms library's sections shown here, by key; each is a section of the page under its own title. */
   files: z.array(z.string()),

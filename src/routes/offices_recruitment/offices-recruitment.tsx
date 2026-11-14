@@ -6,13 +6,7 @@ import { z } from "zod";
 
 import { ItemGroup } from "#/components/primitive/item/item";
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
-import {
-  AddListItem,
-  Editable,
-  EditableEmail,
-  EditableListItem,
-  EditablePhone,
-} from "#/components/shared/editable/editable";
+import { Editable, EditableEmail, EditableListItem, EditablePhone } from "#/components/shared/editable/editable";
 import { FileRow } from "#/components/shared/file-row/file-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
@@ -98,9 +92,8 @@ function RecruitmentPage() {
       body: <About intro={about.intro} duties={duties} head={hasAbout ? head : null} />,
     });
   }
-  // The board has no notices to stand beside, so the notes are a section of their own. While editing they stay even
-  // when there are none, or one could never be added.
-  if (notes.items.length > 0 || editing) {
+  // The board has no notices to stand beside, so the notes are a section of their own.
+  if (notes.items.length > 0) {
     sections.push({
       id: "notes",
       title: <Editable target={at("notes.title")} value={notes.title} />,
@@ -275,7 +268,7 @@ function About({
             </p>
           ))
         )}
-        {(duties.items.length > 0 || editing) && (
+        {duties.items.length > 0 && (
           <div>
             <h3 className="text-h4">
               <Editable target={at("duties.title")} value={duties.title} />
@@ -294,7 +287,6 @@ function About({
                 </li>
               ))}
             </ol>
-            <AddListItem target={at("duties.items")} count={duties.items.length} className="mt-3" />
           </div>
         )}
       </div>
@@ -311,8 +303,6 @@ function About({
 
 /** What an applicant must know, as gold-edged callouts. */
 function Notes({ notes }: { notes: string[] }) {
-  const editing = useEditing();
-
   return (
     <ul className="grid content-start gap-3 lg:col-span-5">
       {notes.map((note, index) => (
@@ -322,11 +312,6 @@ function Notes({ notes }: { notes: string[] }) {
           <EditableListItem target={at("notes.items")} index={index} value={note} />
         </li>
       ))}
-      {editing && (
-        <li>
-          <AddListItem target={at("notes.items")} count={notes.length} />
-        </li>
-      )}
     </ul>
   );
 }

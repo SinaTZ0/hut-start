@@ -49,14 +49,14 @@ export function useValueWrite(callbacks: Callbacks) {
   };
 }
 
-/** Puts a file in a file's place, or in a list of files at `index` (one past the last adds one, with `title`). */
+/** Replaces a file, or the file at `index` of a list of files. */
 export function useFileWrite(callbacks: Callbacks) {
   const store = useMutation(orpc.page.file.mutationOptions(wrap(callbacks)));
   return {
     isPending: store.isPending,
-    mutate: ({ target, index, title, file }: { target: EditAddress; index?: number; title?: string; file: File }) => {
+    mutate: ({ target, index, file }: { target: EditAddress; index?: number; file: File }) => {
       const at = index === undefined ? target : itemAddress({ target, index });
-      store.mutate({ page: at.page, path: at.path, title, file });
+      store.mutate({ page: at.page, path: at.path, file });
     },
   };
 }

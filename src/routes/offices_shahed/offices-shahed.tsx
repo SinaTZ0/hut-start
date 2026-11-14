@@ -5,13 +5,7 @@ import type { ReactNode } from "react";
 import { z } from "zod";
 
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
-import {
-  AddListItem,
-  Editable,
-  EditableEmail,
-  EditableListItem,
-  EditablePhone,
-} from "#/components/shared/editable/editable";
+import { Editable, EditableEmail, EditableListItem, EditablePhone } from "#/components/shared/editable/editable";
 import { NoticeList } from "#/components/shared/notice-list/notice-list";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
@@ -260,7 +254,7 @@ function About({
             </p>
           ))
         )}
-        {(duties.items.length > 0 || editing) && (
+        {duties.items.length > 0 && (
           <div>
             <h3 className="text-h4">
               <Editable target={at("duties.title")} value={duties.title} />
@@ -279,7 +273,6 @@ function About({
                 </li>
               ))}
             </ol>
-            <AddListItem target={at("duties.items")} count={duties.items.length} className="mt-3" />
           </div>
         )}
       </div>

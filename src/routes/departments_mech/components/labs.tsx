@@ -1,30 +1,12 @@
-import { useMutation } from "@tanstack/react-query";
-import { PlusIcon, Trash2Icon } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
 
-import { Button } from "#/components/primitive/button/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "#/components/primitive/dialog/dialog";
-import { toast } from "#/components/primitive/toast/toast";
 import { TextLink } from "#/components/shared/text-link/text-link";
-import { describeApiFailure } from "#/lib/api-error";
-import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 import type { Drawings } from "#/lib/university/drawings";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
-import { baseLocale, getLocale } from "#/paraglide/runtime";
-import { useEditing, useRefreshAfterEdit } from "#/components/shared/editable/edit-mode";
+import { useEditing } from "#/components/shared/editable/edit-mode";
 import { Editable, EditablePersonName, EditablePhone } from "#/components/shared/editable/editable";
-import { EditableText } from "#/components/shared/editable/editable-text";
-import { at, LABS_ID, type LabsContent, labsAt, type Member, memberPath, SLUG } from "../content";
+import { at, type LabsContent, labsAt, type Member, memberPath, SLUG } from "../content";
 
 const LABS_HREF = `/departments/${SLUG}/labs`;
 
@@ -80,11 +62,8 @@ export function Labs({
                 <span className="min-w-0 grow text-h4">
                   <Editable target={labsAt(`labs.items[id=${lab.id}].name`)} value={lab.name} />
                 </span>
-                {editing && <RemoveLab id={lab.id} name={lab.name} />}
               </li>
             ))}
-            {/* A new lab has only Persian to start from, so it's added from the Persian page. */}
-            {editing && getLocale() === baseLocale && <AddLab number={labs.length + 1} />}
           </ol>
 
           {contact ? (
@@ -124,102 +103,5 @@ export function Labs({
         </div>
       </div>
     </section>
-  );
-}
-
-/*===== Add Lab =====*/
-
-/** A button that becomes a new row to type the lab's name in. Leaving it empty adds nothing. */
-function AddLab({ number }: { number: number }) {
-  const refresh = useRefreshAfterEdit();
-  const [adding, setAdding] = useState(false);
-  const add = useMutation(
-    orpc.page.add.mutationOptions({
-      onSuccess: refresh,
-      onError: (error) => {
-        const { message } = describeApiFailure({ error, fallback: m.department_lab_add_failed() });
-        toast.add({ title: message ?? m.department_lab_add_failed(), type: "error" });
-      },
-      onSettled: () => setAdding(false),
-    }),
-  );
-
-  if (!adding) {
-    return (
-      <li className="py-4">
-        <Button variant="edit" size="sm" onClick={() => setAdding(true)}>
-          <PlusIcon data-icon="inline-start" />
-          {m.department_lab_add()}
-        </Button>
-      </li>
-    );
-  }
-
-  return (
-    <li className="flex items-baseline gap-4 border-b border-band-line py-4">
-      <span aria-hidden className="w-6 shrink-0 text-body-sm text-on-band-muted">
-        {sectionNumber(number)}
-      </span>
-      <EditableText
-        value=""
-        label={m.department_edit_label_lab_name()}
-        focusOnMount
-        pending={add.isPending}
-        className="min-w-0 grow text-h4"
-        onCommit={(name) => add.mutate({ page: LABS_ID, path: "labs.items", values: { name } })}
-        onLeaveUnchanged={() => setAdding(false)}
-      />
-    </li>
-  );
-}
-
-/*===== Remove Lab =====*/
-
-/** Asks first: there's no undo, and more than the name goes. */
-function RemoveLab({ id, name }: { id: string; name: string }) {
-  const refresh = useRefreshAfterEdit();
-  const [open, setOpen] = useState(false);
-  const remove = useMutation(
-    orpc.page.remove.mutationOptions({
-      onSuccess: refresh,
-      onError: (error) => {
-        const { message } = describeApiFailure({ error, fallback: m.department_lab_remove_failed() });
-        toast.add({ title: message ?? m.department_lab_remove_failed(), type: "error" });
-        setOpen(false);
-      },
-    }),
-  );
-
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            variant="edit"
-            size="icon-sm"
-            aria-label={m.department_lab_remove_label({ name })}
-            className="shrink-0 self-center"
-          />
-        }
-      >
-        <Trash2Icon />
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{m.department_lab_remove_title({ name })}</DialogTitle>
-          <DialogDescription>{m.department_lab_remove_details()}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>{m.department_lab_remove_cancel()}</DialogClose>
-          <Button
-            variant="destructive"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate({ page: LABS_ID, path: `labs.items[id=${id}]` })}
-          >
-            {m.department_lab_remove_confirm()}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

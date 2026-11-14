@@ -6,13 +6,7 @@ import { z } from "zod";
 
 import { ItemGroup } from "#/components/primitive/item/item";
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
-import {
-  AddListItem,
-  Editable,
-  EditableEmail,
-  EditableListItem,
-  EditablePhone,
-} from "#/components/shared/editable/editable";
+import { Editable, EditableEmail, EditableListItem, EditablePhone } from "#/components/shared/editable/editable";
 import { FileRow } from "#/components/shared/file-row/file-row";
 import { NoticeList } from "#/components/shared/notice-list/notice-list";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
@@ -309,7 +303,7 @@ function About({
             </p>
           ))
         )}
-        {(duties.items.length > 0 || editing) && (
+        {duties.items.length > 0 && (
           <div>
             <h3 className="text-h4">
               <Editable target={at("duties.title")} value={duties.title} />
@@ -328,7 +322,6 @@ function About({
                 </li>
               ))}
             </ol>
-            <AddListItem target={at("duties.items")} count={duties.items.length} className="mt-3" />
           </div>
         )}
       </div>

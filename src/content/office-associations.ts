@@ -61,7 +61,7 @@ export const schema = z.strictObject({
   /** Numbered under the intro, in the same section. */
   duties: z.strictObject({
     title: sectionTitle(),
-    items: textList({ label: m.office_edit_label_duty, max: 1000, addLabel: m.office_edit_add_duty }),
+    items: textList({ label: m.office_edit_label_duty, max: 1000 }),
   }),
   /** Each a section of its own. */
   lists: rows({

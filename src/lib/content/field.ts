@@ -50,11 +50,14 @@ export type FileContentField = { kind: "file"; label: () => string; formats: rea
 /** A list of files, each `{ title, url, format }` and reached by its place. */
 export type FileListContentField = { kind: "fileList"; label: () => string; formats: readonly FileFormat[] };
 
-/** A list of texts reached by their place. Emptying one in Persian takes it off; `addLabel` names the add button. */
-export type TextListContentField = { kind: "textList"; label: () => string; max: number; addLabel: () => string };
+/** A list of texts reached by their place. Each can be changed; the list's length is set by whoever writes the page. */
+export type TextListContentField = { kind: "textList"; label: () => string; max: number };
 
-/** A list of rows, each with an `id`. Whether an admin may add or remove them is the page's call. */
-export type RowsContentField = { kind: "rows"; label: () => string; add: boolean; remove: boolean };
+/**
+ * A list of rows, each with an `id`. Their values can be changed from the page; which rows there are is set by whoever
+ * writes the page (docs/frontend/page-content.md → The Rules).
+ */
+export type RowsContentField = { kind: "rows"; label: () => string };
 
 export type ContentField =
   | TextContentField
@@ -80,9 +83,6 @@ export const NAME_MAX_LENGTH = 120;
 
 /** A file's title in a list, which is a button's label. */
 export const FILE_TITLE_MAX_LENGTH = 80;
-
-/** What a row's first file is called when it's added with the row: an admin named the row, and can rename this. */
-export const FIRST_FILE_TITLE = { fa: "دریافت", en: "Download" };
 
 /** The title before a name. The labels are their own messages because a name's message may not show it («Dr» only in English). */
 export const HONORIFIC_OPTIONS = [
@@ -248,24 +248,20 @@ export function fileList<const Format extends FileFormat>({
     .register(contentFields, { kind: "fileList", label, formats });
 }
 
-export function textList({ label, max, addLabel }: { label: () => string; max: number; addLabel: () => string }) {
-  return z.array(localizedText(max)).register(contentFields, { kind: "textList", label, max, addLabel });
+export function textList({ label, max }: { label: () => string; max: number }) {
+  return z.array(localizedText(max)).register(contentFields, { kind: "textList", label, max });
 }
 
 /**
- * Rows with an `id` each, unique in the list, which is how an edit names one. New rows get a uuid; rows a page starts
- * with may use a readable id, which a page can also use as an anchor.
+ * Rows with an `id` each, unique in the list, which is how an edit names one. A readable id can double as the page's
+ * anchor; a generated one is a uuid.
  */
 export function rows<Shape extends { id: z.ZodString }>({
   label,
   row,
-  add = false,
-  remove = false,
 }: {
   label: () => string;
   row: z.ZodObject<Shape>;
-  add?: boolean;
-  remove?: boolean;
 }) {
   return z
     .array(row)
@@ -273,5 +269,5 @@ export function rows<Shape extends { id: z.ZodString }>({
       (items) => new Set(items.map((item) => (item as { id: string }).id)).size === items.length,
       "row ids are unique",
     )
-    .register(contentFields, { kind: "rows", label, add, remove });
+    .register(contentFields, { kind: "rows", label });
 }

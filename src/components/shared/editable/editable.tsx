@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { CameraIcon, CheckIcon, ChevronDownIcon, type LucideIcon, PlusIcon } from "lucide-react";
+import { CameraIcon, CheckIcon, ChevronDownIcon, type LucideIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
@@ -15,7 +15,6 @@ import { orpc } from "#/orpc/client";
 import { MEDIA_ACCEPTED_TYPES } from "#/orpc/media/constants";
 import type { Honorific } from "#/lib/university/academic";
 import { m } from "#/paraglide/messages";
-import { baseLocale, getLocale } from "#/paraglide/runtime";
 import { addressField, addressName, type EditAddress, useValueWrite } from "./address";
 import { useEditing, useRefreshAfterEdit } from "./edit-mode";
 import { EditableText } from "./editable-text";
@@ -101,7 +100,10 @@ function EditableField({ target, value, className }: EditableProps) {
 
 /*===== List of Texts =====*/
 
-/** One text in a list, typed in place. Emptying it takes it off the list, in Persian; in another language, its translation. */
+/**
+ * One text in a list, typed in place. The list keeps its length: emptying the Persian is refused, and emptying a
+ * translation brings the Persian back.
+ */
 export function EditableListItem({
   target,
   index,
@@ -140,52 +142,6 @@ function ListItemField({
       />
       {saved && <SavedTick onDone={clearSaved} />}
     </span>
-  );
-}
-
-/**
- * A button that becomes a new text to type at the end of a list. Leaving it empty adds nothing. Only in edit mode and on
- * the Persian page, because a new item needs the text every language falls back to.
- */
-export function AddListItem({ target, count, className }: { target: EditAddress; count: number; className?: string }) {
-  const editing = useEditing();
-  return editing && getLocale() === baseLocale ? (
-    <AddListItemControl target={target} count={count} className={className} />
-  ) : null;
-}
-
-function AddListItemControl({ target, count, className }: { target: EditAddress; count: number; className?: string }) {
-  const refresh = useRefreshAfterEdit();
-  const [adding, setAdding] = useState(false);
-  const field = addressField(target);
-  const add = useValueWrite({
-    onSuccess: refresh,
-    onError: (error) => {
-      const { message } = describeApiFailure({ error, fallback: m.edit_failed() });
-      toast.add({ title: message ?? m.edit_failed(), type: "error" });
-    },
-    onSettled: () => setAdding(false),
-  });
-
-  if (!adding) {
-    return (
-      <Button variant="edit-outline" size="sm" className={className} onClick={() => setAdding(true)}>
-        <PlusIcon data-icon="inline-start" />
-        {field.kind === "textList" && field.addLabel?.()}
-      </Button>
-    );
-  }
-
-  return (
-    <EditableText
-      value=""
-      label={field.label()}
-      focusOnMount
-      pending={add.isPending}
-      className={className}
-      onCommit={(text) => add.mutate({ target, index: count, value: text })}
-      onLeaveUnchanged={() => setAdding(false)}
-    />
   );
 }
 

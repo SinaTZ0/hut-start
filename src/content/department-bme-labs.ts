@@ -25,8 +25,6 @@ export const schema = z.strictObject({
     title: sectionTitle(),
     items: rows({
       label: m.content_label_labs,
-      add: true,
-      remove: true,
       row: z.strictObject({
         id: z.string(),
         name: text({ label: m.department_edit_label_lab_name, max: NAME_MAX_LENGTH }),
@@ -34,7 +32,6 @@ export const schema = z.strictObject({
         equipment: textList({
           label: m.department_edit_label_equipment,
           max: 300,
-          addLabel: m.department_edit_add_equipment,
         }),
       }),
     }),
@@ -45,8 +42,6 @@ export const schema = z.strictObject({
     title: sectionTitle(),
     items: rows({
       label: m.content_label_lab_files,
-      add: true,
-      remove: true,
       row: z.strictObject({
         id: z.string(),
         title: text({ label: m.department_edit_label_document_title, max: 200 }),

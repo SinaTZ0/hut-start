@@ -9,7 +9,7 @@ import { db } from "#/db/client.server";
 import { pageContent } from "#/db/schema";
 import { phone, rows, text, textList } from "#/lib/content/field";
 import { setPageValueProcedure } from "#/orpc/page/procedure";
-import { addPageRow, getPage, removePageItem, setPageValue } from "#/orpc/page/service";
+import { getPage, setPageValue } from "#/orpc/page/service";
 
 // The role check is what's under test here, so the session comes from the request's own test header.
 vi.mock("#/lib/auth.server", () => ({
@@ -34,8 +34,8 @@ const schema = z
   .strictObject({
     title: text({ label, max: 50 }),
     quote: text({ label, max: 50 }).nullable(),
-    duties: textList({ label, max: 50, addLabel: label }),
-    members: rows({ label, row: member, add: true, remove: true }),
+    duties: textList({ label, max: 50 }),
+    members: rows({ label, row: member }),
     sections: rows({ label, row: z.strictObject({ id: z.string(), title: text({ label, max: 50 }) }) }),
     headId: z.string().nullable(),
   })
@@ -111,17 +111,18 @@ describe("what can be written", () => {
     expect(await stored()).toBeUndefined();
   });
 
-  it("refuses a value its field can't hold, and a change that breaks the page's own rules", async () => {
+  it("refuses a value its field can't hold, and a row that isn't there", async () => {
     expect((await set({ path: "members[id=m1].phone", value: "12" })).kind).toBe("invalid");
     expect((await set({ path: "title", value: "ب".repeat(51) })).kind).toBe("invalid");
     expect((await set({ path: "members[id=nobody].phone", value: "08138411526" })).kind).toBe("not-found");
+    expect(await stored()).toBeUndefined();
+  });
 
-    // Removing the head would leave `headId` pointing at nobody, which the page's schema refuses.
-    expect(
-      await addPageRow({ db, userId: "u", locale: "fa", page: pageId, path: "members", values: {} }),
-    ).toMatchObject({ kind: "invalid" });
-    expect((await removePageItem({ db, userId: "u", page: pageId, path: "members[id=m1]" })).kind).toBe("invalid");
-    expect((await removePageItem({ db, userId: "u", page: pageId, path: "sections[id=s1]" })).kind).toBe("invalid");
+  it("never changes the document's shape: nothing is added to a list or taken off it", async () => {
+    expect((await set({ path: "duties[1]", value: "دو" })).kind).toBe("not-found");
+    expect((await set({ path: "duties[0]", value: "" })).kind).toBe("invalid");
+    expect((await set({ path: "members", value: "" })).kind).toBe("invalid");
+    expect((await set({ path: "members[id=m1]", value: "" })).kind).toBe("invalid");
     expect(await stored()).toBeUndefined();
   });
 });
@@ -145,23 +146,11 @@ describe("edits", () => {
     expect((await stored())?.members[0]?.phone).toBe("08138411526");
   });
 
-  it("adds a row with a new id", async () => {
-    const added = await addPageRow({
-      db,
-      userId: "u",
-      locale: "fa",
-      page: pageId,
-      path: "members",
-      values: { name: "تازه" },
-    });
-    expect(added.kind).toBe("success");
-    expect((await stored())?.members.at(-1)).toEqual({ id: added.id, name: { fa: "تازه" }, phone: null, role: null });
-  });
-
-  it("adds and removes texts of a list by place", async () => {
-    await set({ path: "duties[1]", value: "دو" });
-    expect((await stored())?.duties).toEqual([{ fa: "یک" }, { fa: "دو" }]);
-    await set({ path: "duties[0]", value: "" });
-    expect((await stored())?.duties).toEqual([{ fa: "دو" }]);
+  it("changes a text of a list by place, and its translation", async () => {
+    await set({ path: "duties[0]", value: "یکم" });
+    await set({ path: "duties[0]", value: "First", locale: "en" });
+    expect((await stored())?.duties).toEqual([{ fa: "یکم", en: "First" }]);
+    await set({ path: "duties[0]", value: "", locale: "en" });
+    expect((await stored())?.duties).toEqual([{ fa: "یکم" }]);
   });
 });

@@ -56,12 +56,10 @@ import { createNoteProcedure, deleteNoteProcedure, listNotesProcedure } from "#/
 import { viewerProcedure } from "#/orpc/session/procedure";
 import { siteOriginProcedure } from "#/orpc/site/procedure";
 import {
-  addPageRowProcedure,
   getPageProcedure,
   listPagesProcedure,
   listPageDatesProcedure,
   putPageFileProcedure,
-  removePageItemProcedure,
   setPageValueProcedure,
 } from "#/orpc/page/procedure";
 
@@ -95,8 +93,6 @@ export const router = implementer.router({
     list: listPagesProcedure,
     dates: listPageDatesProcedure,
     set: setPageValueProcedure,
-    add: addPageRowProcedure,
-    remove: removePageItemProcedure,
     file: putPageFileProcedure,
   },
   directory: {

@@ -62,27 +62,27 @@ What isn't text on the page opens a small window above it when clicked:
   [[پیوند باید با https:// یا / شروع شود.]] An optional link emptied is taken off the page.
 - **A file** (a curriculum chart, a form): click the file's button. The window [[فایل]] has the button's own text
   (such as [[دریافت]]) to change, the allowed types and size ([[PDF, DOC, DOCX، حداکثر ۲۰ مگابایت]]),
-  [[انتخاب فایل جدید]] to replace it, and [[حذف فایل]].
+  and [[انتخاب فایل جدید]] to replace it. A file can't be taken off here.
 
-### Lists: adding and removing
+### Lists: fixing, not adding or removing
+
+Edit mode is for fixing what a page already shows: a typo, an old number, a wrong file. Nothing can be added to a page
+or taken off it here: no new row, file, duty, piece of equipment or lab, and no removing one. Those changes are asked
+for separately and made by the site's maintainers (say so plainly; don't name the agent or explain how it works).
 
 - **A row of a list with files** (the curriculum section, [[چارت و برنامه درسی]]): its title and its note
-  ([[یادداشت]]) are typed in place; the + beside its file adds another file to the row ([[افزودن فایل]]: pick it with
-  [[انتخاب فایل]], then [[افزودن]]); the trash removes the whole row, after a question: its title with
-  «… حذف شود؟» and [[فایل‌های آن هم برای همیشه پاک می‌شوند. این کار برگشت‌پذیر نیست.]], [[انصراف]] or [[حذف]].
-  [[افزودن ردیف]] under a list adds a row: type its title.
-- **Lists of short texts** (an office's duties, a lab's equipment): [[افزودن وظیفه]], [[افزودن تجهیزات]] and the like
-  add an item: the button becomes a line to type in; leaving it empty adds nothing. Emptying an item's text removes it.
-- **Labs** (in the department page's labs section): [[افزودن آزمایشگاه]] becomes a line for the new lab's name; Enter
-  adds it. A lab's trash asks «… حذف شود؟» with
-  [[توضیحات و تجهیزات آن در صفحهٔ آزمایشگاه‌ها هم حذف می‌شود. این کار برگشت‌پذیر نیست.]] The lab's description and
-  equipment are edited on the labs page.
+  ([[یادداشت]]) are typed in place, and each of its files is changed from its own window, as above. A row with no file
+  doesn't show.
+- **Lists of short texts** (an office's duties, a lab's equipment): each item is typed in place. An item can't be
+  emptied: [[این بخش نمی‌تواند خالی باشد.]]
+- **Labs**: a lab's name is typed in place on the department page or the labs page; its description and equipment on
+  the labs page.
 
 ### The English page
 
 The same pages have English versions (`/en/…`). Editing on the English page changes the English text only; the Persian
 stays. A text that has no Persian yet has to be written on the Persian page first: [[اول متن فارسی را بنویسید.]]
-Adding items to a list of short texts is done on the Persian page. Photos, files, phones and links are shared by both.
+Photos, files, phones and links are shared by both.
 
 ## Pictures
 
@@ -96,9 +96,8 @@ Use each once, in this order or wherever reads best.
   {4} an email address, typed in place.
 - `page-popup`: the faculty list in edit mode, a staff member's [[صفحهٔ شخصی]] window open. {1} the icon,
   {2} the window with its field.
-- `page-files`: the curriculum section in edit mode. {1} a row's title, {2} its file's button, {3} the + to add a file,
-  {4} the trash for the row, {5} [[افزودن ردیف]].
-- `page-file-popup`: a file's window open. {1} the button's text, {2} [[انتخاب فایل جدید]], {3} [[حذف فایل]].
+- `page-files`: the curriculum section in edit mode. {1} a row's title, {2} its file's button.
+- `page-file-popup`: a file's window open. {1} the button's text, {2} [[انتخاب فایل جدید]].
 
 ## Problems to cover
 

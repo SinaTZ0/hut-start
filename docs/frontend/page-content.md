@@ -1,10 +1,28 @@
 # Page Content
 
-A content page keeps everything it shows in one document in the database, which an admin edits in place. The document
-belongs to the page: the page declares its shape, and no other page shares it. Why it works this way is in
-[future-plan/flat-pages/plan.md](../future-plan/flat-pages/plan.md). `/privacy` is the worked example
-(`src/content/privacy.ts`, `src/routes/privacy/privacy.tsx`); `/new-students` adds rows of links, each link edited in a
-popup beside its row (`LinkRow`'s `linkControl`).
+A content page keeps everything it shows in one document in the database, which an admin edits in place by clicking
+on the real page. The document belongs to the page: the page declares its shape, and no other page shares it, so two
+offices can differ without a migration. `/privacy` is the worked example (`src/content/privacy.ts`,
+`src/routes/privacy/privacy.tsx`); `/new-students` adds rows of links, each link edited in a popup beside its row
+(`LinkRow`'s `linkControl`).
+
+## The Rules
+
+- **Edit mode fixes what's there; it never changes the page's shape.** An admin corrects a typo, an old number, a moved
+  link, a photo or a wrong file. Nothing is added to a page or taken off it from edit mode: no row, list text or file,
+  and the server refuses such a write. Those changes, like a new section or a different layout, are the Create/Edit
+  agent's, reviewed by us ([cms-plan.md](../future-plan/cms/cms-plan.md)). The user's decision, 2026-11-14: an admin
+  can't break a layout, and every change to a page's structure gets a second look.
+- **Never metadata.** A page's `<title>`, description and JSON-LD come from the registry ([pages.md](pages.md)), and
+  `head` never reads the document. So everything the page shows can be edited, and no edit can change a search result.
+  Metadata gets its own admin page ([future-plan/metadata/plan.md](../future-plan/metadata/plan.md)).
+- **What the page shows decides the control.** Text on screen is typed in place. Everything else opens a small popup,
+  so the page keeps its look while it's edited.
+- **A field is declared once.** A value missing from the page's schema can't be changed from a page, whoever sends the
+  write.
+- **Work bigger than changing a value gets its own tool.** Articles have their editor
+  ([article-editor.md](article-editor.md)), forms their builder ([form-builder.md](form-builder.md)); the phone book,
+  the calendar and the library keep their own data. The text around them on their pages is in the store.
 
 ## What Goes Where
 
@@ -34,20 +52,24 @@ allowed.
 Then add the file to `STORED_PAGES` in `src/content/pages.ts`, which is how the server finds the schema to check a write
 against.
 
-| Helper                            | Stores                                  | Control                           |
-| --------------------------------- | --------------------------------------- | --------------------------------- |
-| `text({ label, max, multiline })` | `{ fa, en? }`                           | `Editable`                        |
-| `phone`, `email`                  | the digits, the address                 | `EditablePhone`, `EditableEmail`  |
-| `link({ required })`              | a url, a path on this site or `mailto:` | `EditableInPopup`                 |
-| `count({ max, message })`         | a whole number from 1                   | `Editable`                        |
-| `value({ format, parse })`        | a string in its own format              | `Editable`                        |
-| `choice({ options, noneLabel })`  | one of the options                      | `EditableChoice`                  |
-| `reference`                       | another row's id in the same document   | `EditableReference`               |
-| `photo`                           | a `media` id                            | `EditablePhoto`                   |
-| `file({ formats })`               | `{ url, format }`                       | `EditableFile`                    |
-| `fileList({ formats })`           | `[{ title, url, format }]`              | `EditableFileItem`, `AddFile`     |
-| `textList({ addLabel })`          | `[{ fa, en? }]`                         | `EditableListItem`, `AddListItem` |
-| `rows({ row, add, remove })`      | `[{ id, … }]`                           | the controls of each part         |
+The document on the server is data, like an admin's edit: a deploy never touches it. A change to a schema that the stored
+documents no longer fit (a field renamed, a section split) makes the page fail to load until they're converted, so
+it needs a way to convert them on the server in the same deploy. There's no such step yet; ask before making one.
+
+| Helper                            | Stores                                  | Control                          |
+| --------------------------------- | --------------------------------------- | -------------------------------- |
+| `text({ label, max, multiline })` | `{ fa, en? }`                           | `Editable`                       |
+| `phone`, `email`                  | the digits, the address                 | `EditablePhone`, `EditableEmail` |
+| `link({ required })`              | a url, a path on this site or `mailto:` | `EditableInPopup`                |
+| `count({ max, message })`         | a whole number from 1                   | `Editable`                       |
+| `value({ format, parse })`        | a string in its own format              | `Editable`                       |
+| `choice({ options, noneLabel })`  | one of the options                      | `EditableChoice`                 |
+| `reference`                       | another row's id in the same document   | `EditableReference`              |
+| `photo`                           | a `media` id                            | `EditablePhoto`                  |
+| `file({ formats })`               | `{ url, format }`                       | `EditableFile`                   |
+| `fileList({ formats })`           | `[{ title, url, format }]`              | `EditableFileItem`               |
+| `textList({ max })`               | `[{ fa, en? }]`                         | `EditableListItem`               |
+| `rows({ row })`                   | `[{ id, … }]`                           | the controls of each part        |
 
 Every helper declares a value that can't be empty. Chain `.nullable()` where it can: emptying it then stores `null`. A
 rule that spans the document goes on the schema with `.refine()` (a reference pointing at a row that exists, say); the
@@ -87,14 +109,34 @@ function PrivacyPage() {
 `content` arrives in the visitor's language: each text is a string, each photo its variants, each file a url a browser
 can fetch. `updatedAt` is the last edit, `null` before the first.
 
+## Making It Editable
+
+1. **Add `edit: editSearchParam`** to the route's search schema.
+2. **Wrap the page in `<EditablePage reloads={[...]}>`**, naming every query an edit here can change, including other
+   pages' that show the same document. The Edit button comes with it.
+3. **Wrap each value in its control** (`src/components/shared/editable/`) with its address: `at("contact.phone")`.
+   Outside edit mode a control is only the value, so visitors get the same page as ever. A nullable value that hides
+   when empty stays while editing (`contact.place || editing`), so it can be filled in. A part with nothing in it, such
+   as a list with no items, stays hidden: there's nothing to fix.
+
+Beyond the helpers' controls above: `EditablePhone` and `EditableEmail` stay links, `EditableInPopup` is for a value the
+page shows only as an icon, and `EditablePersonName` types a name in place with its title («دکتر») chosen beside it.
+Keep a list's rendered order the same as its stored order: an item is reached by its place.
+
+Everything that edits a page is cyan, and nothing else on the site is, so the admin can tell the tools from the page. Use
+the `edit` tokens, and the Button variants `edit` (solid, for any ground), `edit-outline` (dashed, on paper) and `editable`
+(a value on the page that opens a popup). A popup that edits something takes the `edit-popup` class. Admins edit on a
+computer: the Edit button doesn't show on phones.
+
 ## Paths
 
 A control names the place it edits with a path into the document: `title`, `sections[id=legal-basis].body`,
-`duties[2]`, `members[id=…].phone`. A row is named by its `id`, so an edit lands on the right row whatever was added
-before it. A plain list's item is named by its place. `at()` only takes paths the document has, so a typo is a type
-error, and it throws if the path names nothing declared with a helper.
+`duties[2]`, `members[id=…].phone`. A row is named by its `id`, so an edit lands on the right row whatever order the
+rows are in. A plain list's item is named by its place. `at()` only takes paths the document has, so a typo is a type
+error, and it throws if the path names nothing declared with a helper. The browser only ever names a page and a path,
+never a table or a column.
 
-New rows get a uuid. Rows a page starts with may use readable ids, which double as anchors (`/privacy#legal-basis`).
+A row's id is unique in its list. Readable ids double as anchors (`/privacy#legal-basis`); a generated one is a uuid.
 
 ## What a Write Does
 
@@ -103,17 +145,20 @@ The procedures are in `src/orpc/page/`, all admin only except the three reads: `
 offices' numbers). A page reading another's document checks the part it reads with its own small zod schema, since that
 page may differ from its siblings.
 
-| Procedure     | Does                                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page.set`    | Changes one value: a text in the admin's language, a value, a choice, a photo, a list's text                                                                                                |
-| `page.add`    | Adds a row to a `rows` list declared with `add`, from typed texts, values and choices, and its file when the row has one file or one list of files (a list starts with it, titled «دریافت») |
-| `page.remove` | Takes a row off a `rows` list declared with `remove`, or a text or file off its list                                                                                                        |
-| `page.file`   | Puts a file in a `file`'s place or a `fileList`, replacing or adding one                                                                                                                    |
+| Procedure   | Does                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------- |
+| `page.set`  | Changes one value: a text in the admin's language, a value, a choice, a photo, a list's text |
+| `page.file` | Replaces a `file`, or one file of a `fileList`, which keeps its title                        |
 
-Each one locks the page's row, changes a copy of the document, checks the whole copy against the schema, and saves it.
-Anything that fails rolls the whole write back. It then compares the old document with the new one: photos newly used
-are attached to the page, and photos and files no longer used are deleted. Text follows the rules it always has:
-Persian first, and emptying a translation brings the Persian back. Each write logs the user and the path.
+None of them changes a document's shape: no row, list text or file is added or taken off, and a list's Persian text
+can't be emptied (The Rules).
+
+Each one locks the page's row, changes a copy of the document, skips a change that leaves it as it was, checks the whole
+copy against the schema, and saves it with a new «last updated». Anything that fails rolls the whole write back. It then
+compares the old document with the new one: photos newly used are attached to the page, and photos and files no longer
+used are deleted once the write is committed. A file can't travel in `page.set`, so `page.file` takes it; storing it is
+in [media.md](../backend/media.md#files). Text changes the language the admin is viewing and leaves the other alone:
+Persian first, and emptying a translation brings the Persian back. Each write logs the user, the page and the path.
 
 There's no undo and no history. The database is where page content lives, so its backups matter.
 

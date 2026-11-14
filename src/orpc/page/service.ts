@@ -1,21 +1,9 @@
-import { randomUUID } from "node:crypto";
-
 import { z } from "zod";
 
 import { storedPage, storedPageIds, type PageContent } from "#/content/pages";
 import type { Database } from "#/db/client.server";
-import { type ContentField, FILE_TITLE_MAX_LENGTH, FIRST_FILE_TITLE, type Parsed } from "#/lib/content/field";
-import {
-  blankValue,
-  describePath,
-  isItem,
-  locate,
-  type PathSegment,
-  parsePath,
-  rowShape,
-  type SchemaNode,
-  slotValue,
-} from "#/lib/content/path";
+import type { ContentField, Parsed } from "#/lib/content/field";
+import { describePath, locate, type PathSegment, parsePath, type SchemaNode, slotValue } from "#/lib/content/path";
 import type { LocalizedText } from "#/lib/localized-text";
 import { PAGES } from "#/lib/pages";
 import { createLogger } from "#/lib/logger.server";
@@ -25,9 +13,9 @@ import { findMediaByIds } from "#/orpc/media/repository";
 import { attachMedia, discardMedia, releaseMedia } from "#/orpc/media/service";
 import { contentAssets, toPublicContent } from "#/orpc/page/mapper";
 import { findPageContent, findPageDates, lockPageContent, savePageContent } from "#/orpc/page/repository";
-import { cleanText, nextText, parseChoice, parseText } from "#/orpc/page/values";
+import { nextText, parseChoice, parseText } from "#/orpc/page/values";
 import { m } from "#/paraglide/messages";
-import { baseLocale, type Locale } from "#/paraglide/runtime";
+import type { Locale } from "#/paraglide/runtime";
 
 const log = createLogger("page");
 
@@ -93,6 +81,9 @@ export async function listPageDates({ db }: { db: Database }): Promise<{ pageId:
 /*===== Writing =====*/
 // Every write goes through `writePage`: lock the row, change a copy of the document, check the whole copy against the
 // page's schema, then save. The schema check is what keeps a write to what the page declared, whoever sends it.
+//
+// A write changes what's there and never the document's shape: no row, list item or file is added or taken off from a
+// page. Those are structural changes, made by the Create/Edit agent (docs/frontend/page-content.md → The Rules).
 
 export type PageEditResult = { kind: "success" } | { kind: "not-found" } | { kind: "invalid"; message: string };
 
@@ -224,8 +215,8 @@ const SETTABLE = new Set<ContentField["kind"]>(["text", "value", "choice", "refe
 
 /**
  * Changes one value on a page: a text (in `locale`), a value, a choice, a reference, a photo (an upload's id, or empty
- * to take it off), one text of a list (one past the last adds one; emptying one in Persian takes it off), or, with an
- * empty value, one file of a list (takes it off).
+ * to take it off), or one text of a list. A list's text can't be emptied in Persian, since that would take it off the
+ * list; emptying a translation brings the Persian back.
  *
  * @returns `invalid` with a message for the admin, or `not-found` for a page or row that isn't there.
  */
@@ -300,16 +291,7 @@ export async function setPageValue({
         if (!slot || !Array.isArray(slot.holder) || typeof slot.key !== "number") return { kind: "not-found" };
         const items = slot.holder;
         const index = slot.key;
-        if (index === items.length) {
-          if (!typed) return OK;
-          if (locale !== baseLocale) return { kind: "invalid", message: m.edit_persian_first() };
-          items.push({ [baseLocale]: typed });
-          return OK;
-        }
-        if (!typed && locale === baseLocale) {
-          items.splice(index, 1);
-          return OK;
-        }
+        if (index >= items.length) return { kind: "not-found" };
         const next = nextText({ current: items[index] as LocalizedText, locale, value: typed, required: true });
         if (next.kind === "invalid") return next;
         items[index] = next.value;
@@ -318,175 +300,30 @@ export async function setPageValue({
     });
   }
 
-  /*------ Taking a file off a list ------*/
-  if (list?.field?.kind === "fileList" && !value) {
-    return removePageItem({ db, userId, page: pageId, path });
-  }
-
   return refused();
-}
-
-/*------ Add a Row ------*/
-
-/**
- * Adds a row at the end of a list the page lets admins add to, with the values typed for it. Texts are Persian, the
- * text every language falls back to; the rest of the row starts empty. A row with one file, or one list of files, can
- * come with its file: uploaded first, as `putPageFile` does, and deleted again if the row isn't added.
- *
- * @param values By the row's keys. Only texts, values and choices can be given.
- * @param file Fills the row's file, or starts its list of files with this one, titled `FIRST_FILE_TITLE`.
- * @returns The new row's id on success.
- * @throws When the bucket or the database fails.
- */
-export async function addPageRow({
-  db,
-  userId,
-  locale,
-  page: pageId,
-  path,
-  values,
-  file,
-}: {
-  db: Database;
-  userId: string;
-  locale: Locale;
-  page: string;
-  path: string;
-  values: Record<string, string>;
-  file?: File;
-}): Promise<PageEditResult & { id?: string }> {
-  const target = findTarget({ pageId, path });
-  if (target.kind !== "ok") return target;
-  const { page, segments, node } = target;
-  if (node.field?.kind !== "rows" || !node.field.add) return refused();
-  if (locale !== baseLocale) return { kind: "invalid", message: m.edit_persian_first() };
-
-  /*------ The new row ------*/
-  const shape = rowShape(node);
-  if (!shape) return refused();
-  const id = randomUUID();
-  const row: Record<string, unknown> = { id };
-  for (const key of Object.keys(values)) if (!Object.hasOwn(shape, key) || key === "id") return refused();
-  const fileParts = Object.entries(shape).filter(([, part]) => ["file", "fileList"].includes(part.field?.kind ?? ""));
-  const filePart = fileParts.length === 1 ? fileParts[0] : undefined;
-  if (file && (!filePart || Object.hasOwn(values, filePart[0]))) return refused();
-  for (const [key, part] of Object.entries(shape)) {
-    if (key === "id" || (file && key === filePart?.[0])) continue;
-    const typed = values[key];
-    if (typed === undefined || typed.trim() === "") {
-      const blank = blankValue(part);
-      if (!blank) return { kind: "invalid", message: m.edit_required() };
-      row[key] = blank.value;
-      continue;
-    }
-    const field = part.field;
-    if (!field || !["text", "value", "choice"].includes(field.kind)) return refused();
-    const parsed = parseTyped({ field, value: typed });
-    if (parsed.kind === "invalid") return parsed;
-    row[key] = field.kind === "text" ? { [baseLocale]: parsed.value } : parsed.value;
-  }
-
-  /*------ Its file ------*/
-  let stored: string | undefined;
-  if (file && filePart) {
-    const [key, part] = filePart;
-    const field = part.field as Extract<ContentField, { kind: "file" | "fileList" }>;
-    const kept = await storeFile({ file, formats: field.formats });
-    if (kept.kind === "invalid") return kept;
-    stored = kept.key;
-    const placed = { url: kept.key, format: kept.format };
-    row[key] = field.kind === "file" ? placed : [{ title: FIRST_FILE_TITLE, ...placed }];
-  }
-
-  const result = await writePage({
-    db,
-    userId,
-    pageId,
-    page,
-    what: { path, added: id, ...(stored && { file: stored }) },
-    change: (document) => {
-      const slot = locate({ document, segments });
-      const items = slot && slotValue(slot);
-      if (!Array.isArray(items)) return { kind: "not-found" };
-      items.push(row);
-      return OK;
-    },
-  }).catch(async (error: unknown) => {
-    if (stored) await discardFile(stored);
-    throw error;
-  });
-
-  if (result.kind !== "success" && stored) await discardFile(stored);
-  return result.kind === "success" ? { ...result, id } : result;
-}
-
-/*------ Remove an Item ------*/
-
-/**
- * Takes a row off a list the page lets admins remove from, or one text or file off a list of them. Photos and files the
- * row held are deleted with it.
- */
-export async function removePageItem({
-  db,
-  userId,
-  page: pageId,
-  path,
-}: {
-  db: Database;
-  userId: string;
-  page: string;
-  path: string;
-}): Promise<PageEditResult> {
-  const target = findTarget({ pageId, path });
-  if (target.kind !== "ok") return target;
-  const { page, segments, list } = target;
-  const field = list?.field;
-  const removable =
-    field && (field.kind === "textList" || field.kind === "fileList" || (field.kind === "rows" && field.remove));
-  if (!removable) return refused();
-
-  return writePage({
-    db,
-    userId,
-    pageId,
-    page,
-    what: { path, removed: true },
-    change: (document) => {
-      const slot = locate({ document, segments });
-      if (!slot || !Array.isArray(slot.holder) || typeof slot.key !== "number" || slot.key >= slot.holder.length) {
-        return { kind: "not-found" };
-      }
-      slot.holder.splice(slot.key, 1);
-      return OK;
-    },
-  });
 }
 
 /*------ Put a File ------*/
 
 /**
- * Puts a new file in a file's place or in a list of files, and deletes the one it replaces once that's saved. The upload
- * comes first, so the row isn't locked over the network, and it's deleted again if the page can't take it.
+ * Puts a new file in place of a file, or of one file of a list, and deletes the one it replaces once that's saved: the
+ * fix for a wrong or outdated file. The upload comes first, so the row isn't locked over the network, and it's deleted
+ * again if the page can't take it.
  *
- * @param path A file, or one file of a list. One past a list's last file adds one, which needs `title`.
- * @param title A new file's title, in Persian, the text every language falls back to.
+ * @param path A file, or one file of a list (`files[1]`), which keeps its title.
  * @throws When the bucket or the database fails.
  */
 export async function putPageFile({
   db,
   userId,
-  locale,
   page: pageId,
   path,
-  title,
   file,
 }: {
   db: Database;
   userId: string;
-  locale: Locale;
   page: string;
   path: string;
-  title?: string;
   file: File;
 }): Promise<PageEditResult> {
   const target = findTarget({ pageId, path });
@@ -494,15 +331,6 @@ export async function putPageFile({
   const { page, segments, node, list } = target;
   const field = node.field?.kind === "file" ? node.field : list?.field?.kind === "fileList" ? list.field : undefined;
   if (!field) return refused();
-
-  const cleanedTitle = title === undefined ? undefined : cleanText({ value: title });
-  if (cleanedTitle !== undefined) {
-    if (locale !== baseLocale) return { kind: "invalid", message: m.edit_persian_first() };
-    if (!cleanedTitle) return { kind: "invalid", message: m.edit_required() };
-    if (cleanedTitle.length > FILE_TITLE_MAX_LENGTH) {
-      return { kind: "invalid", message: m.edit_too_long({ max: FILE_TITLE_MAX_LENGTH }) };
-    }
-  }
 
   const stored = await storeFile({ file, formats: field.formats });
   if (stored.kind === "invalid") return stored;
@@ -522,13 +350,8 @@ export async function putPageFile({
         holder[slot.key] = placed;
         return OK;
       }
-      const last = segments.at(-1);
-      if (!last || !isItem(last) || !Array.isArray(slot.holder) || typeof slot.key !== "number") return refused();
-      if (slot.key === slot.holder.length) {
-        if (!cleanedTitle || "id" in last) return refused();
-        slot.holder.push({ title: { [baseLocale]: cleanedTitle }, ...placed });
-        return OK;
-      }
+      if (!Array.isArray(slot.holder) || typeof slot.key !== "number") return refused();
+      if (slot.key >= slot.holder.length) return { kind: "not-found" };
       holder[slot.key] = { ...(holder[slot.key] as object), ...placed };
       return OK;
     },

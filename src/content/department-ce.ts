@@ -110,7 +110,6 @@ export const schema = z
           /** The specialisations students are admitted to, each at one degree, with its curriculum files. */
           tracks: rows({
             label: m.content_label_tracks,
-            remove: true,
             row: z.strictObject({
               id: z.string(),
               degree: z.enum(DEGREES),
@@ -129,8 +128,6 @@ export const schema = z
       title: sectionTitle(),
       items: rows({
         label: m.content_label_curriculum,
-        add: true,
-        remove: true,
         row: z.strictObject({
           id: z.string(),
           degree: choice({ label: m.content_label_degree, options: DEGREE_OPTIONS }),

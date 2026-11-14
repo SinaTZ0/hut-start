@@ -19,25 +19,7 @@ const pageOutputSchema = z.object({ content: z.unknown(), updatedAt: z.date().nu
 
 const setPageValueInputSchema = z.strictObject({ page: pageId, path, value: z.string() });
 
-const addPageRowInputSchema = z.strictObject({
-  page: pageId,
-  /** The list. */
-  path,
-  /** The new row's texts, values and choices, by key. */
-  values: z.record(z.string().max(100), z.string()),
-  /** The new row's file, for a row with one file or one list of files. */
-  file: z.file().optional(),
-});
-
-const removePageItemInputSchema = z.strictObject({ page: pageId, path });
-
-const putPageFileInputSchema = z.strictObject({
-  page: pageId,
-  path,
-  /** A new file's title in a list. */
-  title: z.string().optional(),
-  file: z.file(),
-});
+const putPageFileInputSchema = z.strictObject({ page: pageId, path, file: z.file() });
 
 /*===== Errors =====*/
 const notFoundErrors = {
@@ -67,16 +49,7 @@ export const listPageDatesContract = oc
 /** Changes one value on a page, in the request's locale where it's text. Admin only. */
 export const setPageValueContract = oc.errors(editErrors).input(setPageValueInputSchema).output(z.void());
 
-/** Adds a row at the end of a list. Admin only. */
-export const addPageRowContract = oc
-  .errors(editErrors)
-  .input(addPageRowInputSchema)
-  .output(z.object({ id: z.string() }));
-
-/** Takes a row, a text or a file off its list. Admin only. */
-export const removePageItemContract = oc.errors(editErrors).input(removePageItemInputSchema).output(z.void());
-
-/** Puts a new file in a file's place or a list of files, for both languages. Admin only. */
+/** Replaces a file, or one file of a list, for both languages. Admin only. */
 export const putPageFileContract = oc.errors(editErrors).input(putPageFileInputSchema).output(z.void());
 
 export const pageContract = {
@@ -84,7 +57,5 @@ export const pageContract = {
   list: listPagesContract,
   dates: listPageDatesContract,
   set: setPageValueContract,
-  add: addPageRowContract,
-  remove: removePageItemContract,
   file: putPageFileContract,
 };

@@ -7,10 +7,9 @@ import { Badge } from "#/components/primitive/badge/badge";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { ItemGroup } from "#/components/primitive/item/item";
 import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
-import { AddListItem, Editable, EditableListItem } from "#/components/shared/editable/editable";
-import { AddFile, EditableFile, RemoveFile } from "#/components/shared/editable/editable-file";
+import { Editable, EditableListItem } from "#/components/shared/editable/editable";
+import { EditableFile } from "#/components/shared/editable/editable-file";
 import { FileRow } from "#/components/shared/file-row/file-row";
-import { LAB_FILE_FORMATS } from "#/lib/university/academic";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
@@ -193,8 +192,7 @@ function LabsPage() {
       {/*===== Files and Other Labs =====*/}
       <section aria-labelledby="labs-files-title" className="border-t bg-background-alt">
         <div className="mx-auto max-w-site px-gutter py-section">
-          {/* Stays while editing, or «add file» would go with the last file. */}
-          {(files.length > 0 || editing) && (
+          {files.length > 0 && (
             <>
               <RuledHeading
                 id="labs-files-title"
@@ -210,28 +208,12 @@ function LabsPage() {
                     format={file.file.format}
                     controls={
                       editing && (
-                        <>
-                          <EditableFile target={at(`files.items[id=${file.id}].file`)} label={m.edit_file_change()} />
-                          <RemoveFile
-                            name={file.title}
-                            remove={() => orpc.page.remove.call({ page: PAGE_ID, path: `files.items[id=${file.id}]` })}
-                          />
-                        </>
+                        <EditableFile target={at(`files.items[id=${file.id}].file`)} label={m.edit_file_change()} />
                       )
                     }
                   />
                 ))}
               </ItemGroup>
-              <div className="mt-3 empty:hidden">
-                <AddFile
-                  formats={LAB_FILE_FORMATS}
-                  label={m.edit_file_add()}
-                  titleLabel={m.edit_file_title()}
-                  add={({ title, file }) =>
-                    orpc.page.add.call({ page: PAGE_ID, path: "files.items", values: { title }, file })
-                  }
-                />
-              </div>
             </>
           )}
           <OtherLabs hasFiles={files.length > 0} />
@@ -272,7 +254,7 @@ function LabEntry({ lab, index }: { lab: Lab; index: number }) {
           <Editable target={at(`${path}.description`)} value={lab.description} />
         </p>
       )}
-      {(lab.equipment.length > 0 || editing) && (
+      {lab.equipment.length > 0 && (
         <ul
           aria-label={m.labs_equipment()}
           className={cn(
@@ -290,11 +272,6 @@ function LabEntry({ lab, index }: { lab: Lab; index: number }) {
               </Badge>
             </li>
           ))}
-          {editing && (
-            <li>
-              <AddListItem target={at(`${path}.equipment`)} count={lab.equipment.length} />
-            </li>
-          )}
         </ul>
       )}
     </div>

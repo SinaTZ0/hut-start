@@ -3,16 +3,7 @@ import { base } from "#/orpc/implementer.server";
 import { requireRoleMiddleware } from "#/orpc/middleware/auth/auth.middleware";
 import { provideDbMiddleware } from "#/orpc/middleware/db/db.middleware";
 import { rateLimitMiddleware } from "#/orpc/middleware/rate-limit/rate-limit.middleware";
-import {
-  addPageRow,
-  getPage,
-  listPageDates,
-  listPages,
-  type PageEditResult,
-  putPageFile,
-  removePageItem,
-  setPageValue,
-} from "#/orpc/page/service";
+import { getPage, listPageDates, listPages, type PageEditResult, putPageFile, setPageValue } from "#/orpc/page/service";
 import { getLocale } from "#/paraglide/runtime";
 
 const NO_DETAILS = { errors: [], fields: {} };
@@ -56,33 +47,12 @@ export const setPageValueProcedure = base.page.set
     if (error) throw error;
   });
 
-// Limited as uploads are, since a row can come with its file.
-export const addPageRowProcedure = base.page.add
-  .use(rateLimitMiddleware(FILE_UPLOAD_RATE_LIMIT))
-  .use(requireRoleMiddleware("admin"))
-  .use(provideDbMiddleware)
-  .handler(async ({ context, input, errors }) => {
-    const result = await addPageRow({ db: context.db, userId: context.user.id, locale: getLocale(), ...input });
-    const error = failure(result, errors);
-    if (error) throw error;
-    return { id: result.id ?? "" };
-  });
-
-export const removePageItemProcedure = base.page.remove
-  .use(requireRoleMiddleware("admin"))
-  .use(provideDbMiddleware)
-  .handler(async ({ context, input, errors }) => {
-    const result = await removePageItem({ db: context.db, userId: context.user.id, ...input });
-    const error = failure(result, errors);
-    if (error) throw error;
-  });
-
 export const putPageFileProcedure = base.page.file
   .use(rateLimitMiddleware(FILE_UPLOAD_RATE_LIMIT))
   .use(requireRoleMiddleware("admin"))
   .use(provideDbMiddleware)
   .handler(async ({ context, input, errors }) => {
-    const result = await putPageFile({ db: context.db, userId: context.user.id, locale: getLocale(), ...input });
+    const result = await putPageFile({ db: context.db, userId: context.user.id, ...input });
     const error = failure(result, errors);
     if (error) throw error;
   });
