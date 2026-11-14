@@ -66,6 +66,7 @@ func main() {
 		"pgweb":      t.Pgweb,
 		"mail":       t.Mail,
 		"deploy-key": t.DeployKey,
+		"offsite":    t.Offsite,
 		"schedule":   t.Schedule,
 		"check":      t.Check,
 	}[command]

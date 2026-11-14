@@ -15,16 +15,17 @@ lines, the `.env` check, deploy steps and the database browser.
   4) Settings          check, edit .env, apply
   5) Back up           database and/or media
   6) Restore           from a backup file
-  7) Schedule          nightly backups and hourly checks, by cron
-  8) SSL certificate   automatic or your own files
-  9) Status            containers, health, disk
- 10) Email alerts      where alerts are mailed, with a test mail
- 11) Logs              pick a service, follow
- 12) Deploy key        read the repository with a key, before it goes private
- 13) Make admin        promote an account by email
- 14) Seed              the forms, phone book and news archive
- 15) Deploy steps      list them, run the pending ones
- 16) Database browser  browse and edit the database, for a set time
+  7) Off-site backups  copy every backup to an S3-compatible bucket
+  8) Schedule          nightly backups and hourly checks, by cron
+  9) SSL certificate   automatic or your own files
+ 10) Status            containers, health, disk
+ 11) Email alerts      where alerts are mailed, with a test mail
+ 12) Logs              pick a service, follow
+ 13) Deploy key        read the repository with a key, before it goes private
+ 14) Make admin        promote an account by email
+ 15) Seed              the forms, phone book and news archive
+ 16) Deploy steps      list them, run the pending ones
+ 17) Database browser  browse and edit the database, for a set time
   0) Quit
 
   ● Project      up to date  (381286c)
@@ -49,11 +50,12 @@ health, yellow when it isn't the checkout's ([deployment.md](./deployment.md) �
 yellow when some wait for the next deploy, red when one stopped partway (Deploy Steps below). **Site** and **Errors**
 request `/healthz` from outside, through Caddy. **Ports** says whether Caddy holds 80 and 443, or what else does. **Last
 backup** is when the newest backup was made, yellow once it's older than two days with a schedule, a week without.
-**Schedule** says whether cron runs the backups and the hourly check (Schedule and Alerts below). **Disk** is the
-fullest of the disks holding the checkout, the backups and Docker's data: yellow from 80% used, red from 90%. **Alerts**
-says where alert mails go, yellow when they're off ([deployment.md](./deployment.md) → Alerts by Email). **pgweb**
-appears only while the database browser is open, with the time it has left (Database Browser below). Before setup, only
-Set up is available; after it, everything else.
+**Off-site** appears once off-site backups are set up: when a backup last reached the bucket, yellow by the same ages,
+red when its settings are half filled in (Off-site Backups below). **Schedule** says whether cron runs the backups and
+the hourly check (Schedule and Alerts below). **Disk** is the fullest of the disks holding the checkout, the backups and
+Docker's data: yellow from 80% used, red from 90%. **Alerts** says where alert mails go, yellow when they're off
+([deployment.md](./deployment.md) → Alerts by Email). **pgweb** appears only while the database browser is open, with
+the time it has left (Database Browser below). Before setup, only Set up is available; after it, everything else.
 
 While the menu waits, its status is checked again and redrawn in place when you attach to its tmux window (Closing the
 SSH connection below), every 5 minutes, and when you press `r`; under the box is when it was last checked. In the
@@ -119,7 +121,7 @@ a rebuild too.
 
 The build runs `go vet` and the tool's tests first, and writes `SOURCE_HASH` next to each binary. A pre-commit hook
 fails a commit that changes `tools/deploy/` without the matching binary, for every architecture that's committed. Every
-rebuild adds a full copy of the binary (about 9 MB) to git history, so rebuild only when the source changes. On a
+rebuild adds a full copy of the binary (about 11 MB) to git history, so rebuild only when the source changes. On a
 server whose architecture has no binary yet, `deploy/deploy.sh` says which `--arch` to build.
 
 ## Settings (.env)
@@ -191,16 +193,49 @@ that changed the jobs, the Schedule line turns yellow ("out of date") until `sch
 before the tool kept a schedule has the two backup lines pasted by hand: the line says so, and `schedule on` names
 them, to remove with `crontab -e` so the backups don't run twice.
 
-`check` is the hourly job. It reads four status lines (App, Last backup, Disk, SSL) and counts as a problem: the app
-not running or unhealthy, no backup or one that's too old, a disk 90% full, and your own certificate missing, expired
-or within 30 days of it. It keeps what it found in `deploy/logs/check.state` and mails the alert addresses only when
-that changes, then an all-clear when nothing is left. It exits 1 while there's a problem, and keeps no log file of
-its own. A mail that couldn't be sent is tried again the next hour.
+`check` is the hourly job. It reads five status lines (App, Last backup, Off-site, Disk, SSL) and counts as a problem:
+the app not running or unhealthy, no backup or one that's too old, an off-site copy that's too old, a disk 90% full, and
+your own certificate missing, expired or within 30 days of it. It keeps what it found in `deploy/logs/check.state` and
+mails the alert addresses only when that changes, then an all-clear when nothing is left. It exits 1 while there's a
+problem, and keeps no log file of its own. A mail that couldn't be sent is tried again the next hour.
 
 Any other command that fails without a terminal, which is how cron runs them, mails its failure and the name of its
 log file to the same addresses; so does a job that couldn't start because another action held the lock. The mail
 settings are the Email alerts ones ([deployment.md](./deployment.md) → Alerts by Email), read from `.env`, so the
 tool's alerts go out with the error viewer stopped. `deploy/deploy.sh check --test` sends a test mail.
+
+## Off-site Backups
+
+Off-site backups (`deploy/deploy.sh offsite`) copy every backup to an S3-compatible bucket, with an encrypted copy of
+`.env` ([deployment.md](./deployment.md) → Backups). The action shows where the copies go and offers:
+
+| Choice   | What it does                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------------- |
+| Set up   | Asks for the endpoint, bucket, region and keys, tries the bucket, then saves them to `.env`.       |
+| Test     | Writes, lists, reads and deletes a small file in the bucket. Also `deploy/deploy.sh offsite test`. |
+| Copy now | Uploads the newest database dump and media archive on the server, and `.env`.                      |
+| List     | Lists the backups in the bucket, newest first. Also `deploy/deploy.sh offsite list`.               |
+| Change   | Set up again, with the current values filled in. Enter at the secret key keeps the one in `.env`.  |
+| Turn off | Empties `BACKUP_S3_ENDPOINT`. The other settings and what's in the bucket stay.                    |
+
+The test deletes on purpose: keys that can only write would upload every night, never remove an old backup, and fail
+on the day of a restore.
+
+Objects are named `<DOMAIN>/db-<time>.dump`, `<DOMAIN>/media-<time>.tar.gz` and `<DOMAIN>/env.age`. Large archives go
+up in parts, so their size isn't limited by one request. After the uploads the tool removes all but the newest
+`BACKUP_S3_KEEP` of each kind, going by the time in their names. It records the time of the last upload that worked
+in `deploy/logs/offsite.state`; the Off-site status line and the hourly check read that file, not the bucket, so
+neither waits on the network.
+
+`.env`'s copy is encrypted with `BACKUP_ENV_PASSWORD` in [age](https://age-encryption.org)'s password format and
+written over the last one at each backup. The password is at least 12 characters, without spaces, quotes, `$`, `#`
+or backslashes, since it's kept in `.env`. Changing it changes the next copy; the one in the bucket keeps the old
+password until then. Without a password, `.env` stays out of the bucket and the status line says "without .env".
+
+The S3 client is [minio-go](https://github.com/minio/minio-go). The endpoint may be `http://` for a store inside the
+university's network, which SeaweedFS on another VM usually is; the keys then cross that network in the clear, signed
+but readable, so prefer `https://` where the store has it. The region defaults to `us-east-1`, which stores other than
+AWS accept; set `BACKUP_S3_REGION` when the provider names one.
 
 ## Deploy Steps
 
