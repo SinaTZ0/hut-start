@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { schema as departmentSchema } from "#/content/department-mech";
 import { schema } from "#/content/department-mech-labs";
 import { contentAt, type PublicContent } from "#/lib/content/path";
-import { ACADEMIC_RANKS } from "#/orpc/department/constants";
+import { ACADEMIC_RANKS } from "#/lib/university/academic";
 
 /*===== The Labs Page's Documents =====*/
 // Its schema is `src/content/department-mech-labs.ts`. Its people are the department's (`department-mech.ts`, each member's

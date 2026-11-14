@@ -433,7 +433,6 @@
   "department_stat_bsc": "گرایش کارشناسی",
   "department_stat_msc": "گرایش کارشناسی ارشد",
   "department_stat_labs": "آزمایشگاه و کارگاه",
-  "department_about_title": "معرفی گروه",
   "department_timeline_label": "تاریخچه گروه",
   "department_timeline_today": "امروز",
   "department_head": "مدیر گروه",
@@ -453,28 +452,16 @@
   "department_rank_associate": "دانشیار",
   "department_rank_assistant": "استادیار",
   "department_rank_lecturer": "مربی",
-  "department_fields_title": "گرایش‌ها",
   "department_degree_bsc": "کارشناسی",
   "department_degree_msc": "کارشناسی ارشد",
   "department_degree_msc_short": "ارشد",
   "department_field_closed": "پذیرش ندارد",
-  "department_faculty_title": "اعضای هیئت علمی",
   "department_faculty_filter": "رتبه علمی",
   "department_faculty_empty": "فهرست اعضای هیئت علمی هنوز ثبت نشده است.",
-  "department_labs_title": "آزمایشگاه‌ها و کارگاه",
   "department_labs_contact": "برای رزرو و هماهنگی",
   "department_labs_page": "صفحه آزمایشگاه‌های گروه",
-  "department_documents_title": "چارت و برنامه درسی",
   "department_others": "گروه‌های آموزشی دیگر",
   "department_updated": "آخرین به‌روزرسانی",
-  "department_fields_lede": [
-    {
-      "declarations": ["input count", "local countText = count: number"],
-      "match": {
-        "": "{countText} حوزه و دو مقطع. هر کارت نشان می‌دهد آن حوزه در کدام مقطع دانشجو می‌پذیرد."
-      }
-    }
-  ],
   "department_field_number": [
     {
       "declarations": ["input number", "local numberText = number: number"],
@@ -508,15 +495,6 @@
     }
   ],
   "department_cta_areas": "حوزه‌های آموزشی",
-  "department_areas_title": "حوزه‌های آموزشی",
-  "department_areas_lede": [
-    {
-      "declarations": ["input count", "local countText = count: number"],
-      "match": {
-        "": "{countText} حوزه، که گروه دروس آن‌ها را برای دانشجویان همه رشته‌های دانشگاه ارائه می‌کند."
-      }
-    }
-  ],
   "department_timeline_now_faculty": [
     {
       "declarations": ["input count", "local countText = count: number"],
@@ -986,7 +964,6 @@
       }
     }
   ],
-  "office_tools_title": "سامانه‌ها و پیوندها",
   "office_tools_systems": "سامانه‌ها",
   "office_tools_links": "پیوندها",
   "office_list_details": "مشخصات",
@@ -996,12 +973,6 @@
   "link_row_form": "تکمیل فرم",
   "file_row_download": "دریافت",
   "office_tools_open": "ورود به سامانه",
-  "office_about_title": "معرفی و وظایف",
-  "office_duties_title": "وظایف اداره",
-  "office_notices_title": "اطلاعیه‌ها",
-  "office_notes_title": "به خاطر داشته باشید",
-  "office_people_title": "کارشناسان",
-  "office_former_title": "رؤسای پیشین دانشگاه",
   "office_head": "مدیر",
   "office_fax": "دورنگار",
   "office_email_label": "پست الکترونیک",
@@ -1010,12 +981,7 @@
   "office_call": "تماس با {name}",
   "office_email": "ایمیل به {name}",
   "office_resume": "رزومه {name}",
-  "office_people_with_head_title": "مدیر و کارشناسان",
-  "office_hours_title": "ساعات کار",
-  "office_faq_title": "پرسش‌های پرتکرار",
-  "office_schedule_service": "بخش",
   "labs_title": "آزمایشگاه‌های {name}",
-  "labs_lede": "آزمایشگاه‌ها و کارگاه‌های گروه {name}: کاری که در هرکدام انجام می‌شود، تجهیزاتشان، و سرپرستان و کارشناسانی که پاسخگوی شما هستند.",
   "labs_cta_list": [
     {
       "declarations": ["input count", "local countText = count: number"],
@@ -1025,11 +991,6 @@
     }
   ],
   "labs_cta_people": "سرپرستان آزمایشگاه‌ها",
-  "labs_intro_title": "معرفی",
-  "labs_experts_title": "کارشناسان آزمایشگاه",
-  "labs_list_title": "آزمایشگاه‌ها و کارگاه‌ها",
-  "labs_supervisors_title": "سرپرستان",
-  "labs_files_title": "دستورکارها و فایل‌ها",
   "labs_others": "آزمایشگاه‌های گروه‌های دیگر",
   "labs_equipment": "تجهیزات و موضوع‌ها",
   "labs_role_supervisor": "سرپرست آزمایشگاه",

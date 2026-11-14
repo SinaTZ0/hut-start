@@ -1,6 +1,6 @@
 # Deploy Steps
 
-Commands a commit needs on the server after its code is deployed, such as loading an edited department again. Every
+Commands a commit needs on the server after its code is deployed, such as loading an edited phone book again. Every
 deploy (`deploy/deploy.sh update` or `apply`) runs the steps the server's ledger hasn't recorded, in name order, and
 stops at the first that fails. The rules are in `docs/deployment.md` → Deploy Steps.
 
@@ -9,10 +9,11 @@ A step is a file named `<yyyymmdd>-<hhmm>-<what>.md`, added in the commit that n
 ```md
 ---
 run:
-  - seed departments --replace ee
+  - seed pages --replace phonebook
 ---
 
-EE's faculty list was corrected in src/db/departments/ee.ts. Edits made to EE on the site are lost.
+The library's extensions were corrected in src/db/pages/directory.ts. Edits made to the phone book on the server are
+lost.
 ```
 
 - `run:` lists the commands, in order. Only the deploy tool's `seed …` commands may be steps (`deploy/deploy.sh help`).

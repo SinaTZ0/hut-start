@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { choice, email, HONORIFIC_OPTIONS, link, NAME_MAX_LENGTH, phone, photo, rows, text } from "#/lib/content/field";
 import { RANK_LABELS } from "#/lib/university/people";
-import { ACADEMIC_RANKS } from "#/orpc/department/constants";
-import { OFFICE_LINK_ICONS } from "#/orpc/office/constants";
+import { ACADEMIC_RANKS } from "#/lib/university/academic";
+import { OFFICE_LINK_ICONS } from "#/lib/university/office-icons";
 import { m } from "#/paraglide/messages";
 
 /*===== Research Affairs =====*/

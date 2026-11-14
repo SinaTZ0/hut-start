@@ -1,4 +1,4 @@
-import { asc, eq, inArray, isNull } from "drizzle-orm";
+import { asc, inArray, isNull } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
 import { libraryDocument, libraryGroup, librarySection } from "#/db/schema";
@@ -9,18 +9,13 @@ export type LibraryGroupRecord = typeof libraryGroup.$inferSelect;
 export type LibraryDocumentRecord = typeof libraryDocument.$inferSelect;
 
 /*===== Reads =====*/
-/** Which sections: one office's, the forms page's (`officeId: null`), or the ones a stored page names by key. */
-export type SectionScope = { officeId: string | null } | { keys: string[] };
+/** Which sections: the forms page's (the ones no page shows), or the ones a stored page names by key. */
+export type SectionScope = "forms" | { keys: string[] };
 
 /** The sections in `scope`, in order. */
 export function findSections({ db, scope }: { db: Database; scope: SectionScope }): Promise<LibrarySectionRecord[]> {
-  if ("keys" in scope && scope.keys.length === 0) return Promise.resolve([]);
-  const where =
-    "keys" in scope
-      ? inArray(librarySection.key, scope.keys)
-      : scope.officeId === null
-        ? isNull(librarySection.officeId)
-        : eq(librarySection.officeId, scope.officeId);
+  if (scope !== "forms" && scope.keys.length === 0) return Promise.resolve([]);
+  const where = scope === "forms" ? isNull(librarySection.pageId) : inArray(librarySection.key, scope.keys);
   return db.select().from(librarySection).where(where).orderBy(asc(librarySection.position));
 }
 

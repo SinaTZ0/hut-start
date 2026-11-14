@@ -1,4 +1,4 @@
-import type { AcademicRank, Honorific } from "#/orpc/department/constants";
+import type { AcademicRank, Honorific } from "#/lib/university/academic";
 import { m } from "#/paraglide/messages";
 
 /*===== People =====*/

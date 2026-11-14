@@ -107,8 +107,9 @@ so they have no variants and no `media` row (`src/lib/stored-file.server.ts`).
   `.docx` with zip and Office ones, so any other name there is refused.
 - **Serving:** always `Content-Disposition: attachment`, with the name it came with, so a browser saves a file instead of
   showing it on our domain.
-- **Existing files:** `seed departments` copies the ones still linked on the old sites. A file that can't be copied stays a
-  link and is listed.
+- **Existing files:** the files still on the old sites were copied into storage when the departments were first
+  loaded on the server. A page's starting document (`src/content/`) links them where they were, and a link stays a
+  link until an admin replaces it with a file.
 
 ## Article Photos and Files
 

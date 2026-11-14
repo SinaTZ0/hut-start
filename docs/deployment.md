@@ -43,7 +43,7 @@ gets the `admin` key.
   8) Status            containers, health, disk
   9) Logs              pick a service, follow
  10) Make admin        promote an account by email
- 11) Seed              departments, pages, the news archive
+ 11) Seed              the forms, phone book and news archive
  12) Deploy steps      list them, run the pending ones
  13) Database browser  browse and edit the database, for a set time
   0) Quit
@@ -169,21 +169,18 @@ docker compose -f compose.prod.yaml exec db \
   psql -U app -d app -c "update \"user\" set role = 'admin' where email = 'you@example.com';"
 ```
 
-**Seed.** A new server's database has none of the old site's content. Seed loads it in three parts: All from the menu
+**Seed.** A new server's database has none of the old site's content. Seed loads it in two parts: All from the menu
 (`deploy/deploy.sh seed all`) runs them in the order below, or choose one (`deploy/deploy.sh seed <part>`, each with
 its own options). Every part skips what's loaded, so running it again carries on where it stopped. A change to the
 seed data after that reaches the server through a deploy step (Deploy Steps below), not by seeding again.
 
-**The departments.** Migrations create the department tables empty, so `/departments/<slug>` is "not found" until
-they're loaded. The image carries `pnpm db:seed:departments` bundled as `deploy/seed-departments.mjs`; choose Seed →
-Departments (`deploy/deploy.sh seed departments`). It needs no account: it downloads the staff photos from hut.ac.ir
-and credits them to a `system` user it creates, which can't sign in. A department that exists is skipped, so it's safe
-to run again; `--replace mech` loads one again from `src/db/departments/`, losing the edits made to it on the site.
+**The pages.** The departments' and offices' pages need no seed: each is a document in the content store
+(docs/frontend/page-content.md), and a page with none shows the starting one in its code (`src/content/`), people and
+files included but without photos, which are added on the site. What an editor changes is stored and stays.
 
-**The offices, forms and phone book.** `/offices/<slug>`, `/documents` and `/phonebook` are empty until loaded the same
-way: Seed → Pages (`deploy/deploy.sh seed pages`, `pnpm db:seed:pages` bundled as `deploy/seed-pages.mjs`). A part
-with rows is skipped; `--replace phonebook` loads one part again from `src/db/pages/` (the parts are `offices`,
-`library` and `phonebook`).
+**The forms and phone book.** `/documents`, the offices' files and `/phonebook` are empty until loaded: Seed → Pages
+(`deploy/deploy.sh seed pages`, `pnpm db:seed:pages` bundled as `deploy/seed-pages.mjs`). A part with rows is skipped;
+`--replace phonebook` loads one part again from `src/db/pages/` (the parts are `library` and `phonebook`).
 
 **The news archive.** `/news` lists what the home feed's sync has stored, which on a new server is only what the old
 homepage shows. Seed → News archive (`deploy/deploy.sh seed archive`, `pnpm crawl:archive` bundled as
@@ -305,17 +302,18 @@ seconds.
 ## Deploy Steps
 
 Update brings code and migrations, never data the database already holds. A commit that needs a command on the server
-(an edited department in `src/db/departments/` loaded again, the home feed read again after a parsing fix) carries it
+(the phone book in `src/db/pages/` loaded again, the home feed read again after a parsing fix) carries it
 as a step file in `deploy/steps/`, and every deploy runs the steps this server hasn't run yet. The format is in
 `deploy/steps/README.md`:
 
 ```md
 ---
 run:
-  - seed departments --replace ee
+  - seed pages --replace phonebook
 ---
 
-EE's faculty list was corrected in src/db/departments/ee.ts. Edits made to EE on the site are lost.
+The library's extensions were corrected in src/db/pages/directory.ts. Edits made to the phone book on the server are
+lost.
 ```
 
 **The ledger.** The server records the steps it ran in the `deploy_step` table, one row per step with how many of its

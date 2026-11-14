@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { file, NAME_MAX_LENGTH, rows, text, textList } from "#/lib/content/field";
-import { LAB_FILE_FORMATS } from "#/orpc/department/constants";
+import { LAB_FILE_FORMATS } from "#/lib/university/academic";
 import { m } from "#/paraglide/messages";
 
 /*===== Biomedical Engineering Labs =====*/

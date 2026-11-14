@@ -7,7 +7,7 @@ import { findDocuments, findGroups, findSections, type SectionScope } from "#/or
 
 /*===== Sections =====*/
 /**
- * The sections of one office's page, or (`officeId: null`) of the forms page, with their groups and files, in the
+ * The forms page's sections, or the ones a page names, with their groups and files, in the
  * request's locale. Empty groups and sections are left out.
  */
 export async function loadSections({
@@ -53,7 +53,7 @@ export async function loadSections({
 
 /*===== Forms =====*/
 export function getLibraryForms({ db }: { db: Database }): Promise<LibraryForms> {
-  return loadSections({ db, scope: { officeId: null } });
+  return loadSections({ db, scope: "forms" });
 }
 
 /*===== By Key =====*/

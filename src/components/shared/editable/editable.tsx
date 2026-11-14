@@ -13,7 +13,7 @@ import { formatPhone } from "#/lib/university/phone";
 import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
 import { MEDIA_ACCEPTED_TYPES } from "#/orpc/media/constants";
-import type { Honorific } from "#/orpc/department/constants";
+import type { Honorific } from "#/lib/university/academic";
 import { m } from "#/paraglide/messages";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
 import { addressField, addressName, type EditAddress, useValueWrite } from "./address";

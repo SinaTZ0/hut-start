@@ -15,7 +15,7 @@ import {
   text,
 } from "#/lib/content/field";
 import { RANK_LABELS } from "#/lib/university/people";
-import { ACADEMIC_RANKS, DEGREES, DOCUMENT_FORMATS, LAB_ROLES, MEMBER_KINDS } from "#/orpc/department/constants";
+import { ACADEMIC_RANKS, DEGREES, DOCUMENT_FORMATS, LAB_ROLES, MEMBER_KINDS } from "#/lib/university/academic";
 import { m } from "#/paraglide/messages";
 
 /*===== Biomedical Engineering Department =====*/

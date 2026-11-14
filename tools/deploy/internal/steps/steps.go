@@ -63,7 +63,7 @@ func Load(root string) ([]Step, error) {
 //
 //	---
 //	run:
-//	  - seed departments --replace ee
+//	  - seed pages --replace phonebook
 //	---
 //	Why, and what it overwrites.
 func Parse(text string) ([][]string, error) {

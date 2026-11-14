@@ -443,7 +443,6 @@
   "department_stat_bsc": "BSc specialisations",
   "department_stat_msc": "MSc specialisations",
   "department_stat_labs": "Labs and workshops",
-  "department_about_title": "About the department",
   "department_timeline_label": "History",
   "department_timeline_today": "Today",
   "department_head": "Head of department",
@@ -463,30 +462,16 @@
   "department_rank_associate": "Associate professor",
   "department_rank_assistant": "Assistant professor",
   "department_rank_lecturer": "Lecturer",
-  "department_fields_title": "Fields of study",
   "department_degree_bsc": "BSc",
   "department_degree_msc": "MSc",
   "department_degree_msc_short": "MSc",
   "department_field_closed": "Not offered",
-  "department_faculty_title": "Faculty",
   "department_faculty_filter": "Academic rank",
   "department_faculty_empty": "The faculty list hasn't been added yet.",
-  "department_labs_title": "Labs and workshops",
   "department_labs_contact": "For bookings and arrangements",
   "department_labs_page": "The department's labs page",
-  "department_documents_title": "Curriculum",
   "department_others": "Other departments",
   "department_updated": "Last updated",
-  "department_fields_lede": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{countText} field, two degrees. Each card shows the degrees it admits students to.",
-        "countPlural=other": "{countText} fields, two degrees. Each card shows the degrees it admits students to."
-      }
-    }
-  ],
   "department_field_number": [
     {
       "declarations": ["input number", "local numberText = number: number"],
@@ -522,17 +507,6 @@
     }
   ],
   "department_cta_areas": "Subject areas",
-  "department_areas_title": "Subject areas",
-  "department_areas_lede": [
-    {
-      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
-      "selectors": ["countPlural"],
-      "match": {
-        "countPlural=one": "{countText} subject area, taught to students of every programme at the university.",
-        "countPlural=other": "{countText} subject areas, taught to students of every programme at the university."
-      }
-    }
-  ],
   "department_timeline_now_faculty": [
     {
       "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
@@ -1004,7 +978,6 @@
       }
     }
   ],
-  "office_tools_title": "Systems and links",
   "office_tools_systems": "Systems",
   "office_tools_links": "Links",
   "office_list_details": "Details",
@@ -1014,12 +987,6 @@
   "link_row_form": "Fill in",
   "file_row_download": "Download",
   "office_tools_open": "Open",
-  "office_about_title": "About the office",
-  "office_duties_title": "What the office does",
-  "office_notices_title": "Notices",
-  "office_notes_title": "Remember",
-  "office_people_title": "Staff",
-  "office_former_title": "Former presidents",
   "office_head": "Head",
   "office_fax": "Fax",
   "office_email_label": "Email",
@@ -1028,12 +995,7 @@
   "office_call": "Call {name}",
   "office_email": "Email {name}",
   "office_resume": "{name}'s résumé",
-  "office_people_with_head_title": "Head and staff",
-  "office_hours_title": "Opening hours",
-  "office_faq_title": "Frequently asked questions",
-  "office_schedule_service": "Desk",
   "labs_title": "{name} labs",
-  "labs_lede": "The {name} department's labs and workshops: what each is for, its equipment, and the supervisors and experts to ask.",
   "labs_cta_list": [
     {
       "declarations": ["input count", "local countText = count: number"],
@@ -1043,11 +1005,6 @@
     }
   ],
   "labs_cta_people": "Lab supervisors",
-  "labs_intro_title": "About the labs",
-  "labs_experts_title": "Lab experts",
-  "labs_list_title": "Labs and workshops",
-  "labs_supervisors_title": "Supervisors",
-  "labs_files_title": "Manuals and files",
   "labs_others": "Other departments' labs",
   "labs_equipment": "Equipment and topics",
   "labs_role_supervisor": "Lab supervisor",

@@ -112,8 +112,8 @@ func (t *Tool) Admin(args []string) error {
 
 /*===== Seed =====*/
 
-// Seed loads a server's content: the departments, the offices' pages with the forms and the phone book, and the news
-// archive. Each part takes its own options after its name; `all` runs the three in that order, the long archive last.
+// Seed loads a server's content: the forms library and the phone book, and the news archive. Each part takes its own
+// options after its name; `all` runs the two in that order, the long archive last.
 // `feed` reads the old homepage now, the timer's run, and isn't part of `all`. Without a part, on a terminal, it asks
 // which.
 func (t *Tool) Seed(args []string) error {
@@ -122,7 +122,7 @@ func (t *Tool) Seed(args []string) error {
 	}
 	if len(args) == 0 {
 		if !ui.Interactive {
-			return ui.Usage("seed needs a part: departments, pages, archive, feed or all (see deploy/deploy.sh help)")
+			return ui.Usage("seed needs a part: pages, archive, feed or all (see deploy/deploy.sh help)")
 		}
 		return t.seedMenu()
 	}
@@ -130,8 +130,6 @@ func (t *Tool) Seed(args []string) error {
 		return err
 	}
 	switch part, rest := args[0], args[1:]; part {
-	case "departments":
-		return t.seedDepartments(rest)
 	case "pages":
 		return t.seedPages(rest)
 	case "archive":
@@ -147,17 +145,16 @@ func (t *Tool) Seed(args []string) error {
 // so a step the new tool can't run stops the update while the old app still serves.
 func checkSeed(args []string) error {
 	if len(args) == 0 {
-		return ui.Usage("seed needs a part: departments, pages, archive, feed or all (see deploy/deploy.sh help)")
+		return ui.Usage("seed needs a part: pages, archive, feed or all (see deploy/deploy.sh help)")
 	}
 	switch part, rest := args[0], args[1:]; part {
 	case "departments":
-		for _, arg := range rest {
-			if arg != "--replace" && strings.HasPrefix(arg, "-") {
-				return ui.Usage("seed departments doesn't know %s (see deploy/deploy.sh help)", arg)
-			}
-		}
+		return movedAway("seed departments")
 	case "pages":
 		for _, arg := range rest {
+			if arg == "offices" {
+				return movedAway("seed pages offices")
+			}
 			if arg != "--replace" && !pageParts[arg] {
 				return ui.Usage("seed pages doesn't know %s (see deploy/deploy.sh help)", arg)
 			}
@@ -184,16 +181,25 @@ func checkSeed(args []string) error {
 	case "all":
 		return noArgs("seed all", rest)
 	default:
-		return ui.Usage("Unknown seed part: %s (departments, pages, archive, feed or all)", part)
+		return ui.Usage("Unknown seed part: %s (pages, archive, feed or all)", part)
 	}
 	return nil
 }
 
+// movedAway refuses a seed command that loaded the department or office tables, which are gone: those pages are
+// documents in the content store now, built from the tables' rows by the steps that ran these commands. A step still
+// pending with one means this server never built them, and the update stops here, before the migration that drops the
+// tables, while the old app still serves.
+func movedAway(command string) error {
+	return ui.Usage("%s is gone: the departments' and offices' pages moved to the content store. This server hasn't "+
+		"run the steps that move them, so deploy the commit before the one that dropped their tables (328fe1e) first, "+
+		"let its steps run, then update again (docs/deployment.md → Deploy Steps).", command)
+}
+
 func (t *Tool) seedMenu() error {
 	n, err := ui.Choose("Seed what?", []string{
-		"All             departments, pages, then the news archive",
-		"Departments     add the departments' pages that are missing",
-		"Pages           add the offices, forms and phone book if missing",
+		"All             pages, then the news archive",
+		"Pages           add the forms and phone book if missing",
 		"News archive    read the old site's news and notices (long the first time)",
 		"Home feed       read the old homepage now, instead of waiting for the timer",
 		"Back",
@@ -205,12 +211,10 @@ func (t *Tool) seedMenu() error {
 	case 0:
 		return t.seedAll()
 	case 1:
-		return t.seedDepartments(nil)
-	case 2:
 		return t.seedPages(nil)
-	case 3:
+	case 2:
 		return t.seedArchive(nil)
-	case 4:
+	case 3:
 		return t.seedFeed(nil)
 	}
 	return nil
@@ -218,7 +222,7 @@ func (t *Tool) seedMenu() error {
 
 // seedAll stops at the first part that fails. Every part skips what's loaded, so running it again carries on.
 func (t *Tool) seedAll() error {
-	for _, seed := range []func([]string) error{t.seedDepartments, t.seedPages, t.seedArchive} {
+	for _, seed := range []func([]string) error{t.seedPages, t.seedArchive} {
 		if err := seed(nil); err != nil {
 			return err
 		}
@@ -226,27 +230,12 @@ func (t *Tool) seedAll() error {
 	return nil
 }
 
-/*------ Departments ------*/
-
-// seedDepartments loads the departments' pages from the seed bundled into the app's image
-// (`src/db/seed-departments.ts`). A department that exists is skipped, so editors' changes stay; --replace loads it
-// again, and slugs limit the run.
-func (t *Tool) seedDepartments(args []string) error {
-	// A one-off container of the running app's service: its image, settings and networks (database, storage).
-	run := append([]string{"run", "--rm", "--no-deps", "-T", "app", "node", "deploy/seed-departments.mjs"}, args...)
-	if err := t.S.Run(run...); err != nil {
-		return interrupt.Check(ui.Fail("Loading the departments failed (see above)."))
-	}
-	ui.OK("Departments loaded.")
-	return nil
-}
-
 /*------ Pages ------*/
 
 // pageParts are the parts of `src/db/seed-pages.ts`, which a run can be limited to.
-var pageParts = map[string]bool{"offices": true, "library": true, "phonebook": true}
+var pageParts = map[string]bool{"library": true, "phonebook": true}
 
-// seedPages loads the offices' pages, the forms library and the phone book from the seed bundled into the app's image
+// seedPages loads the forms library (with the offices' files) and the phone book from the seed bundled into the app's image
 // (`src/db/seed-pages.ts`). A part that has rows is skipped, so editors' changes stay; --replace loads it again, and
 // part names limit the run.
 func (t *Tool) seedPages(args []string) error {

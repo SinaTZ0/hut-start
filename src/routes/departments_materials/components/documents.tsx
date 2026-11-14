@@ -17,7 +17,7 @@ import { AddFile, EditableFileItem, RemoveFile } from "#/components/shared/edita
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { orpc } from "#/orpc/client";
-import { type Degree, DOCUMENT_FORMATS } from "#/orpc/department/constants";
+import { type Degree, DOCUMENT_FORMATS } from "#/lib/university/academic";
 import type { ContentAddress } from "#/lib/content/path";
 import { m } from "#/paraglide/messages";
 import { at, type CurriculumRow as Row, type DepartmentContent, PAGE_ID, type Track } from "../content";

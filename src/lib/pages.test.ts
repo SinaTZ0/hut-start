@@ -1,18 +1,7 @@
 import type { VirtualRouteNode } from "@tanstack/virtual-file-routes";
 import { describe, expect, it } from "vitest";
 
-import { bs } from "#/db/departments/bs";
-import { ce } from "#/db/departments/ce";
-import { chem } from "#/db/departments/chem";
-import { ee } from "#/db/departments/ee";
-import { materials } from "#/db/departments/materials";
-import { mech } from "#/db/departments/mech";
-import { mining } from "#/db/departments/mining";
-import { bme } from "#/db/departments/bme";
-import { offices } from "#/db/pages/offices";
-import { researchOffices } from "#/db/pages/offices-research";
-import { studentOffices } from "#/db/pages/offices-student";
-import { vicePresidencies } from "#/db/pages/offices-vice-presidencies";
+import { storedPageIds } from "#/content/pages";
 import { PAGES, pagesIn } from "#/lib/pages";
 import { routes } from "#/routes";
 
@@ -65,16 +54,13 @@ describe("page registry", () => {
     expect(unlisted).toEqual([]);
   });
 
-  // A seeded office or department missing from the registry would have no name, no menu link and no sitemap entry.
-  it("holds the same offices as the seed, under the same menu sections", () => {
-    const seeded = [...offices, ...vicePresidencies, ...researchOffices, ...studentOffices];
-    const listed = pagesIn("office").map((entry) => [entry.path, entry.section]);
-    expect(listed.toSorted()).toEqual(seeded.map((office) => [`/offices/${office.slug}`, office.section]).toSorted());
-  });
-
-  it("holds the same departments as the seed", () => {
-    const seeded = [ee, ce, mech, bme, materials, chem, mining, bs].map((department) => department.slug);
-    const listed = pagesIn("department").map((entry) => entry.path.slice("/departments/".length));
-    expect(listed.toSorted()).toEqual(seeded.toSorted());
+  // A department or office is its stored document: one missing from the registry would have no name, no menu link and
+  // no sitemap entry, and one missing from the store would have no content.
+  it("holds the same departments and offices as the content store", () => {
+    const listed = [...pagesIn("department"), ...pagesIn("department-labs"), ...pagesIn("office")].map(
+      (entry) => entry.id,
+    );
+    const stored = storedPageIds().filter((id) => id.startsWith("department-") || id.startsWith("office-"));
+    expect(listed.toSorted()).toEqual(stored.toSorted());
   });
 });

@@ -8,12 +8,12 @@ import (
 )
 
 func TestParse(t *testing.T) {
-	got, err := Parse("---\nrun:\n  - seed departments --replace ee\n  - seed pages --replace offices library\n---\n" +
+	got, err := Parse("---\nrun:\n  - seed pages --replace phonebook\n  - seed feed --refresh\n---\n" +
 		"Why.\n\n- a list in the body isn't a command\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := [][]string{{"seed", "departments", "--replace", "ee"}, {"seed", "pages", "--replace", "offices", "library"}}
+	want := [][]string{{"seed", "pages", "--replace", "phonebook"}, {"seed", "feed", "--refresh"}}
 	if !slices.EqualFunc(got, want, slices.Equal) {
 		t.Errorf("Parse = %v", got)
 	}
@@ -42,7 +42,7 @@ func TestLoadAndPending(t *testing.T) {
 		"20261101-0900-early.md": step,
 		"20261103-0900-Bad.md":   step,
 		"README.md":              "not a step",
-		"needs-step.txt":         "src/db/departments/*",
+		"needs-step.txt":         "src/db/pages/*",
 	} {
 		if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0o644); err != nil {
 			t.Fatal(err)

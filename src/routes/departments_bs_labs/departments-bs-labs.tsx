@@ -10,7 +10,7 @@ import { EditablePage, editSearchParam, useEditing } from "#/components/shared/e
 import { AddListItem, Editable, EditableListItem } from "#/components/shared/editable/editable";
 import { AddFile, EditableFile, RemoveFile } from "#/components/shared/editable/editable-file";
 import { FileRow } from "#/components/shared/file-row/file-row";
-import { LAB_FILE_FORMATS } from "#/orpc/department/constants";
+import { LAB_FILE_FORMATS } from "#/lib/university/academic";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading, sectionNumber } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";

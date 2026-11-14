@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { email, link, NAME_MAX_LENGTH, phone, rows, text } from "#/lib/content/field";
-import { OFFICE_LINK_ICONS } from "#/orpc/office/constants";
+import { OFFICE_LINK_ICONS } from "#/lib/university/office-icons";
 import { m } from "#/paraglide/messages";
 
 /*===== Continuing Education Centre =====*/

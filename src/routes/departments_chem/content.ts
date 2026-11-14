@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { schema } from "#/content/department-chem";
 import { schema as labsSchema } from "#/content/department-chem-labs";
 import { contentAt, type PublicContent } from "#/lib/content/path";
-import { ACADEMIC_RANKS } from "#/orpc/department/constants";
+import { ACADEMIC_RANKS } from "#/lib/university/academic";
 
 /*===== The Department's Documents =====*/
 // Its page's schema is `src/content/department-chem.ts`; its labs page's, whose labs this page lists, is

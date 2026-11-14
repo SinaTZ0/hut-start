@@ -2,22 +2,9 @@
 # (README.md here), or a `Deploy-Step: none` line in its message. Read by tools/deploy/check-steps.sh (the commit-msg
 # hook) and the how-update-server skill. One pattern per line; `*` matches across folders.
 
-# The departments' seed: the data, and how it's loaded.
-src/db/departments/*
-src/db/seed-departments.ts
-src/db/seed-media.ts
-
-# The offices, forms library and phone book.
+# The forms library (with the offices' files) and the phone book, and how they're loaded.
 src/db/pages/*
 src/db/seed-pages.ts
-
-# An office moved to the content store: its document is built from its rows on the server (`seed pages offices`).
-src/content/office-*
-src/db/move-offices.ts
-
-# A department moved to the content store: its two documents are built from its rows on the server (`seed departments`).
-src/content/department-*
-src/db/move-departments.ts
 
 # How the home feed reads and cleans an article before storing it: stored articles keep the old result.
 src/orpc/home-feed/parse.server.ts

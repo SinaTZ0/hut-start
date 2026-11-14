@@ -14,9 +14,25 @@ import {
   ScanSearchIcon,
 } from "lucide-react";
 
-import type { OfficeLinkIcon } from "#/orpc/office/constants";
-
 /*===== Office Link Icons =====*/
+
+/** A tool's icon, by name, as an office's document stores it. */
+export const OFFICE_LINK_ICONS = [
+  "system",
+  "classroom",
+  "courseware",
+  "thesis",
+  "plagiarism",
+  "certificate",
+  "regulations",
+  "guide",
+  "calendar",
+  "list",
+  "contact",
+  "website",
+] as const;
+
+export type OfficeLinkIcon = (typeof OFFICE_LINK_ICONS)[number];
 
 /** The Lucide icon for each name an office's link can carry (`OFFICE_LINK_ICONS`). */
 export const LINK_ICONS: Record<OfficeLinkIcon, LucideIcon> = {

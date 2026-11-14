@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { choice, email, HONORIFIC_OPTIONS, link, NAME_MAX_LENGTH, phone, photo, rows, text } from "#/lib/content/field";
 import { RANK_LABELS } from "#/lib/university/people";
-import { ACADEMIC_RANKS } from "#/orpc/department/constants";
+import { ACADEMIC_RANKS } from "#/lib/university/academic";
 import { m } from "#/paraglide/messages";
 
 /*===== Public Relations =====*/

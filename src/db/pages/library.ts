@@ -1,18 +1,19 @@
 import type { LocalizedText } from "#/lib/localized-text";
+import type { PageId } from "#/lib/pages";
 import type { LibraryFormat, LibraryIcon } from "#/orpc/library/constants";
 
 /*===== Document Library =====*/
 // The forms and regulations page, from hut.ac.ir/university-forms on 2026-10-29. Titles are tidied (spelling, ZWNJs,
 // the master's thesis guide's title, which the old page gave as the bachelor's). Left out: the nine files linked over
 // `ftp://`, which browsers no longer open, and three links that opened a different document than their title.
-// Office files (the graduate office's guides) are sections with an `office`, in `offices.ts`.
+// An office's files are sections with a `page`: the graduate office's guides here, the rest in `office-files.ts`.
 
 export type LibrarySeed = {
   key: string;
   icon: LibraryIcon;
   title: LocalizedText;
-  /** The office whose page shows it; none for the forms page. */
-  office?: string;
+  /** The page that shows it instead of the forms page (its id in `src/lib/pages.ts`), which names it in its `files`. */
+  page?: PageId;
   groups: { title: LocalizedText; documents: { title: LocalizedText; url: string; format: LibraryFormat }[] }[];
 }[];
 
@@ -275,7 +276,7 @@ export const library: LibrarySeed = [
   {
     key: "graduate-guides",
     icon: "guides",
-    office: "graduate",
+    page: "office-graduate",
     title: { fa: "راهنماها و فرم‌ها، مرحله به مرحله", en: "Guides and forms, step by step" },
     groups: [
       {
@@ -461,7 +462,7 @@ export const library: LibrarySeed = [
   {
     key: "graduate-regulations",
     icon: "regulations",
-    office: "graduate",
+    page: "office-graduate",
     title: { fa: "آیین‌نامه‌ها", en: "Regulations" },
     groups: [
       {

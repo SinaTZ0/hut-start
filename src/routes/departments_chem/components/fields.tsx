@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "#/components/primitive/card/card";
 import { cn } from "#/lib/utils";
-import type { Degree } from "#/orpc/department/constants";
+import type { Degree } from "#/lib/university/academic";
 import { m } from "#/paraglide/messages";
 import type { Drawings } from "#/lib/university/drawings";
 import { admitsStudents, at, type DepartmentContent, type Field, type Track } from "../content";

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { editSearchParam } from "#/components/shared/editable/edit-mode";
-import { ACADEMIC_RANKS } from "#/orpc/department/constants";
+import { ACADEMIC_RANKS } from "#/lib/university/academic";
 
 /*===== Search Params =====*/
 // The faculty list's rank filter (`?rank=assistant`), so a filtered list can be shared. It only filters what the page
