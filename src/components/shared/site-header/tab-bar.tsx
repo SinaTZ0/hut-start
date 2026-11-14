@@ -22,6 +22,7 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
 import { ThemeToggle } from "#/components/shared/theme-toggle/theme-toggle";
 import { useLocaleLinks } from "#/hooks/use-locale-links";
+import { usePageNames } from "#/lib/page-names";
 import { NAV_SECTIONS } from "#/lib/university/navigation";
 import type { Viewer } from "#/orpc/session/contract";
 import { m } from "#/paraglide/messages";
@@ -43,6 +44,7 @@ const panelLinkClasses =
  * one without is a plain link. The theme and language controls, which the header bar has no room for, sit at its foot.
  */
 function MenuSheet() {
+  const names = usePageNames();
   const [open, setOpen] = useClosedOnNavigation(false);
   const localeLinks = useLocaleLinks();
   const sections = NAV_SECTIONS.filter((section) => section.groups.length > 0);
@@ -64,9 +66,9 @@ function MenuSheet() {
           <Accordion>
             {sections.map((section) => (
               <AccordionItem key={section.id} value={section.id}>
-                <AccordionTrigger>{section.title()}</AccordionTrigger>
+                <AccordionTrigger>{names.name(section.page)}</AccordionTrigger>
                 <AccordionContent>
-                  <TextLink href={section.href}>{m.nav_section_page({ title: section.title() })}</TextLink>
+                  <TextLink href={section.href}>{m.nav_section_page({ title: names.name(section.page) })}</TextLink>
                   {section.groups.map((group) => (
                     <div key={group.title()} className="mt-4">
                       <h4 className="text-title text-highlight-text">
@@ -82,7 +84,7 @@ function MenuSheet() {
                         {group.links.map((link) => (
                           <li key={link.href}>
                             <SiteLink href={link.href} className={panelLinkClasses}>
-                              {link.label()}
+                              {names.link(link)}
                             </SiteLink>
                           </li>
                         ))}
@@ -100,7 +102,7 @@ function MenuSheet() {
                   href={section.href}
                   className="flex min-h-12 items-center text-body font-semibold text-foreground hover:text-heading"
                 >
-                  {section.title()}
+                  {names.name(section.page)}
                 </SiteLink>
               </li>
             ))}

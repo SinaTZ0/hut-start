@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { SiteFooter } from "#/components/shared/site-footer/site-footer";
 import { SiteHeader } from "#/components/shared/site-header/site-header";
 import { setReportedUser } from "#/lib/error-reporting.browser";
+import { pageMetaQuery } from "#/lib/page-names";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 
@@ -12,6 +13,9 @@ import { m } from "#/paraglide/messages";
 export const Route = createFileRoute("/_site-layout")({
   // The header needs the viewer on every page, so it is loaded before any page renders.
   beforeLoad: ({ context }) => context.queryClient.ensureQueryData(orpc.session.viewer.queryOptions()),
+  // The admin's names and search text for every page: the menu and footer name pages by them, and each page's `head`
+  // reads them from this loader's data (`#/lib/page-names`).
+  loader: ({ context }) => context.queryClient.ensureQueryData(pageMetaQuery()),
   component: SiteLayout,
 });
 

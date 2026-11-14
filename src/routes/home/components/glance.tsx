@@ -7,6 +7,7 @@ import { SectionHead } from "#/components/shared/section-head/section-head";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
 import { textLinkExternalClasses } from "#/components/shared/text-link/text-link.styles";
+import { usePageNames } from "#/lib/page-names";
 import { formatDate, formatNumber, isoToDate } from "#/lib/locale";
 import { departmentDrawings, HOME_DRAWINGS } from "#/lib/university/drawings";
 import { DEPARTMENTS, DEPARTMENTS_HREF, SOCIAL_LINKS } from "#/lib/university/navigation";
@@ -29,6 +30,7 @@ const VIDEO_CHANNEL = SOCIAL_LINKS.find((link) => link.href.includes("aparat"));
  * link stands alone on the band's deep green.
  */
 export function Glance({ spotlight }: { spotlight: FeedItem | null }) {
+  const names = usePageNames();
   const content = useHomeContent();
   const editing = useEditing();
   return (
@@ -171,7 +173,7 @@ export function Glance({ spotlight }: { spotlight: FeedItem | null }) {
                     )}
                     <span className="text-h3">{department.short()}</span>
                     <span className="text-caption text-on-band-muted transition-colors duration-200 group-hover/dept:text-highlight-foreground motion-reduce:transition-none">
-                      {m.home_department_full({ name: department.name() })}
+                      {m.home_department_full({ name: names.name(department.page) })}
                     </span>
                   </SiteLink>
                 </li>

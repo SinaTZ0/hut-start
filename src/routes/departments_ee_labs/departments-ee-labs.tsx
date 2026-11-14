@@ -17,7 +17,8 @@ import type { schema as departmentSchema } from "#/content/department-ee";
 import type { schema } from "#/content/department-ee-labs";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { paragraphs } from "#/lib/content/text";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { departmentDrawings } from "#/lib/university/drawings";
 import { DEPARTMENTS, DEPARTMENTS_HREF } from "#/lib/university/navigation";
@@ -49,9 +50,9 @@ export const Route = createFileRoute("/_site-layout/departments/ee/labs")({
       context.queryClient.ensureQueryData(pageContentQuery(DEPARTMENT_ID)),
     ]),
   head: (args) => {
-    const { title, description } = pageText(PAGE_ID);
+    const { title, description, image } = pageText({ args, id: PAGE_ID });
     return {
-      ...pageMeta({ args, title, description }),
+      ...pageMeta({ args, title, description, image }),
       scripts: [
         jsonLd({
           "@context": "https://schema.org",
@@ -73,6 +74,7 @@ export const Route = createFileRoute("/_site-layout/departments/ee/labs")({
  * what they're for and their equipment, the supervisors, the files, and the way to the other departments' labs.
  */
 function LabsPage() {
+  const names = usePageNames();
   const { content } = usePageContent<typeof schema>(PAGE_ID);
   const { content: department } = usePageContent<typeof departmentSchema>(DEPARTMENT_ID);
   const { supervisors, experts } = labPeople(department);
@@ -89,7 +91,7 @@ function LabsPage() {
         id="labs-title"
         crumbs={[
           { label: m.nav_education_departments(), href: DEPARTMENTS_HREF },
-          { label: departmentPage.title(), href: departmentPage.path },
+          { label: names.name(departmentPage), href: departmentPage.path },
           { label: m.nav_research_labs() },
         ]}
         title={<Editable target={at("title")} value={content.title} />}
@@ -282,6 +284,7 @@ function LabEntry({ lab, index }: { lab: Lab; index: number }) {
 
 /** The way to the other departments' labs, each with its department's mark. */
 function OtherLabs({ hasFiles }: { hasFiles: boolean }) {
+  const names = usePageNames();
   const others = DEPARTMENTS.filter((other) => other.id !== SLUG);
   return (
     <nav aria-labelledby="labs-others" className={hasFiles ? "mt-14 border-t pt-8" : undefined}>
@@ -304,7 +307,7 @@ function OtherLabs({ hasFiles }: { hasFiles: boolean }) {
                 ) : (
                   <FlaskConicalIcon data-icon="inline-start" />
                 )}
-                {other.name()}
+                {names.name(other.page)}
               </SiteLink>
             </li>
           );

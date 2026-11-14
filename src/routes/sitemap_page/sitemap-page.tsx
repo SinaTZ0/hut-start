@@ -10,7 +10,8 @@ import { TextLink } from "#/components/shared/text-link/text-link";
 import { schema } from "#/content/sitemap";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pagesIn, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page, pagesIn } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FOOTER_LINKS, type NavGroup, NAV_SECTIONS } from "#/lib/university/navigation";
 import { SERVICES } from "#/lib/university/services";
@@ -27,7 +28,7 @@ const at = contentAt({ page: "sitemap", schema });
 export const Route = createFileRoute("/_site-layout/sitemap")({
   validateSearch: z.object({ edit: editSearchParam }),
   loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("sitemap")),
-  head: (args) => pageMeta({ args, ...pageText("sitemap") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "sitemap" }) }),
   component: SitemapPage,
 });
 
@@ -46,6 +47,7 @@ function SitemapPage() {
   const { content } = usePageContent<typeof schema>("sitemap");
   const editing = useEditing();
   const entry = page("sitemap");
+  const names = usePageNames();
   const systemsSection = NAV_SECTIONS.find((section) => section.id === "systems");
   const sections = NAV_SECTIONS.filter((section) => section.groups.length > 0);
   const extras: NavGroup[] = [
@@ -62,14 +64,14 @@ function SitemapPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="sitemap-title"
-        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
       />
       {[
         ...sections.map((section) => ({
           id: section.id,
-          title: section.title(),
+          title: names.name(section.page),
           href: section.href,
           groups: section.groups,
         })),
@@ -106,13 +108,13 @@ function SitemapPage() {
                       return (
                         <li key={link.href}>
                           <SiteLink href={link.href} className={`text-body ${LINK_CLASS}`}>
-                            {link.label()}
+                            {names.link(link)}
                           </SiteLink>
                           {labs && (
                             <ul className="ms-4 mt-1 border-s ps-3">
                               <li>
                                 <SiteLink href={labs.path} className={`text-body-sm ${LINK_CLASS}`}>
-                                  {labs.title()}
+                                  {names.name(labs)}
                                 </SiteLink>
                               </li>
                             </ul>

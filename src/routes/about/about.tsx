@@ -15,7 +15,8 @@ import { TextLink } from "#/components/shared/text-link/text-link";
 import { schema } from "#/content/about";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { NAV_DRAWINGS } from "#/lib/university/drawings";
 import { newestItems } from "#/lib/university/feed";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/_site-layout/about")({
       context.queryClient.ensureQueryData(pageContentQuery("about")),
       context.queryClient.ensureQueryData(homeFeedQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("about") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "about" }) }),
   component: AboutPage,
 });
 
@@ -57,6 +58,7 @@ function AboutPage() {
   const { data: feed } = useSuspenseQuery(homeFeedQuery());
   const editing = useEditing();
   const entry = page("about");
+  const names = usePageNames();
   const news = newestItems({ lists: [feed.news], count: NEWS_COUNT });
   const titleId = "section-about-title";
 
@@ -64,7 +66,7 @@ function AboutPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id={titleId}
-        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={NAV_DRAWINGS.about}

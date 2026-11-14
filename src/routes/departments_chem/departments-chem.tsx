@@ -4,7 +4,8 @@ import { EditablePage, useEditing } from "#/components/shared/editable/edit-mode
 import type { schema } from "#/content/department-chem";
 import type { schema as labsSchema } from "#/content/department-chem-labs";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { departmentDrawings } from "#/lib/university/drawings";
 import { orpc } from "#/orpc/client";
@@ -39,10 +40,9 @@ export const Route = createFileRoute("/_site-layout/departments/chem")({
       context.queryClient.ensureQueryData(pageContentQuery(LABS_ID)),
     ]),
   head: (args) => {
-    const { title: name, description } = pageText(PAGE_ID);
-    const title = m.department_title({ name });
+    const { title, description, image } = pageText({ args, id: PAGE_ID });
     return {
-      ...pageMeta({ args, title, description }),
+      ...pageMeta({ args, title, description, image }),
       scripts: [
         jsonLd({
           "@context": "https://schema.org",

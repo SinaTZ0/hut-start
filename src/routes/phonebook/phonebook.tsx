@@ -16,7 +16,8 @@ import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { formatDate } from "#/lib/locale";
 import { matchesSearch, searchWords } from "#/lib/persian-text";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { formatPhone } from "#/lib/university/phone";
@@ -44,7 +45,7 @@ export const Route = createFileRoute("/_site-layout/phonebook")({
       context.queryClient.ensureQueryData(pageContentQuery("phonebook")),
       context.queryClient.ensureQueryData(phonebookQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("phonebook") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "phonebook" }) }),
   component: PhonebookPage,
 });
 
@@ -58,6 +59,7 @@ function PhonebookPage() {
   const { content } = usePageContent<typeof schema>("phonebook");
   const editing = useEditing();
   const self = page("phonebook");
+  const names = usePageNames();
   const { data: phonebook } = useSuspenseQuery(phonebookQuery());
   const { q, group } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -91,7 +93,7 @@ function PhonebookPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="phonebook-title"
-        crumbs={[{ label: m.nav_about(), href: "/about" }, { label: (self.short ?? self.title)() }]}
+        crumbs={[{ label: m.nav_about(), href: "/about" }, { label: names.crumb(self) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.directory}

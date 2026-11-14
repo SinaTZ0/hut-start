@@ -13,7 +13,8 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { SearchField } from "#/components/shared/search-field/search-field";
 import { useSearchText } from "#/hooks/use-search-text";
 import { formatNumber } from "#/lib/locale";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { schema } from "#/content/news";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/_site-layout/news")({
       context.queryClient.ensureQueryData(pageContentQuery("news")),
       context.queryClient.ensureQueryData(archiveQuery(deps)),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("news") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "news" }) }),
   component: NewsPage,
 });
 
@@ -75,6 +76,7 @@ function NewsPage() {
   const { content } = usePageContent<typeof schema>("news");
   const editing = useEditing();
   const entry = page("news");
+  const names = usePageNames();
   const search = Route.useSearch();
   const { edit: _edit, ...filters } = search;
   const { data: archive } = useSuspenseQuery(archiveQuery(filters));
@@ -95,7 +97,7 @@ function NewsPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="news-title"
-        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.archive}

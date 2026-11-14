@@ -7,7 +7,8 @@ import { FormPage } from "#/components/shared/form-page/form-page";
 import { schema } from "#/content/feedback";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { FORM_DRAWINGS } from "#/lib/university/drawings";
 import { FeedbackForm } from "#/routes/feedback/components/feedback-form";
@@ -23,7 +24,7 @@ const at = contentAt({ page: "feedback", schema });
 export const Route = createFileRoute("/_site-layout/feedback")({
   validateSearch: z.object({ edit: editSearchParam }),
   loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("feedback")),
-  head: (args) => pageMeta({ args, ...pageText("feedback") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "feedback" }) }),
   component: FeedbackPage,
 });
 
@@ -32,11 +33,12 @@ function FeedbackPage() {
   const { content } = usePageContent<typeof schema>("feedback");
   const editing = useEditing();
   const entry = page("feedback");
+  const names = usePageNames();
   return (
     <EditablePage reloads={EDIT_RELOADS}>
       <FormPage
         id="feedback"
-        crumb={(entry.short ?? entry.title)()}
+        crumb={names.crumb(entry)}
         kicker={<Editable target={at("kicker")} value={content.kicker} />}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}

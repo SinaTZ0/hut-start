@@ -15,7 +15,8 @@ import { TextLink } from "#/components/shared/text-link/text-link";
 import { schema } from "#/content/campus-life";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { NAV_DRAWINGS } from "#/lib/university/drawings";
 import { newestItems } from "#/lib/university/feed";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/_site-layout/campus-life")({
       context.queryClient.ensureQueryData(pageContentQuery("campus-life")),
       context.queryClient.ensureQueryData(homeFeedQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("campus-life") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "campus-life" }) }),
   component: CampusLifePage,
 });
 
@@ -57,6 +58,7 @@ function CampusLifePage() {
   const { data: feed } = useSuspenseQuery(homeFeedQuery());
   const editing = useEditing();
   const entry = page("campus-life");
+  const names = usePageNames();
   const notices = newestItems({ lists: [feed.notices.student], count: NOTICE_COUNT });
   const titleId = "section-campus-life-title";
 
@@ -64,7 +66,7 @@ function CampusLifePage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id={titleId}
-        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={NAV_DRAWINGS["campus-life"]}

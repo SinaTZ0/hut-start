@@ -12,6 +12,7 @@ import {
 } from "#/components/primitive/navigation-menu/navigation-menu";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
+import { usePageNames } from "#/lib/page-names";
 import { NAV_DRAWINGS } from "#/lib/university/drawings";
 import { NAV_SECTIONS, type NavSection } from "#/lib/university/navigation";
 import { cn } from "#/lib/utils";
@@ -57,6 +58,7 @@ const panelTone = {
  * fades out under the links (`art-card`); it spreads over the card's padding, so the layer sits outside the panel's box.
  */
 function SectionPanel({ section, tone }: { section: NavSection; tone: NavigationMenuTone }) {
+  const names = usePageNames();
   const styles = panelTone[tone];
   const drawing = NAV_DRAWINGS[section.id];
 
@@ -73,10 +75,10 @@ function SectionPanel({ section, tone }: { section: NavSection; tone: Navigation
 
       {/*------ Summary ------*/}
       <div className={cn("flex w-56 flex-col gap-2 rounded-sm p-5 text-body-sm", styles.summary)}>
-        <p className={cn("text-h4", styles.title)}>{section.title()}</p>
+        <p className={cn("text-h4", styles.title)}>{names.name(section.page)}</p>
         <p>{section.summary()}</p>
         <TextLink href={section.href} tone={styles.link} className="mt-auto">
-          {m.nav_section_page({ title: section.title() })}
+          {m.nav_section_page({ title: names.name(section.page) })}
         </TextLink>
       </div>
 
@@ -95,7 +97,7 @@ function SectionPanel({ section, tone }: { section: NavSection; tone: Navigation
           <ul className="grid">
             {group.links.map((link) => (
               <li key={link.href}>
-                <NavigationMenuLink render={<SiteLink href={link.href} />}>{link.label()}</NavigationMenuLink>
+                <NavigationMenuLink render={<SiteLink href={link.href} />}>{names.link(link)}</NavigationMenuLink>
               </li>
             ))}
           </ul>
@@ -118,6 +120,7 @@ export type MainNavProps = {
  * card on hover or click; a section without groups is a plain link in the row.
  */
 export function MainNav({ tone, className }: MainNavProps) {
+  const names = usePageNames();
   const [openId, setOpenId] = useClosedOnNavigation<string | null>(null);
 
   return (
@@ -138,11 +141,11 @@ export function MainNav({ tone, className }: MainNavProps) {
                 render={<SiteLink href={section.href} />}
                 className={navigationMenuTriggerStyle(tone)}
               >
-                {section.title()}
+                {names.name(section.page)}
               </NavigationMenuLink>
             ) : (
               <>
-                <NavigationMenuTrigger>{section.title()}</NavigationMenuTrigger>
+                <NavigationMenuTrigger>{names.name(section.page)}</NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <SectionPanel section={section} tone={tone} />
                 </NavigationMenuContent>

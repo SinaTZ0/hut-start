@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { CardArrow } from "#/components/primitive/card/card";
 import { SiteLink } from "#/components/shared/site-link/site-link";
+import { usePageNames } from "#/lib/page-names";
 import { formatNumber } from "#/lib/locale";
 import { departmentDrawings } from "#/lib/university/drawings";
 import { DEPARTMENTS } from "#/lib/university/navigation";
@@ -25,6 +26,7 @@ export type DepartmentFigures = {
  * vignettes to a line.
  */
 export function DepartmentShelves({ summaries }: { summaries: DepartmentFigures[] }) {
+  const names = usePageNames();
   return (
     <ol className="border-t-2 border-heading">
       {DEPARTMENTS.map((department, index) => {
@@ -40,7 +42,7 @@ export function DepartmentShelves({ summaries }: { summaries: DepartmentFigures[
               <span className="flex min-w-0 flex-1 items-start gap-2.5 lg:w-68 lg:flex-none">
                 <span className="w-9 shrink-0 text-h4 text-highlight-text tabular-nums">{formatNumber(index + 1)}</span>
                 <span className="grid min-w-0 gap-1">
-                  <span className="text-h4 text-heading">{department.name()}</span>
+                  <span className="text-h4 text-heading">{names.name(department.page)}</span>
                   {summary && (
                     <span className="flex flex-wrap gap-x-3.5 text-xs text-muted-foreground">
                       <span>

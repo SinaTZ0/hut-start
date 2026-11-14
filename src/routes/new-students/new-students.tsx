@@ -14,7 +14,8 @@ import { TextLink } from "#/components/shared/text-link/text-link";
 import { schema } from "#/content/new-students";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { NEW_STUDENTS_DRAWING } from "#/lib/university/drawings";
 import { orpc } from "#/orpc/client";
@@ -38,7 +39,7 @@ export const Route = createFileRoute("/_site-layout/new-students")({
       context.queryClient.ensureQueryData(pageContentQuery("new-students")),
       context.queryClient.ensureQueryData(newStudentPostsQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("new-students") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "new-students" }) }),
   component: NewStudentsPage,
 });
 
@@ -53,12 +54,13 @@ function NewStudentsPage() {
   const { data: posts } = useSuspenseQuery(newStudentPostsQuery());
   const editing = useEditing();
   const entry = page("new-students");
+  const names = usePageNames();
 
   return (
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="new-students-title"
-        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={NEW_STUDENTS_DRAWING}

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { EditablePage, editSearchParam } from "#/components/shared/editable/edit-mode";
 import { pageContentQuery } from "#/lib/content/query";
+import { pageText } from "#/lib/page-names";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
@@ -37,18 +38,22 @@ export const Route = createFileRoute("/_site-layout/")({
       context.queryClient.ensureQueryData(pageContentQuery("home")),
       context.queryClient.ensureQueryData(homeFeedQuery()),
     ]),
-  // A public page: the full set of tags, plus structured data that tells search engines the site's name.
-  head: (args) => ({
-    ...pageMeta({ args }),
-    scripts: [
-      jsonLd({
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        name: m.site_name(),
-        url: absoluteUrl({ matches: args.matches, path: localizeHref("/") }),
-      }),
-    ],
-  }),
+  // A public page: the full set of tags, plus structured data that tells search engines the site's name. Its title is
+  // the site's name, which stays code; the admin may choose its description and image (docs/frontend/pages.md → Names).
+  head: (args) => {
+    const { description, image } = pageText({ args, id: "home" });
+    return {
+      ...pageMeta({ args, description, image }),
+      scripts: [
+        jsonLd({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: m.site_name(),
+          url: absoluteUrl({ matches: args.matches, path: localizeHref("/") }),
+        }),
+      ],
+    };
+  },
   component: Home,
 });
 

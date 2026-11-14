@@ -12,7 +12,8 @@ import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { formatNumber } from "#/lib/locale";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { schema } from "#/content/calendar";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
@@ -63,7 +64,7 @@ const at = contentAt({ page: "calendar", schema });
 export const Route = createFileRoute("/_site-layout/calendar")({
   validateSearch: searchSchema,
   loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("calendar")),
-  head: (args) => pageMeta({ args, ...pageText("calendar") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "calendar" }) }),
   component: CalendarPage,
 });
 
@@ -109,6 +110,7 @@ function CalendarPage() {
   const { content } = usePageContent<typeof schema>("calendar");
   const editing = useEditing();
   const entry = page("calendar");
+  const names = usePageNames();
   const cohort = cohortOf(Route.useSearch().cohort);
   const navigate = Route.useNavigate();
 
@@ -155,7 +157,7 @@ function CalendarPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="calendar-title"
-        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.calendar}

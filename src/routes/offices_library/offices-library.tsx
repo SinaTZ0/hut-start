@@ -14,7 +14,8 @@ import type { schema } from "#/content/office-library";
 import { paragraphs } from "#/lib/content/text";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { formatDate } from "#/lib/locale";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { absoluteUrl, jsonLd, pageMeta } from "#/lib/seo";
 import { officeDrawing } from "#/lib/university/drawings";
 import { formatPhone } from "#/lib/university/phone";
@@ -46,9 +47,9 @@ export const Route = createFileRoute("/_site-layout/offices/library")({
     await context.queryClient.ensureQueryData(filesQuery((content as LibraryContent).files));
   },
   head: (args) => {
-    const { title, description } = pageText(PAGE_ID);
+    const { title, description, image } = pageText({ args, id: PAGE_ID });
     return {
-      ...pageMeta({ args, title, description }),
+      ...pageMeta({ args, title, description, image }),
       scripts: [
         jsonLd({
           "@context": "https://schema.org",
@@ -78,6 +79,7 @@ function LibraryPage() {
   const { data: files } = useSuspenseQuery(filesQuery(content.files));
   const editing = useEditing();
   const entry = page(PAGE_ID);
+  const names = usePageNames();
   const menuSection = entry.section && page(entry.section);
   const { tools, about, head, hours, faq, people } = content;
   const hasAbout = !!about.intro;
@@ -159,8 +161,8 @@ function LibraryPage() {
       <PageHero
         id="office-title"
         crumbs={[
-          ...(menuSection ? [{ label: menuSection.title(), href: menuSection.path }] : []),
-          { label: (entry.short ?? entry.title)() },
+          ...(menuSection ? [{ label: names.name(menuSection), href: menuSection.path }] : []),
+          { label: names.crumb(entry) },
         ]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}

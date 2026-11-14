@@ -21,7 +21,8 @@ import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
 import { paragraphs } from "#/lib/content/text";
 import { formatNumber } from "#/lib/locale";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PRIVACY_DRAWING } from "#/lib/university/drawings";
 import { CONTACT_LINK } from "#/lib/university/navigation";
@@ -39,7 +40,7 @@ const at = contentAt({ page: "privacy", schema });
 export const Route = createFileRoute("/_site-layout/privacy")({
   validateSearch: z.object({ edit: editSearchParam }),
   loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("privacy")),
-  head: (args) => pageMeta({ args, ...pageText("privacy") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "privacy" }) }),
   component: PrivacyPage,
 });
 
@@ -53,6 +54,7 @@ function PrivacyPage() {
   const { content } = usePageContent<typeof schema>("privacy");
   const editing = useEditing();
   const entry = page("privacy");
+  const names = usePageNames();
 
   return (
     <EditablePage reloads={EDIT_RELOADS}>
@@ -75,7 +77,7 @@ function PrivacyPage() {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage>{(entry.short ?? entry.title)()}</BreadcrumbPage>
+              <BreadcrumbPage>{names.crumb(entry)}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>

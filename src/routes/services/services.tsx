@@ -7,7 +7,8 @@ import { LinkHub } from "#/components/shared/link-hub/link-hub";
 import { schema } from "#/content/services";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/_site-layout/services")({
   validateSearch: listSearchSchema.extend({ edit: editSearchParam }),
   search: { middlewares: [stripSearchParams(listSearchDefaults)] },
   loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("services")),
-  head: (args) => pageMeta({ args, ...pageText("services") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "services" }) }),
   component: ServicesPage,
 });
 
@@ -37,6 +38,7 @@ function ServicesPage() {
   const { content } = usePageContent<typeof schema>("services");
   const editing = useEditing();
   const entry = page("services");
+  const names = usePageNames();
   const { q, group } = Route.useSearch();
   const navigate = Route.useNavigate();
 
@@ -55,7 +57,7 @@ function ServicesPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <LinkHub
         id="services"
-        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.hub}

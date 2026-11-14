@@ -30,7 +30,7 @@ decide. The `notes` route (`src/routes/notes/`) is the worked example.
    guarded layout (`notes_layout`), and read the viewer from route context with `Route.useRouteContext()`. Fill the
    Query cache in the `loader` with `context.queryClient.ensureQueryData(orpc.<feature>.<procedure>.queryOptions())`,
    and read the same options in the component with `useSuspenseQuery` ([data-loading.md](./frontend/data-loading.md)).
-   Set the page's tags in `head` with `pageMeta({ args, ...pageText("<id>") })` ([seo.md](./frontend/seo.md)), its
+   Set the page's tags in `head` with `pageMeta({ args, ...pageText({ args, id: "<id>" }) })` ([seo.md](./frontend/seo.md)), its
    title and description being the registry's messages.
    - The page's data comes from oRPC procedures. If one it needs doesn't exist yet, add it first with
      [backend-flow.md](./backend-flow.md).

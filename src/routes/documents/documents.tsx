@@ -25,7 +25,8 @@ import { useSearchText } from "#/hooks/use-search-text";
 import { formatDate, formatNumber } from "#/lib/locale";
 import { matchesSearch, searchWords } from "#/lib/persian-text";
 import { listSearchDefaults, listSearchSchema } from "#/lib/search-params";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { schema } from "#/content/documents";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
@@ -66,7 +67,7 @@ export const Route = createFileRoute("/_site-layout/documents")({
       context.queryClient.ensureQueryData(pageContentQuery("documents")),
       context.queryClient.ensureQueryData(formsQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("documents") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "documents" }) }),
   component: DocumentsPage,
 });
 
@@ -80,6 +81,7 @@ function DocumentsPage() {
   const { content } = usePageContent<typeof schema>("documents");
   const editing = useEditing();
   const entry = page("documents");
+  const names = usePageNames();
   const { data } = useSuspenseQuery(formsQuery());
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -111,7 +113,7 @@ function DocumentsPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="forms-title"
-        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.documents}

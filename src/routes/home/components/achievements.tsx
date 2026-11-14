@@ -15,6 +15,7 @@ import { useEditing } from "#/components/shared/editable/edit-mode";
 import { SectionHead } from "#/components/shared/section-head/section-head";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { TextLink } from "#/components/shared/text-link/text-link";
+import { usePageNames } from "#/lib/page-names";
 import { formatNumber } from "#/lib/locale";
 import { HOME_DRAWINGS } from "#/lib/university/drawings";
 import { NAV_SECTIONS } from "#/lib/university/navigation";
@@ -34,6 +35,7 @@ const RESEARCH = NAV_SECTIONS.find((section) => section.id === "research");
 /** The research and technology units: a short introduction over a sketch of a telescope and a microscope, beside a grid
  * of links that leave the site. */
 function ResearchUnits() {
+  const names = usePageNames();
   const { units } = useHomeContent();
   const editing = useEditing();
   return (
@@ -55,7 +57,7 @@ function ResearchUnits() {
         )}
         {RESEARCH && (
           <TextLink href={RESEARCH.href} className="mt-auto pt-6">
-            {m.nav_section_page({ title: RESEARCH.title() })}
+            {m.nav_section_page({ title: names.name(RESEARCH.page) })}
           </TextLink>
         )}
       </div>

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { LogoMark } from "#/components/shared/logo-mark/logo-mark";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { textLinkArrowClasses, textLinkExternalClasses } from "#/components/shared/text-link/text-link.styles";
+import { usePageNames } from "#/lib/page-names";
 import {
   CONTACT,
   CONTACT_LINK,
@@ -39,10 +40,11 @@ function LinkColumn({ id, title, children }: { id: string; title: string; childr
 }
 
 function LinkItem({ link }: { link: NavLink }) {
+  const names = usePageNames();
   return (
     <li>
       <SiteLink href={link.href} className={linkClasses}>
-        {link.label()}
+        {names.link(link)}
       </SiteLink>
     </li>
   );
@@ -55,6 +57,7 @@ function LinkItem({ link }: { link: NavLink }) {
  * systems), the contact details, the related sites, and the copyright line.
  */
 export function SiteFooter() {
+  const names = usePageNames();
   const otherLocale = locales.find((locale) => locale !== getLocale());
 
   return (
@@ -91,7 +94,7 @@ export function SiteFooter() {
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-band-line px-3.5 text-caption text-on-band-soft transition-colors duration-200 hover:border-highlight hover:text-on-band motion-reduce:transition-none"
                   >
                     <ExternalLinkIcon aria-hidden className={cn(textLinkExternalClasses, "size-3.5")} />
-                    {link.label()}
+                    {names.link(link)}
                   </SiteLink>
                 </li>
               ))}
@@ -157,7 +160,7 @@ export function SiteFooter() {
               href={CONTACT_LINK.href}
               className="mt-4 inline-flex min-h-10 items-center gap-2 font-bold text-highlight underline-offset-4 hover:underline"
             >
-              {CONTACT_LINK.label()}
+              {names.link(CONTACT_LINK)}
               <ArrowLeftIcon aria-hidden className={textLinkArrowClasses} />
             </SiteLink>
           </div>

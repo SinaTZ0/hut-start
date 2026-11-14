@@ -90,7 +90,7 @@ const at = contentAt({ page: "privacy", schema });
 export const Route = createFileRoute("/_site-layout/privacy")({
   validateSearch: z.object({ edit: editSearchParam }),
   loader: ({ context }) => context.queryClient.ensureQueryData(pageContentQuery("privacy")),
-  head: (args) => pageMeta({ args, ...pageText("privacy") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "privacy" }) }),
   component: PrivacyPage,
 });
 

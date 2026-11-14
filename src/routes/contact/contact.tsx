@@ -26,7 +26,8 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import { type CONTACT_WRITE_ICONS, schema } from "#/content/contact";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageHref, pagesIn, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page, pageHref, pagesIn } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { CONTACT } from "#/lib/university/navigation";
@@ -61,7 +62,7 @@ export const Route = createFileRoute("/_site-layout/contact")({
       context.queryClient.ensureQueryData(pageContentQuery("contact")),
       context.queryClient.ensureQueryData(storedOfficesQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("contact") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "contact" }) }),
   component: ContactPage,
 });
 
@@ -83,6 +84,7 @@ function ContactPage() {
   const { content } = usePageContent<typeof schema>("contact");
   const editing = useEditing();
   const self = page("contact");
+  const names = usePageNames();
   const { data: stored } = useSuspenseQuery(storedOfficesQuery());
   // Names and menu sections are the registry's (`src/lib/pages.ts`), numbers the documents'; by address, as before.
   const listed = pagesIn("office")
@@ -91,7 +93,7 @@ function ContactPage() {
       const contact = document && storedContact.safeParse(document.content).data?.contact;
       return {
         slug: entry.path.slice("/offices/".length),
-        name: entry.title(),
+        name: names.name(entry),
         section: entry.section,
         phone: contact?.phone ?? null,
         email: contact?.email ?? null,
@@ -107,7 +109,7 @@ function ContactPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="contact-title"
-        crumbs={[{ label: page("about").title(), href: pageHref("about") }, { label: (self.short ?? self.title)() }]}
+        crumbs={[{ label: names.name(page("about")), href: pageHref("about") }, { label: names.crumb(self) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.directory}
@@ -160,7 +162,7 @@ function ContactPage() {
           <div className="mt-8 grid gap-x-12 gap-y-10 lg:grid-cols-2">
             {sections.map((group) => (
               <div key={group.section.id}>
-                <h3 className="text-h4">{group.section.title()}</h3>
+                <h3 className="text-h4">{names.name(group.section)}</h3>
                 <ul className="mt-3">
                   {group.offices.map((office) => (
                     <OfficeRow key={office.slug} office={office} />

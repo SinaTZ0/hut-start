@@ -10,7 +10,8 @@ import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { schema } from "#/content/departments";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { NAV_DRAWINGS } from "#/lib/university/drawings";
 import { orpc } from "#/orpc/client";
@@ -42,7 +43,7 @@ const at = contentAt({ page: "departments", schema });
 
 export const Route = createFileRoute("/_site-layout/departments")({
   validateSearch: z.object({ edit: editSearchParam }),
-  head: (args) => pageMeta({ args, ...pageText("departments") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "departments" }) }),
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.ensureQueryData(pageContentQuery("departments")),
@@ -59,6 +60,7 @@ function DepartmentsPage() {
   const { content } = usePageContent<typeof schema>("departments");
   const editing = useEditing();
   const entry = page("departments");
+  const names = usePageNames();
   const { data: stored } = useSuspenseQuery(storedDepartmentsQuery);
   const { data: storedLabPages } = useSuspenseQuery(storedLabsQuery);
 
@@ -81,7 +83,7 @@ function DepartmentsPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="departments-title"
-        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={NAV_DRAWINGS.education}

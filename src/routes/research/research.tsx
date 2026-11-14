@@ -15,7 +15,8 @@ import { TextLink } from "#/components/shared/text-link/text-link";
 import { schema } from "#/content/research";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { CENTRAL_LAB_MARK, NAV_DRAWINGS } from "#/lib/university/drawings";
 import { newestItems } from "#/lib/university/feed";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/_site-layout/research")({
       context.queryClient.ensureQueryData(pageContentQuery("research")),
       context.queryClient.ensureQueryData(homeFeedQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("research") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "research" }) }),
   component: ResearchPage,
 });
 
@@ -59,6 +60,7 @@ function ResearchPage() {
   const { data: feed } = useSuspenseQuery(homeFeedQuery());
   const editing = useEditing();
   const entry = page("research");
+  const names = usePageNames();
   const notices = newestItems({ lists: [feed.notices.industry, feed.growth], count: NOTICE_COUNT });
   const titleId = "section-research-title";
 
@@ -66,7 +68,7 @@ function ResearchPage() {
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id={titleId}
-        crumbs={[{ label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={NAV_DRAWINGS.research}

@@ -23,7 +23,8 @@ import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { type ALUMNI_LINK_ICONS, schema } from "#/content/alumni";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveHref } from "#/lib/university/feed";
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/_site-layout/alumni")({
       context.queryClient.ensureQueryData(pageContentQuery("alumni")),
       context.queryClient.ensureQueryData(postsQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("alumni") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "alumni" }) }),
   component: AlumniPage,
 });
 
@@ -73,12 +74,13 @@ function AlumniPage() {
   const { data: posts } = useSuspenseQuery(postsQuery());
   const editing = useEditing();
   const entry = page("alumni");
+  const names = usePageNames();
 
   return (
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="alumni-title"
-        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.documents}

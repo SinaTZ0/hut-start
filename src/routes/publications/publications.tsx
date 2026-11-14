@@ -14,7 +14,8 @@ import { TextLink } from "#/components/shared/text-link/text-link";
 import { schema } from "#/content/publications";
 import { contentAt } from "#/lib/content/path";
 import { pageContentQuery, usePageContent } from "#/lib/content/query";
-import { page, pageText } from "#/lib/pages";
+import { pageText, usePageNames } from "#/lib/page-names";
+import { page } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveHref } from "#/lib/university/feed";
@@ -41,7 +42,7 @@ export const Route = createFileRoute("/_site-layout/publications")({
       context.queryClient.ensureQueryData(pageContentQuery("publications")),
       context.queryClient.ensureQueryData(postsQuery()),
     ]),
-  head: (args) => pageMeta({ args, ...pageText("publications") }),
+  head: (args) => pageMeta({ args, ...pageText({ args, id: "publications" }) }),
   component: PublicationsPage,
 });
 
@@ -59,12 +60,13 @@ function PublicationsPage() {
   const { data: posts } = useSuspenseQuery(postsQuery());
   const editing = useEditing();
   const entry = page("publications");
+  const names = usePageNames();
 
   return (
     <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="publications-title"
-        crumbs={[{ label: m.nav_campus_life(), href: "/campus-life" }, { label: (entry.short ?? entry.title)() }]}
+        crumbs={[{ label: m.nav_campus_life(), href: "/campus-life" }, { label: names.crumb(entry) }]}
         title={<Editable target={at("title")} value={content.title} />}
         lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.archive}

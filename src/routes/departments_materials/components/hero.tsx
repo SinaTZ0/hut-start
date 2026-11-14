@@ -14,6 +14,7 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import { useEditing } from "#/components/shared/editable/edit-mode";
 import { Editable } from "#/components/shared/editable/editable";
 import { formatNumber } from "#/lib/locale";
+import { usePageNames } from "#/lib/page-names";
 import { page } from "#/lib/pages";
 import type { Drawings } from "#/lib/university/drawings";
 import { DEPARTMENTS_HREF } from "#/lib/university/navigation";
@@ -39,6 +40,7 @@ export function Hero({
   drawings: Drawings | null;
 }) {
   const editing = useEditing();
+  const names = usePageNames();
   const fields = content.fields.items;
   const tracks = fields.flatMap((field) => field.tracks);
   const figures = [
@@ -78,7 +80,7 @@ export function Hero({
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               {/* The registry's name, as menus and lists give it; the heading below is the page's own. */}
-              <BreadcrumbPage>{page(PAGE_ID).title()}</BreadcrumbPage>
+              <BreadcrumbPage>{names.name(page(PAGE_ID))}</BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
