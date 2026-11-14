@@ -41,7 +41,7 @@ job queue. Three things make them matter more here than in a new project:
 | 1   | Security                   | `1ac894f`                                                                                | `search-params.ts`, `/rpc` handler, rate limit, media, DB pool |
 | 2   | Error viewer               | `c193afc`                                                                                | `tools/error-viewer/`, Caddy, `.env`, `logging.md`             |
 | 3   | Node 26 and dev defaults   | `c843178`, `2afe3f0` (all but CI), `fc62e0e`                                             | Dockerfile, `.nvmrc`, `compose.dev.yaml`, scripts, hooks       |
-| 4   | Deploy tool: backups       | `8fe81aa` (docs split), `9043d1a`, `44355fe`, `e770082`, `ea50c21`, `81c7154`, `79e1dea` | `tools/deploy/`, `deployment.md`, a new `deploy-tool.md`       |
+| 4   | Deploy tool: backups       | `9043d1a`, `8fe81aa` (docs split), `79e1dea`, `44355fe`, `e770082`, `ea50c21`, `81c7154` | `tools/deploy/`, `deployment.md`, a new `deploy-tool.md`       |
 | 5   | Background jobs            | `0770be0`                                                                                | pg-boss; media, home feed sync, article schedule               |
 | 6   | Time zones in the database | `9d55ebd` (its migration only)                                                           | Every `timestamp` column becomes `timestamptz`                 |
 | 7   | Watching the site          | none: ours, on the error viewer                                                          | `tools/error-viewer/`, the deploy tool's check, `logging.md`   |
@@ -90,24 +90,25 @@ part 4's build without jsDelivr), build-only packages in `devDependencies`, and 
 
 ### 4. Deploy Tool: Backups
 
-In this order, each a commit with its rebuilt `deploy/bin/`:
+In the template's order, each a commit with its rebuilt `deploy/bin/`:
 
-1. **The manual split** (`8fe81aa`): the deploy tool's own manual moves out of `deployment.md` into `deploy-tool.md`,
-   keeping our seed and step commands.
-2. **A lock and a clean restore** (`9043d1a`): two actions can't run at once, and a restore starts from an empty
+1. **A lock and a clean restore** (`9043d1a`): two actions can't run at once, and a restore starts from an empty
    database.
-3. **The schedule** (`44355fe`): `deploy/deploy.sh schedule on` writes cron jobs: the database every night, the image
-   store weekly, a restore test on Sundays, and an hourly check (app down, no recent backup, disk 90% full) that sends
-   an alert ([Alerts by Email](#alerts-by-email)).
-4. **Off-site copies** (`e770082`), **optional:** every backup also goes to an S3-compatible bucket elsewhere, with
+2. **The manual split** (`8fe81aa`): the deploy tool's own manual moves out of `deployment.md` into `deploy-tool.md`,
+   keeping our seed and step commands.
+3. **A deploy key** (`79e1dea`): the server clones with a read-only key of its own, so the repository can go private
+   (the user's plan) without a personal token on the server.
+4. **The schedule** (`44355fe`, with `56996a1`, which put back what it cut from `deployment.md`):
+   `deploy/deploy.sh schedule on` writes cron jobs: the database every night, the image store weekly, a restore test on
+   Sundays, and an hourly check (app down, no recent backup, disk 90% full) that sends an alert
+   ([Alerts by Email](#alerts-by-email)).
+5. **Off-site copies** (`e770082`), **optional:** every backup also goes to an S3-compatible bucket elsewhere, with
    `.env` encrypted beside it (`BACKUP_ENV_PASSWORD`). Here the bucket is SeaweedFS on another university VM. It stays
    optional, and the tool works the same without it, because the university's Veeam already backs up the VMs
    themselves; the copies are for a restore of the database alone, without rolling a whole VM back.
-5. **Tested backups and the update preview** (`ea50c21`): `verify` restores the newest dump into a test database;
+6. **Tested backups and the update preview** (`ea50c21`): `verify` restores the newest dump into a test database;
    `update` shows the commits it brings before it runs.
-6. **Recovering a server** (`81c7154`): a new server rebuilt from the off-site copies.
-7. **A deploy key** (`79e1dea`): the server clones with a read-only key of its own, so the repository can go private
-   (the user's plan) without a personal token on the server.
+7. **Recovering a server** (`81c7154`): a new server rebuilt from the off-site copies.
 
 On the server afterwards, from the deploy tool's menu: Email alerts, Schedule on, Off-site backups once the VM's
 bucket exists, then Test a backup to see a restore work, and the deploy key before the repository goes private. This
