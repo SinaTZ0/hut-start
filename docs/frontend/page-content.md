@@ -8,12 +8,14 @@ popup beside its row (`LinkRow`'s `linkControl`).
 
 ## What Goes Where
 
-| What                                                             | Where                                                     |
-| ---------------------------------------------------------------- | --------------------------------------------------------- |
-| Everything the page shows: its heading, ledes, sections, lists   | The page's document (`src/content/<page-id>.ts`)          |
-| Its `<title>`, search description, JSON-LD                       | The page registry and its messages ([pages.md](pages.md)) |
-| How other pages name it: menu, breadcrumbs, lists, `/sitemap`    | The page registry                                         |
-| Text that isn't the page's: buttons, empty states, `aria-label`s | Paraglide messages                                        |
+| What                                                                                       | Where                                                                         |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Everything the page shows: its heading, ledes, sections, lists                             | The page's document (`src/content/<page-id>.ts`)                              |
+| Its `<title>`, search description, JSON-LD                                                 | The page registry and its messages ([pages.md](pages.md))                     |
+| How other pages name it: menu, breadcrumbs, lists, `/sitemap`                              | The page registry                                                             |
+| Text that isn't the page's: buttons, empty states, `aria-label`s                           | Paraglide messages                                                            |
+| What another place shows too: the services, the university's address and numbers, the menu | Their own module (`src/lib/university/`), read by every place that shows them |
+| What an app lists: the feed, the directory, the semester, a form's fields                  | The app's own data and code                                                   |
 
 Metadata and what the page shows are kept apart on purpose. The visible heading can say anything an admin wants without
 touching search results, and `head` never reads the document. They start out the same and may drift apart; that's
@@ -32,20 +34,20 @@ allowed.
 Then add the file to `STORED_PAGES` in `src/content/pages.ts`, which is how the server finds the schema to check a write
 against.
 
-| Helper                            | Stores                                | Control                           |
-| --------------------------------- | ------------------------------------- | --------------------------------- |
-| `text({ label, max, multiline })` | `{ fa, en? }`                         | `Editable`                        |
-| `phone`, `email`                  | the digits, the address               | `EditablePhone`, `EditableEmail`  |
-| `link({ required })`              | a url or a path on this site          | `EditableInPopup`                 |
-| `count({ max, message })`         | a whole number from 1                 | `Editable`                        |
-| `value({ format, parse })`        | a string in its own format            | `Editable`                        |
-| `choice({ options, noneLabel })`  | one of the options                    | `EditableChoice`                  |
-| `reference`                       | another row's id in the same document | `EditableReference`               |
-| `photo`                           | a `media` id                          | `EditablePhoto`                   |
-| `file({ formats })`               | `{ url, format }`                     | `EditableFile`                    |
-| `fileList({ formats })`           | `[{ title, url, format }]`            | `EditableFileItem`, `AddFile`     |
-| `textList({ addLabel })`          | `[{ fa, en? }]`                       | `EditableListItem`, `AddListItem` |
-| `rows({ row, add, remove })`      | `[{ id, … }]`                         | the controls of each part         |
+| Helper                            | Stores                                  | Control                           |
+| --------------------------------- | --------------------------------------- | --------------------------------- |
+| `text({ label, max, multiline })` | `{ fa, en? }`                           | `Editable`                        |
+| `phone`, `email`                  | the digits, the address                 | `EditablePhone`, `EditableEmail`  |
+| `link({ required })`              | a url, a path on this site or `mailto:` | `EditableInPopup`                 |
+| `count({ max, message })`         | a whole number from 1                   | `Editable`                        |
+| `value({ format, parse })`        | a string in its own format              | `Editable`                        |
+| `choice({ options, noneLabel })`  | one of the options                      | `EditableChoice`                  |
+| `reference`                       | another row's id in the same document   | `EditableReference`               |
+| `photo`                           | a `media` id                            | `EditablePhoto`                   |
+| `file({ formats })`               | `{ url, format }`                       | `EditableFile`                    |
+| `fileList({ formats })`           | `[{ title, url, format }]`              | `EditableFileItem`, `AddFile`     |
+| `textList({ addLabel })`          | `[{ fa, en? }]`                         | `EditableListItem`, `AddListItem` |
+| `rows({ row, add, remove })`      | `[{ id, … }]`                           | the controls of each part         |
 
 Every helper declares a value that can't be empty. Chain `.nullable()` where it can: emptying it then stores `null`. A
 rule that spans the document goes on the schema with `.refine()` (a reference pointing at a row that exists, say); the
@@ -115,30 +117,39 @@ Persian first, and emptying a translation brings the Persian back. Each write lo
 
 There's no undo and no history. The database is where page content lives, so its backups matter.
 
-## Moving an Office
+## Every Page Is Stored
 
-Every office has moved (2026-11-14). Their rows stay in the office tables until a later deploy drops them, after the
-server has run the moves. How one moved:
+Every page in the registry keeps its own text in the store, apart from sign-in, the notes example, a built form, an
+article and the not-found pages. A page that lists another app's data (`/news`, `/phonebook`, `/calendar`, the forms)
+stores only the text around it. A page that lists links (the section pages, `/contact`, `/payments`) stores the links
+too, their icons by name, not editable. `/services` stores its heading and its groups' titles while the systems stay
+the catalogue the header, footer and home page read. The home page's blocks read the document through
+`src/routes/home/content.ts`. A new page starts the same way: a document, then the page reads it.
 
-1. Copy the content file of the office closest to it to `src/content/office-<slug>.ts`, shape it to what it has, and write
-   its `initial` from the seed (`src/db/pages/offices*.ts`, photos `null`). Add it to `STORED_PAGES`.
-2. Give its registry entry a `description` message (its old lede), and copy that office's slice to one of its own,
-   declared in `src/routes.ts`.
-3. Run `pnpm db:seed:pages offices`: `src/db/move-offices.ts` builds the document from the office's rows, keeping their
-   ids, photos and «last updated», and checks it against the page's schema. The commit adds a deploy step running the
-   same on the server (the `how-update-server` skill).
+`LinkHub` (`/services`, `/payments`) and `FormPage` (`/feedback`, `/consultation`, `/form/<slug>`) take what to show
+while editing beside the texts they search or name in the breadcrumb, so searching still works in edit mode.
 
-`officeDocument` builds every part an office can have (contacts, tools, about, head, notices, hours, questions, files,
-people, former heads, duties, card lists, notes, and shelves: the card lists whose entries have pictures) and keeps the
-ones the page's schema declares, so a page leaves out what it doesn't show. It refuses an office that has something its
-page has no place for, including a section of the forms library the office owns that the page's `files` leave out.
-`/offices/library` is the example to copy; `/offices/president` adds notices (the archive's newest posts of the
-category its route names, through `homeFeed.latest`) and former presidents, each placed by years an admin edits;
+## Adding an Office
+
+Every office is a copy of another, shaped to what it has (they all moved here from the old site's tables on
+2026-11-14, which are gone since).
+
+1. Copy the content file of the office closest to it to `src/content/office-<slug>.ts`, keep the parts it has, and
+   write its `initial`, photos `null` (an admin adds them on the page). Add it to `STORED_PAGES`.
+2. Give it a registry entry with a `description` message, and copy that office's slice to one of its own, declared in
+   `src/routes.ts`.
+3. Files it shows are sections of the forms library: add them to `src/db/pages/office-files.ts` with `page` set to its
+   id, and name their keys in its document's `files`. The commit adds a deploy step loading them (`seed pages library`).
+
+The parts an office can have: contacts, tools, about, head, notices, hours, questions, files, people, former heads,
+duties, card lists, notes, and shelves (the card lists whose entries have pictures). `/offices/library` is the example
+to copy; `/offices/president` adds notices (the archive's newest posts of the category its route names, through
+`homeFeed.latest`) and former presidents, each placed by years an admin edits;
 `/offices/vp-education` adds numbered duties and a card list; `/offices/graduate` adds notes, beside its notices or
 under their own title when there are none; `/offices/press` adds a shelf of books, each cover a photo edited in place;
 `/offices/recruitment` puts duties, notes and files together, with no part of its own.
 
-## Moving a Department
+## Adding a Department
 
 A department is two pages with a document each: `src/content/department-<slug>.ts` (its heading, intro, timeline,
 figures, head, people, fields with their tracks, curriculum rows) and `department-<slug>-labs.ts` (the labs page's
@@ -148,14 +159,10 @@ from the labs page's document. An edit names the document it writes, wherever it
 department page writes the labs page's document. The head is a `reference` to a member, and the department's schema
 checks it's one of the faculty, as it checks only faculty hold a rank.
 
-1. Copy `src/content/department-ee.ts` and `department-ee-labs.ts`, and write their `initial`s from the seed
-   (`src/db/departments/<slug>.ts` and its entry in `labs.ts`, photos `null`, file links as the seed has them). Add
+1. Copy `src/content/department-ee.ts` and `department-ee-labs.ts`, and write their `initial`s, photos `null`. Add
    both to `STORED_PAGES`.
-2. Give the registry's `departmentPages` call a `description` (the old lede) and a `labsDescription` (the labs
-   introduction's first paragraph), and copy `src/routes/departments_ee/` and `departments_ee_labs/` to slices of their
-   own, declared in `src/routes.ts`.
-3. Run `pnpm db:seed:departments <slug>`: after copying files still on the old sites into storage, it builds both
-   documents from the department's rows (`src/db/move-departments.ts`), keeping their ids, photos, stored files and
-   «last updated». The commit adds a deploy step running `seed departments` on the server.
+2. Give the registry a `departmentPages` call with a `description` and a `labsDescription` (the labs introduction's
+   first paragraph), and copy `src/routes/departments_ee/` and `departments_ee_labs/` to slices of their own, declared
+   in `src/routes.ts`.
 
 `/departments` reads each department's fields, faculty count and lab count from its documents through `page.list`.

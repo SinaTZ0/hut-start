@@ -56,14 +56,15 @@ from their own procedure.
 ## Adding a Page
 
 1. Add its entry to `src/lib/pages.ts`, with a `title` message (and a `description` message when the page has one).
-   A department or office also gets its seed file (`src/db/departments/`, `src/db/pages/offices*.ts`).
+   It also gets its document (`src/content/`, [page-content.md](page-content.md)): everything it shows that isn't
+   another app's data.
 2. Register its route in `src/routes.ts` ([frontend-flow.md](../frontend-flow.md) → Route and data).
 3. Set its tags with `pageMeta({ args, ...pageText("<id>") })`.
 4. Link to it with `pageHref("<id>")`, never a written path. Menu links in `src/lib/university/navigation.ts` keep their
    own menu wording as labels, but take their `href` from the registry.
 
 `src/lib/pages.test.ts` fails when a registry path has no route, when a route inside the site's layout has no entry,
-or when the seeded offices and departments and the registry's disagree.
+or when the registry's departments and offices and the content store's disagree.
 
 ## Reading the Registry
 

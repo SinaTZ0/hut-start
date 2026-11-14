@@ -1,8 +1,8 @@
 # Flat Pages: One Page, One File, Its Own Content
 
-Status: step 1 (the page registry) built, 2026-11-14; step 2 (the content store) built, 2026-11-14, with `/privacy` moved
-to it; step 3 started 2026-11-14 with `/new-students` and `/offices/library` moved. This is groundwork for the CMS's Create/Edit agent
-([cms-plan.md](../cms/cms-plan.md)), which comes last and isn't part of this plan.
+Status: done, 2026-11-14. Step 1 (the page registry), step 2 (the content store) and step 3 (every page moved, the old
+department and office tables dropped) are built. Next is page metadata management ([../metadata/plan.md](../metadata/plan.md)),
+then the CMS's Create/Edit agent ([cms-plan.md](../cms/cms-plan.md)), which this plan was groundwork for.
 
 ## Why
 
@@ -78,7 +78,8 @@ lets two offices differ without a migration.
 ### 6. The page system is only for content pages
 
 The home page, articles and news, the phone book, the calendar, the library and documents, the forms and the admin
-tools keep their own data and code.
+tools keep their own data and code. Since 2026-11-14 the text these pages show around their data (a heading, a lede,
+a section's title) is in the store like any page's; what they list is not.
 
 **Why:** they're small apps with their own rules (a feed, a directory, a schedule, submissions), not pages of text. This
 matches the CMS scope the user already set.
@@ -184,7 +185,7 @@ All eight departments' seeds convert to documents that fit (`.tmp-claude/flat-pa
   Departments: built with EE (`src/db/move-departments.ts`, run by `seed departments`); a department's two documents
   are built together.
   Then the `department*` and `office*` tables, and the office seeds, are dropped in a later deploy; from then on a fresh
-  database gets each page's `initial`, whose photos are `null`.
+  database gets each page's `initial`, whose photos are `null`. Done (2026-11-14): the move scripts went with them.
 
 ## Step 3: Rebuilding the Pages
 
@@ -215,9 +216,29 @@ Simplest first, so each move tests one new thing:
    template assembled from the moved offices' parts (each office keeps only the parts it has), their documents built
    from their rows by `seed pages offices`, and `/offices/$officeSlug` is gone. The department, office and per-table edit
    procedures went with them (`department.*`, `office.*`, `edit.field`, `edit.file`): `/departments`, `/contact` and
-   `sitemap.xml` read only the documents and the registry. The tables, their seeds and the move scripts stay until the
-   server has run the moves; dropping them is the last step, in a later deploy.
+   `sitemap.xml` read only the documents and the registry. The tables, their seeds and the move scripts stayed until the
+   server had run the moves, and were dropped after, in a deploy of their own (2026-11-14): the forms library names
+   the page that shows a section (`page_id`) instead of its office, the offices' files have their own seed file
+   (`src/db/pages/office-files.ts`), and `seed departments` and `seed pages offices` are gone from the deploy tool,
+   which refuses a pending step that still runs one, so a server that skipped the moves stops before the drop.
 6. **Section landings** (about, education, research, campus-life), if they turn out to hold content worth editing.
+   Done (2026-11-14), with every other page: the user asked for every page to be edit friendly. The shared
+   `SectionLanding` and `src/lib/university/sections.ts` are gone; each section page is its own slice whose links
+   start as its menu section's and are the page's own from then on (changing one leaves the menu alone).
+
+Also moved (2026-11-14): **`/alumni`** and **`/publications`**, which were plain text and links like `/privacy` and
+`/new-students`. `/alumni`'s link rows keep their icons by name in the document (not editable), and a link may now be
+a `mailto:` address. `/publications` shows each publication's latest issue as a text («شماره ۵، آبان ۱۴۰۴») an admin
+types, not a number and a date; the word that finds a publication's posts in the archive is stored but not edited.
+
+Every other page moved the same day (2026-11-14): the four section pages; `/departments`, `/contact`, `/services`,
+`/payments` and `/sitemap`; the app pages' own text (`/phonebook`, `/documents`, `/news`, `/calendar`, and the text
+around `/feedback`'s and `/consultation`'s forms); and the home page's hero lines, section headings, figures, research
+units and help rows. Rule 6 still holds for what those pages list: the feed, the directory, the library, the semester,
+the forms' fields and errors and receipts, and the services catalogue (read by the header, footer and home page too)
+keep their own data and code. So do the university's own address and numbers, which the footer shows too. `/payments`
+moved whole, gateways included, since nothing else reads them. Left out: sign-in, the notes example, a built form and
+an article (each edited by its own tool), and the not-found pages.
 
 Each move:
 
@@ -228,12 +249,20 @@ Each move:
 
 When the last department and office have moved: drop the `department*` and `office*` tables, their procedures, seeds
 (`src/db/departments/`, `src/db/pages/offices*.ts`) and the two family routes, in one commit with its migration and
-deploy step.
+deploy step. Done; the family routes' place is taken by not-found routes of the two sections (`/departments/$slug/$`,
+`/offices/$`), so a wrong address there still gets that section's message and a link back.
 
 ### Done when
 
 Every content page is its own file, its text is in the store and editable in place, the family tables are gone, and
 `docs/frontend/pages.md` and `docs/frontend/editable-pages.md` describe the new way.
+
+## What In-Place Editing Is For
+
+Decided by the user, 2026-11-14: an admin fixes what a page already shows (a typo, an old phone number, a moved link, a
+new photo). Anything that changes a page's shape (a row added or taken off, a new section, a different layout) goes to
+the Create/Edit agent as a PR. So no page gets add-row or remove-row controls, though the server's `page.add` and
+`page.remove` stay for the few lists that already have them (duties, files) and for the agent.
 
 ## Risks
 

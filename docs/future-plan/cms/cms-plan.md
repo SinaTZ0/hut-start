@@ -6,6 +6,10 @@ Status: phase one is built, not pushed: editing on the page ([phase-one/part-one
 [phase-two/form-builder.md](./phase-two/form-builder.md). Create/Edit isn't started. Last updated 2026-11-06.
 Feature details and the per-page breakdown are in [features-and-pages.md](./features-and-pages.md).
 
+Since then (2026-11-14): every page keeps its text in one content store and is edited in place
+([../flat-pages/plan.md](../flat-pages/plan.md)), and page metadata gets its own admin page before Create/Edit starts
+([../metadata/plan.md](../metadata/plan.md)).
+
 ## Goal
 
 Let the university's one admin run the site without a developer for daily work, and create new pages by talking to an
@@ -34,6 +38,12 @@ Rule of thumb: if it changes data, it's the CMS or Update mode. If it changes co
 - **The phone book stays separate from department members.** Adding a professor doesn't touch it, by choice: it's
   easier for the university to manage.
 - **Existing pages stay as code.** Their content moves to the database where needed, not the pages themselves.
+- **In-place editing fixes what's there; the agent changes a page's shape** (the user, 2026-11-14). An admin edits any
+  text, link, number, photo or file a page already shows, to correct a mistake or bring it up to date. A new row, a
+  removed row, a new section or a different layout is a Create/Edit request, reviewed as a PR. So edit mode needs no
+  add-row or remove-row controls, and the agent must make small additions ("add a link to /contact") quick.
+- **Metadata has its own admin page, built before Create/Edit** ([../metadata/plan.md](../metadata/plan.md)). It's
+  never edited on the page.
 
 ### Dropped Ideas
 
@@ -211,8 +221,9 @@ agent rather than a few narrow tools.
 3. **Admin login and admin area**
 4. **Small CMS**, needed for the cutover anyway
 5. **Update mode:** start with departments, then offices, then content that's still in code
-6. **Supervisor and sandbox**
-7. **Studio page**
+6. **Page metadata management** ([../metadata/plan.md](../metadata/plan.md)), after the flat pages and before the agent
+7. **Supervisor and sandbox**
+8. **Studio page**
 
 Steps 1 and 2 are cheap and can change the plan, so they come first.
 
