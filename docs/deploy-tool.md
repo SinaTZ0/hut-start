@@ -10,22 +10,23 @@ lines, the `.env` check, deploy steps and the database browser.
 
 ```text
   1) Set up            clone, create .env, first build
-  2) Update            back up, pull, rebuild, swap in the new app
+  2) Update            show what's new, back up, pull, rebuild, swap in the new app
   3) Roll back         run an earlier version of the app
   4) Settings          check, edit .env, apply
   5) Back up           database and/or media
   6) Restore           from a backup file
-  7) Off-site backups  copy every backup to an S3-compatible bucket
-  8) Schedule          nightly backups and hourly checks, by cron
-  9) SSL certificate   automatic or your own files
- 10) Status            containers, health, disk
- 11) Email alerts      where alerts are mailed, with a test mail
- 12) Logs              pick a service, follow
- 13) Deploy key        read the repository with a key, before it goes private
- 14) Make admin        promote an account by email
- 15) Seed              the forms, phone book and news archive
- 16) Deploy steps      list them, run the pending ones
- 17) Database browser  browse and edit the database, for a set time
+  7) Test a backup     restore the newest database backup into a test database
+  8) Off-site backups  copy every backup to an S3-compatible bucket
+  9) Schedule          nightly backups and hourly checks, by cron
+ 10) SSL certificate   automatic or your own files
+ 11) Status            containers, health, disk
+ 12) Email alerts      where alerts are mailed, with a test mail
+ 13) Logs              pick a service, follow
+ 14) Deploy key        read the repository with a key, before it goes private
+ 15) Make admin        promote an account by email
+ 16) Seed              the forms, phone book and news archive
+ 17) Deploy steps      list them, run the pending ones
+ 18) Database browser  browse and edit the database, for a set time
   0) Quit
 
   ● Project      up to date  (381286c)
@@ -44,18 +45,20 @@ lines, the `.env` check, deploy steps and the database browser.
 
 Green is fine, yellow needs attention (commits to pull, an edit to apply, a certificate under 30 days, a backup too old,
 nothing scheduled, a disk 80% full, alerts that are off, an open database browser), red is missing or broken.
-**Project** compares the checkout with its upstream branch. **App** is the version the app container runs and its
-health, yellow when it isn't the checkout's ([deployment.md](./deployment.md) → Rolling Back). **Settings** says whether
-`.env` is complete and whether the running stack uses it (Settings below). **Steps** says whether every deploy step ran:
-yellow when some wait for the next deploy, red when one stopped partway (Deploy Steps below). **Site** and **Errors**
-request `/healthz` from outside, through Caddy. **Ports** says whether Caddy holds 80 and 443, or what else does. **Last
-backup** is when the newest backup was made, yellow once it's older than two days with a schedule, a week without.
-**Off-site** appears once off-site backups are set up: when a backup last reached the bucket, yellow by the same ages,
-red when its settings are half filled in (Off-site Backups below). **Schedule** says whether cron runs the backups and
-the hourly check (Schedule and Alerts below). **Disk** is the fullest of the disks holding the checkout, the backups and
-Docker's data: yellow from 80% used, red from 90%. **Alerts** says where alert mails go, yellow when they're off
-([deployment.md](./deployment.md) → Alerts by Email). **pgweb** appears only while the database browser is open, with
-the time it has left (Database Browser below). Before setup, only Set up is available; after it, everything else.
+**Project** compares the checkout with its upstream branch; it's red when the repository turns the server away, which on
+a private repository means its deploy key was removed. **App** is the version the app container runs and its health,
+yellow when it isn't the checkout's ([deployment.md](./deployment.md) → Rolling Back). **Settings** says whether `.env`
+is complete and whether the running stack uses it (Settings below). **Steps** says whether every deploy step ran: yellow
+when some wait for the next deploy, red when one stopped partway (Deploy Steps below). **Site** and **Errors** request
+`/healthz` from outside, through Caddy. **Ports** says whether Caddy holds 80 and 443, or what else does. **Last
+backup** is when the newest backup was made, yellow once it's older than two days with a schedule, a week without; once
+a backup has been restored as a test (Test a backup), it says how long ago. **Off-site** appears once off-site backups
+are set up: when a backup last reached the bucket, yellow by the same ages, red when its settings are half filled in
+(Off-site Backups below). **Schedule** says whether cron runs the backups and the hourly check (Schedule and Alerts
+below). **Disk** is the fullest of the disks holding the checkout, the backups and Docker's data: yellow from 80% used,
+red from 90%. **Alerts** says where alert mails go, yellow when they're off ([deployment.md](./deployment.md) → Alerts
+by Email). **pgweb** appears only while the database browser is open, with the time it has left (Database Browser
+below). Before setup, only Set up is available; after it, everything else.
 
 While the menu waits, its status is checked again and redrawn in place when you attach to its tmux window (Closing the
 SSH connection below), every 5 minutes, and when you press `r`; under the box is when it was last checked. In the
@@ -176,13 +179,15 @@ A new variable goes in the tool's settings registry: [deployment.md](./deploymen
 ## Schedule and Alerts
 
 Schedule (`deploy/deploy.sh schedule on`) writes the server's cron jobs: a database backup every night at 03:00, a
-media backup on Fridays at 04:00 and a check every hour ([deployment.md](./deployment.md) → Backups). They're a block
-in the crontab of the user who ran it, between two marker lines that name the checkout:
+media backup on Fridays at 04:00, a restore test of the newest database backup on Sundays at 03:30 and a check every
+hour ([deployment.md](./deployment.md) → Backups). They're a block in the crontab of the user who ran it, between two
+marker lines that name the checkout:
 
 ```text
 # >>> deploy /home/app/hut (deploy/deploy.sh schedule)
 0 3 * * * /home/app/hut/deploy/deploy.sh backup --db >>/home/app/hut/backups/cron.log 2>&1
 0 4 * * 5 /home/app/hut/deploy/deploy.sh backup --media >>/home/app/hut/backups/cron.log 2>&1
+30 3 * * 0 /home/app/hut/deploy/deploy.sh verify >>/home/app/hut/backups/cron.log 2>&1
 17 * * * * /home/app/hut/deploy/deploy.sh check >>/home/app/hut/backups/cron.log 2>&1
 # <<< deploy /home/app/hut
 ```
@@ -203,6 +208,23 @@ Any other command that fails without a terminal, which is how cron runs them, ma
 log file to the same addresses; so does a job that couldn't start because another action held the lock. The mail
 settings are the Email alerts ones ([deployment.md](./deployment.md) → Alerts by Email), read from `.env`, so the
 tool's alerts go out with the error viewer stopped. `deploy/deploy.sh check --test` sends a test mail.
+
+## Testing a Backup
+
+Test a backup (`deploy/deploy.sh verify`) proves that a database backup restores, which a file's size and date
+don't. It takes the newest `db-*.dump` in the backups' folder, or the one named (`verify <file>`: a path, a name in
+that folder, or a name in the off-site bucket, downloaded first), and:
+
+1. creates an empty database `app_verify` next to the live one,
+2. loads the dump into it with `pg_restore`, in one transaction,
+3. counts the tables that arrived and the rows in each,
+4. drops `app_verify` again, also after a failure or Ctrl-C.
+
+The live database and the app aren't touched, and the site keeps running; while it runs, a second copy of the data
+is on the database's disk. A dump that doesn't load, or loads without a single table, fails the command: from the
+schedule, which runs it every Sunday, that mails the alert addresses like any failed job. What passed is kept in
+`deploy/logs/verify.state` for the Last backup line. It tests the database only: a media archive is a plain
+`tar.gz`, which `tar tzf` reads.
 
 ## Off-site Backups
 

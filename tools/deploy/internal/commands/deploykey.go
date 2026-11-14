@@ -100,6 +100,10 @@ func (t *Tool) DeployKey(args []string) error {
 		ui.Info("The checkout reads %s with its own ssh command: %s", url, sshCommand)
 		if ok, reason := gitrepo.CanRead(url, sshCommand); !ok {
 			ui.Warn("%s", ui.Indent(reason, "  "))
+			if public := deployKeyPublic(root); public != "" {
+				return ui.Fail("The server can't read the repository with its key. If the key was removed there, add "+
+					"this line again, as a deploy key without write access:\n  %s", public)
+			}
 			return ui.Fail("The server can't read the repository with it. Was the deploy key removed from the repository?")
 		}
 		ui.OK("The server can read the repository.")
@@ -153,6 +157,17 @@ func deployKey(name string) (path, public string, err error) {
 		return "", "", ui.Fail("%s has no public half next to it (%s.pub). Remove the key, then run this again.", path, path)
 	}
 	return path, strings.TrimSpace(string(line)), nil
+}
+
+// deployKeyPublic is the public line of the deploy key the checkout reads its repository with, empty when it uses
+// none (a public repository, or access set up by hand).
+func deployKeyPublic(root string) string {
+	key := gitrepo.DeployKey(root)
+	if key == "" {
+		return ""
+	}
+	line, _ := os.ReadFile(key + ".pub")
+	return strings.TrimSpace(string(line))
 }
 
 // deployKeysPage says where a repository's deploy keys are added: the page itself on GitHub, where to look elsewhere.
