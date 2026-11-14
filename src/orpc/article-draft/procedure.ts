@@ -148,7 +148,7 @@ export const deleteArticleDraftProcedure = base.articleDraft.delete
 /*===== Uploads =====*/
 // A photo set from an event can be dozens of photos, sent one after another, by an admin. Each is still real work for
 // sharp, so this stays well under the API's limit.
-const PHOTO_RATE_LIMIT = { name: "article-photo-upload", limit: 60, windowMs: 60_000 };
+export const PHOTO_RATE_LIMIT = { name: "article-photo-upload", limit: 60, windowMs: 60_000 };
 
 export const uploadArticlePhotoProcedure = base.articleDraft.uploadPhoto
   .use(rateLimitMiddleware(PHOTO_RATE_LIMIT))

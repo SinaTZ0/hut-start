@@ -569,5 +569,5 @@ lock the app out. That's why the time limit lives in the container instead.
 - Set the site's name, description and link-preview image in `src/lib/site.ts`, and check `/sitemap.xml` lists every
   public page ([seo.md](./frontend/seo.md)).
 - Schedule the nightly backup and a copy off the server (Backups above).
-- Go through [hardening.md](./hardening.md) (shared rate limits behind IPv6 or a CDN, the CSP, sibling
-  subdomains) and fix each item or note why it doesn't apply.
+- Go through [hardening.md](./hardening.md) (shared rate limits behind IPv6 or a CDN, the CSP) and fix each item or
+  note why it doesn't apply.

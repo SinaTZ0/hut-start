@@ -13,7 +13,7 @@ export const implementer = implement(contract).$context<{ headers: Headers }>();
 /*===== Base =====*/
 // Generous on purpose: many Iranian mobile users share one carrier address (CGNAT), and a page's loaders count too.
 // Expensive procedures add their own, stricter policy.
-const API_RATE_LIMIT = { name: "api", limit: 300, windowMs: 60_000 };
+export const API_RATE_LIMIT = { name: "api", limit: 300, windowMs: 60_000 };
 
 // Every procedure is built from `base`, so global middleware wraps contract validation exactly
 // once. Never assemble the router from `base`: v2 doesn't dedupe, so it would run twice. Tracing goes first so its

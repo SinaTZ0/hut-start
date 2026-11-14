@@ -7,7 +7,7 @@ import type { UserRole } from "#/lib/user-constants";
 
 /*===== Upload =====*/
 // Each upload decodes and re-encodes an image of up to 10 MB with sharp, so it gets a far lower limit than the API's.
-const UPLOAD_RATE_LIMIT = { name: "media-upload", limit: 20, windowMs: 60_000 };
+export const UPLOAD_RATE_LIMIT = { name: "media-upload", limit: 20, windowMs: 60_000 };
 
 // Any signed-in user; which kinds a role may upload is the service's rule.
 export const uploadMediaProcedure = base.media.upload
