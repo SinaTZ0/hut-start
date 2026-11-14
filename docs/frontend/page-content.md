@@ -152,10 +152,9 @@ checks it's one of the faculty, as it checks only faculty hold a rank.
    both to `STORED_PAGES`.
 2. Give the registry's `departmentPages` call a `description` (the old lede) and a `labsDescription` (the labs
    introduction's first paragraph), and copy `src/routes/departments_ee/` and `departments_ee_labs/` to slices of their
-   own, declared before `/departments/$departmentSlug` in `src/routes.ts`.
+   own, declared in `src/routes.ts`.
 3. Run `pnpm db:seed:departments <slug>`: after copying files still on the old sites into storage, it builds both
    documents from the department's rows (`src/db/move-departments.ts`), keeping their ids, photos, stored files and
    «last updated». The commit adds a deploy step running `seed departments` on the server.
 
-`/departments` reads a moved department's fields, faculty count and lab count from its documents through `page.list`;
-the others still come from the department tables.
+`/departments` reads each department's fields, faculty count and lab count from its documents through `page.list`.

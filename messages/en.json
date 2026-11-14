@@ -518,9 +518,6 @@
   "department_documents_title": "Curriculum",
   "department_others": "Other departments",
   "department_updated": "Last updated",
-  "department_not_found_title": "Department not found",
-  "department_not_found_details": "Check the address, or find the department in the list of departments.",
-  "department_not_found_back": "All departments",
   "department_fields_lede": [
     {
       "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
@@ -1146,7 +1143,6 @@
   "labs_equipment": "Equipment and topics",
   "labs_role_supervisor": "Lab supervisor",
   "labs_role_expert": "Lab expert",
-  "labs_not_found_title": "This department has no labs page",
   "common_pagination": "Pages",
   "common_previous": "Previous",
   "common_next": "Next",
@@ -1952,5 +1948,19 @@
   "content_label_labs": "Labs",
   "content_label_lab_files": "Lab files",
   "department_description_ee": "The study and use of electricity, electronics and electromagnetism, from nanoscale devices and integrated circuits to electric machines and power grids.",
-  "labs_description_ee": "The department's labs opened in 2006 to support teaching. With standard, precise equipment they cover electrical engineering's research and lab work, and are ready for every lab course the department teaches."
+  "labs_description_ee": "The department's labs opened in 2006 to support teaching. With standard, precise equipment they cover electrical engineering's research and lab work, and are ready for every lab course the department teaches.",
+  "department_description_ce": "Designing hardware and building software, from logic circuits and computer architecture to networks, data and artificial intelligence.",
+  "labs_description_ce": "The computer engineering labs serve teaching and research across computer engineering, IT and software: networks, databases, operating systems, logic circuits and architecture, and microprocessors.",
+  "department_description_mech": "The design, analysis and making of mechanical systems and thermal processes, from force and motion to energy and heat.",
+  "labs_description_mech": "The mechanical engineering labs and workshops opened with the department in 2018. They take up more than 350 square metres: two lab suites on the fourth floor of the Farshchian building, a workshop and a modern drawing room.",
+  "department_description_bme": "Engineering in the service of health, from vital signals and medical imaging to microsystems and biosensors.",
+  "labs_description_bme": "Medical devices shape modern care. To learn how the body works and how medical equipment is designed, repaired, maintained and calibrated, the department has a physiology lab, a medical equipment workshop, a microprocessor lab, a project room and a research lab.",
+  "department_description_materials": "Understanding, producing and shaping metals, alloys and advanced materials, from extraction and casting to corrosion and coating.",
+  "labs_description_materials": "Materials engineering is often called the mother of engineering. Its labs serve teaching and research in mechanical properties, heat treatment, metallography and extractive metallurgy, with a research lab for graduate work.",
+  "department_description_chem": "Designing and running the industrial units that react and separate, from refineries and petrochemicals to food and pharmaceuticals.",
+  "labs_description_chem": "The department has specialised undergraduate labs in unit operations, fluid mechanics, heat transfer and process control, and an equipped research lab for master's students, enough for research projects at both levels.",
+  "department_description_mining": "Finding, understanding and extracting mineral resources, from rock and ground to processing and mine design.",
+  "labs_description_mining": "Hamedan province has a large mining and industrial base. The mining labs give students the hands-on skills the region's industries need, from rock mechanics and mineral processing to mineralogy, geophysics and surveying.",
+  "department_description_bs": "Mathematics, physics and chemistry: the knowledge every engineering field at the university is built on.",
+  "labs_description_bs": "The basic sciences labs (physics 1, physics 2 and general chemistry) run the foundation lab courses for every engineering programme."
 }

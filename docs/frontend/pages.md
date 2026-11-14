@@ -42,12 +42,12 @@ sibling, and may then grow its own way. Review is where someone says it went too
 | `standalone`      | `/contact`, `/privacy`, `/alumni`, `/new-students` and more | the nearest page in spirit     |
 | `app`             | `/news`, `/calendar`, `/phonebook`, `/documents`, the forms | its own data and tools         |
 
-Departments and offices are still served by one route each (`/departments/$departmentSlug`, `/offices/$officeSlug`),
-with their content in the database. They move to a file per page with the page content store
+Every department and its labs page has its own slice (`src/routes/departments_<slug>/` and
+`departments_<slug>_labs/`) and its content in the page content store. Offices are still served by one route
+(`/offices/$officeSlug`), with their content in the database, and move to a file per page with the store
 (`docs/future-plan/flat-pages/plan.md`); `/offices/library`, `/offices/president`, `/offices/vp-education`,
-`/offices/graduate`, `/offices/press`, `/offices/recruitment`, `/departments/ee` and `/departments/ee/labs` have. An
-office that has moved takes a `description` message in its entry, since its lede is page content now; a department
-takes a `description` and a `labsDescription`.
+`/offices/graduate`, `/offices/press` and `/offices/recruitment` have. An office that has moved takes a `description`
+message in its entry, since its lede is page content now; a department takes a `description` and a `labsDescription`.
 
 ## Not Listed
 

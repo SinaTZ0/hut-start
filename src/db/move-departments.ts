@@ -279,7 +279,12 @@ export async function moveDepartments({ db, only = [] }: { db: Database; only?: 
           description: lab.description,
           equipment: lab.equipment,
         })),
-        labFiles: labFiles.map((file) => ({ ...file, format: file.format as LabFileFormat })),
+        labFiles: labFiles.map((file) => ({
+          id: file.id,
+          title: file.title,
+          url: file.url,
+          format: file.format as LabFileFormat,
+        })),
         documents: documents.map((document) => ({
           id: document.id,
           degree: document.degree as Degree,

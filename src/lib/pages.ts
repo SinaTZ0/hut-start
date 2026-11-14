@@ -47,10 +47,10 @@ function departmentPages<const Slug extends string>({
   subject: string;
   title: () => string;
   short: () => string;
-  /** A department in the content store has its own; the others' is still their lede in the department tables. */
-  description?: () => string;
-  /** As `description`, for the labs page; the others' is still the first paragraph of their labs introduction. */
-  labsDescription?: () => string;
+  /** Copied from its lede when it moved to the content store; editing the lede leaves it alone. */
+  description: () => string;
+  /** As `description`, for the labs page: the first paragraph of its labs introduction. */
+  labsDescription: () => string;
 }): [Page & { id: `department-${Slug}` }, Page & { id: `department-${Slug}-labs` }] {
   const path = `/departments/${slug}`;
   return [
@@ -179,38 +179,57 @@ const PAGE_LIST = [
     subject: "Computer Engineering",
     title: m.site_dept_ce,
     short: m.site_dept_ce_short,
+    description: m.department_description_ce,
+    labsDescription: m.labs_description_ce,
   }),
   ...departmentPages({
     slug: "mech",
     subject: "Mechanical Engineering",
     title: m.site_dept_mech,
     short: m.site_dept_mech_short,
+    description: m.department_description_mech,
+    labsDescription: m.labs_description_mech,
   }),
   ...departmentPages({
     slug: "bme",
     subject: "Biomedical Engineering",
     title: m.site_dept_bme,
     short: m.site_dept_bme_short,
+    description: m.department_description_bme,
+    labsDescription: m.labs_description_bme,
   }),
   ...departmentPages({
     slug: "materials",
     subject: "Materials Engineering",
     title: m.site_dept_materials,
     short: m.site_dept_materials_short,
+    description: m.department_description_materials,
+    labsDescription: m.labs_description_materials,
   }),
   ...departmentPages({
     slug: "chem",
     subject: "Chemical Engineering",
     title: m.site_dept_chem,
     short: m.site_dept_chem_short,
+    description: m.department_description_chem,
+    labsDescription: m.labs_description_chem,
   }),
   ...departmentPages({
     slug: "mining",
     subject: "Mining Engineering",
     title: m.site_dept_mining,
     short: m.site_dept_mining_short,
+    description: m.department_description_mining,
+    labsDescription: m.labs_description_mining,
   }),
-  ...departmentPages({ slug: "bs", subject: "Basic Sciences", title: m.site_dept_bs, short: m.site_dept_bs_short }),
+  ...departmentPages({
+    slug: "bs",
+    subject: "Basic Sciences",
+    title: m.site_dept_bs,
+    short: m.site_dept_bs_short,
+    description: m.department_description_bs,
+    labsDescription: m.labs_description_bs,
+  }),
 
   /*------ Offices ------*/
   // In the seed's order (`src/db/pages/offices*.ts`); a test checks the two lists hold the same offices.
