@@ -12,7 +12,7 @@ import { getLocale, type Locale, localizeHref, locales } from "#/paraglide/runti
 /*===== Previews =====*/
 
 /**
- * The page as a search result and as a shared link, from the form's values before they're saved (the plan's rule 5).
+ * The page as a search result and as a shared link, from the form's values before they're saved.
  * Both are read by the same resolver the page's head uses, so what's shown here is what saving gives.
  */
 export function Previews({ entry, overrides }: { entry: Page; overrides: PageOverrides }) {

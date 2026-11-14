@@ -72,7 +72,7 @@ page, lists of departments. A `searchTitle` replaces it in `<title>` only, for s
 title is «گروه» and its name, made in `departmentPages`.
 
 The admin may choose another name, search title, description and preview image for any page, on `/admin/pages`
-(`src/orpc/page-meta/`, [the metadata plan](../future-plan/metadata/plan.md)). Their choices win over the registry's,
+(`src/orpc/page-meta/`, [What the Admin Chooses](#what-the-admin-chooses)). Their choices win over the registry's,
 so nothing reads a name straight from an entry:
 
 - A route's `head` calls `pageText({ args, id })` (`src/lib/page-names.ts`), which reads the choices the site's layout
@@ -89,6 +89,46 @@ A department's `short` («برق») and a labs page's name stay the registry's, 
 The registry's texts (`name`, `searchTitle`, `short`, `description`) are `PageText`s: messages that take an optional
 `{ locale }`, so the admin page can show each default in both languages. A text built from others passes the locale on
 (`departmentPages` does). `pageName` and `resolvePageText` take a `locale` too, which the admin page's previews use.
+
+## What the Admin Chooses
+
+`/admin/pages` lists every registry page by group, with what it shows now and what stands out (a long title or
+description, none at all, a title another page has too). Each page's form has a Persian and an English box per value,
+each showing the default it falls back to, and previews of the search result and the shared link.
+
+| Value        | Default (code)                              | The admin's choice                   |
+| ------------ | ------------------------------------------- | ------------------------------------ |
+| Name         | the registry's `name`                       | `{ fa, en? }`, ~40 shown             |
+| Search title | the registry's `searchTitle`, else the name | `{ fa, en? }`, ~60 shown             |
+| Description  | the registry's `description`                | `{ fa, en? }`, ~160 shown            |
+| Image        | the site's default image (`siteImage()`)    | an uploaded image, with its alt text |
+
+The limits (`PAGE_META_LIMITS`, `src/orpc/page-meta/constants.ts`) warn past what search engines show and refuse only
+far beyond it. The rules, each with its reason:
+
+- **Never edited on the page.** Editing a page's visible text never changes its metadata, and edit mode has no control
+  for it. **Why:** the user's rule: a search result changes only when someone means to change it. One place also shows
+  every page's title side by side, where a missing or duplicate one stands out.
+- **The code is the default; the admin's choice wins over it.** Clearing a value brings the registry's back, and with
+  nothing left the page's row is deleted. **Why:** a new page, ours or the agent's, has metadata the moment it ships,
+  a deploy never overwrites what the admin chose, and the admin can always get back to the original.
+- **Its own table, never the page's document** (`page_meta`). **Why:** a page's `head` reads it without the document,
+  and the two have different rules (limits, who sees them, what a change affects).
+- **Persian first, English falls back.** An English page without its own value shows the admin's Persian one before the
+  registry's English. **Why:** the site's one language rule; an admin who fills in only Persian still gets a working
+  English page. The form shows it: the English box's grey text turns into the Persian value.
+- **The admin sees the result before saving.** The previews use the same resolvers the page's `head` does, and a long
+  value is warned about, not refused. **Why:** the admin isn't an SEO specialist; showing the cut-off result teaches
+  the limits better than a rule, and a warning leaves the choice to them.
+- **Only the pages the registry lists.** Articles and built forms keep the metadata their own editors give them.
+  **Why:** the registry is the one list of pages.
+
+Not the admin's, by the user's decision: hiding a page from search (`noindex`, out of `sitemap.xml`), since one wrong
+click would hide it from Google. JSON-LD stays code; it's built from the title, so it follows the admin's.
+
+The preview image goes through the same upload, checks and sizes as an article's cover (the `article` media kind), and
+both fall back to `siteImage()`, so a link to a page and a link to a news item look alike in Telegram or WhatsApp. An
+article keeps using its own cover; it isn't managed here.
 
 ## Not Listed
 

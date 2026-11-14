@@ -21,9 +21,10 @@ const log = createLogger("page-meta");
 
 /*===== Page Metadata =====*/
 // The admin's choices over the registry's name, search title, description and preview image
-// (docs/future-plan/metadata/plan.md). Only pages the registry lists, and never written by editing a page.
+// (docs/frontend/pages.md → What the Admin Chooses). Only pages the registry lists, and never written by editing a
+// page.
 
-/** The link preview is an article's kind of photo, so a shared page and a shared article look alike (the plan). */
+/** The link preview is an article's kind of photo, so a shared page and a shared article look alike. */
 const IMAGE_KIND = "article";
 const IMAGE_VARIANT = "full";
 

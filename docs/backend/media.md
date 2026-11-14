@@ -37,7 +37,8 @@ Each kind has a fixed set of variants, generated once at upload (`src/orpc/media
 |            | `full`  | inside | 1600 × 1600 |
 
 Sizes are about twice the largest CSS size each one is shown at. Add a kind when a new use needs different variants,
-and allow it per role in `MEDIA_UPLOAD_KINDS_BY_ROLE`.
+and allow it per role in `MEDIA_UPLOAD_KINDS_BY_ROLE`. A page's preview image (`/admin/pages`) is an `article`, so a
+shared page and a shared article look alike.
 
 `article` never crops, because the media team's banners and posters carry text to their edges. Cards show `md` and the
 article page `full`. The editor uploads it through its own procedure, which records it on the article in the same

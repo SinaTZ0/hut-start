@@ -5,19 +5,19 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 
 ## Plans
 
-| Plan                                 | What                                                                            | State                      |
-| ------------------------------------ | ------------------------------------------------------------------------------- | -------------------------- |
-| [metadata/plan.md](metadata/plan.md) | The admin manages each page's name, search title, description and preview image | Steps 1–3 built; docs left |
-| [cms/cms-plan.md](cms/cms-plan.md)   | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent  | After metadata             |
+| Plan                               | What                                                                           | State          |
+| ---------------------------------- | ------------------------------------------------------------------------------ | -------------- |
+| [cms/cms-plan.md](cms/cms-plan.md) | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent | After metadata |
 
 The finished plans and where they went:
 
-| Built                                 | Guide                                              |
-| ------------------------------------- | -------------------------------------------------- |
-| Editing on the page, the page store   | [page-content.md](../frontend/page-content.md)     |
-| One file per page, the page registry  | [pages.md](../frontend/pages.md)                   |
-| The article editor, the hero carousel | [article-editor.md](../frontend/article-editor.md) |
-| The form builder                      | [form-builder.md](../frontend/form-builder.md)     |
+| Built                                 | Guide                                                   |
+| ------------------------------------- | ------------------------------------------------------- |
+| Editing on the page, the page store   | [page-content.md](../frontend/page-content.md)          |
+| One file per page, the page registry  | [pages.md](../frontend/pages.md)                        |
+| The article editor, the hero carousel | [article-editor.md](../frontend/article-editor.md)      |
+| The form builder                      | [form-builder.md](../frontend/form-builder.md)          |
+| Page names and search text            | [pages.md](../frontend/pages.md#what-the-admin-chooses) |
 
 ## Loose Ends
 

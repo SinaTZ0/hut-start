@@ -56,7 +56,7 @@ function hasChoice(own: PageMetaOverride | undefined): boolean {
 
 /**
  * Every page as a visitor in the admin's language sees it, with what stands out: a title or description search engines
- * cut off, no description at all, or a title another page has too (rule 1's why: side by side, these show).
+ * cut off, no description at all, or a title another page has too: side by side, these stand out.
  */
 function describePages(overrides: PageOverrides): Row[] {
   const all = PAGES.map((entry) => {

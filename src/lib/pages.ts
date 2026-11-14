@@ -631,9 +631,9 @@ export function pagesIn(group: PageGroup): Page[] {
 }
 
 /*===== Names and Search Text =====*/
-// What the admin chose on the metadata page (`pageMeta.list`, docs/future-plan/metadata/plan.md) wins over the
-// registry's; anything the admin left alone is the registry's. Callers pass what they've loaded: a route's `head` and
-// the components read it through `#/lib/page-names`.
+// What the admin chose on the metadata page (`pageMeta.list`, docs/frontend/pages.md → What the Admin Chooses) wins
+// over the registry's; anything the admin left alone is the registry's. Callers pass what they've loaded: a route's
+// `head` and the components read it through `#/lib/page-names`.
 
 /** The admin's choices, by page id. Empty when there are none, or before they've loaded. */
 export type PageOverrides = ReadonlyMap<string, PageMetaOverride>;

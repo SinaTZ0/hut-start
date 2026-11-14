@@ -23,7 +23,7 @@ import { EMPTY_TEXT, type TypedText } from "../form-values";
 
 /**
  * One value in both languages. Each box shows, greyed, what the site says when it's left empty, so the default is
- * always in view; past what search engines show, its count turns to a warning, never a refusal (the plan's rule 5).
+ * always in view; past what search engines show, its count turns to a warning, never a refusal.
  */
 export function TextField({
   limit,

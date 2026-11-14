@@ -7,8 +7,8 @@ import type { PageMetaOverride } from "#/orpc/page-meta/contract";
 
 /*===== Page Names, with the Admin's Choices =====*/
 // The registry gives every page a name and its search text; the admin may choose others on the metadata page
-// (docs/future-plan/metadata/plan.md). The site's layout loads those choices once (`pageMetaQuery`), before any page
-// renders, and these read them: `pageText` in a route's `head`, `usePageNames` in a component.
+// (docs/frontend/pages.md → What the Admin Chooses). The site's layout loads those choices once (`pageMetaQuery`),
+// before any page renders, and these read them: `pageText` in a route's `head`, `usePageNames` in a component.
 
 export const pageMetaQuery = () => orpc.pageMeta.list.queryOptions();
 

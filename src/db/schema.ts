@@ -153,9 +153,9 @@ export const pageContent = pgTable("page_content", {
 
 /*===== Page Metadata =====*/
 // What the admin chose for a page's name, search title, description and link preview, over the registry's defaults
-// (`src/lib/pages.ts`, src/orpc/page-meta/, docs/future-plan/metadata/plan.md). Kept apart from `page_content`: editing
-// what a page shows never changes how search engines see it. A null value means the registry's; a page with none of
-// its own has no row.
+// (`src/lib/pages.ts`, src/orpc/page-meta/, docs/frontend/pages.md → What the Admin Chooses). Kept apart from
+// `page_content`: editing what a page shows never changes how search engines see it. A null value means the
+// registry's; a page with none of its own has no row.
 
 export const pageMeta = pgTable("page_meta", {
   /** The page's id in `src/lib/pages.ts`. */
