@@ -1,0 +1,160 @@
+# Template Port
+
+Bringing what `../template-start` gained since 2026-10-30 into this site, before the Small CMS's last tools
+([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14; nothing is built yet.
+
+## Why
+
+This site started from the template, and the template has moved on: security fixes, an error viewer that can't be
+filled up, backups that run by themselves, are tested and leave the server, a way to rebuild a lost server, and a
+job queue. Three things make them matter more here than in a new project:
+
+- **The database is the site now.** Every page's text, the articles, the forms and their answers live only in
+  Postgres and the image store. Today a backup happens before an update or by hand, and stays on the same disk.
+- **It's public and named.** `new.hut.ac.ir` is the university's site, so the sign-in redirect and the unlimited
+  `/rpc` body are real exposures, not theory.
+- **Its timers run twice during a deploy.** The home feed's sync, the article schedule and the media cleanup are
+  in-process timers, and for a moment the old and new containers both run them.
+
+## Rules
+
+- **Port the behaviour, never the file.** This site's copies have drifted (the deploy tool has the seed and step
+  commands, the media service the article and page uploads, the handler more procedures). Read the template commit,
+  then make the same change on this site's code. Copying a file over ours loses what's ours. **Why:** a copied file
+  passes review because it looks right, and fails where the two differ.
+- **One part, one commit, deployable alone,** in the order below. **Why:** a part that misbehaves on the server is
+  reverted alone, and each deploy changes one thing to watch.
+- **Docs move with the code.** Each commit updates the docs the template commit changed (`deployment.md`, the deploy
+  tool's own manual, `logging.md`, `jobs.md`, `architecture.md`) and keeps what's this site's own (seeds, deploy steps,
+  the home feed). The `how-update-server` skill and `CLAUDE.md` change in the same commit when what they say changes.
+  **Why:** the docs are how the next person, or the agent, finds the rule; a rule only in the code is lost.
+- **The push order stays.** These commits go after the flat pages' table drop, and the pending push keeps its two
+  parts ([README.md](README.md) → Push and deploy). **Why:** the drop is only safe once the server has run the moves.
+- **Checked as the template checked it:** `go test` for the tools, the integration tests the commit added, and the
+  new deploy commands run once against a local stack before the server sees them.
+
+## Parts
+
+| #   | Part                       | Template commits                                                                         | Where it lands here                                            |
+| --- | -------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1   | Security                   | `1ac894f`                                                                                | `search-params.ts`, `/rpc` handler, rate limit, media, DB pool |
+| 2   | Error viewer               | `c193afc`                                                                                | `tools/error-viewer/`, Caddy, `.env`, `logging.md`             |
+| 3   | Node 26 and dev defaults   | `c843178`, `2afe3f0` (all but CI), `fc62e0e`                                             | Dockerfile, `.nvmrc`, `compose.dev.yaml`, scripts, hooks       |
+| 4   | Deploy tool: backups       | `8fe81aa` (docs split), `9043d1a`, `44355fe`, `e770082`, `ea50c21`, `81c7154`, `79e1dea` | `tools/deploy/`, `deployment.md`, a new `deploy-tool.md`       |
+| 5   | Background jobs            | `0770be0`                                                                                | pg-boss; media, home feed sync, article schedule               |
+| 6   | Time zones in the database | `9d55ebd` (its migration only)                                                           | Every `timestamp` column becomes `timestamptz`                 |
+
+Left for later or out:
+
+- **CI and browser tests in CI** (`2afe3f0`'s workflow, `39fe4eb`, `c9526b6`): with the studio, when the agent starts
+  pushing to `main` and a check outside the box is worth having ([cms/cms-plan.md](cms/cms-plan.md) → Decisions).
+- **Alerts to a chat bot** (the template's `ERROR_VIEWER_NOTIFY_URL`): email instead, here (Alerts by Email); a bot is a
+  later option ([README.md](README.md) → Later).
+- **The note feature's changes** (`9d55ebd`): the template's example, still here but no feature of the site. Only its
+  generic fixes come along, inside the parts above (`FORBIDDEN`'s own message, a malformed body logged as the client's
+  error, `aria-describedby` on form errors).
+- **`7e133d3` (package updates):** a fresh `pnpm up` here instead, as its own commit, when one is due.
+
+### 1. Security
+
+The template's fixes, each to its place here:
+
+- **Sign-in redirect:** check the path a browser would resolve, so `/.//host` and `/<tab>/host` can't send someone to
+  another site (`src/lib/search-params.ts`, with its test).
+- **`/rpc` before it's read:** refuse other origins, rate-limit, and cap the body before oRPC decodes it. The cap is
+  1 MB, and the upload size for upload procedures: here `media.upload`, `articleDraft.uploadPhoto`,
+  `articleDraft.uploadFile` and `page.file`, the last two up to `FILE_MAX_BYTES`, not the image limit.
+- **Rate limit:** an IPv6 /64 counts as one client.
+- **Uploads:** a cap on one user's unattached uploads, and a cleanup that clears the whole backlog in one run.
+- **Database pool:** connection, statement and idle-in-transaction timeouts. Check them against the slowest real query
+  first: the archive listing and a department page's first load.
+
+### 2. Error Viewer
+
+Storage capped (an event at 256 KB, the database at `MAX_DB_MB`, so the public key can't fill the disk), sign-in
+limited per address before the body is read, sign-out that revokes, and a retried batch insert. Its features: the build
+commit as the release (`APP_RELEASE`, set by the deploy tool), "Group alike", browser stacks mapped to source from the
+client source maps (which Caddy refuses to outsiders), and an alert for each new kind of error, sent by email here
+([Alerts by Email](#alerts-by-email)) where the template posts to a chat. Each new variable goes through all four
+places ([deployment.md](../deployment.md) → Adding a Variable).
+
+### 3. Node 26 and Dev Defaults
+
+The Dockerfile's `node:24-slim` becomes `node:26-slim`, with `.nvmrc` and `engines` (this machine already runs 26).
+Then the template's safer defaults: Postgres and S3 bound to `127.0.0.1` in `compose.dev.yaml`, the `check`,
+`services:down` and `db:reset` scripts, hooks installed only inside a repository, the message files checked on commit,
+and `.gitattributes`, `.dockerignore`.
+
+### 4. Deploy Tool: Backups
+
+In this order, each a commit with its rebuilt `deploy/bin/`:
+
+1. **The manual split** (`8fe81aa`): the deploy tool's own manual moves out of `deployment.md` into `deploy-tool.md`,
+   keeping our seed and step commands.
+2. **A lock and a clean restore** (`9043d1a`): two actions can't run at once, and a restore starts from an empty
+   database.
+3. **The schedule** (`44355fe`): `deploy/deploy.sh schedule on` writes cron jobs: the database every night, the image
+   store weekly, a restore test on Sundays, and an hourly check (app down, no recent backup, disk 90% full) that sends
+   an alert ([Alerts by Email](#alerts-by-email)).
+4. **Off-site copies** (`e770082`), **optional:** every backup also goes to an S3-compatible bucket elsewhere, with
+   `.env` encrypted beside it (`BACKUP_ENV_PASSWORD`). Here the bucket is SeaweedFS on another university VM. It stays
+   optional, and the tool works the same without it, because the university's Veeam already backs up the VMs
+   themselves; the copies are for a restore of the database alone, without rolling a whole VM back.
+5. **Tested backups and the update preview** (`ea50c21`): `verify` restores the newest dump into a test database;
+   `update` shows the commits it brings before it runs.
+6. **Recovering a server** (`81c7154`): a new server rebuilt from the off-site copies.
+7. **A deploy key** (`79e1dea`): the server clones with a read-only key of its own, so the repository can go private
+   (the user's plan) without a personal token on the server.
+
+On the server afterwards, by hand: the mail settings, `schedule on`, then `offsite` once the VM's bucket exists, then
+`verify` to see a restore work, and the deploy key before the repository goes private. This replaces the open
+"weekly media backup to cron" item in [README.md](README.md).
+
+### 5. Background Jobs
+
+pg-boss, queued in the app's own Postgres (`docs/backend/jobs.md`, new): retries with a growing wait, schedules that
+fire once however many containers run, and a job queued in the same transaction as the rows it follows. Moved onto it:
+
+| Today                                                                         | As a job                                              |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------- |
+| `discardMedia` after a commit (pages, page names, articles, general pictures) | `media.discard`, queued inside the transaction        |
+| The media cleanup timer (`src/orpc/media/cleanup.server.ts`)                  | `media.cleanup`, hourly                               |
+| The home feed's 30-minute sync (`src/orpc/home-feed/`)                        | `home-feed.sync`, every 30 minutes, until the cutover |
+| The article schedule's minute timer (`schedule.server.ts`)                    | `article.publish-due`, every minute                   |
+
+`discardFile` (a page's or an article's PDF) gets the same treatment. `docs/backend/home-feed.md` and
+`article-editor.md` say how their timers run; both change.
+
+### 6. Time Zones in the Database
+
+Every `timestamp` column (40 of them) becomes `timestamp with time zone`, read as UTC on the way (`USING ... AT TIME
+ZONE 'UTC'`), as the template's migration does. Nothing a visitor sees changes: dates are already shown in
+`APP_TIME_ZONE`. **Why bother:** a database or session set to another zone would otherwise shift every stored time,
+silently. The migration rewrites `feed_article` (the whole archive), so it runs in its own deploy, with a dump first,
+as `update` already takes.
+
+### Alerts by Email
+
+The template sends its alerts (a failed scheduled job, the hourly check's findings, a new kind of error) to a chat
+bot. Here they go by email, the one channel the admin and we already read (the user, 2026-11-14), and nothing in the
+app or the tools sends mail yet. So this part adds it, in parts 2 and 4 where the template has its chat:
+
+- The deploy tool and the error viewer send through one SMTP account, set in `.env` (`ALERT_SMTP_HOST`, `_PORT`,
+  `_USER`, `_PASSWORD`, `ALERT_EMAIL_FROM`, `ALERT_EMAIL_TO`, several addresses allowed). Both are Go, so one small
+  sender each, with Go's own `net/smtp` and STARTTLS; no new service.
+- `deploy/deploy.sh check --test` sends a test mail, as the template's tests the chat.
+- Without the settings, alerts show only in `cron.log` and the status lines, as the template's do without a chat.
+
+## Decided
+
+The user's answers, 2026-11-14:
+
+1. **Off-site backups:** a SeaweedFS bucket on another university VM, and optional: Veeam already backs up the VMs.
+2. **Alerts:** email first. A chat bot is a later option ([README.md](README.md) → Later).
+3. **The repository** is public now and will go private, so the deploy key comes along (part 4).
+4. **Part 6:** yes, now.
+
+## Open Questions
+
+1. Which SMTP server and account send the alerts (the university's mail server?), and to which addresses?
+2. The off-site VM's address, and who creates its bucket and keys.

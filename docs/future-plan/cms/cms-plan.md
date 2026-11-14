@@ -2,7 +2,8 @@
 
 Status, 2026-11-14: editing on the page, the article editor (with the hero's carousel) and the form builder are
 built, committed and not pushed, and so is page metadata (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
-Next is Create/Edit (Part 3). What's left of the Small CMS is under Part 1.
+Next is the template port ([../template-port.md](../template-port.md)), then what's left of the Small CMS (Part 1). The studio (Part 3) comes last, built from the working prototype in
+`../sdk-page-builder` (The Prototype).
 
 ## Goal
 
@@ -117,6 +118,19 @@ metadata isn't edited on the page. The guide is [page-content.md](../../frontend
 
 ## Part 3: Create/Edit
 
+### The Prototype
+
+`../sdk-page-builder` (the project next to this one) is a working studio, built as this part's prototype: chat beside
+a live preview, one Docker box per chat holding the page project and the agent, the DeepSeek Harness (`dsh`) driven
+through its TypeScript SDK, a gateway that adds the model key on the way out so it never enters a box, a commit per
+turn, and a `look` skill that screenshots the page. Its `docs/plan.md` marks what was a shortcut for a local prototype
+(**prototype only**: no auth, SQLite, internet in the boxes) and its `docs/progress.md` what was tried and measured.
+
+Start the studio from it rather than from this plan's first design. Where the two differ, the prototype has been run
+and this plan hasn't: it previews with the box's Vite dev server instead of a build per turn, and its agent is `dsh`
+rather than Pi Durable. Checking the server's access and DeepSeek's work on this repo (Build Order) are the first
+steps of building it, not separate ones before.
+
 ### The Page
 
 `/studio`, admin only. The wrapper runs in the production app and only the iframe comes from the clone. If the agent
@@ -203,7 +217,10 @@ is why the image is prebuilt.
 
 ### Agent Library
 
-**Recommendation, not yet confirmed: Pi Durable, with the exact version pinned.**
+**Superseded by the prototype,** which uses the DeepSeek Harness through `@deepseek-ai/dsh-sdk-client` and dropped Pi
+Durable (The Prototype). The first recommendation, kept for its reasons:
+
+**Pi Durable, with the exact version pinned.**
 
 - It has read, write, edit and bash tools and a built-in DeepSeek provider.
 - It stores runs in SQLite, which fits one long-lived container. Its limits (one process owning storage, no Postgres) only
@@ -227,26 +244,30 @@ agent rather than a few narrow tools.
 
 ## Build Order
 
-1. **Check access:** can the server reach DeepSeek and OpenAI, and push to GitHub?
-2. **Test DeepSeek:** give it one real page task on a throwaway clone. Is the result worth our review time?
-3. **Admin login and admin area.** Done.
-4. **Small CMS:** articles, the hero and forms done; the calendar, the phone book and the inbox left (Part 1).
-5. **Edit mode.** Done, on every page.
-6. **Page metadata management.** Done (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
-7. **Supervisor and sandbox**
-8. **Studio page,** with the page builder and agentic editing's button beside Edit.
-9. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. Written only
+1. **Admin login and admin area.** Done.
+2. **Edit mode.** Done, on every page.
+3. **Page metadata management.** Done (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
+4. **Small CMS:** articles (with general pictures), the hero and forms done; the calendar, the phone book and the
+   inbox next (Part 1), after the template port ([../template-port.md](../template-port.md)).
+5. **The studio, last** (the user, 2026-11-14), starting from the prototype (The Prototype):
+   1. Check access: can the server reach DeepSeek and OpenAI, and push to GitHub (Reference)?
+   2. Test DeepSeek on this repo: one real page task in a box. Is the result worth our review time?
+   3. Supervisor and sandbox.
+   4. The studio page, with the page builder and agentic editing's button beside Edit.
+6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. Written only
    once a first version runs and we've seen its results, its cost and the resources it uses (the user, 2026-11-14).
    Until then the agents run on the first list under What the Agent Can Do.
 
-Steps 1 and 2 are cheap and can change the plan, so they come first.
+`it.hut.ac.ir` has no page here on purpose: it's kept for showing the page builder to people, built live as its first
+demo (the user, 2026-11-14). The admin manual (`admin-manual-guideline/`) is the very last step, once every feature
+is done.
 
 ## Open Questions
 
 1. Can the server reach DeepSeek, OpenAI and GitHub? OpenAI doesn't list Iran as a supported country and the server is
    already behind upstream filtering, so expect a proxy or gateway.
-2. Is DeepSeek's code good enough on this repo?
-3. Pi Durable: confirm the recommendation?
+2. Is DeepSeek's code good enough on this repo? The prototype says yes on a small page project; this repo is larger.
+3. Pi Durable: dropped for the DeepSeek Harness in the prototype. Confirm when building.
 4. What does "workspace" mean? Asked earlier and never settled. The per-request clones may already cover it.
 5. Home page placement: what decides which articles appear there after the crawler goes? Until the cutover, written
    articles are mixed in by date. Recommendation after it: newest per category, plus a pin.
@@ -255,7 +276,7 @@ Steps 1 and 2 are cheap and can change the plan, so they come first.
 8. The menu, the footer and the services catalogue are code. Do they stay code, changed by the agent, or move to the
    store? Recommendation: stay code; they're shared by every page, so a change deserves review.
 9. The scoring table's points and threshold (Decisions) are a first guess, to tune on real requests.
-10. The agents' instructions (Build Order 9): what each tool's prompt says, how agentic editing decides a request
+10. The agents' instructions (Build Order 6): what each tool's prompt says, how agentic editing decides a request
     needs code, and how much of the docs each reads. Decided after the first working version, not before.
 
 ## Risks
@@ -265,7 +286,7 @@ Steps 1 and 2 are cheap and can change the plan, so they come first.
 | Agent PRs too poor to review cheaply        | Test first; our docs and lint rules help                              |
 | Clone escapes or reaches production         | Sandbox settings; supervisor as the only Docker user                  |
 | Malicious instructions on a reference page  | No secrets in the clone, limited internet, PR review                  |
-| Pi Durable API changes                      | Pin the version; keep it behind our own small interface               |
+| Agent library API changes                   | Pin the version; keep it behind our own small interface               |
 | Admin frustrated by waits                   | Keep the last preview visible; show steps; state review time up front |
 | Agent content write over a newer admin edit | Written at submit onto the live document; a copy kept for undo        |
 | A small direct commit breaks the site       | Our checks before the push; one commit per submit; a daily digest     |
