@@ -5,10 +5,18 @@ import { SiteLink } from "#/components/shared/site-link/site-link";
 import { formatNumber } from "#/lib/locale";
 import { departmentDrawings } from "#/lib/university/drawings";
 import { DEPARTMENTS } from "#/lib/university/navigation";
-import type { DepartmentSummary } from "#/orpc/department/contract";
 import { m } from "#/paraglide/messages";
 
 /*===== Department Shelves =====*/
+
+/** A department's figures on its shelf: its fields, how many teach and how many labs it has. */
+export type DepartmentFigures = {
+  slug: string;
+  /** In the editor's order; `key` names the field's drawing. */
+  fields: { key: string; name: string }[];
+  facultyCount: number;
+  labCount: number;
+};
 
 /**
  * The eight departments as an atlas of what is taught: each a ruled row with its number, name and counts at the start
@@ -16,7 +24,7 @@ import { m } from "#/paraglide/messages";
  * vignettes are part of that one link, not links of their own. On a phone the shelf drops under the name, two
  * vignettes to a line.
  */
-export function DepartmentShelves({ summaries }: { summaries: DepartmentSummary[] }) {
+export function DepartmentShelves({ summaries }: { summaries: DepartmentFigures[] }) {
   return (
     <ol className="border-t-2 border-heading">
       {DEPARTMENTS.map((department, index) => {

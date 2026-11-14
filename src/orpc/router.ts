@@ -16,19 +16,7 @@ import {
 } from "#/orpc/article-draft/procedure";
 import { createCaptchaChallengeProcedure } from "#/orpc/captcha/procedure";
 import { submitConsultationProcedure } from "#/orpc/consultation/procedure";
-import {
-  addDepartmentDocumentProcedure,
-  addDepartmentLabFileProcedure,
-  addDepartmentLabProcedure,
-  getDepartmentProcedure,
-  listDepartmentsProcedure,
-  removeDepartmentDocumentProcedure,
-  removeDepartmentLabFileProcedure,
-  removeDepartmentLabProcedure,
-  removeDepartmentTrackProcedure,
-} from "#/orpc/department/procedure";
 import { getPhonebookProcedure } from "#/orpc/directory/procedure";
-import { editFieldProcedure, editFileProcedure } from "#/orpc/edit/procedure";
 import { submitFeedbackProcedure } from "#/orpc/feedback/procedure";
 import {
   closeFormProcedure,
@@ -65,7 +53,6 @@ import { implementer } from "#/orpc/implementer.server";
 import { getLibraryFormsProcedure, getLibrarySectionsProcedure } from "#/orpc/library/procedure";
 import { uploadMediaProcedure } from "#/orpc/media/procedure";
 import { createNoteProcedure, deleteNoteProcedure, listNotesProcedure } from "#/orpc/note/procedure";
-import { getOfficeProcedure, listOfficesProcedure } from "#/orpc/office/procedure";
 import { viewerProcedure } from "#/orpc/session/procedure";
 import { siteOriginProcedure } from "#/orpc/site/procedure";
 import {
@@ -102,21 +89,6 @@ export const router = implementer.router({
   },
   consultation: {
     submit: submitConsultationProcedure,
-  },
-  department: {
-    get: getDepartmentProcedure,
-    list: listDepartmentsProcedure,
-    addLab: addDepartmentLabProcedure,
-    removeLab: removeDepartmentLabProcedure,
-    addDocument: addDepartmentDocumentProcedure,
-    addLabFile: addDepartmentLabFileProcedure,
-    removeDocument: removeDepartmentDocumentProcedure,
-    removeLabFile: removeDepartmentLabFileProcedure,
-    removeTrack: removeDepartmentTrackProcedure,
-  },
-  edit: {
-    field: editFieldProcedure,
-    file: editFileProcedure,
   },
   page: {
     get: getPageProcedure,
@@ -175,10 +147,6 @@ export const router = implementer.router({
     list: listNotesProcedure,
     create: createNoteProcedure,
     delete: deleteNoteProcedure,
-  },
-  office: {
-    get: getOfficeProcedure,
-    list: listOfficesProcedure,
   },
   session: {
     viewer: viewerProcedure,

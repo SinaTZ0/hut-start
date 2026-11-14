@@ -37,7 +37,6 @@ export function useArticleActions({
   const reloadSite = () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: orpc.homeFeed.key() }),
-      queryClient.invalidateQueries({ queryKey: orpc.office.key() }),
       // Publishing or unpublishing can take the article's slide out of the hero's carousel.
       queryClient.invalidateQueries({ queryKey: orpc.heroSlide.key() }),
     ]);

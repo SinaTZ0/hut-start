@@ -570,7 +570,6 @@ export type PageId = (typeof PAGE_LIST)[number]["id"];
 export const PAGES: readonly Page[] = PAGE_LIST;
 
 const BY_ID = new Map<string, Page>(PAGES.map((entry) => [entry.id, entry]));
-const BY_PATH = new Map<string, Page>(PAGES.map((entry) => [entry.path, entry]));
 
 /** A page by its id. Ids are checked when the code is type-checked, so this always finds one. */
 export function page(id: PageId): Page {
@@ -582,11 +581,6 @@ export function page(id: PageId): Page {
 /** The plain path of a page, for links: a typo in the id is a type error rather than a broken link. */
 export function pageHref(id: PageId): string {
   return page(id).path;
-}
-
-/** The page at a plain path, for routes that serve a family by one slug (`/offices/$officeSlug`). */
-export function pageAt(path: string): Page | undefined {
-  return BY_PATH.get(path);
 }
 
 /** A group's pages, in the registry's order. */

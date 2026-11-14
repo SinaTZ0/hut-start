@@ -14,7 +14,6 @@ import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
 import { MEDIA_ACCEPTED_TYPES } from "#/orpc/media/constants";
 import type { Honorific } from "#/orpc/department/constants";
-import type { ChoiceTarget, ListTarget, PhotoTarget, ReferenceTarget, TypedTarget } from "#/orpc/edit/fields";
 import { m } from "#/paraglide/messages";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
 import { addressField, addressName, type EditAddress, useValueWrite } from "./address";
@@ -24,9 +23,8 @@ import { EditableText } from "./editable-text";
 /*===== Editable Values =====*/
 // The controls a page puts around its values. Which control is decided by what the page shows: text on screen is typed
 // in place, and a value with no text of its own opens a small popup. Outside edit mode each is only the value, so
-// visitors get the same page as ever. What a value may hold is declared once, in its field: a page's content schema
-// (`src/lib/content/field.ts`), or a per-table field (`src/orpc/edit/`) on the pages not moved to the store yet. Each
-// control takes either as `target` (`address.ts`); a per-table one also takes its row's `id`.
+// visitors get the same page as ever. What a value may hold is declared once, in its field in the page's content
+// schema (`src/lib/content/field.ts`); each control takes its place in the document as `target` (`address.ts`).
 
 /*------ Saving ------*/
 
@@ -49,7 +47,7 @@ function useSaveField() {
     saved,
     pending: save.isPending,
     clearSaved: () => setSaved(false),
-    commit: (input: { target: EditAddress; id?: string; value: string; index?: number }) => {
+    commit: (input: { target: EditAddress; value: string; index?: number }) => {
       setSaved(false);
       save.mutate(input);
     },
@@ -71,9 +69,7 @@ function SavedTick({ onDone }: { onDone: () => void }) {
 /*===== In Place =====*/
 
 type EditableProps = {
-  target: EditAddress<TypedTarget>;
-  /** The row the value is on, for a per-table target. */
-  id?: string;
+  target: EditAddress;
   value: string | null;
   /** Sits in the text around it with `inline-block`; a block of its own otherwise. */
   className?: string;
@@ -85,7 +81,7 @@ export function Editable(props: EditableProps) {
   return editing ? <EditableField {...props} /> : props.value;
 }
 
-function EditableField({ target, id, value, className }: EditableProps) {
+function EditableField({ target, value, className }: EditableProps) {
   const { saved, pending, clearSaved, commit } = useSaveField();
   const field = addressField(target);
 
@@ -96,7 +92,7 @@ function EditableField({ target, id, value, className }: EditableProps) {
         label={field.label()}
         multiline={field.kind === "text" && field.multiline}
         pending={pending}
-        onCommit={(text) => commit({ target, id, value: text })}
+        onCommit={(text) => commit({ target, value: text })}
       />
       {saved && <SavedTick onDone={clearSaved} />}
     </span>
@@ -108,30 +104,26 @@ function EditableField({ target, id, value, className }: EditableProps) {
 /** One text in a list, typed in place. Emptying it takes it off the list, in Persian; in another language, its translation. */
 export function EditableListItem({
   target,
-  id,
   index,
   value,
   className,
 }: {
-  target: EditAddress<ListTarget>;
-  id?: string;
+  target: EditAddress;
   index: number;
   value: string;
   className?: string;
 }) {
   const editing = useEditing();
-  return editing ? <ListItemField target={target} id={id} index={index} value={value} className={className} /> : value;
+  return editing ? <ListItemField target={target} index={index} value={value} className={className} /> : value;
 }
 
 function ListItemField({
   target,
-  id,
   index,
   value,
   className,
 }: {
-  target: EditAddress<ListTarget>;
-  id?: string;
+  target: EditAddress;
   index: number;
   value: string;
   className?: string;
@@ -144,7 +136,7 @@ function ListItemField({
         value={value}
         label={addressField(target).label()}
         pending={pending}
-        onCommit={(text) => commit({ target, id, index, value: text })}
+        onCommit={(text) => commit({ target, index, value: text })}
       />
       {saved && <SavedTick onDone={clearSaved} />}
     </span>
@@ -155,34 +147,14 @@ function ListItemField({
  * A button that becomes a new text to type at the end of a list. Leaving it empty adds nothing. Only in edit mode and on
  * the Persian page, because a new item needs the text every language falls back to.
  */
-export function AddListItem({
-  target,
-  id,
-  count,
-  className,
-}: {
-  target: EditAddress<ListTarget>;
-  id?: string;
-  count: number;
-  className?: string;
-}) {
+export function AddListItem({ target, count, className }: { target: EditAddress; count: number; className?: string }) {
   const editing = useEditing();
   return editing && getLocale() === baseLocale ? (
-    <AddListItemControl target={target} id={id} count={count} className={className} />
+    <AddListItemControl target={target} count={count} className={className} />
   ) : null;
 }
 
-function AddListItemControl({
-  target,
-  id,
-  count,
-  className,
-}: {
-  target: EditAddress<ListTarget>;
-  id?: string;
-  count: number;
-  className?: string;
-}) {
+function AddListItemControl({ target, count, className }: { target: EditAddress; count: number; className?: string }) {
   const refresh = useRefreshAfterEdit();
   const [adding, setAdding] = useState(false);
   const field = addressField(target);
@@ -211,7 +183,7 @@ function AddListItemControl({
       focusOnMount
       pending={add.isPending}
       className={className}
-      onCommit={(text) => add.mutate({ target, id, index: count, value: text })}
+      onCommit={(text) => add.mutate({ target, index: count, value: text })}
       onLeaveUnchanged={() => setAdding(false)}
     />
   );
@@ -222,38 +194,34 @@ function AddListItemControl({
 
 export function EditablePhone({
   target,
-  id,
   value,
   className,
 }: {
-  target: EditAddress<TypedTarget>;
-  id?: string;
+  target: EditAddress;
   /** The stored digits. */
   value: string | null;
   className?: string;
 }) {
   return (
     <a href={value ? `tel:${value}` : undefined} dir="ltr" className={className}>
-      <Editable target={target} id={id} value={value && formatPhone(value)} className="inline-block" />
+      <Editable target={target} value={value && formatPhone(value)} className="inline-block" />
     </a>
   );
 }
 
 export function EditableEmail({
   target,
-  id,
   value,
   className,
 }: {
-  target: EditAddress<TypedTarget>;
-  id?: string;
+  target: EditAddress;
   value: string | null;
   className?: string;
 }) {
   return (
     <a href={value ? `mailto:${value}` : undefined} dir="ltr" className={className}>
       {/* An address has no spaces to wrap at, and a narrow card has to hold it while it's typed. */}
-      <Editable target={target} id={id} value={value} className="inline-block max-w-full break-all" />
+      <Editable target={target} value={value} className="inline-block max-w-full break-all" />
     </a>
   );
 }
@@ -267,12 +235,10 @@ export function EditableEmail({
 export function EditablePersonName({
   target,
   honorificTarget,
-  id,
   person,
 }: {
-  target: EditAddress<TypedTarget>;
-  honorificTarget: EditAddress<ChoiceTarget>;
-  id?: string;
+  target: EditAddress;
+  honorificTarget: EditAddress;
   person: { honorific: Honorific | null; name: string };
 }) {
   const editing = useEditing();
@@ -280,8 +246,8 @@ export function EditablePersonName({
 
   return (
     <>
-      <EditableChoice target={honorificTarget} id={id} value={person.honorific} className="me-1.5" />
-      <Editable target={target} id={id} value={person.name} className="inline-block" />
+      <EditableChoice target={honorificTarget} value={person.honorific} className="me-1.5" />
+      <Editable target={target} value={person.name} className="inline-block" />
     </>
   );
 }
@@ -294,12 +260,10 @@ export function EditablePersonName({
  */
 export function EditableInPopup({
   target,
-  id,
   value,
   icon: Icon,
 }: {
-  target: EditAddress<TypedTarget>;
-  id?: string;
+  target: EditAddress;
   value: string | null;
   icon: LucideIcon;
 }) {
@@ -310,7 +274,7 @@ export function EditableInPopup({
 
   const saveAndClose = () => {
     const text = input.current?.value.trim() ?? "";
-    if (text !== (value ?? "")) commit({ target, id, value: text });
+    if (text !== (value ?? "")) commit({ target, value: text });
     setOpen(false);
   };
 
@@ -359,20 +323,12 @@ export function EditableInPopup({
  * A button in the corner of a photo while the page is edited, with a popup to upload a new one or take it off. Replacing
  * or removing deletes the old file. Sits in a `relative` frame.
  */
-export function EditablePhoto({
-  target,
-  id,
-  hasPhoto,
-}: {
-  target: EditAddress<PhotoTarget>;
-  id?: string;
-  hasPhoto: boolean;
-}) {
+export function EditablePhoto({ target, hasPhoto }: { target: EditAddress; hasPhoto: boolean }) {
   const editing = useEditing();
-  return editing ? <PhotoControl target={target} id={id} hasPhoto={hasPhoto} /> : null;
+  return editing ? <PhotoControl target={target} hasPhoto={hasPhoto} /> : null;
 }
 
-function PhotoControl({ target, id, hasPhoto }: { target: EditAddress<PhotoTarget>; id?: string; hasPhoto: boolean }) {
+function PhotoControl({ target, hasPhoto }: { target: EditAddress; hasPhoto: boolean }) {
   const { saved, pending, clearSaved, commit } = useSaveField();
   const [open, setOpen] = useState(false);
   const file = useRef<HTMLInputElement>(null);
@@ -380,7 +336,7 @@ function PhotoControl({ target, id, hasPhoto }: { target: EditAddress<PhotoTarge
   const upload = useMutation(
     orpc.media.upload.mutationOptions({
       onSuccess: (media) => {
-        commit({ target, id, value: media.id });
+        commit({ target, value: media.id });
         setOpen(false);
       },
       onError: (error) => {
@@ -419,7 +375,7 @@ function PhotoControl({ target, id, hasPhoto }: { target: EditAddress<PhotoTarge
               size="sm"
               disabled={busy}
               onClick={() => {
-                commit({ target, id, value: "" });
+                commit({ target, value: "" });
                 setOpen(false);
               }}
             >
@@ -452,12 +408,10 @@ function PhotoControl({ target, id, hasPhoto }: { target: EditAddress<PhotoTarge
  */
 export function EditableChoice({
   target,
-  id,
   value,
   className,
 }: {
-  target: EditAddress<ChoiceTarget>;
-  id?: string;
+  target: EditAddress;
   value: string | null;
   className?: string;
 }) {
@@ -469,7 +423,7 @@ export function EditableChoice({
   return editing ? (
     <ChoiceControl
       target={target}
-      id={id}
+
       value={value}
       current={current}
       label={field.label()}
@@ -490,13 +444,11 @@ export function EditableChoice({
  */
 export function EditableReference({
   target,
-  id,
   value,
   options,
   children,
 }: {
-  target: EditAddress<ReferenceTarget>;
-  id?: string;
+  target: EditAddress;
   value: string | null;
   options: { value: string; label: string }[];
   children: string;
@@ -505,7 +457,7 @@ export function EditableReference({
   return editing ? (
     <ChoiceControl
       target={target}
-      id={id}
+
       value={value}
       current={children}
       label={addressField(target).label()}
@@ -518,7 +470,6 @@ export function EditableReference({
 
 function ChoiceControl({
   target,
-  id,
   value,
   current,
   label,
@@ -526,7 +477,6 @@ function ChoiceControl({
   className,
 }: {
   target: EditAddress;
-  id?: string;
   value: string | null;
   current: string | undefined;
   label: string;
@@ -559,7 +509,7 @@ function ChoiceControl({
                 aria-pressed={chosen}
                 className="justify-between"
                 onClick={() => {
-                  if (!chosen) commit({ target, id, value: option.value });
+                  if (!chosen) commit({ target, value: option.value });
                   setOpen(false);
                 }}
               >

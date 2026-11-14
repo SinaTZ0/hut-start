@@ -19,7 +19,6 @@ import { Spinner } from "#/components/primitive/spinner/spinner";
 import { toast } from "#/components/primitive/toast/toast";
 import { describeApiFailure } from "#/lib/api-error";
 import { fileAccept, FILE_MAX_BYTES, type FileFormat, fileFormatNames } from "#/lib/stored-file";
-import type { FileListTarget, FileTarget, ListTarget } from "#/orpc/edit/fields";
 import { m } from "#/paraglide/messages";
 import { baseLocale, getLocale } from "#/paraglide/runtime";
 import { addressField, addressName, type EditAddress, itemAddress, useFileWrite, useValueWrite } from "./address";
@@ -56,16 +55,7 @@ function FileLimits({ formats }: { formats: readonly FileFormat[] }) {
 /*===== Change a File =====*/
 
 /** A row's only file, in edit mode: a button that opens a popup to choose another. Choosing saves at once. */
-export function EditableFile({
-  target,
-  id,
-  label,
-}: {
-  target: EditAddress<FileTarget>;
-  /** The row, for a per-table target. */
-  id?: string;
-  label: string;
-}) {
+export function EditableFile({ target, label }: { target: EditAddress; label: string }) {
   const refresh = useRefreshAfterEdit();
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
@@ -102,7 +92,7 @@ export function EditableFile({
           onChange={(event) => {
             const picked = event.target.files?.[0];
             event.target.value = "";
-            if (picked && !tooBig(picked)) upload.mutate({ target, id, file: picked });
+            if (picked && !tooBig(picked)) upload.mutate({ target, file: picked });
           }}
         />
       </PopoverContent>
@@ -118,17 +108,11 @@ export function EditableFile({
  */
 export function EditableFileItem({
   target,
-  titleTarget,
-  id,
   index,
   title,
   format,
 }: {
-  target: EditAddress<FileListTarget>;
-  /** A per-table target's titles; a stored page's are each file's `title`. */
-  titleTarget?: ListTarget;
-  /** The row, for a per-table target. */
-  id?: string;
+  target: EditAddress;
   index: number;
   title: string;
   format: string;
@@ -151,9 +135,7 @@ export function EditableFileItem({
   const saveTitle = () => {
     const text = titleInput.current?.value.trim() ?? "";
     if (!text || text === title) return setOpen(false);
-    if (typeof target === "string") {
-      if (titleTarget) change.mutate({ target: titleTarget, id, index, value: text });
-    } else change.mutate({ target: itemAddress({ target, index, key: "title" }), value: text });
+    change.mutate({ target: itemAddress({ target, index, key: "title" }), value: text });
     setOpen(false);
   };
 
@@ -194,7 +176,7 @@ export function EditableFileItem({
             variant="destructive"
             size="sm"
             disabled={busy}
-            onClick={() => change.mutate({ target, id, index, value: "" })}
+            onClick={() => change.mutate({ target, index, value: "" })}
           >
             {m.edit_file_remove()}
           </Button>
@@ -208,7 +190,7 @@ export function EditableFileItem({
           onChange={(event) => {
             const picked = event.target.files?.[0];
             event.target.value = "";
-            if (picked && !tooBig(picked)) upload.mutate({ target, id, index, file: picked });
+            if (picked && !tooBig(picked)) upload.mutate({ target, index, file: picked });
           }}
         />
       </PopoverContent>

@@ -20,25 +20,22 @@ import { LinkRow } from "#/components/shared/link-row/link-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { SiteLink } from "#/components/shared/site-link/site-link";
-import { page, pageAt, pageHref, pageText } from "#/lib/pages";
+import { page, pageHref, pagesIn, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { CONTACT } from "#/lib/university/navigation";
 import { formatPhone } from "#/lib/university/phone";
 import { orpc } from "#/orpc/client";
 import { OFFICE_SECTIONS } from "#/orpc/office/constants";
-import type { OfficeSummary } from "#/orpc/office/contract";
 import { m } from "#/paraglide/messages";
 
 /*===== Queries =====*/
-const officesQuery = () => orpc.office.list.queryOptions();
-
-/** The offices whose pages are in the content store: their numbers are in their documents now, not the office table. */
+/** The offices' documents, which hold their numbers. */
 const storedOfficesQuery = () => orpc.page.list.queryOptions({ input: { group: "office" } });
 
 /**
- * What this page reads from an office's document. Each office's page declares its own, so one without these keys
- * keeps the office table's numbers.
+ * What this page reads from an office's document. Each office's page declares its own schema, so one without these
+ * keys is listed without numbers rather than breaking the page.
  */
 const storedContact = z.object({
   contact: z.object({ phone: z.string().nullable(), email: z.string().nullable() }),
@@ -46,11 +43,7 @@ const storedContact = z.object({
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_site-layout/contact")({
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(officesQuery()),
-      context.queryClient.ensureQueryData(storedOfficesQuery()),
-    ]),
+  loader: ({ context }) => context.queryClient.ensureQueryData(storedOfficesQuery()),
   head: (args) => pageMeta({ args, ...pageText("contact") }),
   component: ContactPage,
 });
@@ -87,16 +80,21 @@ const WRITE_TO: { href: string; title: () => string; description: () => string; 
  * office with its own phone and email, under the menu section it belongs to.
  */
 function ContactPage() {
-  const { data: offices } = useSuspenseQuery(officesQuery());
   const { data: stored } = useSuspenseQuery(storedOfficesQuery());
-  // Names and menu sections are the registry's (`src/lib/pages.ts`); an office it doesn't list isn't shown.
-  const listed = offices.flatMap((office) => {
-    const entry = pageAt(`/offices/${office.slug}`);
-    if (!entry) return [];
-    const document = stored.find((one) => one.pageId === entry.id);
-    const contact = document && storedContact.safeParse(document.content).data?.contact;
-    return [{ ...office, ...contact, name: entry.title(), section: entry.section }];
-  });
+  // Names and menu sections are the registry's (`src/lib/pages.ts`), numbers the documents'; by address, as before.
+  const listed = pagesIn("office")
+    .map((entry) => {
+      const document = stored.find((one) => one.pageId === entry.id);
+      const contact = document && storedContact.safeParse(document.content).data?.contact;
+      return {
+        slug: entry.path.slice("/offices/".length),
+        name: entry.title(),
+        section: entry.section,
+        phone: contact?.phone ?? null,
+        email: contact?.email ?? null,
+      };
+    })
+    .toSorted((a, b) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0));
   const sections = OFFICE_SECTIONS.map((section) => ({
     section,
     offices: listed.filter((office) => office.section === section),
@@ -209,7 +207,7 @@ function ContactLines() {
 }
 
 /** An office's name, linking to its page, with its phone and email beside it. */
-function OfficeRow({ office }: { office: Pick<OfficeSummary, "slug" | "name" | "phone" | "email"> }) {
+function OfficeRow({ office }: { office: { slug: string; name: string; phone: string | null; email: string | null } }) {
   return (
     <li className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b py-4">
       <SiteLink href={`/offices/${office.slug}`} className="text-body font-semibold text-heading hover:underline">

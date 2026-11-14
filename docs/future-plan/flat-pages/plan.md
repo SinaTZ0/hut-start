@@ -213,7 +213,10 @@ Simplest first, so each move tests one new thing:
    other seven are copies of EE's slices and schemas, their `initial`s built from their seeds, and the family routes
    `/departments/$departmentSlug` and its labs route are gone. Offices done the same day: the other 21 were generated from one
    template assembled from the moved offices' parts (each office keeps only the parts it has), their documents built
-   from their rows by `seed pages offices`, and `/offices/$officeSlug` is gone.
+   from their rows by `seed pages offices`, and `/offices/$officeSlug` is gone. The department, office and per-table edit
+   procedures went with them (`department.*`, `office.*`, `edit.field`, `edit.file`): `/departments`, `/contact` and
+   `sitemap.xml` read only the documents and the registry. The tables, their seeds and the move scripts stay until the
+   server has run the moves; dropping them is the last step, in a later deploy.
 6. **Section landings** (about, education, research, campus-life), if they turn out to hold content worth editing.
 
 Each move:
