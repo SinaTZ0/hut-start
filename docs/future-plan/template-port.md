@@ -43,6 +43,7 @@ job queue. Three things make them matter more here than in a new project:
 | 4   | Deploy tool: backups       | `8fe81aa` (docs split), `9043d1a`, `44355fe`, `e770082`, `ea50c21`, `81c7154`, `79e1dea` | `tools/deploy/`, `deployment.md`, a new `deploy-tool.md`       |
 | 5   | Background jobs            | `0770be0`                                                                                | pg-boss; media, home feed sync, article schedule               |
 | 6   | Time zones in the database | `9d55ebd` (its migration only)                                                           | Every `timestamp` column becomes `timestamptz`                 |
+| 7   | Watching the site          | none: ours, on the error viewer                                                          | `tools/error-viewer/`, the deploy tool's check, `logging.md`   |
 
 Left for later or out:
 
@@ -106,9 +107,9 @@ In this order, each a commit with its rebuilt `deploy/bin/`:
 7. **A deploy key** (`79e1dea`): the server clones with a read-only key of its own, so the repository can go private
    (the user's plan) without a personal token on the server.
 
-On the server afterwards, by hand: the mail settings, `schedule on`, then `offsite` once the VM's bucket exists, then
-`verify` to see a restore work, and the deploy key before the repository goes private. This replaces the open
-"weekly media backup to cron" item in [README.md](README.md).
+On the server afterwards, from the deploy tool's menu: Email alerts, Schedule on, Off-site backups once the VM's
+bucket exists, then Test a backup to see a restore work, and the deploy key before the repository goes private. This
+replaces the open "weekly media backup to cron" item in [README.md](README.md).
 
 ### 5. Background Jobs
 
@@ -133,28 +134,73 @@ ZONE 'UTC'`), as the template's migration does. Nothing a visitor sees changes: 
 silently. The migration rewrites `feed_article` (the whole archive), so it runs in its own deploy, with a dump first,
 as `update` already takes.
 
+### 7. Watching the Site
+
+The error viewer becomes the site's watcher and the one place alerts are sent from (the user, 2026-11-14). It already
+runs all the time and receives every error and slow request, so it adds what it doesn't see yet and decides when
+something is bad enough to tell someone. Its own part, after 2 and 4, which bring the mail sender and its settings.
+
+What's settled:
+
+- **The error viewer watches and mails;** a separate service would only ask it for the same data.
+- **The deploy tool's hourly check stays, smaller:** the backups, and the error viewer itself, mailing on its own when
+  the viewer is down, so the watcher is watched.
+- **The VM being off can't be seen from inside it.** Optional: a few lines of cron on the off-site VM that ask the
+  site's `/healthz` and mail when it doesn't answer.
+- **One mail per problem,** and one when it's over, never one a minute. A daily summary shows it's alive.
+- **The error viewer's page shows the state:** what's being watched, what's wrong now, and what was sent.
+
+What's checked and when it's severe (the user agreed these, 2026-11-14):
+
+| Decision                 | Value                                                                                               |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| What's checked           | `/healthz` (app, database, image store); disk; error rate; slow requests; backups (the deploy tool) |
+| How often                | `/healthz` each minute; the rest every 5 minutes                                                    |
+| Down                     | `/healthz` failing 3 minutes running                                                                |
+| Too many errors          | More than 10 server errors (5xx) in 10 minutes, or one new kind of error                            |
+| Too slow                 | More than 20 slow requests in 10 minutes (slow is over `LOG_SLOW_REQUEST_MS`, 1 s by default)       |
+| Disk                     | 85% full warns, 95% is severe                                                                       |
+| Severe vs. worth knowing | Severe (down, disk 95%, a failed backup) mails at once; the rest go in the daily summary            |
+| Who gets which           | Severe to everyone in the list; the summary to the first address                                    |
+| Quiet hours              | None: the site is small, and a severe mail at night is the one that matters                         |
+| Where the limits are set | The deploy tool's Email alerts action, beside the addresses, with these as defaults                 |
+
+These are where it starts. After its first week on the live site, compare them with the error viewer's real numbers
+(slow requests and errors per hour) and tune them, so they fire on trouble and not on an ordinary busy morning.
+
 ### Alerts by Email
 
 The template sends its alerts (a failed scheduled job, the hourly check's findings, a new kind of error) to a chat
-bot. Here they go by email, the one channel the admin and we already read (the user, 2026-11-14), and nothing in the
-app or the tools sends mail yet. So this part adds it, in parts 2 and 4 where the template has its chat:
+bot. Here they go by email, the one channel the admin and we already read (the user, 2026-11-14). The university's
+mail server gives the site an account; everything else is ours to build, since nothing here sends mail yet. The
+sender and its settings come in parts 2 and 4, where the template has its chat; what's watched is part 7.
 
-- The deploy tool and the error viewer send through one SMTP account, set in `.env` (`ALERT_SMTP_HOST`, `_PORT`,
-  `_USER`, `_PASSWORD`, `ALERT_EMAIL_FROM`, `ALERT_EMAIL_TO`, several addresses allowed). Both are Go, so one small
-  sender each, with Go's own `net/smtp` and STARTTLS; no new service.
-- `deploy/deploy.sh check --test` sends a test mail, as the template's tests the chat.
-- Without the settings, alerts show only in `cron.log` and the status lines, as the template's do without a chat.
+- **Sending is ours.** The error viewer sends the alerts (part 7), and the deploy tool its own few, over SMTP (Go's
+  `net/smtp`, with STARTTLS or TLS as the server asks), with no mail service in between. **Why the deploy tool too:**
+  its alerts (a failed backup, the error viewer down) matter most when the rest is broken, so they can't go through it.
+- **Set up from the deploy tool, never by editing `.env`.** A menu action, **Email alerts** (`deploy/deploy.sh mail`),
+  asks for the server, port and security, the account and its password, the sender address and the recipients
+  (several allowed), sends a test mail, and saves them only once it arrives (`ALERT_SMTP_*`, `ALERT_EMAIL_FROM`,
+  `ALERT_EMAIL_TO`). Run again, it shows what's set and changes or removes it. Set up offers it, and the status
+  screen shows whether alerts are on. `deploy/deploy.sh mail --test` sends another test mail.
+- **Without it,** alerts show only in `cron.log` and the status lines, as the template's do without a chat.
+
+The off-site bucket is set up the same way, by the template's **Off-site backups** action (`deploy/deploy.sh
+offsite`): it asks for the VM's endpoint, the bucket and the keys, tests them, and only then saves them.
 
 ## Decided
 
 The user's answers, 2026-11-14:
 
 1. **Off-site backups:** a SeaweedFS bucket on another university VM, and optional: Veeam already backs up the VMs.
-2. **Alerts:** email first. A chat bot is a later option ([README.md](README.md) → Later).
+   Its address and keys are entered through the deploy tool's Off-site backups action.
+2. **Alerts:** by email, through an account on the university's mail server; the sending is built here, and the
+   settings are entered through the deploy tool (Alerts by Email). A chat bot is a later option
+   ([README.md](README.md) → Later).
 3. **The repository** is public now and will go private, so the deploy key comes along (part 4).
 4. **Part 6:** yes, now.
 
-## Open Questions
+## Before the Server Steps
 
-1. Which SMTP server and account send the alerts (the university's mail server?), and to which addresses?
-2. The off-site VM's address, and who creates its bucket and keys.
+Nothing blocks building. Before parts 2 and 4 run on the server: the mail account from the university's mail server,
+and, if off-site copies are wanted, the VM with SeaweedFS's S3 gateway and a bucket for the backups.

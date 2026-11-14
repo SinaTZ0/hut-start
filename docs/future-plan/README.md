@@ -47,6 +47,9 @@ the server's step ledger never ran, run `seed departments` and `seed pages offic
 
 ### Later
 
+- **The site sending its own email** (a password reset, telling the admin about a new form answer): a small mailer in
+  the app, on the same university account the alerts use ([template-port.md](template-port.md) → Alerts by Email).
+  Nothing needs it yet.
 - **Alerts to a chat bot:** the deploy tool's and the error viewer's alerts could also go to a Telegram-style bot
   (Telegram, or Bale's bot API), beside the email the template port adds. Optional; the template has the code
   (`ERROR_VIEWER_NOTIFY_URL`).
