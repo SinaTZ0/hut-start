@@ -211,7 +211,9 @@ Simplest first, so each move tests one new thing:
    through `page.list`; adding a curriculum row or a lab file takes its file in the same `page.add`.
 5. **The rest of the offices and departments**, by copying, once 3 and 4 are right. Departments done (2026-11-14): the
    other seven are copies of EE's slices and schemas, their `initial`s built from their seeds, and the family routes
-   `/departments/$departmentSlug` and its labs route are gone.
+   `/departments/$departmentSlug` and its labs route are gone. Offices done the same day: the other 21 were generated from one
+   template assembled from the moved offices' parts (each office keeps only the parts it has), their documents built
+   from their rows by `seed pages offices`, and `/offices/$officeSlug` is gone.
 6. **Section landings** (about, education, research, campus-life), if they turn out to hold content worth editing.
 
 Each move:

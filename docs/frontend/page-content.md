@@ -117,12 +117,13 @@ There's no undo and no history. The database is where page content lives, so its
 
 ## Moving an Office
 
-An office's rows stay in the office tables until every office has moved. Moving one:
+Every office has moved (2026-11-14). Their rows stay in the office tables until a later deploy drops them, after the
+server has run the moves. How one moved:
 
-1. Copy `src/content/office-library.ts` to `src/content/office-<slug>.ts`, shape it to what the office has, and write
+1. Copy the content file of the office closest to it to `src/content/office-<slug>.ts`, shape it to what it has, and write
    its `initial` from the seed (`src/db/pages/offices*.ts`, photos `null`). Add it to `STORED_PAGES`.
-2. Give its registry entry a `description` message (its old lede), and copy `src/routes/offices_library/` to a slice of
-   its own, declared before `/offices/$officeSlug` in `src/routes.ts`.
+2. Give its registry entry a `description` message (its old lede), and copy that office's slice to one of its own,
+   declared in `src/routes.ts`.
 3. Run `pnpm db:seed:pages offices`: `src/db/move-offices.ts` builds the document from the office's rows, keeping their
    ids, photos and «last updated», and checks it against the page's schema. The commit adds a deploy step running the
    same on the server (the `how-update-server` skill).

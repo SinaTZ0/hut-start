@@ -23,6 +23,27 @@ import * as officePresident from "#/content/office-president";
 import * as officePress from "#/content/office-press";
 import * as officeRecruitment from "#/content/office-recruitment";
 import * as officeVpEducation from "#/content/office-vp-education";
+import * as officePublicRelations from "#/content/office-public-relations";
+import * as officeInternational from "#/content/office-international";
+import * as officeShahed from "#/content/office-shahed";
+import * as officeIncubator from "#/content/office-incubator";
+import * as officeAcademicServices from "#/content/office-academic-services";
+import * as officeAlumniAffairs from "#/content/office-alumni-affairs";
+import * as officeSports from "#/content/office-sports";
+import * as officeOnlineLearning from "#/content/office-online-learning";
+import * as officeContinuingEducation from "#/content/office-continuing-education";
+import * as officeVpStudentAffairs from "#/content/office-vp-student-affairs";
+import * as officeVpAdmin from "#/content/office-vp-admin";
+import * as officeResearchAffairs from "#/content/office-research-affairs";
+import * as officeIndustry from "#/content/office-industry";
+import * as officeCentralLab from "#/content/office-central-lab";
+import * as officeWelfare from "#/content/office-welfare";
+import * as officeDorms from "#/content/office-dorms";
+import * as officeDining from "#/content/office-dining";
+import * as officeDiscipline from "#/content/office-discipline";
+import * as officeAssociations from "#/content/office-associations";
+import * as officeClubs from "#/content/office-clubs";
+import * as officeOrganizations from "#/content/office-organizations";
 import * as privacy from "#/content/privacy";
 import type { PageId } from "#/lib/pages";
 
@@ -58,6 +79,27 @@ const STORED_PAGES = {
   "office-press": officePress,
   "office-recruitment": officeRecruitment,
   "office-library": officeLibrary,
+  "office-public-relations": officePublicRelations,
+  "office-international": officeInternational,
+  "office-shahed": officeShahed,
+  "office-incubator": officeIncubator,
+  "office-academic-services": officeAcademicServices,
+  "office-alumni-affairs": officeAlumniAffairs,
+  "office-sports": officeSports,
+  "office-online-learning": officeOnlineLearning,
+  "office-continuing-education": officeContinuingEducation,
+  "office-vp-student-affairs": officeVpStudentAffairs,
+  "office-vp-admin": officeVpAdmin,
+  "office-research-affairs": officeResearchAffairs,
+  "office-industry": officeIndustry,
+  "office-central-lab": officeCentralLab,
+  "office-welfare": officeWelfare,
+  "office-dorms": officeDorms,
+  "office-dining": officeDining,
+  "office-discipline": officeDiscipline,
+  "office-associations": officeAssociations,
+  "office-clubs": officeClubs,
+  "office-organizations": officeOrganizations,
 } satisfies Partial<Record<PageId, PageContent>>;
 
 /** The page's content declaration, or nothing for a page whose content isn't stored (or an id that isn't a page). */

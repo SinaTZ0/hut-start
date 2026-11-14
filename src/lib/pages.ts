@@ -88,8 +88,8 @@ function officePage<const Slug extends string>({
 }: {
   slug: Slug;
   title: () => string;
-  /** An office in the content store has its own; the others' is still their lede in the office tables. */
-  description?: () => string;
+  /** Copied from its lede when it moved to the content store; editing the lede leaves it alone. */
+  description: () => string;
   section: SectionId;
   purpose: string;
 }): Page & { id: `office-${Slug}` } {
@@ -242,30 +242,35 @@ const PAGE_LIST = [
   }),
   officePage({
     slug: "public-relations",
+    description: m.office_description_public_relations,
     title: m.office_name_public_relations,
     section: "about",
     purpose: "Public relations: the university's news desk and how to reach it.",
   }),
   officePage({
     slug: "international",
+    description: m.office_description_international,
     title: m.office_name_international,
     section: "about",
     purpose: "International scientific cooperation: exchanges, partner universities and international students.",
   }),
   officePage({
     slug: "shahed",
+    description: m.office_description_shahed,
     title: m.office_name_shahed,
     section: "campus-life",
     purpose: "Affairs of Shahed and Isargar students: their rights, services and the office that serves them.",
   }),
   officePage({
     slug: "incubator",
+    description: m.office_description_incubator,
     title: m.office_name_incubator,
     section: "research",
     purpose: "The incubator: support for student and faculty startups and how to apply.",
   }),
   officePage({
     slug: "academic-services",
+    description: m.office_description_academic_services,
     title: m.office_name_academic_services,
     section: "education",
     purpose: "Academic services: registration, transcripts, certificates and the rules behind them.",
@@ -279,24 +284,28 @@ const PAGE_LIST = [
   }),
   officePage({
     slug: "alumni-affairs",
+    description: m.office_description_alumni_affairs,
     title: m.office_name_alumni_affairs,
     section: "education",
     purpose: "Admissions and alumni: enrolling new students and serving graduates.",
   }),
   officePage({
     slug: "sports",
+    description: m.office_description_sports,
     title: m.office_name_sports,
     section: "campus-life",
     purpose: "Physical education: sports facilities, teams and classes.",
   }),
   officePage({
     slug: "online-learning",
+    description: m.office_description_online_learning,
     title: m.office_name_online_learning,
     section: "education",
     purpose: "Online learning: the virtual classroom systems and help using them.",
   }),
   officePage({
     slug: "continuing-education",
+    description: m.office_description_continuing_education,
     title: m.office_name_continuing_education,
     section: "education",
     purpose: "Continuing education: open and short courses for the public.",
@@ -310,18 +319,21 @@ const PAGE_LIST = [
   }),
   officePage({
     slug: "vp-student-affairs",
+    description: m.office_description_vp_student_affairs,
     title: m.office_name_vp_student_affairs,
     section: "campus-life",
     purpose: "The vice-presidency for student and cultural affairs: who runs it, what it oversees, its forms.",
   }),
   officePage({
     slug: "vp-admin",
+    description: m.office_description_vp_admin,
     title: m.office_name_vp_admin,
     section: "about",
     purpose: "The vice-presidency for administration and finance: who runs it, what it oversees, its forms.",
   }),
   officePage({
     slug: "research-affairs",
+    description: m.office_description_research_affairs,
     title: m.office_name_research_affairs,
     section: "research",
     purpose: "Research affairs: grants, research contracts and the forms researchers need.",
@@ -349,54 +361,63 @@ const PAGE_LIST = [
   }),
   officePage({
     slug: "industry",
+    description: m.office_description_industry,
     title: m.office_name_industry,
     section: "research",
     purpose: "Industry liaison and applied research: industry projects and working with companies.",
   }),
   officePage({
     slug: "central-lab",
+    description: m.office_description_central_lab,
     title: m.office_name_central_lab,
     section: "research",
     purpose: "The central laboratory: its instruments, its tests and how to book them.",
   }),
   officePage({
     slug: "welfare",
+    description: m.office_description_welfare,
     title: m.office_name_welfare,
     section: "campus-life",
     purpose: "Student welfare: loans, insurance and the other services for students.",
   }),
   officePage({
     slug: "dorms",
+    description: m.office_description_dorms,
     title: m.office_name_dorms,
     section: "campus-life",
     purpose: "Student housing: the dormitories, how to get a room and the rules.",
   }),
   officePage({
     slug: "dining",
+    description: m.office_description_dining,
     title: m.office_name_dining,
     section: "campus-life",
     purpose: "The dining office: the self-service restaurant, meal booking and the menu.",
   }),
   officePage({
     slug: "discipline",
+    description: m.office_description_discipline,
     title: m.office_name_discipline,
     section: "campus-life",
     purpose: "The disciplinary council: its rules and how a case is handled.",
   }),
   officePage({
     slug: "associations",
+    description: m.office_description_associations,
     title: m.office_name_associations,
     section: "campus-life",
     purpose: "Scientific associations: the students' subject societies and how to join one.",
   }),
   officePage({
     slug: "clubs",
+    description: m.office_description_clubs,
     title: m.office_name_clubs,
     section: "campus-life",
     purpose: "Cultural clubs: the students' arts and culture groups and how to join one.",
   }),
   officePage({
     slug: "organizations",
+    description: m.office_description_organizations,
     title: m.office_name_organizations,
     section: "campus-life",
     purpose: "Student organisations: the registered student bodies and their activities.",
