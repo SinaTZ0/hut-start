@@ -1,14 +1,9 @@
 import type { Database } from "#/db/client.server";
+import { FIRST_FILE_TITLE } from "#/lib/content/field";
 import { createLogger } from "#/lib/logger.server";
 import { discardFile, type StoredFile, storeFile } from "#/lib/stored-file.server";
 import type { FileFormat } from "#/lib/stored-file";
-import {
-  type Degree,
-  DEPARTMENT_SLUG_PATTERN,
-  DOCUMENT_FORMATS,
-  FIRST_FILE_TITLE,
-  LAB_FILE_FORMATS,
-} from "#/orpc/department/constants";
+import { type Degree, DEPARTMENT_SLUG_PATTERN, DOCUMENT_FORMATS, LAB_FILE_FORMATS } from "#/orpc/department/constants";
 import type { Department, DepartmentSummary } from "#/orpc/department/contract";
 import { DEPARTMENT_EDIT_FIELDS } from "#/orpc/department/edit-fields";
 import { toDepartmentSummary, toPublicDepartment } from "#/orpc/department/mapper";

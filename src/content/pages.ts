@@ -1,5 +1,7 @@
 import type { z } from "zod";
 
+import * as departmentEe from "#/content/department-ee";
+import * as departmentEeLabs from "#/content/department-ee-labs";
 import * as newStudents from "#/content/new-students";
 import * as officeGraduate from "#/content/office-graduate";
 import * as officeLibrary from "#/content/office-library";
@@ -20,6 +22,8 @@ export type PageContent = { schema: z.ZodType; initial: unknown };
 const STORED_PAGES = {
   privacy,
   "new-students": newStudents,
+  "department-ee": departmentEe,
+  "department-ee-labs": departmentEeLabs,
   "office-president": officePresident,
   "office-vp-education": officeVpEducation,
   "office-graduate": officeGraduate,

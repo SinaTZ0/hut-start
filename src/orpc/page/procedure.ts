@@ -56,7 +56,9 @@ export const setPageValueProcedure = base.page.set
     if (error) throw error;
   });
 
+// Limited as uploads are, since a row can come with its file.
 export const addPageRowProcedure = base.page.add
+  .use(rateLimitMiddleware(FILE_UPLOAD_RATE_LIMIT))
   .use(requireRoleMiddleware("admin"))
   .use(provideDbMiddleware)
   .handler(async ({ context, input, errors }) => {

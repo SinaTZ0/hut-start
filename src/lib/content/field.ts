@@ -81,6 +81,9 @@ export const NAME_MAX_LENGTH = 120;
 /** A file's title in a list, which is a button's label. */
 export const FILE_TITLE_MAX_LENGTH = 80;
 
+/** What a row's first file is called when it's added with the row: an admin named the row, and can rename this. */
+export const FIRST_FILE_TITLE = { fa: "دریافت", en: "Download" };
+
 /** The title before a name. The labels are their own messages because a name's message may not show it («Dr» only in English). */
 export const HONORIFIC_OPTIONS = [
   { value: "doctor", label: m.edit_honorific_doctor },

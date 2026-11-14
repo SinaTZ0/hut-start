@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { storedPage, storedPageIds, type PageContent } from "#/content/pages";
 import type { Database } from "#/db/client.server";
-import { type ContentField, FILE_TITLE_MAX_LENGTH, type Parsed } from "#/lib/content/field";
+import { type ContentField, FILE_TITLE_MAX_LENGTH, FIRST_FILE_TITLE, type Parsed } from "#/lib/content/field";
 import {
   blankValue,
   describePath,
@@ -330,10 +330,13 @@ export async function setPageValue({
 
 /**
  * Adds a row at the end of a list the page lets admins add to, with the values typed for it. Texts are Persian, the
- * text every language falls back to; the rest of the row starts empty.
+ * text every language falls back to; the rest of the row starts empty. A row with one file, or one list of files, can
+ * come with its file: uploaded first, as `putPageFile` does, and deleted again if the row isn't added.
  *
  * @param values By the row's keys. Only texts, values and choices can be given.
+ * @param file Fills the row's file, or starts its list of files with this one, titled `FIRST_FILE_TITLE`.
  * @returns The new row's id on success.
+ * @throws When the bucket or the database fails.
  */
 export async function addPageRow({
   db,
@@ -342,6 +345,7 @@ export async function addPageRow({
   page: pageId,
   path,
   values,
+  file,
 }: {
   db: Database;
   userId: string;
@@ -349,6 +353,7 @@ export async function addPageRow({
   page: string;
   path: string;
   values: Record<string, string>;
+  file?: File;
 }): Promise<PageEditResult & { id?: string }> {
   const target = findTarget({ pageId, path });
   if (target.kind !== "ok") return target;
@@ -362,8 +367,11 @@ export async function addPageRow({
   const id = randomUUID();
   const row: Record<string, unknown> = { id };
   for (const key of Object.keys(values)) if (!Object.hasOwn(shape, key) || key === "id") return refused();
+  const fileParts = Object.entries(shape).filter(([, part]) => ["file", "fileList"].includes(part.field?.kind ?? ""));
+  const filePart = fileParts.length === 1 ? fileParts[0] : undefined;
+  if (file && (!filePart || Object.hasOwn(values, filePart[0]))) return refused();
   for (const [key, part] of Object.entries(shape)) {
-    if (key === "id") continue;
+    if (key === "id" || (file && key === filePart?.[0])) continue;
     const typed = values[key];
     if (typed === undefined || typed.trim() === "") {
       const blank = blankValue(part);
@@ -378,12 +386,24 @@ export async function addPageRow({
     row[key] = field.kind === "text" ? { [baseLocale]: parsed.value } : parsed.value;
   }
 
+  /*------ Its file ------*/
+  let stored: string | undefined;
+  if (file && filePart) {
+    const [key, part] = filePart;
+    const field = part.field as Extract<ContentField, { kind: "file" | "fileList" }>;
+    const kept = await storeFile({ file, formats: field.formats });
+    if (kept.kind === "invalid") return kept;
+    stored = kept.key;
+    const placed = { url: kept.key, format: kept.format };
+    row[key] = field.kind === "file" ? placed : [{ title: FIRST_FILE_TITLE, ...placed }];
+  }
+
   const result = await writePage({
     db,
     userId,
     pageId,
     page,
-    what: { path, added: id },
+    what: { path, added: id, ...(stored && { file: stored }) },
     change: (document) => {
       const slot = locate({ document, segments });
       const items = slot && slotValue(slot);
@@ -391,7 +411,12 @@ export async function addPageRow({
       items.push(row);
       return OK;
     },
+  }).catch(async (error: unknown) => {
+    if (stored) await discardFile(stored);
+    throw error;
   });
+
+  if (result.kind !== "success" && stored) await discardFile(stored);
   return result.kind === "success" ? { ...result, id } : result;
 }
 

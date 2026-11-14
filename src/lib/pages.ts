@@ -39,12 +39,18 @@ function departmentPages<const Slug extends string>({
   subject,
   title,
   short,
+  description,
+  labsDescription,
 }: {
   slug: Slug;
   /** The department's subject in English, for `purpose`. */
   subject: string;
   title: () => string;
   short: () => string;
+  /** A department in the content store has its own; the others' is still their lede in the department tables. */
+  description?: () => string;
+  /** As `description`, for the labs page; the others' is still the first paragraph of their labs introduction. */
+  labsDescription?: () => string;
 }): [Page & { id: `department-${Slug}` }, Page & { id: `department-${Slug}-labs` }] {
   const path = `/departments/${slug}`;
   return [
@@ -55,6 +61,7 @@ function departmentPages<const Slug extends string>({
       purpose: `The ${subject} department: who runs and teaches in it, its fields and tracks, its labs and its curriculum files.`,
       title,
       short,
+      description,
       section: "education",
       sitemap: true,
     },
@@ -64,6 +71,7 @@ function departmentPages<const Slug extends string>({
       group: "department-labs",
       purpose: `The ${subject} department's labs: what each is for, its equipment, its supervisors and experts, its files.`,
       title: () => m.labs_title({ name: title() }),
+      description: labsDescription,
       section: "research",
       sitemap: true,
     },
@@ -163,6 +171,8 @@ const PAGE_LIST = [
     subject: "Electrical Engineering",
     title: m.site_dept_ee,
     short: m.site_dept_ee_short,
+    description: m.department_description_ee,
+    labsDescription: m.labs_description_ee,
   }),
   ...departmentPages({
     slug: "ce",

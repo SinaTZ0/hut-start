@@ -25,6 +25,8 @@ const addPageRowInputSchema = z.strictObject({
   path,
   /** The new row's texts, values and choices, by key. */
   values: z.record(z.string().max(100), z.string()),
+  /** The new row's file, for a row with one file or one list of files. */
+  file: z.file().optional(),
 });
 
 const removePageItemInputSchema = z.strictObject({ page: pageId, path });

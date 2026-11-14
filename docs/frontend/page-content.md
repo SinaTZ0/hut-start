@@ -101,12 +101,12 @@ The procedures are in `src/orpc/page/`, all admin only except the three reads: `
 offices' numbers). A page reading another's document checks the part it reads with its own small zod schema, since that
 page may differ from its siblings.
 
-| Procedure     | Does                                                                                         |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| `page.set`    | Changes one value: a text in the admin's language, a value, a choice, a photo, a list's text |
-| `page.add`    | Adds a row to a `rows` list declared with `add`, from typed texts, values and choices        |
-| `page.remove` | Takes a row off a `rows` list declared with `remove`, or a text or file off its list         |
-| `page.file`   | Puts a file in a `file`'s place or a `fileList`, replacing or adding one                     |
+| Procedure     | Does                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page.set`    | Changes one value: a text in the admin's language, a value, a choice, a photo, a list's text                                                                                                |
+| `page.add`    | Adds a row to a `rows` list declared with `add`, from typed texts, values and choices, and its file when the row has one file or one list of files (a list starts with it, titled «دریافت») |
+| `page.remove` | Takes a row off a `rows` list declared with `remove`, or a text or file off its list                                                                                                        |
+| `page.file`   | Puts a file in a `file`'s place or a `fileList`, replacing or adding one                                                                                                                    |
 
 Each one locks the page's row, changes a copy of the document, checks the whole copy against the schema, and saves it.
 Anything that fails rolls the whole write back. It then compares the old document with the new one: photos newly used
@@ -136,3 +136,26 @@ category its route names, through `homeFeed.latest`) and former presidents, each
 `/offices/vp-education` adds numbered duties and a card list; `/offices/graduate` adds notes, beside its notices or
 under their own title when there are none; `/offices/press` adds a shelf of books, each cover a photo edited in place;
 `/offices/recruitment` puts duties, notes and files together, with no part of its own.
+
+## Moving a Department
+
+A department is two pages with a document each: `src/content/department-<slug>.ts` (its heading, intro, timeline,
+figures, head, people, fields with their tracks, curriculum rows) and `department-<slug>-labs.ts` (the labs page's
+headings, its labs and its files). People live in the department's document, each with an optional `lab: { role, note }`
+for their part on the labs page; the labs page reads them from there, and the department page reads the labs' names
+from the labs page's document. An edit names the document it writes, wherever it's made: renaming a lab on the
+department page writes the labs page's document. The head is a `reference` to a member, and the department's schema
+checks it's one of the faculty, as it checks only faculty hold a rank.
+
+1. Copy `src/content/department-ee.ts` and `department-ee-labs.ts`, and write their `initial`s from the seed
+   (`src/db/departments/<slug>.ts` and its entry in `labs.ts`, photos `null`, file links as the seed has them). Add
+   both to `STORED_PAGES`.
+2. Give the registry's `departmentPages` call a `description` (the old lede) and a `labsDescription` (the labs
+   introduction's first paragraph), and copy `src/routes/departments_ee/` and `departments_ee_labs/` to slices of their
+   own, declared before `/departments/$departmentSlug` in `src/routes.ts`.
+3. Run `pnpm db:seed:departments <slug>`: after copying files still on the old sites into storage, it builds both
+   documents from the department's rows (`src/db/move-departments.ts`), keeping their ids, photos, stored files and
+   «last updated». The commit adds a deploy step running `seed departments` on the server.
+
+`/departments` reads a moved department's fields, faculty count and lab count from its documents through `page.list`;
+the others still come from the department tables.

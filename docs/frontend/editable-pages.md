@@ -63,7 +63,9 @@ writes, and moves the page's «last updated». Text changes the language the adm
 Each write logs the user, the target and the old and new values, which is how a mistake gets restored until there's an
 undo.
 
-Adding or removing a row isn't part of this write. It stays with its feature, as `department.addLab` does.
+Adding or removing a row isn't part of this write. On the pages not moved yet it stays with its feature, as
+`department.addLab` does; on a moved page it's `page.add` and `page.remove`, which can also take the new row's file
+([page-content.md](page-content.md)), as EE's curriculum rows and lab files do.
 
 A file can't travel in that write, so `edit.file` takes it, with the same lock, «last updated» and log. Storing it is in
 [media.md](../backend/media.md#files). In a list of files, `edit.field` with an empty value takes one off by its place.

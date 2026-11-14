@@ -171,16 +171,18 @@ All eight departments' seeds convert to documents that fit (`.tmp-claude/flat-pa
 ### Left for step 3
 
 - **`page.list`**, for pages that list others (`/departments`, `/contact`). Built with the library (2026-11-14):
-  `/contact` uses it; `/departments` will when the first department moves.
-- **Adding a row with a file in one step** (a curriculum row, a labs file). `page.add` takes texts, values and choices
-  only; it gains a file when the department pages need it.
-- **An add-row and a remove-row control** for the page. The server has had `page.add` and `page.remove` since step 2,
-  but no page offers them yet: rows (steps, staff, questions) are only edited, not added or taken off.
+  `/contact` uses it, and `/departments` for the moved departments' figures.
+- **Adding a row with a file in one step** (a curriculum row, a labs file). Built with EE: `page.add` takes the row's
+  file, uploaded first and deleted again if the row isn't added.
+- **An add-row and a remove-row control** for the page. EE's pages add and remove labs, curriculum rows and lab files
+  through `page.add` and `page.remove`, with the department pages' own buttons. The offices' rows (steps, staff,
+  questions) are still only edited, not added or taken off: a shared control waits for a page that needs one.
 - **Moving today's tables** into documents on the server, with a deploy step that keeps row ids, photos and uploaded
   files. Offices: built (`src/db/move-offices.ts`, run by `seed pages offices`); it builds every part an office can
   have and keeps the ones the page's schema declares, refusing an office with something its page has no place for.
   Every part the offices have is in, the press's covers last (a card list with pictures becomes a shelf).
-  Departments: still to build, with EE.
+  Departments: built with EE (`src/db/move-departments.ts`, run by `seed departments`); a department's two documents
+  are built together.
   Then the `department*` and `office*` tables, and the office seeds, are dropped in a later deploy; from then on a fresh
   database gets each page's `initial`, whose photos are `null`.
 
@@ -203,7 +205,10 @@ Simplest first, so each move tests one new thing:
    when there are none) beside files and notices together. Then the press, adding shelves (a card list whose entries
    have pictures: books, each cover a photo edited in place, and its link in a popup). Then the recruitment board,
    which needed no new part: its duties, notes and files are copies of the vice-presidency's and the graduate office's.
-4. **The EE department, and its labs page**: members, curriculum, files, the families' index.
+4. **The EE department, and its labs page**: members, curriculum, files, the families' index. Done (2026-11-14): two
+   documents, people in the department's (each with their part on the labs page), labs and lab files in the labs
+   page's; headings, the department's lede and the labs introduction are content; `/departments` reads EE's figures
+   through `page.list`; adding a curriculum row or a lab file takes its file in the same `page.add`.
 5. **The rest of the offices and departments**, by copying, once 3 and 4 are right.
 6. **Section landings** (about, education, research, campus-life), if they turn out to hold content worth editing.
 

@@ -1940,5 +1940,17 @@
   "content_label_shelves": "Shelves",
   "content_label_books": "Books",
   "office_description_press": "The university's books, written and translated, in engineering, the sciences and management, and how to publish one with it.",
-  "office_description_recruitment": "Calls for faculty, the review of applicants' academic and general standing, and faculty hiring and tenure."
+  "office_description_recruitment": "Calls for faculty, the review of applicants' academic and general standing, and faculty hiring and tenure.",
+  "content_label_section_lede": "Summary under the section heading",
+  "content_label_members": "Members",
+  "content_label_milestones": "Milestones",
+  "content_label_milestone": "Milestone",
+  "content_label_fields": "Fields",
+  "content_label_tracks": "Tracks",
+  "content_label_curriculum": "Curriculum rows",
+  "content_label_degree": "Degree",
+  "content_label_labs": "Labs",
+  "content_label_lab_files": "Lab files",
+  "department_description_ee": "The study and use of electricity, electronics and electromagnetism, from nanoscale devices and integrated circuits to electric machines and power grids.",
+  "labs_description_ee": "The department's labs opened in 2006 to support teaching. With standard, precise equipment they cover electrical engineering's research and lab work, and are ready for every lab course the department teaches."
 }

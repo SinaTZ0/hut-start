@@ -15,6 +15,10 @@ src/db/seed-pages.ts
 src/content/office-*
 src/db/move-offices.ts
 
+# A department moved to the content store: its two documents are built from its rows on the server (`seed departments`).
+src/content/department-*
+src/db/move-departments.ts
+
 # How the home feed reads and cleans an article before storing it: stored articles keep the old result.
 src/orpc/home-feed/parse.server.ts
 src/orpc/home-feed/validation.ts

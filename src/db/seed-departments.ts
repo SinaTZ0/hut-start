@@ -21,6 +21,7 @@ import {
   departmentTrack,
 } from "#/db/schema";
 import type { CurriculumFile, DepartmentMilestone } from "#/db/schema";
+import { FIRST_FILE_TITLE } from "#/lib/content/field";
 import type { LocalizedText } from "#/lib/localized-text";
 import { normalizePersianText } from "#/lib/persian-text";
 import {
@@ -28,12 +29,14 @@ import {
   type Degree,
   DOCUMENT_FORMATS,
   type DocumentFormat,
-  FIRST_FILE_TITLE,
   type Honorific,
   LAB_FILE_FORMATS,
   type MemberKind,
 } from "#/orpc/department/constants";
+import { storedPage } from "#/content/pages";
+import { clearDepartmentDocuments, moveDepartments } from "#/db/move-departments";
 import { copyFile, formatInUrl, uploadPhoto, systemUser } from "#/db/seed-media";
+import { contentAssets } from "#/orpc/page/mapper";
 import { discardFile, isStoredFile } from "#/lib/stored-file.server";
 import { attachMedia, deleteMedia } from "#/orpc/media/service";
 
@@ -47,6 +50,9 @@ import { attachMedia, deleteMedia } from "#/orpc/media/service";
 //
 // Either way, its files still linked on the old sites are then copied into the app's storage, leaving everything else
 // alone. One that can't be copied stays a link and is listed at the end, and the next run tries it again.
+//
+// A department whose pages have moved to the content store then gets its two documents built from its rows
+// (`src/db/move-departments.ts`), the first time this runs after the move; `--replace` deletes them with the rows.
 
 /*===== Types =====*/
 export type DepartmentSeed = {
@@ -234,6 +240,12 @@ async function moveFiles(departmentId: string): Promise<{ moved: number; failed:
 /*===== Remove =====*/
 /** Deletes a department, its rows (cascade) and then its photos and stored files. */
 async function removeDepartment({ slug }: { slug: string }): Promise<void> {
+  // Its moved pages' documents go too, with what was uploaded to them since the move.
+  const documents = await clearDepartmentDocuments({ db, slug });
+  const fromDocuments = documents.flatMap(({ pageId, content }) => {
+    const schema = storedPage(pageId)?.schema;
+    return schema ? [contentAssets({ schema, content })] : [];
+  });
   const [record] = await db.select({ id: department.id }).from(department).where(eq(department.slug, slug));
   if (!record) return;
 
@@ -245,8 +257,16 @@ async function removeDepartment({ slug }: { slug: string }): Promise<void> {
   const labFiles = await db.select().from(departmentLabFile).where(eq(departmentLabFile.departmentId, record.id));
   await db.delete(department).where(eq(department.id, record.id));
 
-  for (const { id } of photos) if (id) await deleteMedia({ db, mediaId: id });
-  for (const { url } of [...rows.flatMap((row) => row.files), ...labFiles]) await discardFile(url);
+  const mediaIds = new Set([
+    ...photos.flatMap(({ id }) => (id ? [id] : [])),
+    ...fromDocuments.flatMap((assets) => [...assets.mediaIds]),
+  ]);
+  const files = new Set([
+    ...[...rows.flatMap((row) => row.files), ...labFiles].map(({ url }) => url),
+    ...fromDocuments.flatMap((assets) => [...assets.files]),
+  ]);
+  for (const mediaId of mediaIds) await deleteMedia({ db, mediaId });
+  for (const url of files) await discardFile(url);
 }
 
 /*===== Insert =====*/
@@ -401,6 +421,11 @@ for (const seed of DEPARTMENTS) {
   const { moved, failed } = await moveFiles(record.id);
   notMoved.push(...failed);
   if (moved > 0) console.info(`Moved ${moved} files of ${seed.slug} into storage.`);
+
+  // After the files, so the documents name the stored copies.
+  for (const slug of await moveDepartments({ db, only: [seed.slug] })) {
+    console.info(`Moved ${slug} to the content store.`);
+  }
 }
 
 if (notMoved.length > 0) {
