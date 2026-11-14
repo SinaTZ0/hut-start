@@ -1093,6 +1093,72 @@
   "new_students_title": "New students",
   "new_students_lede": "Welcome to Hamedan University of Technology. Enrolment, housing, loans and meals, your classes, and the newest notices for new students, all in one place.",
   "page_meta_error_image_unusable": "This image can't be used any more. Choose it again.",
+  "admin_sidebar_group_site": "Site",
+  "admin_sidebar_pages": "Page names",
+  "page_meta_admin_title": "Page names and search text",
+  "page_meta_admin_lede": "What each page is called in the menu, the breadcrumbs and the site map, and the title and description that search engines and link previews show. A value left empty is the site's default.",
+  "page_meta_group_home": "Home page",
+  "page_meta_group_section": "Menu sections",
+  "page_meta_group_department": "Departments",
+  "page_meta_group_department_labs": "Department labs",
+  "page_meta_group_office": "Offices",
+  "page_meta_group_standalone": "Other pages",
+  "page_meta_group_app": "Lists and tools",
+  "page_meta_col_page": "Page",
+  "page_meta_col_search": "In search results",
+  "page_meta_col_state": "Status",
+  "page_meta_state_changed": "Changed",
+  "page_meta_warn_title_long": "Long title",
+  "page_meta_warn_description_long": "Long description",
+  "page_meta_warn_no_description": "No description",
+  "page_meta_warn_duplicate": "Repeated title",
+  "page_meta_back": "All pages",
+  "page_meta_open_page": "View page",
+  "page_meta_form_title": "{name}: name and search text",
+  "page_meta_form_lede": "What you save here replaces the default across the site. Leave a box empty to keep the default.",
+  "page_meta_home_title": "The home page's title is the university's name, and isn't changed here.",
+  "page_meta_field_name": "Page name",
+  "page_meta_field_name_hint": "In the menu, the footer, the breadcrumbs and the site map. Also the search title, unless you write one of its own.",
+  "page_meta_field_search_title": "Search title",
+  "page_meta_field_search_title_hint": "Only in search results, the browser tab and link previews, for when the name alone says too little.",
+  "page_meta_field_description": "Description",
+  "page_meta_field_description_hint": "A sentence or two under the title in search results and link previews.",
+  "page_meta_field_image": "Preview image",
+  "page_meta_field_image_hint": "The picture Telegram, WhatsApp and other apps show with a link to this page. 1200 × 630 looks best.",
+  "page_meta_field_image_alt": "Image description",
+  "page_meta_field_image_alt_hint": "For someone who can't see the image. The page's name if left empty.",
+  "page_meta_image_default": "The site's default image",
+  "page_meta_image_upload": "Upload an image",
+  "page_meta_image_replace": "Another image",
+  "page_meta_image_failed": "The image didn't upload.",
+  "page_meta_reset": "Back to the default",
+  "page_meta_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countText = count: number",
+        "input shown",
+        "local shownText = shown: number"
+      ],
+      "match": {
+        "": "{countText} of {shownText}"
+      }
+    }
+  ],
+  "page_meta_cut_off": [
+    {
+      "declarations": ["input shown", "local shownText = shown: number"],
+      "match": {
+        "": "Past {shownText} characters it's usually cut off."
+      }
+    }
+  ],
+  "page_meta_preview_link": "As a shared link",
+  "page_meta_preview_language": "Preview language",
+  "page_meta_save": "Save",
+  "page_meta_saved": "Saved. The site shows it from now on.",
+  "page_meta_save_failed": "Couldn't save.",
+  "page_meta_unsaved": "Changes not saved yet.",
   "edit_required": "This can't be empty.",
   "edit_persian_first": "Write this in Persian first.",
   "department_edit_student_count": "Enter a whole number of students.",

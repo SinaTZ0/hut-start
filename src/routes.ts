@@ -123,6 +123,8 @@ export const routes = rootRoute("__root.tsx", [
     route("/admin/forms", "admin_forms/admin-forms.tsx"),
     route("/admin/forms/$formId", "admin_forms_formId/admin-forms-form-id.tsx"),
     route("/admin/forms/$formId/results", "admin_forms_formId_results/admin-forms-form-id-results.tsx"),
+    route("/admin/pages", "admin_pages/admin-pages.tsx"),
+    route("/admin/pages/$pageId", "admin_pages_pageId/admin-pages-page-id.tsx"),
     ...designStudies("admin"),
   ]),
 

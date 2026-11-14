@@ -5,10 +5,10 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 
 ## Plans
 
-| Plan                                 | What                                                                           | State                  |
-| ------------------------------------ | ------------------------------------------------------------------------------ | ---------------------- |
-| [metadata/plan.md](metadata/plan.md) | The admin manages each page's search title, description and preview image      | Next; 3 questions open |
-| [cms/cms-plan.md](cms/cms-plan.md)   | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent | After metadata         |
+| Plan                                 | What                                                                            | State                      |
+| ------------------------------------ | ------------------------------------------------------------------------------- | -------------------------- |
+| [metadata/plan.md](metadata/plan.md) | The admin manages each page's name, search title, description and preview image | Steps 1–3 built; docs left |
+| [cms/cms-plan.md](cms/cms-plan.md)   | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent  | After metadata             |
 
 The finished plans and where they went:
 

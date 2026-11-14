@@ -1079,6 +1079,72 @@
   "new_students_title": "نودانشجویان",
   "new_students_lede": "به دانشگاه صنعتی همدان خوش آمدید. ثبت‌نام، خوابگاه، وام و غذا، کلاس‌ها، و تازه‌ترین اطلاعیه‌های ورودی‌های جدید، همه در یک جا.",
   "page_meta_error_image_unusable": "این عکس دیگر قابل استفاده نیست. عکس را دوباره انتخاب کنید.",
+  "admin_sidebar_group_site": "سایت",
+  "admin_sidebar_pages": "نام صفحه‌ها",
+  "page_meta_admin_title": "نام و متن جست‌وجوی صفحه‌ها",
+  "page_meta_admin_lede": "نام هر صفحه در منو، مسیر بالای صفحه و نقشه سایت، و عنوان و توضیحی که جست‌وجو و پیش‌نمایش پیوند نشان می‌دهند. هر مقداری که خالی بماند، پیش‌فرض سایت است.",
+  "page_meta_group_home": "صفحه اصلی",
+  "page_meta_group_section": "بخش‌های منو",
+  "page_meta_group_department": "گروه‌های آموزشی",
+  "page_meta_group_department_labs": "آزمایشگاه‌های گروه‌ها",
+  "page_meta_group_office": "معاونت‌ها و دفترها",
+  "page_meta_group_standalone": "صفحه‌های دیگر",
+  "page_meta_group_app": "فهرست‌ها و ابزارها",
+  "page_meta_col_page": "صفحه",
+  "page_meta_col_search": "در نتیجه جست‌وجو",
+  "page_meta_col_state": "وضعیت",
+  "page_meta_state_changed": "تغییر داده‌شده",
+  "page_meta_warn_title_long": "عنوان بلند",
+  "page_meta_warn_description_long": "توضیح بلند",
+  "page_meta_warn_no_description": "بدون توضیح",
+  "page_meta_warn_duplicate": "عنوان تکراری",
+  "page_meta_back": "همه صفحه‌ها",
+  "page_meta_open_page": "دیدن صفحه",
+  "page_meta_form_title": "{name}: نام و متن جست‌وجو",
+  "page_meta_form_lede": "آنچه این‌جا ذخیره شود، در همه سایت به جای پیش‌فرض می‌نشیند. خانه‌ای را خالی بگذارید تا پیش‌فرض بماند.",
+  "page_meta_home_title": "عنوان صفحه اصلی نام دانشگاه است و این‌جا تغییر نمی‌کند.",
+  "page_meta_field_name": "نام صفحه",
+  "page_meta_field_name_hint": "در منو، پانویس، مسیر بالای صفحه و نقشه سایت. عنوان جست‌وجو هم همین است، مگر عنوان جداگانه‌ای بنویسید.",
+  "page_meta_field_search_title": "عنوان در جست‌وجو",
+  "page_meta_field_search_title_hint": "فقط در نتیجه جست‌وجو، زبانه مرورگر و پیش‌نمایش پیوند؛ برای وقتی که نام صفحه به‌تنهایی کم می‌گوید.",
+  "page_meta_field_description": "توضیح",
+  "page_meta_field_description_hint": "یکی دو جمله که زیر عنوان، در نتیجه جست‌وجو و پیش‌نمایش پیوند می‌آید.",
+  "page_meta_field_image": "تصویر پیش‌نمایش",
+  "page_meta_field_image_hint": "تصویری که تلگرام، واتس‌اپ و برنامه‌های دیگر کنار پیوند این صفحه نشان می‌دهند. اندازه ۱۲۰۰ در ۶۳۰ بهتر از همه دیده می‌شود.",
+  "page_meta_field_image_alt": "توضیح تصویر",
+  "page_meta_field_image_alt_hint": "برای کسی که تصویر را نمی‌بیند. اگر خالی بماند، نام صفحه.",
+  "page_meta_image_default": "تصویر پیش‌فرض سایت",
+  "page_meta_image_upload": "بارگذاری تصویر",
+  "page_meta_image_replace": "تصویر دیگر",
+  "page_meta_image_failed": "تصویر بارگذاری نشد.",
+  "page_meta_reset": "بازگشت به پیش‌فرض",
+  "page_meta_count": [
+    {
+      "declarations": [
+        "input count",
+        "local countText = count: number",
+        "input shown",
+        "local shownText = shown: number"
+      ],
+      "match": {
+        "": "{countText} از {shownText}"
+      }
+    }
+  ],
+  "page_meta_cut_off": [
+    {
+      "declarations": ["input shown", "local shownText = shown: number"],
+      "match": {
+        "": "بیش از {shownText} نویسه معمولاً بریده می‌شود."
+      }
+    }
+  ],
+  "page_meta_preview_link": "در پیش‌نمایش پیوند",
+  "page_meta_preview_language": "زبان پیش‌نمایش",
+  "page_meta_save": "ذخیره",
+  "page_meta_saved": "ذخیره شد. سایت از همین حالا آن را نشان می‌دهد.",
+  "page_meta_save_failed": "ذخیره نشد.",
+  "page_meta_unsaved": "تغییرها هنوز ذخیره نشده‌اند.",
   "edit_required": "این بخش نمی‌تواند خالی باشد.",
   "edit_persian_first": "اول متن فارسی را بنویسید.",
   "department_edit_student_count": "تعداد دانشجویان را با یک عدد صحیح وارد کنید.",

@@ -2,6 +2,7 @@ import { Link, type LinkProps, useMatchRoute } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
   ClipboardListIcon,
+  FileTextIcon,
   GalleryHorizontalIcon,
   LogOutIcon,
   type LucideIcon,
@@ -51,6 +52,10 @@ const GROUPS: SectionGroup[] = [
   {
     label: m.admin_sidebar_group_forms,
     sections: [{ to: "/admin/forms", label: m.nav_admin_forms, icon: ClipboardListIcon }],
+  },
+  {
+    label: m.admin_sidebar_group_site,
+    sections: [{ to: "/admin/pages", label: m.admin_sidebar_pages, icon: FileTextIcon }],
   },
 ];
 

@@ -30,12 +30,13 @@ and a typo in a link is a type error.
 
 | Field         | What it's for                                                                           |
 | ------------- | --------------------------------------------------------------------------------------- |
-| `id`          | How code names the page: `pageHref("office-library")`, `pageText("privacy")`            |
+| `id`          | How code names the page: `pageHref("office-library")`, `page("privacy")`                |
 | `path`        | The plain path, without the locale prefix                                               |
 | `group`       | Which family the page belongs to (below)                                                |
 | `purpose`     | One English sentence on what the page is for, for developers and agents; never shown    |
-| `title`       | The page's name as a message: its `<title>`, and its label in breadcrumbs and lists     |
+| `name`        | The page's name as a message: the menu, the footer, breadcrumbs, `/sitemap`, lists      |
 |               | Not its visible heading, which is page content ([page-content.md](page-content.md))     |
+| `searchTitle` | Its `<title>` where the name alone says too little (below)                              |
 | `short`       | A shorter name where space is tight (departments: «برق»)                                |
 | `description` | The search description, when it's a message                                             |
 | `section`     | The main menu section it sits under, for its breadcrumb and the contact page's grouping |
@@ -63,6 +64,32 @@ Every department, its labs page and every office has its own slice (`src/routes/
 of the sibling closest to it. An office takes a `description` message in its entry, since its lede is page content; a
 department takes a `description` and a `labsDescription`.
 
+## Names
+
+A page has one name, and everything that names it reads it: the menu and footer, breadcrumbs, `/sitemap`, the contact
+page, lists of departments. A `searchTitle` replaces it in `<title>` only, for search results and link previews
+(«حریم خصوصی» in the footer, «بیانیه صیانت از داده‌ها و حفاظت از حریم خصوصی کاربران» in search). A department's search
+title is «گروه» and its name, made in `departmentPages`.
+
+The admin may choose another name, search title, description and preview image for any page, on `/admin/pages`
+(`src/orpc/page-meta/`, [the metadata plan](../future-plan/metadata/plan.md)). Their choices win over the registry's,
+so nothing reads a name straight from an entry:
+
+- A route's `head` calls `pageText({ args, id })` (`src/lib/page-names.ts`), which reads the choices the site's layout
+  loaded, and passes all of it to `pageMeta`, the image too. The home page takes only the description and image: its
+  title is the site's name, which stays code.
+- A component calls `usePageNames()`: `name(entry)`, `crumb(entry)` (the `short` name where there is one) and
+  `link(navLink)`.
+- A menu link to a whole page is `pageLink(id)` in `src/lib/university/navigation.ts`, so it shows the page's name. A
+  link to part of a page («روسای ادوار دانشگاه»), or to a page under another meaning («آزمایشگاه‌های گروه‌ها» →
+  `/research`), keeps its own message.
+
+A department's `short` («برق») and a labs page's name stay the registry's, even when the admin renames the department.
+
+The registry's texts (`name`, `searchTitle`, `short`, `description`) are `PageText`s: messages that take an optional
+`{ locale }`, so the admin page can show each default in both languages. A text built from others passes the locale on
+(`departmentPages` does). `pageName` and `resolvePageText` take a `locale` too, which the admin page's previews use.
+
 ## Not Listed
 
 The admin tools, server routes, design studies, sign-in, the template's notes example, and items served by one route
@@ -71,25 +98,26 @@ from their own procedure.
 
 ## Adding a Page
 
-1. Add its entry to `src/lib/pages.ts`, with a `title` message (and a `description` message when the page has one).
+1. Add its entry to `src/lib/pages.ts`, with a `name` message (and a `description` message when the page has one).
    It also gets its document (`src/content/`, [page-content.md](page-content.md)): everything it shows that isn't
    another app's data.
 2. Register its route in `src/routes.ts` ([frontend-flow.md](../frontend-flow.md) → Route and data).
-3. Set its tags with `pageMeta({ args, ...pageText("<id>") })`.
-4. Link to it with `pageHref("<id>")`, never a written path. Menu links in `src/lib/university/navigation.ts` keep their
-   own menu wording as labels, but take their `href` from the registry.
+3. Set its tags with `pageMeta({ args, ...pageText({ args, id: "<id>" }) })`.
+4. Link to it with `pageHref("<id>")`, never a written path. A menu link to it is `pageLink("<id>")`, named as the page
+   is ([Names](#names)).
 
 `src/lib/pages.test.ts` fails when a registry path has no route, when a route inside the site's layout has no entry,
 or when the registry's departments and offices and the content store's disagree.
 
 ## Reading the Registry
 
-| Function         | Returns                                                                            |
-| ---------------- | ---------------------------------------------------------------------------------- |
-| `page(id)`       | The entry                                                                          |
-| `pageHref(id)`   | Its path, for links                                                                |
-| `pageText(id)`   | Its title and description, called, for `pageMeta`                                  |
-| `pagesIn(group)` | A group's entries in the registry's order (the menu's department list is built so) |
+| Function         | Returns                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------ |
+| `page(id)`       | The entry                                                                            |
+| `pageHref(id)`   | Its path, for links                                                                  |
+| `pageName(...)`  | Its name with the admin's choices; components use `usePageNames()` ([Names](#names)) |
+| `pageText(...)`  | Its title, description and preview image for `pageMeta`, from `#/lib/page-names`     |
+| `pagesIn(group)` | A group's entries in the registry's order (the menu's department list is built so)   |
 
 A wrong address under `/departments/` or `/offices/` gets that section's not-found page, with a link back
 (`/departments/$slug/$`, `/offices/$`).
