@@ -15,7 +15,7 @@ offices can differ without a migration. `/privacy` is the worked example (`src/c
   can't break a layout, and every change to a page's structure gets a second look.
 - **Never metadata.** A page's `<title>`, description and JSON-LD come from the registry ([pages.md](pages.md)), and
   `head` never reads the document. So everything the page shows can be edited, and no edit can change a search result.
-  Metadata gets its own admin page ([future-plan/metadata/plan.md](../future-plan/metadata/plan.md)).
+  Metadata gets its own admin page, `/admin/pages` ([pages.md](pages.md#what-the-admin-chooses)).
 - **What the page shows decides the control.** Text on screen is typed in place. Everything else opens a small popup,
   so the page keeps its look while it's edited.
 - **A field is declared once.** A value missing from the page's schema can't be changed from a page, whoever sends the
@@ -38,6 +38,28 @@ offices can differ without a migration. `/privacy` is the worked example (`src/c
 Metadata and what the page shows are kept apart on purpose. The visible heading can say anything an admin wants without
 touching search results, and `head` never reads the document. They start out the same and may drift apart; that's
 allowed.
+
+### Keeping a Page Edit-Friendly
+
+Whoever builds or changes a page, us or the page builder, puts each piece of text it shows in one of the places above
+by asking, in order:
+
+1. **Does another place show it too?** The address, a phone number on several pages, the services: its shared module,
+   so one fix reaches every place.
+2. **Is it an app's data?** An article, a phone book entry, a date of the semester, a form's question: that app's own
+   data, changed with its own tool ([cms.md](../cms.md)).
+3. **Could the admin need to change it while the page lives?** Headings, section titles, ledes, paragraphs, names,
+   roles, phones, emails, hours, dates, numbers, links, photos, files: the page's document. When in doubt, it's this.
+4. **Otherwise it's the interface,** which no admin thinks of as this page's content: a button, a tab, a filter, an
+   empty state, an `aria-label`, a unit, «تلفن» beside a number: a Paraglide message.
+
+A department page shows the split: its section titles («اعضای هیئت علمی») are stored, because the admin may rename a
+section; the faculty filter's tabs, a member card's phone label and the empty list's sentence are messages. A value an
+admin may see but shouldn't change (an anchor id, an icon's name) is stored with plain zod, so only a developer
+changes it ([Declaring a Page's Document](#declaring-a-pages-document)).
+
+**Why:** text in code needs a developer for every typo and every new phone number, which is what the CMS exists to
+avoid. Text in the document can also be changed by the agent without touching code, so it goes live without a review.
 
 ## Declaring a Page's Document
 

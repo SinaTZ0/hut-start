@@ -1,8 +1,8 @@
 # CMS Plan
 
 Status, 2026-11-14: editing on the page, the article editor (with the hero's carousel) and the form builder are
-built, committed and not pushed. Next is page metadata ([../metadata/plan.md](../metadata/plan.md)), then Create/Edit
-(Part 3). What's left of the Small CMS is under Part 1.
+built, committed and not pushed, and so is page metadata (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
+Next is Create/Edit (Part 3). What's left of the Small CMS is under Part 1.
 
 ## Goal
 
@@ -11,14 +11,15 @@ to an agent, with us reviewing any code change that's more than small before it 
 
 ## The Three Parts
 
-| Part            | What it's for                                                         | Goes live                                                    |
-| --------------- | --------------------------------------------------------------------- | ------------------------------------------------------------ |
-| **Small CMS**   | Articles, the hero, forms; later the calendar and phone book          | Immediately                                                  |
-| **Edit mode**   | Fixing what an existing page shows                                    | Immediately                                                  |
-| **Create/Edit** | New pages, and anything that adds to, removes from or reshapes a page | Content at once; small code by itself; the rest after review |
+| Part            | What it's for                                                           | Goes live                                                      |
+| --------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Small CMS**   | Articles, the hero, forms; later the calendar and phone book            | Immediately                                                    |
+| **Edit mode**   | Fixing what an existing page shows                                      | Immediately                                                    |
+| **Create/Edit** | Agentic editing (a page's content, no code) and the page builder (code) | Content on submit; small code by itself; the rest after review |
 
-Rule of thumb: fixing what's there is edit mode. Adding, removing or reshaping is the agent, and how its change goes live
-depends on what it touched (Decisions).
+Rule of thumb: fixing what's there is edit mode. Adding, removing or reordering what the page's schema allows is
+agentic editing. A new page, section, field or layout is the page builder. How a change goes live depends on what it
+touched (Decisions). [../../cms.md](../../cms.md) is the overview of every tool.
 
 ## Decisions
 
@@ -28,6 +29,13 @@ depends on what it touched (Decisions).
   do anything in the clone. A new page is always code; its text starts as the page's `initial`.
 - **The agent edits existing pages as well as building new ones** (the user, 2026-11-14). Anything edit mode can't do
   (a row added or taken off, a new section, a different layout) is an agent request.
+- **Two tools by purpose, one agent underneath** (the user, 2026-11-14). **Agentic editing** is a button beside Edit on
+  a page: it opens the studio on that page, one page at a time, with instructions for content only. It first checks
+  whether the request needs a code change. If it doesn't, it changes the page's content, the preview shows it, and
+  nothing is written until the admin submits. If it does, it explains why, offers to carry the conversation to the
+  page builder, and suggests the smaller change the page already allows, if there is one. **The page builder** is
+  the studio opened for a new page or a change to a page's code. Both use the same runtime for now; a lighter one
+  for agentic editing (no clone, no build) may come later.
 - **How a submitted change reaches the site is decided after the admin submits** (the user, 2026-11-14). From then on
   the admin can't change the request or send another message, so nothing can argue the result.
   1. **No code changed** (the clone's `git diff` is empty): the change is only to stored page content, which the
@@ -73,7 +81,7 @@ depends on what it touched (Decisions).
   text, link, number, photo or file a page already shows, to correct a mistake or bring it up to date. A new row, a
   removed row, a new section or a different layout is a Create/Edit request. Edit mode has no add or remove controls
   (the ones built earlier were removed), and the agent must make small additions ("add a link to /contact") quick.
-- **Metadata has its own admin page, built before Create/Edit** ([../metadata/plan.md](../metadata/plan.md)). It's
+- **Metadata has its own admin page, built before Create/Edit** ([pages.md](../../frontend/pages.md#what-the-admin-chooses)). It's
   never edited on the page.
 
 ### Dropped Ideas
@@ -153,11 +161,12 @@ beat that, but it's unmeasured.
 - `read_page(url)`: read a reference page. Its content is untrusted and private addresses are blocked
 - `generate_image(prompt)`: GPT images, saved to `public/images` on the branch so they get reviewed in the PR
 
-Agent rules, added to its context:
+Agent rules, added to its context (a first list; the real instructions come later, see Build Order):
 
-- Follow `CLAUDE.md` and the docs flows.
-- A new page keeps its text in the page store ([page-content.md](../../frontend/page-content.md)), so fixing a typo
-  never needs the agent.
+- Follow `CLAUDE.md` and the docs flows, starting from [../../cms.md](../../cms.md).
+- A page stays edit-friendly: its own text in the page store, the interface's in messages
+  ([page-content.md](../../frontend/page-content.md) → Keeping a Page Edit-Friendly), so fixing a typo never needs the
+  agent. Its name and metadata are registry messages; `page_meta` is the admin's and never written by the agent.
 - For a stored page, read its live document from the database, never its `initial`: an edited page's `initial` is old.
 - Warn when a change touches shared code, such as a primitive, because it affects other pages.
 - Say what changed in plain language. The admin doesn't read code.
@@ -223,9 +232,12 @@ agent rather than a few narrow tools.
 3. **Admin login and admin area.** Done.
 4. **Small CMS:** articles, the hero and forms done; the calendar, the phone book and the inbox left (Part 1).
 5. **Edit mode.** Done, on every page.
-6. **Page metadata management** ([../metadata/plan.md](../metadata/plan.md)), after the flat pages and before the agent
+6. **Page metadata management.** Done (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
 7. **Supervisor and sandbox**
-8. **Studio page**
+8. **Studio page,** with the page builder and agentic editing's button beside Edit.
+9. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. Written only
+   once a first version runs and we've seen its results, its cost and the resources it uses (the user, 2026-11-14).
+   Until then the agents run on the first list under What the Agent Can Do.
 
 Steps 1 and 2 are cheap and can change the plan, so they come first.
 
@@ -243,6 +255,8 @@ Steps 1 and 2 are cheap and can change the plan, so they come first.
 8. The menu, the footer and the services catalogue are code. Do they stay code, changed by the agent, or move to the
    store? Recommendation: stay code; they're shared by every page, so a change deserves review.
 9. The scoring table's points and threshold (Decisions) are a first guess, to tune on real requests.
+10. The agents' instructions (Build Order 9): what each tool's prompt says, how agentic editing decides a request
+    needs code, and how much of the docs each reads. Decided after the first working version, not before.
 
 ## Risks
 

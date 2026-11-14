@@ -126,8 +126,9 @@ The full rules are in [data-loading.md](./data-loading.md). In short:
 
 The full rules are in [i18n.md](./i18n.md). In short:
 
-- The document's `lang` and `dir` follow the locale: Persian (`/…`) is `rtl`, English (`/en/…`) is `ltr`. Every text a
-  person reads is a message (`m.<key>()`), in every locale file; code identifiers and developer diagnostics stay in
+- The document's `lang` and `dir` follow the locale: Persian (`/…`) is `rtl`, English (`/en/…`) is `ltr`. A page's own
+  content is in its stored document ([page-content.md](./page-content.md)); every other text a person reads is a message
+  (`m.<key>()`), in every locale file; code identifiers and developer diagnostics stay in
   English.
 - Never call a message at module scope; store the message function and call it in render.
 - Use logical directions, never physical ones: Tailwind `ms-`/`me-`, `ps-`/`pe-`, `start-`/`end-`, `text-start`
