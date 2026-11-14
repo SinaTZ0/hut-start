@@ -1209,9 +1209,6 @@
   "contact_write_ministry": "Complaints about the university to the Ministry of Science",
   "contact_offices_title": "Offices",
   "publications_lede": "The student scientific associations' magazines and the university's journal, each with its latest issue.",
-  "publications_student_title": "Association magazines",
-  "publications_journal_title": "The university's journal",
-  "publications_posts_title": "Latest on publications",
   "publications_posts_more": [
     {
       "declarations": ["input count", "local countText = count: number"],
@@ -1220,41 +1217,8 @@
       }
     }
   ],
-  "publications_issue": [
-    {
-      "declarations": ["input issue", "local issueText = issue: number", "input date"],
-      "match": {
-        "": "Issue {issueText}, {date}"
-      }
-    }
-  ],
-  "publications_vista": "Vista",
-  "publications_vista_publisher": "Computer Engineering Scientific Association",
-  "publications_pulse": "Pulse",
-  "publications_pulse_publisher": "Electrical Engineering Scientific Association",
-  "publications_nels": "NELS",
-  "publications_nels_publisher": "Nanotechnology Scientific Association",
-  "publications_vital_signal": "Vital Signal",
-  "publications_journal": "Sustainable Energy and Artificial Intelligence",
-  "publications_journal_publisher": "Hamedan University of Technology",
   "alumni_title": "Alumni",
   "alumni_lede": "Graduation documents and services, ways to stay in touch with the university, and alumni news.",
-  "alumni_documents_title": "Documents and services",
-  "alumni_office": "Admissions and Alumni Office",
-  "alumni_office_description": "Clearance, degree certificates, transcripts and degree confirmations",
-  "alumni_sajad": "Sajad",
-  "alumni_sajad_description": "Degree verification and Ministry services",
-  "alumni_regulations": "Graduation regulations",
-  "alumni_regulations_description": "The rules for clearance and documents",
-  "alumni_forms": "Forms",
-  "alumni_forms_description": "The university's administrative and academic forms",
-  "alumni_in_touch_title": "Stay in touch",
-  "alumni_linkedin_description": "The university's page and its alumni network",
-  "alumni_graduate": "Further study",
-  "alumni_graduate_description": "Master's and doctoral study at the university",
-  "alumni_email": "Email the alumni office",
-  "alumni_email_description": "egrad@hut.ac.ir",
-  "alumni_news_title": "Alumni news",
   "calendar_lede": "This semester's dates for registration, classes, evaluation and exams, with the rules that go with each date.",
   "calendar_term_code": "term {code}",
   "calendar_cohort_label": "My entry year",
@@ -1324,7 +1288,7 @@
   "office_edit_label_answer": "Answer",
   "department_edit_label_equipment": "Equipment",
   "department_edit_add_equipment": "Add equipment",
-  "edit_link": "A link has to start with https:// or /.",
+  "edit_link": "A link has to start with https://, / or mailto:.",
   "edit_label_link": "Link address",
   "edit_label_honorific": "Title",
   "edit_honorific_doctor": "Dr",
@@ -1950,6 +1914,10 @@
   "content_label_degree": "Degree",
   "content_label_labs": "Labs",
   "content_label_lab_files": "Lab files",
+  "content_label_publications": "Publications",
+  "content_label_publication_name": "Publication name",
+  "content_label_publisher": "Publisher",
+  "content_label_latest_issue": "Latest issue",
   "department_description_ee": "The study and use of electricity, electronics and electromagnetism, from nanoscale devices and integrated circuits to electric machines and power grids.",
   "labs_description_ee": "The department's labs opened in 2006 to support teaching. With standard, precise equipment they cover electrical engineering's research and lab work, and are ready for every lab course the department teaches.",
   "department_description_ce": "Designing hardware and building software, from logic circuits and computer architecture to networks, data and artificial intelligence.",

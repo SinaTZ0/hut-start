@@ -45,6 +45,8 @@ import * as officeAssociations from "#/content/office-associations";
 import * as officeClubs from "#/content/office-clubs";
 import * as officeOrganizations from "#/content/office-organizations";
 import * as privacy from "#/content/privacy";
+import * as alumni from "#/content/alumni";
+import * as publications from "#/content/publications";
 import type { PageId } from "#/lib/pages";
 
 /*===== Stored Pages =====*/
@@ -56,6 +58,8 @@ export type PageContent = { schema: z.ZodType; initial: unknown };
 
 const STORED_PAGES = {
   privacy,
+  alumni,
+  publications,
   "new-students": newStudents,
   "department-ee": departmentEe,
   "department-ee-labs": departmentEeLabs,

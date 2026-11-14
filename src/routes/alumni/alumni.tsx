@@ -5,128 +5,132 @@ import {
   FileTextIcon,
   GraduationCapIcon,
   LandmarkIcon,
+  LinkIcon,
   type LucideIcon,
   MailIcon,
   ScaleIcon,
   UsersRoundIcon,
 } from "lucide-react";
+import { z } from "zod";
 
-import { ArchivePosts } from "#/components/shared/archive-posts/archive-posts";
 import { ItemGroup } from "#/components/primitive/item/item";
+import { ArchivePosts } from "#/components/shared/archive-posts/archive-posts";
+import { Editable, EditableInPopup } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { LinkRow } from "#/components/shared/link-row/link-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
-import { pageText } from "#/lib/pages";
+import { type ALUMNI_LINK_ICONS, schema } from "#/content/alumni";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
+import { page, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveHref } from "#/lib/university/feed";
-import { SOCIAL_LINKS } from "#/lib/university/navigation";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 
-/*===== Query =====*/
+/*===== Queries =====*/
 // «دانش‌آموخت» finds every form of the word in the archive: دانش‌آموخته, دانش‌آموختگان, دانش‌آموختگی.
 const ALUMNI_SEARCH = "دانش‌آموخت";
 const postsQuery = () => orpc.homeFeed.list.queryOptions({ input: { q: ALUMNI_SEARCH } });
 
+const EDIT_RELOADS = [pageContentQuery("alumni").queryKey];
+
+const at = contentAt({ page: "alumni", schema });
+
 /*===== Route =====*/
+// The page's text is its stored document (`src/content/alumni.ts`); its `<title>` and description are the registry's,
+// so editing the heading here leaves search alone. The news is the home feed's.
+
 export const Route = createFileRoute("/_site-layout/alumni")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(postsQuery()),
+  validateSearch: z.object({ edit: editSearchParam }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("alumni")),
+      context.queryClient.ensureQueryData(postsQuery()),
+    ]),
   head: (args) => pageMeta({ args, ...pageText("alumni") }),
   component: AlumniPage,
 });
 
-/*===== Content =====*/
-// The old alumni site (`/web/دانش-آموختگان`) was its template's placeholder slides, so the page gathers what the
-// university does for its graduates: the admissions and alumni office's documents, and ways to stay in touch.
-
-type Tile = { href: string; title: () => string; description: () => string; icon: LucideIcon };
-
-const LINKEDIN_HREF = SOCIAL_LINKS.find((link) => link.href.includes("linkedin"))?.href ?? "";
-
-const DOCUMENTS: Tile[] = [
-  {
-    href: "/offices/alumni-affairs",
-    title: m.alumni_office,
-    description: m.alumni_office_description,
-    icon: LandmarkIcon,
-  },
-  {
-    href: "https://portal.saorg.ir/",
-    title: m.alumni_sajad,
-    description: m.alumni_sajad_description,
-    icon: BadgeCheckIcon,
-  },
-  {
-    href: "https://web.hut.ac.ir/web/edu/آیین-نامه-دانش-آموختگان",
-    title: m.alumni_regulations,
-    description: m.alumni_regulations_description,
-    icon: ScaleIcon,
-  },
-  { href: "/documents", title: m.alumni_forms, description: m.alumni_forms_description, icon: FileTextIcon },
-];
-
-const IN_TOUCH: Tile[] = [
-  {
-    href: LINKEDIN_HREF,
-    title: m.nav_social_linkedin,
-    description: m.alumni_linkedin_description,
-    icon: UsersRoundIcon,
-  },
-  {
-    href: "/offices/graduate",
-    title: m.alumni_graduate,
-    description: m.alumni_graduate_description,
-    icon: GraduationCapIcon,
-  },
-  { href: "mailto:egrad@hut.ac.ir", title: m.alumni_email, description: m.alumni_email_description, icon: MailIcon },
-];
+/*===== Icons =====*/
+const LINK_ICONS: Record<(typeof ALUMNI_LINK_ICONS)[number], LucideIcon> = {
+  office: LandmarkIcon,
+  verify: BadgeCheckIcon,
+  regulations: ScaleIcon,
+  forms: FileTextIcon,
+  network: UsersRoundIcon,
+  study: GraduationCapIcon,
+  email: MailIcon,
+};
 
 /*===== Page =====*/
 
 /** The university's graduates: their documents and the office that issues them, ways to stay in touch, then news. */
 function AlumniPage() {
+  const { content } = usePageContent<typeof schema>("alumni");
   const { data: posts } = useSuspenseQuery(postsQuery());
-
-  const sections = [
-    { id: "documents", title: m.alumni_documents_title(), tiles: DOCUMENTS },
-    { id: "in-touch", title: m.alumni_in_touch_title(), tiles: IN_TOUCH },
-  ];
+  const editing = useEditing();
+  const entry = page("alumni");
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="alumni-title"
-        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: m.alumni_title() }]}
-        title={m.alumni_title()}
-        lede={m.alumni_lede()}
+        crumbs={[{ label: m.nav_education(), href: "/education" }, { label: (entry.short ?? entry.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.documents}
       />
 
-      {sections.map((section, index) => (
-        <section key={section.id} aria-labelledby={`alumni-${section.id}-title`} className="border-t bg-background">
-          <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
-            <RuledHeading id={`alumni-${section.id}-title`} number={index + 1} title={section.title} />
-            <ItemGroup variant="strips" className="mt-8">
-              {section.tiles.map((tile) => (
-                <LinkRow
-                  key={tile.href}
-                  href={tile.href}
-                  title={tile.title()}
-                  description={tile.description()}
-                  icon={tile.icon}
-                />
-              ))}
-            </ItemGroup>
-          </div>
-        </section>
-      ))}
+      {content.sections.map((section, index) => {
+        const sectionAt = `sections[id=${section.id}]` as const;
+        return (
+          <section key={section.id} aria-labelledby={`alumni-${section.id}-title`} className="border-t bg-background">
+            <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
+              <RuledHeading
+                id={`alumni-${section.id}-title`}
+                number={index + 1}
+                title={<Editable target={at(`${sectionAt}.title`)} value={section.title} />}
+              />
+              <ItemGroup variant="strips" className="mt-8">
+                {section.links.map((link) => {
+                  const linkAt = `${sectionAt}.links[id=${link.id}]` as const;
+                  return (
+                    <LinkRow
+                      key={link.id}
+                      href={link.href}
+                      title={<Editable target={at(`${linkAt}.title`)} value={link.title} />}
+                      description={
+                        (link.description || editing) && (
+                          <Editable target={at(`${linkAt}.description`)} value={link.description} />
+                        )
+                      }
+                      icon={LINK_ICONS[link.icon]}
+                      linkControl={
+                        editing ? (
+                          <EditableInPopup target={at(`${linkAt}.href`)} value={link.href} icon={LinkIcon} />
+                        ) : undefined
+                      }
+                    />
+                  );
+                })}
+              </ItemGroup>
+            </div>
+          </section>
+        );
+      })}
 
       {/*===== News =====*/}
       {posts.items.length > 0 && (
         <section aria-labelledby="alumni-news-title" className="border-t bg-background-alt">
           <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
-            <RuledHeading id="alumni-news-title" number={sections.length + 1} title={m.alumni_news_title()} />
+            <RuledHeading
+              id="alumni-news-title"
+              number={content.sections.length + 1}
+              title={<Editable target={at("newsTitle")} value={content.newsTitle} />}
+            />
             <div className="mt-8">
               <ArchivePosts
                 items={posts.items}
@@ -137,6 +141,6 @@ function AlumniPage() {
           </div>
         </section>
       )}
-    </>
+    </EditablePage>
   );
 }

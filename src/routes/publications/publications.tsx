@@ -1,28 +1,46 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { BookOpenTextIcon, NewspaperIcon } from "lucide-react";
+import { z } from "zod";
 
 import { ItemGroup } from "#/components/primitive/item/item";
 import { ArchivePosts } from "#/components/shared/archive-posts/archive-posts";
+import { Editable } from "#/components/shared/editable/editable";
+import { EditablePage, editSearchParam, useEditing } from "#/components/shared/editable/edit-mode";
 import { LinkRow } from "#/components/shared/link-row/link-row";
 import { PageHero } from "#/components/shared/page-hero/page-hero";
 import { RuledHeading } from "#/components/shared/ruled-heading/ruled-heading";
 import { TextLink } from "#/components/shared/text-link/text-link";
-import { formatDateParts, isoToDate } from "#/lib/locale";
-import { pageText } from "#/lib/pages";
+import { schema } from "#/content/publications";
+import { contentAt } from "#/lib/content/path";
+import { pageContentQuery, usePageContent } from "#/lib/content/query";
+import { page, pageText } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { archiveHref } from "#/lib/university/feed";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
-import { type Publication, PUBLICATIONS_SEARCH, STUDENT_PUBLICATIONS, UNIVERSITY_JOURNAL } from "./titles";
 
-/*===== Query =====*/
+/*===== Queries =====*/
+/** The word that finds every post about a publication. */
+const PUBLICATIONS_SEARCH = "نشریه";
 const postsQuery = () => orpc.homeFeed.list.queryOptions({ input: { q: PUBLICATIONS_SEARCH } });
 
+const EDIT_RELOADS = [pageContentQuery("publications").queryKey];
+
+const at = contentAt({ page: "publications", schema });
+
 /*===== Route =====*/
+// The page's text is its stored document (`src/content/publications.ts`); its `<title>` and description are the
+// registry's, so editing the heading here leaves search alone. The posts are the home feed's.
+
 export const Route = createFileRoute("/_site-layout/publications")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(postsQuery()),
+  validateSearch: z.object({ edit: editSearchParam }),
+  loader: ({ context }) =>
+    Promise.all([
+      context.queryClient.ensureQueryData(pageContentQuery("publications")),
+      context.queryClient.ensureQueryData(postsQuery()),
+    ]),
   head: (args) => pageMeta({ args, ...pageText("publications") }),
   component: PublicationsPage,
 });
@@ -37,15 +55,18 @@ const ASSOCIATIONS_HREF = "https://student.hut.ac.ir/انجمن-های-علمی-
  * posts in the archive, then the newest posts about any of them.
  */
 function PublicationsPage() {
+  const { content } = usePageContent<typeof schema>("publications");
   const { data: posts } = useSuspenseQuery(postsQuery());
+  const editing = useEditing();
+  const entry = page("publications");
 
   return (
-    <>
+    <EditablePage reloads={EDIT_RELOADS}>
       <PageHero
         id="publications-title"
-        crumbs={[{ label: m.nav_campus_life(), href: "/campus-life" }, { label: m.nav_campus_life_publications() }]}
-        title={m.nav_campus_life_publications()}
-        lede={m.publications_lede()}
+        crumbs={[{ label: m.nav_campus_life(), href: "/campus-life" }, { label: (entry.short ?? entry.title)() }]}
+        title={<Editable target={at("title")} value={content.title} />}
+        lede={(content.lede || editing) && <Editable target={at("lede")} value={content.lede} />}
         drawing={PAGE_DRAWINGS.archive}
       />
 
@@ -55,12 +76,18 @@ function PublicationsPage() {
           <RuledHeading
             id="publications-student-title"
             number={1}
-            title={m.publications_student_title()}
+            title={<Editable target={at("magazinesTitle")} value={content.magazinesTitle} />}
             action={<TextLink href={ASSOCIATIONS_HREF}>{m.nav_campus_life_associations()}</TextLink>}
           />
           <ItemGroup variant="strips" className="mt-8">
-            {STUDENT_PUBLICATIONS.map((publication) => (
-              <PublicationRow key={publication.id} publication={publication} icon="magazine" />
+            {content.magazines.map((magazine) => (
+              <PublicationRow
+                key={magazine.id}
+                publication={magazine}
+                address={`magazines[id=${magazine.id}]`}
+                icon="magazine"
+                editing={editing}
+              />
             ))}
           </ItemGroup>
         </div>
@@ -69,9 +96,13 @@ function PublicationsPage() {
       {/*===== Journal =====*/}
       <section aria-labelledby="publications-journal-title" className="border-t bg-background">
         <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
-          <RuledHeading id="publications-journal-title" number={2} title={m.publications_journal_title()} />
+          <RuledHeading
+            id="publications-journal-title"
+            number={2}
+            title={<Editable target={at("journalTitle")} value={content.journalTitle} />}
+          />
           <ItemGroup variant="strips" className="mt-8 md:max-w-1/2 md:grid-cols-1">
-            <PublicationRow publication={UNIVERSITY_JOURNAL} icon="journal" />
+            <PublicationRow publication={content.journal} address="journal" icon="journal" editing={editing} />
           </ItemGroup>
         </div>
       </section>
@@ -80,7 +111,11 @@ function PublicationsPage() {
       {posts.items.length > 0 && (
         <section aria-labelledby="publications-posts-title" className="border-t bg-background-alt">
           <div className="mx-auto max-w-site px-gutter py-12 md:py-section">
-            <RuledHeading id="publications-posts-title" number={3} title={m.publications_posts_title()} />
+            <RuledHeading
+              id="publications-posts-title"
+              number={3}
+              title={<Editable target={at("postsTitle")} value={content.postsTitle} />}
+            />
             <div className="mt-8">
               <ArchivePosts
                 items={posts.items}
@@ -91,22 +126,47 @@ function PublicationsPage() {
           </div>
         </section>
       )}
-    </>
+    </EditablePage>
   );
 }
 
 /*===== Publication =====*/
 
-/** A publication as a row: its name, who publishes it, and its latest issue, linking to its posts in the archive. */
-function PublicationRow({ publication, icon }: { publication: Publication; icon: "magazine" | "journal" }) {
-  // «آبان ۱۴۰۴», from the parts: Persian's own month-and-year format puts the year first.
-  const { month, year } = formatDateParts(isoToDate(publication.issuedOn));
-  const issue = m.publications_issue({ issue: publication.issue, date: `${month} ${year}` });
+type Publication = { name: string; publisher: string | null; issue: string | null; search: string };
+
+/**
+ * A publication as a row: its name, who publishes it, and its latest issue, linking to its posts in the archive. While
+ * editing, the publisher and the issue both show, empty or not, so either can be filled in.
+ */
+function PublicationRow({
+  publication,
+  address,
+  icon,
+  editing,
+}: {
+  publication: Publication;
+  address: "journal" | `magazines[id=${string}]`;
+  icon: "magazine" | "journal";
+  editing: boolean;
+}) {
+  const parts = [
+    (publication.publisher || editing) && (
+      <Editable
+        key="publisher"
+        target={at(`${address}.publisher`)}
+        value={publication.publisher}
+        className="inline-block"
+      />
+    ),
+    (publication.issue || editing) && (
+      <Editable key="issue" target={at(`${address}.issue`)} value={publication.issue} className="inline-block" />
+    ),
+  ].filter(Boolean);
   return (
     <LinkRow
       href={archiveHref({ q: publication.search })}
-      title={publication.name()}
-      description={publication.publisher ? `${publication.publisher()} · ${issue}` : issue}
+      title={<Editable target={at(`${address}.name`)} value={publication.name} />}
+      description={parts.length > 0 && <>{parts.flatMap((part, index) => (index === 0 ? [part] : [" · ", part]))}</>}
       icon={icon === "journal" ? BookOpenTextIcon : NewspaperIcon}
     />
   );

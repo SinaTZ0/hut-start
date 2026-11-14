@@ -113,11 +113,11 @@ export function parseEmail(typed: string): Parsed<string | null> {
     : { kind: "invalid", message: m.form_error_email_invalid() };
 }
 
-const LINK_FORMAT = /^(https?:\/\/\S+|\/\S*)$/;
+const LINK_FORMAT = /^(https?:\/\/\S+|\/\S*|mailto:[^\s@]+@[^\s@]+)$/;
 
 /**
- * A link: another site's address or a path on this one. Nothing else, so a page can't be made to run a `javascript:`
- * link. Empty clears it, unless `required`.
+ * A link: another site's address, a path on this one, or a `mailto:` address. Nothing else, so a page can't be made to
+ * run a `javascript:` link. Empty clears it, unless `required`.
  */
 export function parseLink({ typed, required }: { typed: string; required: boolean }): Parsed<string | null> {
   const address = typed.trim();
