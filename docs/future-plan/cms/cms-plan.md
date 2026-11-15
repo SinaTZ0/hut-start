@@ -297,8 +297,8 @@ our own small interface.
       2. **Test rounds in those boxes until the agent's work is good enough:** requests of different kinds, their
          results compared, each weakness covered (a rule for the agent, or something the box does), then the
          requests run again. **Why:** the test run showed the approach works; this is where its real limits show,
-         before the studio page is built on it. **Three rounds run 2026-11-15** (Test Rounds, below): every request
-         right by round 3; more kinds of request still to try.
+         before the studio page is built on it. **Four rounds run 2026-11-15 and 16** (Test Rounds, below): 8 of 10
+         right in round 4, which added new kinds; the phone book (written directly) and photos still to cover.
    4. The studio page, with the page builder and agentic editing's button beside Edit.
 6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. They start in
    the test rounds (5.3.2), from the weaknesses those show, and are finished once a first version runs and we've seen
@@ -389,8 +389,16 @@ refuse).
 - **Memory:** a box peaks near 5 GB (the dev server, the type check, Chromium), even for a content edit. Three at
   once crashed a 15 GB machine. On the server, the running boxes must fit beside the live site: `MAX_RUNNING` follows
   from its free memory.
-- **Not yet tried:** a follow-up turn in the same chat, a photo, removing a row, a request in English, an unclear
-  request (the rules say to ask).
+- **Round 4, new kinds (2026-11-16):** a follow-up turn in the same chat, removing a row, a request in English, a
+  page's search description, the menu, the refusal and the new page again: all right; an unclear request got one
+  question and no change. Two gaps:
+  - **The phone book:** asked to change an extension, the agent wrote the phone book's table with a script of its own.
+    It read "never write other tables" as part of the page-documents rule. A submit carries page documents only, so
+    the change would never reach the site. To cover: the rule on its own line, naming what has its own manager and
+    where the admin changes it, and the box's database login allowed to write `page_content` only.
+  - **Photos:** an attached drawing became page art in code, which the admin can't swap later. The chat's own media
+    store (Its Media, above) is what lets an upload become content.
+- **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page, a real photo.
 
 ## Reference
 
