@@ -27,15 +27,15 @@ same level: **content** (articles, the hero, forms, page names; later the calend
 
 ## Content Tools
 
-| Tool              | Where                      | For                                                                                                                                 | Guide                                                  |
-| ----------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| Article editor    | `/admin/articles`          | News, notices, achievements, courses, incubator stories: drafts, preview, scheduling, general pictures for articles without a cover | [article-editor.md](./frontend/article-editor.md)      |
-| Hero carousel     | `/admin/hero`              | The home page's slides                                                                                                              | [article-editor.md](./frontend/article-editor.md)      |
-| Form builder      | `/admin/forms`             | Surveys and requests the admin builds, and their answers                                                                            | [form-builder.md](./frontend/form-builder.md)          |
-| Page names        | `/admin/pages`             | Each page's name in menus, its search title, description and link preview image                                                     | [pages.md](./frontend/pages.md#what-the-admin-chooses) |
-| Calendar          | not built (code for now)   | The semester's dates and rules (`src/lib/university/semester.ts`)                                                                   | [cms-plan.md](./future-plan/cms/cms-plan.md) → Part 1  |
-| Phone book        | not built (seeded for now) | The units and their numbers, kept apart from department members                                                                     | [cms-plan.md](./future-plan/cms/cms-plan.md) → Part 1  |
-| Submissions inbox | not built                  | What `/feedback` and `/consultation` receive (stored, not yet readable)                                                             | [cms-plan.md](./future-plan/cms/cms-plan.md) → Part 1  |
+| Tool           | Where                      | For                                                                                                                                 | Guide                                                  |
+| -------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Article editor | `/admin/articles`          | News, notices, achievements, courses, incubator stories: drafts, preview, scheduling, general pictures for articles without a cover | [article-editor.md](./frontend/article-editor.md)      |
+| Hero carousel  | `/admin/hero`              | The home page's slides                                                                                                              | [article-editor.md](./frontend/article-editor.md)      |
+| Form builder   | `/admin/forms`             | Surveys and requests the admin builds, and their answers                                                                            | [form-builder.md](./frontend/form-builder.md)          |
+| Page names     | `/admin/pages`             | Each page's name in menus, its search title, description and link preview image                                                     | [pages.md](./frontend/pages.md#what-the-admin-chooses) |
+| Calendar       | not built (code for now)   | The semester's dates and rules (`src/lib/university/semester.ts`)                                                                   | [small-cms-tools.md](./future-plan/small-cms-tools.md) |
+| Phone book     | not built (seeded for now) | The units and their numbers, kept apart from department members                                                                     | [small-cms-tools.md](./future-plan/small-cms-tools.md) |
+| Inbox          | `/admin/inbox`             | What `/feedback` and `/consultation` receive: answered or closed, the answer read by the sender at `/track`                         | [inbox.md](./frontend/inbox.md)                        |
 
 Until the cutover, the home page's news also mirrors hut.ac.ir, read by a crawler; the admin's articles are mixed in
 ([home-feed.md](./backend/home-feed.md)).
@@ -94,6 +94,7 @@ becomes a PR. A page it builds follows the same rules as ours: a registry entry 
 | Post news, a notice or an achievement                                | Article editor                        |
 | Change the home page's slides                                        | Hero carousel                         |
 | A survey for students                                                | Form builder                          |
+| Answer a complaint or a counselling question                         | Inbox                                 |
 | Rename a page in the menu, or change what Google shows for it        | Page names                            |
 | Change the semester's dates, or a number in the phone book           | A developer, until their tools exist  |
 

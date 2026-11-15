@@ -7,6 +7,7 @@ import { formContract } from "#/orpc/form/contract";
 import { generalImageContract } from "#/orpc/general-image/contract";
 import { heroSlideContract } from "#/orpc/hero-slide/contract";
 import { homeFeedContract } from "#/orpc/home-feed/contract";
+import { inboxContract } from "#/orpc/inbox/contract";
 import { libraryContract } from "#/orpc/library/contract";
 import { mediaContract } from "#/orpc/media/contract";
 import { noteContract } from "#/orpc/note/contract";
@@ -29,6 +30,7 @@ export const contract = {
   generalImage: generalImageContract,
   heroSlide: heroSlideContract,
   homeFeed: homeFeedContract,
+  inbox: inboxContract,
   library: libraryContract,
   media: mediaContract,
   note: noteContract,

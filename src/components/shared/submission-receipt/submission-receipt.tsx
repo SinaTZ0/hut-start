@@ -1,10 +1,11 @@
-import { ArrowLeftIcon, CheckIcon, CopyIcon, RotateCcwIcon } from "lucide-react";
+import { ArrowLeftIcon, CheckIcon, CopyIcon, RotateCcwIcon, SearchIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "#/components/primitive/button/button";
 import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { SiteLink } from "#/components/shared/site-link/site-link";
 import { formatDate } from "#/lib/locale";
+import { pageHref } from "#/lib/pages";
 import { m } from "#/paraglide/messages";
 
 /*===== Submission Receipt =====*/
@@ -23,11 +24,14 @@ export function SubmissionReceipt({
   createdAt,
   againLabel,
   onAgain,
+  trackable = false,
 }: {
   title: string;
   description: string;
   trackingCode: string;
   createdAt: Date;
+  /** The university answers it, and the visitor reads the answer at `/track`: feedback and consultation, not a survey. */
+  trackable?: boolean;
   /** Left out where one answer each is the point, as on a survey. */
   againLabel?: string;
   onAgain?: () => void;
@@ -87,6 +91,7 @@ export function SubmissionReceipt({
         </div>
         <p className="mt-5 text-body-sm text-muted-foreground">
           {m.form_receipt_keep({ date: formatDate(createdAt, { dateStyle: "long", timeStyle: "short" }) })}
+          {trackable && ` ${m.form_receipt_track()}`}
         </p>
         <p aria-live="polite" className={copy === "failed" ? "mt-2 text-body-sm text-destructive" : "sr-only"}>
           {copy === "copied" ? m.form_receipt_copied_announce() : copy === "failed" ? m.form_receipt_copy_failed() : ""}
@@ -99,6 +104,12 @@ export function SubmissionReceipt({
           {m.form_receipt_home()}
           <ArrowLeftIcon data-icon="inline-end" className="ltr:-scale-x-100" />
         </SiteLink>
+        {trackable && (
+          <SiteLink href={pageHref("track")} className={buttonVariants({ variant: "outline", size: "lg" })}>
+            <SearchIcon data-icon="inline-start" />
+            {m.form_receipt_track_link()}
+          </SiteLink>
+        )}
         {onAgain && (
           <Button type="button" variant="ghost" size="lg" onClick={onAgain}>
             <RotateCcwIcon data-icon="inline-start" />

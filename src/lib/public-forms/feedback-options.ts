@@ -4,8 +4,8 @@ import type { FeedbackKind, FeedbackUnit } from "#/orpc/feedback/constants";
 import { m } from "#/paraglide/messages";
 
 /*===== Option Labels =====*/
-// The form's names for the stored keys (`src/orpc/feedback/constants.ts`). Message functions, never strings: a
-// module is evaluated once per server process (docs/frontend/i18n.md).
+// Names for the stored keys (`src/orpc/feedback/constants.ts`), on the form and in the admin's inbox. Message
+// functions, never strings: a module is evaluated once per server process (docs/frontend/i18n.md).
 
 export const UNIT_LABELS: Record<FeedbackUnit, () => string> = {
   "complaints-office": m.feedback_unit_complaints_office,

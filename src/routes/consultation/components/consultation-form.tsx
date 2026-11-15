@@ -44,7 +44,7 @@ import {
   FIELD_OF_STUDY_LABELS,
   GENDER_LABELS,
   MARITAL_STATUS_LABELS,
-} from "#/routes/consultation/options";
+} from "#/lib/public-forms/consultation-options";
 import {
   consultationFormSchema,
   type ConsultationFormInput,
@@ -126,6 +126,7 @@ export function ConsultationForm() {
         trackingCode={sent.trackingCode}
         createdAt={sent.createdAt}
         againLabel={m.consultation_receipt_again()}
+        trackable
         onAgain={() =>
           swapFormBody(() => {
             form.reset(EMPTY);

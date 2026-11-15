@@ -1,9 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, useMatchRoute } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
   ClipboardListIcon,
   FileTextIcon,
   GalleryHorizontalIcon,
+  InboxIcon,
   LogOutIcon,
   type LucideIcon,
   PanelRightCloseIcon,
@@ -21,6 +23,7 @@ import {
   SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
+  SidebarMenuBadge,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -32,12 +35,19 @@ import { useSignOut } from "#/hooks/use-sign-out";
 import { formatNumber } from "#/lib/locale";
 import { PAGE_DRAWINGS } from "#/lib/university/drawings";
 import { cn } from "#/lib/utils";
+import { orpc } from "#/orpc/client";
 import type { Viewer } from "#/orpc/session/contract";
 import { m } from "#/paraglide/messages";
 
 /*===== Sections =====*/
 
-type Section = { to: LinkProps["to"]; label: () => string; icon: LucideIcon };
+type Section = {
+  to: LinkProps["to"];
+  label: () => string;
+  icon: LucideIcon;
+  /** Shows how many messages wait in the inbox. */
+  counted?: boolean;
+};
 type SectionGroup = { label: () => string; sections: Section[] };
 
 // Message functions, not strings: this module is evaluated once per server process (docs/frontend/i18n.md).
@@ -51,7 +61,10 @@ const GROUPS: SectionGroup[] = [
   },
   {
     label: m.admin_sidebar_group_forms,
-    sections: [{ to: "/admin/forms", label: m.nav_admin_forms, icon: ClipboardListIcon }],
+    sections: [
+      { to: "/admin/forms", label: m.nav_admin_forms, icon: ClipboardListIcon },
+      { to: "/admin/inbox", label: m.inbox_title, icon: InboxIcon, counted: true },
+    ],
   },
   {
     label: m.admin_sidebar_group_site,
@@ -71,6 +84,9 @@ const TILE = "grid size-10 shrink-0 place-items-center rounded-sm border border-
  */
 export function AdminSidebar({ viewer }: { viewer: Viewer }) {
   const matchRoute = useMatchRoute();
+  // The layout's loader has it in the cache already, so the server's render shows it too.
+  const { data: inbox } = useQuery(orpc.inbox.counts.queryOptions());
+  const waiting = inbox ? inbox.feedback + inbox.consultation : 0;
 
   return (
     <Sidebar side="start" collapsible="icon">
@@ -120,7 +136,7 @@ export function AdminSidebar({ viewer }: { viewer: Viewer }) {
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {group.sections.map(({ to, label, icon: Icon }) => (
+                  {group.sections.map(({ to, label, icon: Icon, counted }) => (
                     <SidebarMenuItem key={to}>
                       {/* Fuzzy, so an article or a form open in its editor keeps its list marked. */}
                       <SidebarMenuButton
@@ -131,6 +147,12 @@ export function AdminSidebar({ viewer }: { viewer: Viewer }) {
                         <Icon />
                         <span>{label()}</span>
                       </SidebarMenuButton>
+                      {counted && waiting > 0 && (
+                        <SidebarMenuBadge>
+                          <span aria-hidden>{formatNumber(waiting)}</span>
+                          <span className="sr-only">{m.inbox_waiting({ count: waiting })}</span>
+                        </SidebarMenuBadge>
+                      )}
                     </SidebarMenuItem>
                   ))}
                 </SidebarMenu>

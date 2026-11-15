@@ -55,6 +55,14 @@ import {
   syncHomeFeedProcedure,
 } from "#/orpc/home-feed/procedure";
 import { implementer } from "#/orpc/implementer.server";
+import {
+  answerInboxMessageProcedure,
+  closeInboxMessageProcedure,
+  getInboxMessageProcedure,
+  inboxCountsProcedure,
+  listInboxProcedure,
+  trackInboxMessageProcedure,
+} from "#/orpc/inbox/procedure";
 import { getLibraryFormsProcedure, getLibrarySectionsProcedure } from "#/orpc/library/procedure";
 import { uploadMediaProcedure } from "#/orpc/media/procedure";
 import { createNoteProcedure, deleteNoteProcedure, listNotesProcedure } from "#/orpc/note/procedure";
@@ -146,6 +154,14 @@ export const router = implementer.router({
     newStudents: listNewStudentPostsProcedure,
     latest: listLatestInCategoryProcedure,
     sync: syncHomeFeedProcedure,
+  },
+  inbox: {
+    counts: inboxCountsProcedure,
+    list: listInboxProcedure,
+    get: getInboxMessageProcedure,
+    answer: answerInboxMessageProcedure,
+    close: closeInboxMessageProcedure,
+    track: trackInboxMessageProcedure,
   },
   library: {
     forms: getLibraryFormsProcedure,

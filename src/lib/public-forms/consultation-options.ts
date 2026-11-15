@@ -2,8 +2,8 @@ import type { Faculty, FieldOfStudy, Gender, MaritalStatus } from "#/orpc/consul
 import { m } from "#/paraglide/messages";
 
 /*===== Option Labels =====*/
-// The form's names for the stored keys (`src/orpc/consultation/constants.ts`). Message functions, never strings: a
-// module is evaluated once per server process (docs/frontend/i18n.md).
+// Names for the stored keys (`src/orpc/consultation/constants.ts`), on the form and in the admin's inbox. Message
+// functions, never strings: a module is evaluated once per server process (docs/frontend/i18n.md).
 
 export const GENDER_LABELS: Record<Gender, () => string> = {
   unspecified: m.form_unspecified,

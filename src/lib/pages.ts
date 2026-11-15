@@ -603,6 +603,16 @@ const PAGE_LIST = [
     section: "campus-life",
     sitemap: true,
   },
+  {
+    id: "track",
+    path: "/track",
+    group: "app",
+    purpose: "Where a visitor enters a feedback or consultation tracking code to see its state and the admin's answer.",
+    name: m.track_name,
+    searchTitle: m.track_title,
+    description: m.track_description,
+    sitemap: true,
+  },
 ] as const satisfies readonly Page[];
 
 /*===== Lookups =====*/

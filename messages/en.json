@@ -1881,5 +1881,104 @@
   "office_description_associations": "The student scientific associations of each field: classes, talks, visits and their journals.",
   "office_description_clubs": "The students' cultural clubs, from poetry and theatre to travel and entrepreneurship.",
   "office_description_organizations": "The student religious circles, the Basij, and the university's prayer hall.",
-  "general_image_error_unusable": "This picture can't be added. Upload it again."
+  "general_image_error_unusable": "This picture can't be added. Upload it again.",
+  "form_receipt_track": "The university's answer to it shows on the follow-up page, under this code.",
+  "form_receipt_track_link": "Follow it up",
+  "inbox_title": "Inbox",
+  "inbox_lede": "What visitors send through the complaints and feedback form and the counselling form. Answer each one, or close it without an answer; the sender reads the answer on the follow-up page with their tracking code.",
+  "inbox_kind_feedback": "Complaints and feedback",
+  "inbox_kind_consultation": "Counselling questions",
+  "inbox_open_count": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} open"
+      }
+    }
+  ],
+  "inbox_waiting": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} messages waiting for an answer"
+      }
+    }
+  ],
+  "inbox_all_units": "Every unit",
+  "inbox_unit_label": "Unit",
+  "inbox_state_label": "State",
+  "inbox_state_open": "Open",
+  "inbox_state_answered": "Answered",
+  "inbox_state_closed": "Closed",
+  "inbox_none_open": "Nothing is waiting for an answer.",
+  "inbox_none": "No messages here.",
+  "inbox_col_message": "Message",
+  "inbox_col_sent": "Sent",
+  "inbox_col_state": "State",
+  "inbox_pages": "Message pages",
+  "inbox_total_line": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} messages in all"
+      }
+    }
+  ],
+  "inbox_message_title": "Message",
+  "inbox_message_gone": "No message has this code.",
+  "inbox_back": "Back to the inbox",
+  "inbox_sent_on": "Sent on {date}",
+  "inbox_field_name": "Name",
+  "inbox_field_unit": "Sent to",
+  "inbox_field_kind": "Kind",
+  "inbox_field_student_id": "Student number",
+  "inbox_field_mobile": "Mobile",
+  "inbox_field_email": "Email",
+  "inbox_field_gender": "Gender",
+  "inbox_field_age": "Age",
+  "inbox_field_marital": "Marital status",
+  "inbox_field_faculty": "Faculty",
+  "inbox_field_field": "Field of study",
+  "inbox_field_body": "The message",
+  "inbox_field_question": "The question",
+  "inbox_answer_title": "Answer",
+  "inbox_answer_hint": "The sender reads it on the follow-up page with their tracking code, as soon as it's sent. It can't be changed after that.",
+  "inbox_answer_label": "The answer",
+  "inbox_answer_placeholder": "Write the answer…",
+  "inbox_send": "Send the answer",
+  "inbox_close": "Close without an answer",
+  "inbox_close_question": "Close it without an answer?",
+  "inbox_close_detail": "The sender will see that it was closed. It can't be answered after that.",
+  "inbox_action_failed": "That didn't work. Try again.",
+  "inbox_answered_title": "The answer",
+  "inbox_answered_on": "Sent on {date}, as the sender reads it.",
+  "inbox_closed_title": "Closed without an answer",
+  "inbox_closed_on": "Closed on {date}.",
+  "inbox_error_answer_empty": "Write an answer first.",
+  "inbox_error_answer_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "The answer can be at most {maxText} characters."
+      }
+    }
+  ],
+  "inbox_error_answer_link": "A link in the answer isn't an address that can be linked to.",
+  "track_name": "Follow up a message",
+  "track_title": "Follow up a complaint, suggestion or counselling question",
+  "track_description": "Enter your tracking code to see where your message to Hamedan University of Technology stands, and the university's answer.",
+  "track_code_label": "Tracking code",
+  "track_code_hint": "As you got it after sending, for example HUT-C05K4Q9M2X7",
+  "track_submit": "Look it up",
+  "track_error_malformed": "This isn't a tracking code. Check it against the one you got.",
+  "track_error_not_found": "No complaint, suggestion or counselling question has this code.",
+  "track_failed": "The lookup didn't work. Try again.",
+  "track_kind_feedback": "Complaint or suggestion",
+  "track_kind_consultation": "Counselling question",
+  "track_state_open": "Waiting for review",
+  "track_state_answered": "Answered",
+  "track_state_closed": "Closed without an answer",
+  "track_sent_on": "Sent on {date}",
+  "track_answered_on": "answered on {date}",
+  "track_closed_on": "closed on {date}"
 }

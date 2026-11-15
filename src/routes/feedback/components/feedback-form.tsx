@@ -48,7 +48,7 @@ import {
   FEEDBACK_UNITS,
 } from "#/orpc/feedback/constants";
 import { m } from "#/paraglide/messages";
-import { KIND_OPTIONS, UNIT_LABELS } from "#/routes/feedback/options";
+import { KIND_OPTIONS, UNIT_LABELS } from "#/lib/public-forms/feedback-options";
 import { feedbackFormSchema, type FeedbackFormInput, type FeedbackFormValues } from "#/routes/feedback/schema";
 
 /*===== Feedback Form =====*/
@@ -126,6 +126,7 @@ export function FeedbackForm() {
         trackingCode={sent.trackingCode}
         createdAt={sent.createdAt}
         againLabel={m.feedback_receipt_again()}
+        trackable
         onAgain={() =>
           swapFormBody(() => {
             form.reset(EMPTY);

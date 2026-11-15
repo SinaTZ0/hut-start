@@ -100,6 +100,22 @@ function Block({ block, language }: { block: Group; language: Locale }) {
   }
 }
 
+/*===== Blocks Alone =====*/
+
+/**
+ * Blocks drawn as the article draws them, without the article around them: the inbox's answer at `/track` is a part of an
+ * article's body (`src/orpc/inbox/answer.ts`). Persian text keeps its direction on the English page too.
+ */
+export function ArticleBlocks({ blocks, language }: { blocks: ArticleBlock[]; language: Locale }) {
+  return (
+    <div dir={articleDirection(language)} lang={language} className="grid gap-5 text-prose text-foreground">
+      {grouped(blocks).map((block, index) => (
+        <Block key={index} block={block} language={language} />
+      ))}
+    </div>
+  );
+}
+
 /*===== Article Body =====*/
 
 /**

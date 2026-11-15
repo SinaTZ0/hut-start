@@ -25,7 +25,8 @@ makes a form, opens it for a set time and reads its results as charts, with no d
 - **An address is never reused.** `/form/<slug>` belongs to its form for good, closed or deleted, because links travel
   in channels and must lead to "this form has closed", never to a newer form. Only a form never published frees its
   address when deleted.
-- **Built forms collect; code forms act.** `/feedback` and `/consultation` stay code, with their own tables and pages.
+- **Built forms collect; code forms act.** `/feedback` and `/consultation` stay code, with their own tables and pages,
+  and are answered in the inbox ([inbox.md](inbox.md)).
   A form whose data the app acts on is code; one that only collects answers for a person to read can be built.
 - **Admins, on a computer**. Every admin procedure has `requireRoleMiddleware("admin")`; the builder and results
   are under `admin_layout`, desktop only, `index: false`, in the cyan `edit` tokens. Nothing from an answer reaches a

@@ -7,6 +7,7 @@ import type { ArticleContent } from "#/orpc/article-draft/content";
 import type { FormAnswers } from "#/orpc/form/compile";
 import type { FormContent } from "#/orpc/form/content";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
+import type { InboxAnswer } from "#/orpc/inbox/answer";
 
 /*===== Database Schema =====*/
 // Single source of truth for tables, read by Drizzle Kit (`drizzle.config.ts`) and the
@@ -463,7 +464,20 @@ export const articleDraftAsset = pgTable(
 // What visitors send through the complaints and feedback form (`/feedback`, src/orpc/feedback/) and the online
 // consultation form (`/consultation`, src/orpc/consultation/), FORMS.md. Anyone may send one, so nothing points at a
 // user. Each gets a tracking code the visitor keeps (`src/lib/tracking-code.ts`). Option values are plain text with
-// their allowed keys in each feature's `constants.ts`. No address or browser details are stored.
+// their allowed keys in each feature's `constants.ts`. No address or browser details are stored. The admin answers or
+// closes each one in the inbox (src/orpc/inbox/), and the visitor reads the answer at `/track` by its code.
+
+/**
+ * How the admin dealt with a message: open while `handled_at` is null, answered when it has an `answer`, closed when it
+ * was handled without one. Both are set once and never changed (docs/future-plan/small-cms-tools.md, rule 4).
+ */
+function handling() {
+  return {
+    /** Tiptap JSON (`src/orpc/inbox/answer.ts`), shown to the visitor at `/track`. */
+    answer: jsonb("answer").$type<InboxAnswer>(),
+    handledAt: timestamptz("handled_at"),
+  };
+}
 
 export const feedbackMessage = pgTable(
   "feedback_message",
@@ -482,24 +496,33 @@ export const feedbackMessage = pgTable(
     kind: text("kind").notNull(),
     body: text("body").notNull(),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
+    ...handling(),
   },
-  (table) => [index("feedback_message_unit_created_at_idx").on(table.unit, table.createdAt)],
+  (table) => [
+    index("feedback_message_unit_created_at_idx").on(table.unit, table.createdAt),
+    index("feedback_message_handled_at_created_at_idx").on(table.handledAt, table.createdAt),
+  ],
 );
 
-export const consultationRequest = pgTable("consultation_request", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  trackingCode: text("tracking_code").notNull().unique(),
-  gender: text("gender").notNull(),
-  age: integer("age").notNull(),
-  maritalStatus: text("marital_status").notNull(),
-  email: text("email"),
-  /** `09xxxxxxxxx`. */
-  mobile: text("mobile"),
-  faculty: text("faculty").notNull(),
-  fieldOfStudy: text("field_of_study").notNull(),
-  question: text("question").notNull(),
-  createdAt: timestamptz("created_at").notNull().defaultNow(),
-});
+export const consultationRequest = pgTable(
+  "consultation_request",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    trackingCode: text("tracking_code").notNull().unique(),
+    gender: text("gender").notNull(),
+    age: integer("age").notNull(),
+    maritalStatus: text("marital_status").notNull(),
+    email: text("email"),
+    /** `09xxxxxxxxx`. */
+    mobile: text("mobile"),
+    faculty: text("faculty").notNull(),
+    fieldOfStudy: text("field_of_study").notNull(),
+    question: text("question").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    ...handling(),
+  },
+  (table) => [index("consultation_request_handled_at_created_at_idx").on(table.handledAt, table.createdAt)],
+);
 
 /*===== Built Forms =====*/
 // Forms an admin builds and opens for a while, mostly student surveys (`/form/<slug>`, src/orpc/form/,

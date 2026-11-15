@@ -102,13 +102,15 @@ Don't reintroduce these without a new reason:
 
 Built: the articles the home page shows (news, notices, achievements, courses, incubator stories) with drafts, preview,
 scheduling and English ([article-editor.md](../../frontend/article-editor.md)), the hero's carousel (`/admin/hero`), and
-the form builder ([form-builder.md](../../frontend/form-builder.md)). Still to build:
+the form builder ([form-builder.md](../../frontend/form-builder.md)). What's left, in order and with its rules, is
+[small-cms-tools.md](../small-cms-tools.md):
 
 - **Calendar manager:** the semester, its dates and rules move from `src/lib/university/semester.ts` to tables, with a
   way to start a new term.
 - **Phone book manager:** write procedures and a UI for `directory_unit` and `directory_entry`, kept apart from
   department members.
-- **Submissions inbox:** `/feedback` and `/consultation` store what's sent, but nothing reads it (Open Question 4).
+- **Submissions inbox:** built ([inbox.md](../../frontend/inbox.md)): the admin answers or closes each message, and
+  the visitor reads the answer at `/track` by its code.
 - **The cutover:** the crawler is removed, after the photos and files hotlinked from the old site are copied, and the
   home page needs a rule for which articles it shows (Open Question 3).
 
@@ -294,7 +296,8 @@ is done.
 2. Is DeepSeek's code good enough on this repo? The prototype says yes on a small page project; this repo is larger.
 3. Home page placement: what decides which articles appear there after the crawler goes? Until the cutover, written
    articles are mixed in by date. Recommendation after it: newest per category, plus a pin.
-4. Feedback and consultation submissions are stored, but nothing can read them. Who reads them, and where?
+4. ~~Who reads the feedback and consultation submissions?~~ The admin, in the inbox, answering each one for the
+   sender to read at `/track` (the user, 2026-11-15).
 5. What's the review time in the agreement?
 6. The menu, the footer and the services catalogue are code. Do they stay code, changed by the agent, or move to the
    store? Recommendation: stay code; they're shared by every page, so a change deserves review.

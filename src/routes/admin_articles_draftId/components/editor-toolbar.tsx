@@ -21,7 +21,7 @@ import { MEDIA_ACCEPTED_TYPES } from "#/orpc/media/constants";
 import { m } from "#/paraglide/messages";
 import { addTable } from "../article-blocks";
 import { addFiles, addGallery, addPhotos, pickFiles, useArticleFiles } from "../article-uploads";
-import { LinkPopover } from "./link-popover";
+import { LinkPopover } from "#/components/shared/link-popover/link-popover";
 
 /*===== Tools =====*/
 

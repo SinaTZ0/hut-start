@@ -33,8 +33,8 @@ const headingSchema = z.object({
 // One paragraph per item: the old site's lists don't nest, and the page draws none.
 const listItemSchema = z.object({ type: z.literal("listItem"), content: z.array(paragraphSchema) });
 
-const bulletListSchema = z.object({ type: z.literal("bulletList"), content: z.array(listItemSchema) });
-const orderedListSchema = z.object({ type: z.literal("orderedList"), content: z.array(listItemSchema) });
+export const bulletListSchema = z.object({ type: z.literal("bulletList"), content: z.array(listItemSchema) });
+export const orderedListSchema = z.object({ type: z.literal("orderedList"), content: z.array(listItemSchema) });
 
 /** Its size is the file's own, when known: the page reserves the space and holds tall ones (posters) to a height. */
 const imageSchema = z.object({

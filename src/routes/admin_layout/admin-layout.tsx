@@ -22,6 +22,8 @@ export const Route = createFileRoute("/_admin-layout")({
     if (viewer.role !== "admin") throw redirect({ href: roleHomePath(viewer.role) });
     return { viewer };
   },
+  // The sidebar's count of waiting messages. A prefetch, so a failure leaves the badge out rather than the page.
+  loader: ({ context }) => context.queryClient.prefetchQuery(orpc.inbox.counts.queryOptions()),
   component: AdminLayout,
 });
 

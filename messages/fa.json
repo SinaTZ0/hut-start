@@ -1863,5 +1863,104 @@
   "office_description_associations": "انجمن‌های علمی دانشجویی هر رشته: کلاس‌ها، نشست‌ها، بازدیدها و نشریه‌های علمی.",
   "office_description_clubs": "کانون‌های فرهنگی دانشجویی، از شعر و تئاتر تا ایرانگردی و کارآفرینی.",
   "office_description_organizations": "هیئت‌های دانشجویی، بسیج دانشجویی و نمازخانه دانشگاه.",
-  "general_image_error_unusable": "این عکس را نمی‌توان افزود. دوباره بارگذاری کنید."
+  "general_image_error_unusable": "این عکس را نمی‌توان افزود. دوباره بارگذاری کنید.",
+  "form_receipt_track": "پاسخ دانشگاه با همین کد در صفحهٔ پیگیری نشان داده می‌شود.",
+  "form_receipt_track_link": "پیگیری پیام",
+  "inbox_title": "صندوق پیام‌ها",
+  "inbox_lede": "آنچه بازدیدکنندگان از فرم شکایات و پیشنهادات و فرم مشاوره می‌فرستند. به هر پیام پاسخ دهید یا بدون پاسخ آن را ببندید؛ فرستنده پاسخ را با کد پیگیری خود در صفحهٔ پیگیری می‌خواند.",
+  "inbox_kind_feedback": "شکایات و پیشنهادات",
+  "inbox_kind_consultation": "پرسش‌های مشاوره",
+  "inbox_open_count": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} باز"
+      }
+    }
+  ],
+  "inbox_waiting": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} پیام در انتظار پاسخ"
+      }
+    }
+  ],
+  "inbox_all_units": "همهٔ واحدها",
+  "inbox_unit_label": "واحد",
+  "inbox_state_label": "وضعیت",
+  "inbox_state_open": "باز",
+  "inbox_state_answered": "پاسخ داده‌شده",
+  "inbox_state_closed": "بسته‌شده",
+  "inbox_none_open": "پیامی در انتظار پاسخ نیست.",
+  "inbox_none": "پیامی اینجا نیست.",
+  "inbox_col_message": "پیام",
+  "inbox_col_sent": "ارسال",
+  "inbox_col_state": "وضعیت",
+  "inbox_pages": "صفحه‌های پیام",
+  "inbox_total_line": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "در مجموع {countText} پیام"
+      }
+    }
+  ],
+  "inbox_message_title": "پیام",
+  "inbox_message_gone": "پیامی با این کد نیست.",
+  "inbox_back": "بازگشت به صندوق پیام‌ها",
+  "inbox_sent_on": "ارسال‌شده در {date}",
+  "inbox_field_name": "نام",
+  "inbox_field_unit": "برای",
+  "inbox_field_kind": "نوع",
+  "inbox_field_student_id": "شمارهٔ دانشجویی",
+  "inbox_field_mobile": "تلفن همراه",
+  "inbox_field_email": "ایمیل",
+  "inbox_field_gender": "جنسیت",
+  "inbox_field_age": "سن",
+  "inbox_field_marital": "وضعیت تأهل",
+  "inbox_field_faculty": "دانشکده",
+  "inbox_field_field": "رشتهٔ تحصیلی",
+  "inbox_field_body": "متن پیام",
+  "inbox_field_question": "متن پرسش",
+  "inbox_answer_title": "پاسخ",
+  "inbox_answer_hint": "فرستنده پاسخ را بی‌درنگ پس از ارسال، با کد پیگیری خود در صفحهٔ پیگیری می‌خواند. پس از ارسال، پاسخ قابل تغییر نیست.",
+  "inbox_answer_label": "متن پاسخ",
+  "inbox_answer_placeholder": "پاسخ را بنویسید…",
+  "inbox_send": "ارسال پاسخ",
+  "inbox_close": "بستن بدون پاسخ",
+  "inbox_close_question": "پیام بدون پاسخ بسته شود؟",
+  "inbox_close_detail": "فرستنده می‌بیند که پیام بسته شده است. پس از آن نمی‌توان به آن پاسخ داد.",
+  "inbox_action_failed": "انجام نشد. دوباره تلاش کنید.",
+  "inbox_answered_title": "پاسخ",
+  "inbox_answered_on": "ارسال‌شده در {date}، همان‌گونه که فرستنده می‌خواند.",
+  "inbox_closed_title": "بسته‌شده بدون پاسخ",
+  "inbox_closed_on": "بسته‌شده در {date}.",
+  "inbox_error_answer_empty": "ابتدا پاسخ را بنویسید.",
+  "inbox_error_answer_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "پاسخ حداکثر می‌تواند {maxText} نویسه باشد."
+      }
+    }
+  ],
+  "inbox_error_answer_link": "یکی از پیوندهای پاسخ نشانی مجازی نیست.",
+  "track_name": "پیگیری پیام",
+  "track_title": "پیگیری شکایت، پیشنهاد یا پرسش مشاوره",
+  "track_description": "کد پیگیری خود را وارد کنید تا وضعیت پیامتان به دانشگاه صنعتی همدان و پاسخ دانشگاه را ببینید.",
+  "track_code_label": "کد پیگیری",
+  "track_code_hint": "همان کدی که پس از ارسال گرفتید؛ مانند HUT-C05K4Q9M2X7",
+  "track_submit": "پیگیری",
+  "track_error_malformed": "این کد پیگیری نیست. آن را با کدی که گرفتید مقایسه کنید.",
+  "track_error_not_found": "شکایت، پیشنهاد یا پرسش مشاوره‌ای با این کد ثبت نشده است.",
+  "track_failed": "پیگیری انجام نشد. دوباره تلاش کنید.",
+  "track_kind_feedback": "شکایت یا پیشنهاد",
+  "track_kind_consultation": "پرسش مشاوره",
+  "track_state_open": "در انتظار بررسی",
+  "track_state_answered": "پاسخ داده شد",
+  "track_state_closed": "بدون پاسخ بسته شد",
+  "track_sent_on": "ارسال‌شده در {date}",
+  "track_answered_on": "پاسخ در {date}",
+  "track_closed_on": "بسته‌شده در {date}"
 }

@@ -62,6 +62,7 @@ import * as news from "#/content/news";
 import * as calendar from "#/content/calendar";
 import * as feedback from "#/content/feedback";
 import * as consultation from "#/content/consultation";
+import * as track from "#/content/track";
 import * as home from "#/content/home";
 import type { PageId } from "#/lib/pages";
 
@@ -91,6 +92,7 @@ const STORED_PAGES = {
   calendar,
   feedback,
   consultation,
+  track,
   home,
   "new-students": newStudents,
   "department-ee": departmentEe,
