@@ -1,10 +1,11 @@
 # CMS Plan
 
-Status, 2026-11-15: editing on the page, the article editor (with the hero's carousel and general pictures), the form
+Status, 2026-11-16: editing on the page, the article editor (with the hero's carousel and general pictures), the form
 builder and page metadata (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)) are built,
 committed and not pushed. The template port is done too (2026-11-15), and so is the Small CMS (Part 1) with its inbox,
-phone book and calendar. The studio (Part 3) is next and last, built from the working prototype in
-`../sdk-page-builder` (The Prototype).
+phone book and calendar. The studio (Part 3) is last: its supervisor and five test rounds are done, and its page is
+planned in slices (Building the Studio Page), built from the working prototype in `../sdk-page-builder` (The
+Prototype).
 
 ## Goal
 
@@ -270,7 +271,8 @@ our own small interface.
 - `CLAUDE.md` forbids branches, so it needs an exception for agent branches.
 - `main` needs a ruleset: a PR for everyone except the agent's own account, which may push its small commits. It can't
   merge or approve a PR.
-- Server: 16 GB, 8 cores.
+- Server: 32 GB and 16 cores, with an 80 GB+ disk (suggested from the test rounds and agreed, 2026-11-16): a box peaks
+  near 5 GB, so four can run beside the live site.
 - Caddy routes each chat's preview to its box, behind admin login; no domain of its own (Sandbox).
 - A direct agent commit runs `deploy/deploy.sh update` (about 4 minutes); a merged PR is deployed by hand, as now. Seed
   or data changes still need a deploy step (`deploy/steps/`).
@@ -299,7 +301,8 @@ our own small interface.
          requests run again. **Why:** the test run showed the approach works; this is where its real limits show,
          before the studio page is built on it. **Five rounds run 2026-11-15 and 16** (Test Rounds, below): round 5
          closed round 4's gaps (the phone book, photos), 7 of 8 right. Done; next is the studio page.
-   4. The studio page, with the page builder and agentic editing's button beside Edit.
+   4. **The studio page,** with the page builder and agentic editing's button beside Edit, in seven slices
+      (Building the Studio Page, below).
 6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. They start in
    the test rounds (5.3.2), from the weaknesses those show, and are finished once a first version runs and we've seen
    its results, its cost and the resources it uses (the user, 2026-11-14). Until then the agents run on the first list
@@ -308,6 +311,71 @@ our own small interface.
 `it.hut.ac.ir` has no page here on purpose: it's kept for showing the page builder to people, built live as its first
 demo (the user, 2026-11-14). The admin manual (`admin-manual-guideline/`) is the very last step, once every feature
 is done.
+
+## Building the Studio Page
+
+Build order 5.4, planned 2026-11-16. **Why slices:** the prototype's studio is about 5,000 lines, and this one adds the
+admin login, the supervisor, submit and the review gate. Each slice ends in something the admin can use, checked in a
+browser with a real turn, so a wrong turn shows before the next slice builds on it.
+
+### Rules
+
+- **Port the prototype; don't redesign it.** Its chat, transcript, composer, attachments, preview, device bar and
+  `look --person` work and were tested (`../sdk-page-builder/docs/features.md`). What changes is underneath: SQLite
+  becomes Postgres tables, its Docker code becomes calls to the supervisor, its primitives become ours, and its English
+  becomes Persian messages. **Why:** The Prototype above; the test rounds ran on its box and bridge already.
+- **The app talks to the supervisor and the bridges, never to Docker, and no secret reaches the browser.** The
+  supervisor's token is in the app's env; the bridge's secret is used server side only, as the prototype does. **Why:**
+  the Docker socket is root on the host, and the bridge secret drives the agent.
+- **The app keeps each chat's history,** its events in the app's own Postgres. **Why:** a box is deleted a day after it
+  stops, but the chat, what it was asked and what was submitted must outlive it. These tables are never copied into a
+  box: the copy's allow list leaves a new table empty, and must stay so for them (the admin's messages aren't
+  content).
+- **Every procedure is admin only,** in the oRPC middleware; the page's guard only shapes navigation (CLAUDE.md → Data
+  Loading).
+- **The preview is a sandboxed iframe without `allow-same-origin`,** so the agent's code can't act with the admin's
+  session (Sandbox). **Its gate can't be the admin's cookie:** a frame with no origin of its own sends no `SameSite=Lax`
+  cookie with its scripts, so the cookie can let in the first page but not Vite's module requests. A per-chat preview
+  token in the URL, issued to the admin, is the plan; slice 3 tries it first.
+- **How a submit goes live is decided after it, by what changed** (Decisions): content only, a direct commit or a PR.
+  The agent never chooses.
+- **Locally first, two boxes at most;** the server only when the user asks (slice 7). **Why:** three boxes crashed the
+  15 GB development machine (Test Rounds).
+
+### Slices
+
+1. **Requests and boxes.** Tables for the chats (the box's id, the page or a new one, title, state, who and when) and
+   their events. Procedures that ask the supervisor to make, start, stop and delete a box (25–35 s to make). Two new
+   env variables, `SUPERVISOR_URL` and `SUPERVISOR_TOKEN` (`docs/deployment.md` → Adding a Variable). `/studio`: the
+   list of requests, newest first. **Done when** a request made on the page starts a box, and stopping or deleting
+   it there matches the supervisor's `GET /boxes`.
+2. **The chat.** The bridge relayed server side: send (text and photos), stop, and a watch that stores each event and
+   resumes after an app restart, with the busy state and the leak tripwire from the prototype. The transcript and
+   composer, in Persian. **Done when** round 5's phone book request, sent from the page, reads as it did in the
+   report.
+3. **The preview and `look --person`.** The sandboxed iframe, phone and desktop, fa and en, reload, the compile error
+   over it; the page answers the agent's `look --person` with the admin's own browser (the gap round 5 left).
+   **Done when** a change shows as the agent writes it, and `look --person` returns a shot from the admin's tab. How
+   the server routes a preview without a domain of its own is decided here, from the token above.
+4. **Submit, content only.** When a chat starts, the app records the version of each page document; submit compares
+   them with the live ones, shows the admin any page changed on the site meanwhile to choose, then writes the chat's
+   changed documents through the page store with edit mode's schema check, keeping a copy of each from before. After
+   submit the chat is read only. **Done when** a lab added in a chat is on the local site after submit, and a page
+   edited in edit mode meanwhile is offered to choose.
+5. **Submit with code.** The checks in the box (lint, typecheck, build), the scoring script, then the supervisor
+   pushes the chat's branch and makes the commit to `main` or the PR (it holds the GitHub token). The page says when a
+   change touches code other pages share, and uploads the chat didn't use are left out. Repo changes: `CLAUDE.md`'s
+   exception for `studio/*` branches, the ruleset on `main`, CODEOWNERS for the scoring script. Pushing is tried on a
+   throwaway repository first; the real one only when the user says. **Done when** a small code request ends as one
+   commit, and one scored 3 or more as a PR.
+6. **Photos, and the button beside Edit.** The chat's bucket in the studio's SeaweedFS: a photo attached in a chat
+   becomes media at submit when a submitted document uses it, and the agent may then set a photo field (round 5's
+   stopgap, choosing the photo in «ویرایش صفحه», comes out of the box's rules). Agentic editing's button beside Edit
+   opens the studio on that page with content-only instructions; a new page starts from the request list. **Done
+   when** a request "put this photo on the about page" ends with the photo live after submit.
+7. **On the server.** The supervisor, its Postgres and gateway in Compose, Caddy's preview route, the deploy tool's
+   menu actions for the supervisor's settings (its token, the DeepSeek key, the GitHub token), a read-only login for
+   the copy, and `MAX_RUNNING` by the server's size. Only when the user asks.
 
 ## Open Questions
 
