@@ -146,7 +146,7 @@ function SearchSheet() {
 /*===== Tab Bar =====*/
 
 /**
- * The app-style bar fixed to the bottom of the screen below `lg`, where the header has no room for the menu: home, the
+ * The app-style bar fixed to the bottom of the screen below `xl`, where the header has no room for the menu: home, the
  * menu sheet, the systems search, and the account menu or sign-in. The current page and an open sheet light up.
  */
 export function TabBar({ viewer }: { viewer: Viewer | null }) {

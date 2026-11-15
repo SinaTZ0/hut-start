@@ -138,8 +138,8 @@ Order) are the first steps of building it.
 
 ### The Page
 
-`/studio`, admin only. The wrapper runs in the production app and only the iframe comes from the clone. If the agent
-breaks its build, the chat still works and the admin can ask it to fix the problem.
+`/admin/studio`, admin only. The wrapper runs in the production app and only the iframe comes from the clone. If the
+agent breaks its build, the chat still works and the admin can ask it to fix the problem.
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
@@ -273,7 +273,8 @@ our own small interface.
   merge or approve a PR.
 - Server: 32 GB and 16 cores, with an 80 GB+ disk (suggested from the test rounds and agreed, 2026-11-16): a box peaks
   near 5 GB, so four can run beside the live site.
-- Caddy routes each chat's preview to its box, behind admin login; no domain of its own (Sandbox).
+- Caddy routes each chat's preview to its box, gated by a per-chat token rather than the admin's login (Building the
+  Studio Page → Rules); no domain of its own (Sandbox).
 - A direct agent commit runs `deploy/deploy.sh update` (about 4 minutes); a merged PR is deployed by hand, as now. Seed
   or data changes still need a deploy step (`deploy/steps/`).
 - The database backups need to run before anything risky, as `update` already does.
@@ -339,25 +340,36 @@ browser with a real turn, so a wrong turn shows before the next slice builds on 
   token in the URL, issued to the admin, is the plan; slice 3 tries it first.
 - **How a submit goes live is decided after it, by what changed** (Decisions): content only, a direct commit or a PR.
   The agent never chooses.
+- **The studio has the whole screen,** at `/admin/studio/$chatId` under the admin layout, which hands it the screen
+  as it does the article preview. The prototype's own sidebar, the list of requests, takes the admin sidebar's place
+  and links back to it. **Why:** chat, preview and two sidebars don't fit a computer screen, and every admin tool
+  lives under `/admin` behind its guard.
+- **`SUPERVISOR_URL` and `SUPERVISOR_TOKEN` are optional until slice 7;** without them the studio says it isn't set
+  up. They join Compose, `.env.production.example` and the deploy tool's registry in slice 7 (`docs/deployment.md` →
+  Adding a Variable). **Why:** main is pushed and deployed long before the studio runs there, and a required variable
+  would stop the server's update to ask for a value it can't have yet.
 - **Locally first, two boxes at most;** the server only when the user asks (slice 7). **Why:** three boxes crashed the
   15 GB development machine (Test Rounds).
 
 ### Slices
 
-1. **Requests and boxes.** Tables for the chats (the box's id, the page or a new one, title, state, who and when) and
-   their events. Procedures that ask the supervisor to make, start, stop and delete a box (25–35 s to make). Two new
-   env variables, `SUPERVISOR_URL` and `SUPERVISOR_TOKEN` (`docs/deployment.md` → Adding a Variable). `/studio`: the
-   list of requests, newest first. **Done when** a request made on the page starts a box, and stopping or deleting
-   it there matches the supervisor's `GET /boxes`.
-2. **The chat.** The bridge relayed server side: send (text and photos), stop, and a watch that stores each event and
-   resumes after an app restart, with the busy state and the leak tripwire from the prototype. The transcript and
-   composer, in Persian. **Done when** round 5's phone book request, sent from the page, reads as it did in the
-   report.
+1. **Requests and boxes.** A table for the chats (the box's id, the page or a new one, title, who and when).
+   Procedures that ask the supervisor to make, start, stop and delete a box; making one takes 25–35 s, so it runs
+   after the request returns and the list shows it starting. A box's state is read from the supervisor, never stored
+   (Docker is its record, `tools/agent-supervisor/README.md` → The Rules); a chat whose box was deleted keeps its
+   history and is read only until slice 5 pushes branches it can start again from. Two env variables,
+   `SUPERVISOR_URL` and `SUPERVISOR_TOKEN`. `/admin/studio`: the list of requests, newest first. **Done when** a
+   request made on the page starts a box, and stopping or deleting it there matches the supervisor's `GET /boxes`.
+2. **The chat.** A table for the chat's events, and the bridge relayed server side: send (text and photos), stop,
+   and a watch that stores each event and resumes after an app restart, with the busy state and the leak tripwire
+   from the prototype. The transcript and composer, in Persian. **Done when** round 5's phone book request, sent
+   from the page, reads as it did in the report.
 3. **The preview and `look --person`.** The sandboxed iframe, phone and desktop, fa and en, reload, the compile error
    over it; the page answers the agent's `look --person` with the admin's own browser (the gap round 5 left).
    **Done when** a change shows as the agent writes it, and `look --person` returns a shot from the admin's tab. How
    the server routes a preview without a domain of its own is decided here, from the token above.
-4. **Submit, content only.** When a chat starts, the app records the version of each page document; submit compares
+4. **Submit, content only.** When a chat starts, the app records each page document's `updated_at`, read before the
+   supervisor copies the database, so an edit made during the copy is offered rather than lost; submit compares
    them with the live ones, shows the admin any page changed on the site meanwhile to choose, then writes the chat's
    changed documents through the page store with edit mode's schema check, keeping a copy of each from before. After
    submit the chat is read only. **Done when** a lab added in a chat is on the local site after submit, and a page
