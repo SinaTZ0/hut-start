@@ -1,0 +1,73 @@
+# The gateway: the only way into or out of the boxes' network (the prototype's, ../sdk-page-builder/docker/gateway/).
+# The supervisor runs it (infra.go → ensureGateway).
+#
+# Two listeners:
+# - :80, published on the host's 127.0.0.1:${GATEWAY_PORT}: the previews and the bridges, for the browser and the app.
+# - :8080, never published, so only containers can reach it: the model API (Messages), for the boxes. The real key is added here
+#   and lives only in this container's environment.
+
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:80 {
+	# A box's preview: `p-<chat id>.localhost:<port>` → its Vite dev server. Websockets (HMR) pass through.
+	@preview header_regexp preview Host ^p-([a-z0-9]{10})\.localhost(?::\d+)?$
+	handle @preview {
+		reverse_proxy hut-box-{re.preview.1}:5173
+	}
+
+	# A box's bridge: `/bridge/<chat id>/<path>` → its bridge's `/<path>`. Path-based, since Node's fetch can't count on
+	# resolving `*.localhost`. The bridge checks the chat's secret itself. No buffering: `/events` is a live stream.
+	@bridge path_regexp bridge ^/bridge/([a-z0-9]{10})(/.*)$
+	handle @bridge {
+		rewrite * {re.bridge.2}?{query}
+		reverse_proxy hut-box-{re.bridge.1}:7070 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}
+
+:8080 {
+	# The model API for the agents in the boxes. dsh's DeepSeek adapter speaks the Anthropic-compatible Messages API
+	# (base `https://api.deepseek.com/anthropic`, then `/v1/messages`). Only it and web search (below) are let through,
+	# so a box can't use the key for other account endpoints (files, listings, balance). The box's own key (a dummy) is
+	# replaced.
+	@messages {
+		method POST
+		path /anthropic/v1/messages
+	}
+	handle @messages {
+		reverse_proxy https://api.deepseek.com {
+			header_up Host api.deepseek.com
+			header_up -Authorization
+			header_up x-api-key {env.DEEPSEEK_API_KEY}
+			# Streamed answers go out as they arrive.
+			flush_interval -1
+		}
+	}
+
+	# dsh's `web_search`: DeepSeek's Search API, on the origin of the Messages base URL under `/v1/tools`. Sent with
+	# `Authorization: Bearer`, so that header carries the real key instead.
+	@search {
+		method POST
+		path /v1/tools/search
+	}
+	handle @search {
+		reverse_proxy https://api.deepseek.com {
+			header_up Host api.deepseek.com
+			header_up -x-api-key
+			header_up Authorization "Bearer {env.DEEPSEEK_API_KEY}"
+		}
+	}
+
+	handle {
+		respond 404
+	}
+}

@@ -1,0 +1,356 @@
+package main
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+/*===== Supervisor =====*/
+
+type supervisor struct {
+	cfg config
+	// Held while a box is made or started, so the count of running boxes can't be passed by two calls at once.
+	mu sync.Mutex
+	// Boxes being made: the reaper leaves their database alone until their container exists.
+	making sync.Map
+}
+
+func newSupervisor(cfg config) *supervisor {
+	return &supervisor{cfg: cfg}
+}
+
+/*===== Boxes =====*/
+// A box is a container named `hut-box-<id>`, with the labels below. Its id, its database's password and its bridge's
+// secret are in its environment; Docker is the only record (README.md → The Rules).
+
+const (
+	boxLabel    = studioLabel + "=box"
+	boxIDLabel  = "hut.studio.box"
+	boxNameBase = "hut-box-"
+	idAlphabet  = "abcdefghijklmnopqrstuvwxyz0123456789"
+	// The gateway's routes match exactly this shape (gateway/Caddyfile).
+	idLength = 10
+)
+
+var idPattern = regexp.MustCompile(`^[a-z0-9]{10}$`)
+
+func validID(id string) bool { return idPattern.MatchString(id) }
+
+func boxName(id string) string { return boxNameBase + id }
+
+// box is what the API tells about one box.
+type box struct {
+	ID        string     `json:"id"`
+	State     string     `json:"state"`
+	CreatedAt time.Time  `json:"createdAt"`
+	StoppedAt *time.Time `json:"stoppedAt,omitempty"`
+	// The site as the box runs it, and the bridge's base address, both through the gateway.
+	PreviewURL string `json:"previewUrl"`
+	BridgeURL  string `json:"bridgeUrl"`
+	// Sent as `x-bridge-secret` with every call to the bridge.
+	BridgeSecret string `json:"bridgeSecret"`
+}
+
+// errNotFound is a box that doesn't exist; errTooMany is one more running box than MAX_RUNNING allows.
+var (
+	errNotFound = errors.New("no such box")
+	errTooMany  = errors.New("too many boxes are running; stop one first")
+)
+
+/*------ Reading ------*/
+
+// inspected is the part of `docker inspect` the supervisor reads.
+type inspected struct {
+	Created time.Time
+	Config  struct {
+		Labels map[string]string
+		Env    []string
+	}
+	State struct {
+		Running    bool
+		Status     string
+		FinishedAt time.Time
+	}
+}
+
+// listBoxes reads every box from Docker.
+func (s *supervisor) listBoxes(ctx context.Context) ([]box, error) {
+	ids, err := docker(ctx, "ps", "-aq", "--no-trunc", "--filter", "label="+boxLabel)
+	if err != nil {
+		return nil, err
+	}
+	if ids == "" {
+		return []box{}, nil
+	}
+	out, err := docker(ctx, append([]string{"inspect"}, strings.Fields(ids)...)...)
+	if err != nil {
+		return nil, err
+	}
+	var containers []inspected
+	if err := json.Unmarshal([]byte(out), &containers); err != nil {
+		return nil, err
+	}
+	boxes := make([]box, 0, len(containers))
+	for _, c := range containers {
+		if b, ok := s.boxFrom(c); ok {
+			boxes = append(boxes, b)
+		}
+	}
+	return boxes, nil
+}
+
+// getBox reads one box from Docker.
+func (s *supervisor) getBox(ctx context.Context, id string) (box, error) {
+	out, err := docker(ctx, "inspect", "--type", "container", boxName(id))
+	if err != nil {
+		return box{}, errNotFound
+	}
+	var containers []inspected
+	if err := json.Unmarshal([]byte(out), &containers); err != nil || len(containers) != 1 {
+		return box{}, fmt.Errorf("reading the box: %w", err)
+	}
+	b, ok := s.boxFrom(containers[0])
+	if !ok {
+		return box{}, errNotFound
+	}
+	return b, nil
+}
+
+func (s *supervisor) boxFrom(c inspected) (box, bool) {
+	id := c.Config.Labels[boxIDLabel]
+	if c.Config.Labels[studioLabel] != "box" || !validID(id) {
+		return box{}, false
+	}
+	b := box{
+		ID:           id,
+		State:        "stopped",
+		CreatedAt:    c.Created,
+		PreviewURL:   s.previewURL(id),
+		BridgeURL:    fmt.Sprintf("http://127.0.0.1:%d/bridge/%s", s.cfg.GatewayPort, id),
+		BridgeSecret: envValue(c.Config.Env, "BRIDGE_SECRET"),
+	}
+	switch {
+	case c.State.Running:
+		b.State = "running"
+	case c.State.Status == "created":
+		b.State = "starting"
+	default:
+		finished := c.State.FinishedAt
+		b.StoppedAt = &finished
+	}
+	return b, true
+}
+
+func (s *supervisor) previewURL(id string) string {
+	return fmt.Sprintf("http://p-%s.%s:%d", id, s.cfg.PreviewHost, s.cfg.GatewayPort)
+}
+
+func envValue(env []string, name string) string {
+	for _, entry := range env {
+		if value, ok := strings.CutPrefix(entry, name+"="); ok {
+			return value
+		}
+	}
+	return ""
+}
+
+// runningCount is how many boxes run now.
+func (s *supervisor) runningCount(ctx context.Context) (int, error) {
+	out, err := docker(ctx, "ps", "-q", "--filter", "label="+boxLabel)
+	if err != nil {
+		return 0, err
+	}
+	return len(strings.Fields(out)), nil
+}
+
+/*------ Making ------*/
+
+// createBox makes a box: its database copied from the live one, its container, `main` copied in as a git bundle, then
+// started. It returns once the container runs; the bridge then checks the code out and starts the dev server
+// (`/health` says when the preview is ready). Anything made before a failure is removed.
+func (s *supervisor) createBox(ctx context.Context) (box, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if running, err := s.runningCount(ctx); err != nil {
+		return box{}, err
+	} else if running >= s.cfg.MaxRunning {
+		return box{}, errTooMany
+	}
+	if !exists(ctx, "image", s.cfg.BoxImage) {
+		return box{}, fmt.Errorf("the box image %s isn't built: run tools/agent-supervisor/box/build.sh", s.cfg.BoxImage)
+	}
+
+	id := randomID()
+	s.making.Store(id, true)
+	defer s.making.Delete(id)
+	started := time.Now()
+	fail := func(step string, err error) (box, error) {
+		slog.Error("making a box failed", "id", id, "step", step, "err", err)
+		s.removeBox(context.WithoutCancel(ctx), id)
+		return box{}, fmt.Errorf("%s: %w", step, err)
+	}
+
+	/*------ Database ------*/
+	dbPassword := randomHex(24)
+	if err := s.createDatabase(ctx, id, dbPassword); err != nil {
+		return fail("database", err)
+	}
+
+	/*------ Container ------*/
+	secrets := map[string]string{
+		"BRIDGE_SECRET":      randomHex(24),
+		"DATABASE_URL":       boxDatabaseURL(id, dbPassword),
+		"BETTER_AUTH_SECRET": randomHex(32),
+		"ALTCHA_HMAC_KEY":    randomHex(32),
+	}
+	if _, err := dockerWith(ctx, dockerRun{Args: s.boxCreateArgs(id), Env: secrets}); err != nil {
+		return fail("container", err)
+	}
+
+	/*------ Code ------*/
+	if err := s.copyCode(ctx, id); err != nil {
+		return fail("code", err)
+	}
+
+	if _, err := docker(ctx, "start", boxName(id)); err != nil {
+		return fail("start", err)
+	}
+	slog.Info("box made", "id", id, "took", time.Since(started).Round(time.Millisecond).String())
+	return s.getBox(ctx, id)
+}
+
+// boxCreateArgs is `docker create` for a box (README.md → The Rules; the prototype's container settings). The
+// secrets' values come from the CLI's environment.
+func (s *supervisor) boxCreateArgs(id string) []string {
+	args := []string{
+		"create", "--name", boxName(id), "--hostname", "box",
+		"--label", boxLabel, "--label", boxIDLabel + "=" + id,
+		"--network", boxesNetwork,
+		"--restart", "no",
+		"--cpus", s.cfg.BoxCPUs, "--memory", s.cfg.BoxMemory, "--pids-limit", itoa(s.cfg.BoxPids),
+		// Only what start.sh needs to set the firewall (NET_ADMIN, NET_RAW) and switch to `box` (SETUID, SETGID,
+		// SETPCAP to empty the bounding set). The bridge and the agent run with none.
+		"--cap-drop", "ALL",
+		"--cap-add", "NET_ADMIN", "--cap-add", "NET_RAW",
+		"--cap-add", "SETUID", "--cap-add", "SETGID", "--cap-add", "SETPCAP",
+		"--security-opt", "no-new-privileges",
+		"-e", "BRIDGE_SECRET", "-e", "DATABASE_URL", "-e", "BETTER_AUTH_SECRET", "-e", "ALTCHA_HMAC_KEY",
+	}
+	public := []string{
+		"CHAT_ID=" + id,
+		// The model key is a dummy: the gateway adds the real one.
+		fmt.Sprintf("DEEPSEEK_BASE_URL=http://%s:8080/anthropic", gatewayContainer),
+		"DEEPSEEK_API_KEY=box",
+		"BOX_IDLE_MINUTES=" + itoa(s.cfg.IdleMinutes),
+		/*------ The app's environment (src/env.server.ts) ------*/
+		"NODE_ENV=development",
+		"LOG_LEVEL=warn",
+		"BETTER_AUTH_URL=" + s.previewURL(id),
+		// No image store yet: uploads fail, and the live site's photos load from where it serves them.
+		"S3_ENDPOINT=http://127.0.0.1:9",
+		"S3_BUCKET_NAME=studio",
+		"S3_ACCESS_KEY=none",
+		"S3_SECRET_KEY=none",
+		"MEDIA_PUBLIC_URL=" + s.cfg.MediaPublicURL,
+		// The home feed's crawler stays off: the box's articles are the copy's.
+		"HOME_FEED_SYNC_MINUTES=0",
+	}
+	for _, entry := range public {
+		args = append(args, "-e", entry)
+	}
+	return append(args, s.cfg.BoxImage)
+}
+
+// copyCode copies `main` into the created box as a git bundle (`/work/code.bundle`), which the bridge checks out on
+// first boot. The box never sees the repository's remote.
+func (s *supervisor) copyCode(ctx context.Context, id string) error {
+	dir, err := os.MkdirTemp("", "hut-box-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	bundle := filepath.Join(dir, "code.bundle")
+	cmd := exec.CommandContext(ctx, "git", "-C", s.cfg.RepoDir, "bundle", "create", "-q", bundle, "main")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("git bundle: %s", strings.TrimSpace(string(out)))
+	}
+	_, err = docker(ctx, "cp", bundle, boxName(id)+":/work/code.bundle")
+	return err
+}
+
+/*------ Starting and Stopping ------*/
+
+// startBox starts a stopped box, as it was left.
+func (s *supervisor) startBox(ctx context.Context, id string) (box, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b, err := s.getBox(ctx, id)
+	if err != nil {
+		return box{}, err
+	}
+	if b.State == "running" {
+		return b, nil
+	}
+	if running, err := s.runningCount(ctx); err != nil {
+		return box{}, err
+	} else if running >= s.cfg.MaxRunning {
+		return box{}, errTooMany
+	}
+	if _, err := docker(ctx, "start", boxName(id)); err != nil {
+		return box{}, err
+	}
+	return s.getBox(ctx, id)
+}
+
+// stopBox stops a box; its files stay in its container.
+func (s *supervisor) stopBox(ctx context.Context, id string) (box, error) {
+	if _, err := s.getBox(ctx, id); err != nil {
+		return box{}, err
+	}
+	// The bridge closes dsh on SIGTERM so its session log is flushed; ten seconds is plenty.
+	if _, err := docker(ctx, "stop", "-t", "10", boxName(id)); err != nil {
+		return box{}, err
+	}
+	return s.getBox(ctx, id)
+}
+
+// removeBox deletes the box's container and its database. What's already gone is skipped.
+func (s *supervisor) removeBox(ctx context.Context, id string) {
+	if _, err := docker(ctx, "rm", "-f", boxName(id)); err != nil && !strings.Contains(err.Error(), "No such container") {
+		slog.Error("couldn't remove a box's container", "id", id, "err", err)
+	}
+	if err := s.dropDatabase(ctx, id); err != nil {
+		slog.Error("couldn't drop a box's database", "id", id, "err", err)
+	}
+	slog.Info("box removed", "id", id)
+}
+
+/*===== Random Values =====*/
+
+func randomID() string {
+	bytes := make([]byte, idLength)
+	_, _ = rand.Read(bytes)
+	for i, b := range bytes {
+		// 256 isn't a multiple of 36, so the first letters come up a little more often; fine for a name.
+		bytes[i] = idAlphabet[int(b)%len(idAlphabet)]
+	}
+	return string(bytes)
+}
+
+func randomHex(n int) string {
+	bytes := make([]byte, n)
+	_, _ = rand.Read(bytes)
+	return hex.EncodeToString(bytes)
+}

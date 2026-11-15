@@ -1,0 +1,64 @@
+# The studio's overlay on dsh's `sdk` profile (the prototype's page-builder.patch.yml). Applied with `--patch` by the
+# bridge. No person answers questions or approvals mid-turn, so anything that needs one is turned off.
+
+# The agent writes the repo (dsh's workspace), its packages included. The rest of the box stays read-only to it: dsh's
+# own home and the event log in /work/state among them. (The prototype's extra root, a pnpm store, isn't here: this
+# box's packages come with the image, and a missing extra root refused every write in the first test.)
+- id: sandbox-policy
+  config:
+    mode: workspace-write
+    workspaceRoot: !!js process.cwd()
+
+# DeepSeek's API has bursts of 502s that outlast dsh's default five retries (about 20s of backoff); a turn that gives up
+# mid-build leaves the person to resend. Ten retries with waits doubling from 2s and capped at 2 minutes (2, 4, 8, 16,
+# 32, 64, then 120 four times) ride out about 10 minutes before the turn ends with the error. The chat shows each retry,
+# and a box with a turn running isn't stopped as idle.
+- id: llm-deepseek
+  config:
+    retryPolicy:
+      mode: normal
+      maxRetries: 10
+      backoff:
+        initialDelayMs: 2000
+        maxDelayMs: 120000
+
+# Uploads session logs and telemetry to DeepSeek: not wanted.
+- id: session-log-deepseek
+  disabled: true
+- id: otel
+  disabled: true
+- id: session-telemetry-otel
+  disabled: true
+
+# Installs dsh plugins and needs approvals.
+- id: tool-plugin-manager
+  disabled: true
+
+# Web search and fetch stay on: the box has the internet. Search is DeepSeek's Search API on the model host
+# (`/v1/tools/search` on the gateway, which adds the key); fetch goes straight out.
+
+# Office documents, schedules, goals, plan mode, workflows, agent teams: not part of building a page.
+- id: tool-office
+  disabled: true
+- id: skill-office
+  disabled: true
+- id: tool-schedule
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: command-goal
+  disabled: true
+- id: plan-mode
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: tool-agent-team
+  disabled: true
+
+# PowerShell: Linux box.
+- id: tool-pwsh
+  disabled: true
+
+# Nobody answers questions mid-turn: the agent picks sensible defaults and says what it chose.
+- id: tool-ask-user
+  disabled: true

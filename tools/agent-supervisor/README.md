@@ -1,0 +1,118 @@
+# Agent Supervisor
+
+A small Go service that makes and removes the studio's boxes: one container per chat, holding a clone of this
+repository, a database of its own, the site's dev server and the agent (the DeepSeek Harness, `dsh`), behind limits.
+The app calls its API; only it talks to Docker. The studio's design is
+[cms-plan.md](../../docs/future-plan/cms/cms-plan.md) → Part 3; the box is the prototype's
+(`../sdk-page-builder/docker/box/`), changed for this repository.
+
+**Why it exists:** the first test ran in a box made by hand: `node_modules` copied in (1 GB), the whole local database
+(users and form answers too), nine steps typed in order. The studio needs that box made the same way every time, with
+nothing private in it. And the Docker socket is root on the host, so the app gets a narrow API instead.
+
+## The Rules
+
+- **Only the supervisor talks to Docker.** It runs the `docker` CLI with argument lists (never a shell) and touches only
+  what carries its label (`hut.studio`). Secrets go to `docker` through its environment (`-e NAME`), never on a command
+  line.
+- **Docker is the record.** A box is its container `hut-box-<id>`: its id is a label, its database's password and its
+  bridge's secret are in its environment. The supervisor keeps no database of its own, so nothing can drift apart
+  after a crash: what's left over is found by looking at Docker and the studio's Postgres.
+- **A box's database holds public content only, on an allow list** (`copiedTables`, `database.go`). Every table is
+  created, since the app reads them all, but only the listed ones get rows. **A new table stays empty in boxes until
+  it's added there.** Users are kept only for the photos that point at them, with nothing but their id. **Why:** content
+  can go to AI providers; private tables never can. `supervisor_test.go` fails if a private table is listed.
+- **Each box's database is its own, behind its own login.** One role per box, owner of its one database; the other
+  boxes' databases, `postgres` and `template1` refuse it. **Why:** two chats on the same page must never see each
+  other's changes.
+- **The studio's Postgres is never the live one.** It's a container of the supervisor's (`hut-studio-db`), on the
+  boxes' network only. The live database is read once per box, by a short-lived copier container that joins the live
+  network for the copy; the studio's Postgres never does.
+- **The packages are in the image, not in each box.** The image installs the repository's lockfile at `/work/repo`; the
+  bridge checks the chat's code out over them, and every box shares that layer. **Build the image again whenever main's
+  lockfile changes:** a box with another lockfile says so in a `bridge.notice`. **Why:** 1 GB per box filled the
+  server's disk once. A box now takes about 270 MB of its own (the code and its history 130 MB, Vite's cache 35 MB, and
+  105 MB of package metadata the dev server's devtools fetch at start).
+- **The code goes in as a git bundle** of `main`, copied into the created box before it starts. The box never sees the
+  repository's remote, a token or the host's files.
+- **The model key stays in the gateway.** A box holds a dummy key; the gateway adds the real one and lets through only
+  the model and search calls.
+- **A box reaches the internet, but no private address** except, on its own network, the gateway's model port and the
+  studio's Postgres (`box/start.sh`, the prototype's firewall). **Why:** the agent reads reference sites (the first
+  test read enai.hut.ac.ir). The plan's allow-list proxy would block that; where the plan and the prototype differ,
+  the prototype wins (cms-plan → The Prototype).
+- **Limits per box:** 4 cores, 6 GB, 1024 processes; every capability is dropped once the firewall is set, and no new
+  privileges. At most `MAX_RUNNING` boxes run at once; one more is refused (409).
+- **A box stops itself** once the agent is idle and nobody has read its events for `BOX_IDLE_MINUTES` (the bridge).
+  **A stopped box is deleted after `DELETE_AFTER_HOURS`,** with its database. Leftovers (a database or login with no
+  box, a box with no database) are removed at start and every minute.
+- **What the box's app runs on:** `NODE_ENV=development`, the home feed's crawler off, a fresh auth secret, and no
+  image store: uploads fail, and existing photos load from `MEDIA_PUBLIC_URL`, the live site's.
+
+## Running It
+
+Locally (Go 1.26+, Docker), from this folder:
+
+1. `box/build.sh` builds the box image `hut-box:dev` (a minute on a machine that built the prototype's; its first
+   layers are the same). Again whenever main's lockfile changes.
+2. A `.env` here (gitignored) with the settings below. The supervisor reads it at start; the environment wins.
+3. `go build -o agent-supervisor . && ./agent-supervisor`. It starts the network, the gateway and the studio's
+   Postgres, removes leftovers, and listens on `127.0.0.1:7420`.
+
+It doesn't run on the server yet: Compose, the deploy tool and Caddy's preview routes come with the studio page.
+
+Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
+
+| Variable                             | Default           | Meaning                                                                                  |
+| ------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------- |
+| `SUPERVISOR_TOKEN`                   | (required)        | The API's bearer token, at least 32 characters; `openssl rand -hex 24`                   |
+| `REPO_DIR`                           | (required)        | The repository whose `main` boxes get; `../..` locally                                   |
+| `DEEPSEEK_API_KEY`                   | (required)        | The model key, given to the gateway only                                                 |
+| `SOURCE_DATABASE_URL`                | (required)        | The live database, as the copier reaches it (`…@postgres_server:5432/hut-start` locally) |
+| `SOURCE_NETWORK`                     | (none)            | The Docker network that host is on (`todo_network` locally)                              |
+| `STUDIO_DB_PASSWORD`                 | (required)        | The studio Postgres's superuser, at least 16 characters                                  |
+| `MEDIA_PUBLIC_URL`                   | (required)        | Where the live site's photos are served                                                  |
+| `LISTEN_ADDR`                        | `127.0.0.1:7420`  |                                                                                          |
+| `BOX_IMAGE`                          | `hut-box:dev`     |                                                                                          |
+| `GATEWAY_PORT`                       | `3421`            | The gateway on the host's 127.0.0.1: previews and bridges                                |
+| `PREVIEW_HOST`                       | `localhost`       | A preview is `http://p-<id>.<PREVIEW_HOST>:<GATEWAY_PORT>`                               |
+| `MAX_RUNNING`                        | `3`               | Boxes running at once                                                                    |
+| `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS` | `4`, `6g`, `1024` | Each box's limits                                                                        |
+| `BOX_IDLE_MINUTES`                   | `30`              | Idle time after which a box stops itself                                                 |
+| `DELETE_AFTER_HOURS`                 | `24`              | How long a stopped box is kept                                                           |
+
+## The API
+
+Every route but `GET /healthz` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
+
+| Call                       | Does                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `POST /boxes`              | Copies the database, makes the box, puts the code in, starts it (25–35 s); 409 at the cap |
+| `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                            |
+| `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                           |
+| `POST /boxes/:id/stop`     | Stops it                                                                                  |
+| `DELETE /boxes/:id`        | Removes the box, its database and its login                                               |
+
+A box's turns go to its bridge through the gateway, with `x-bridge-secret`: `GET <bridgeUrl>/health` (the agent's
+state and the preview's: wait for `"preview":"ready"` after making a box), `POST <bridgeUrl>/prompt`
+(`{ "text", "model"?, "effort"? }`), `GET <bridgeUrl>/events?after=<n>` (a live stream), `POST <bridgeUrl>/stop`.
+The bridge commits each turn on the branch `studio/<id>`.
+
+## The Box
+
+| Path                | What                                                                                |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `box/Dockerfile`    | The image: the prototype's tools, Chromium and dsh, then this repository's packages |
+| `box/start.sh`      | The firewall, then the bridge as `box` with no capabilities                         |
+| `box/bridge/`       | Checks the code out on first boot, runs the dev server and the agent, logs events   |
+| `box/dsh/`          | dsh's overlay: what the agent may write, retries, what's turned off                 |
+| `box/skills/look/`  | The agent's screenshots of the page                                                 |
+| `gateway/Caddyfile` | Previews and bridges in, model calls out with the key                               |
+
+## Not Yet
+
+- **Pushing the chat's branch, and the GitHub token:** with submit, in the studio page. Until then a box's commits stay
+  in the box.
+- **Photos the agent adds:** a per-chat bucket in the studio's SeaweedFS, when the studio takes attachments.
+- **Only the `media` rows pages use:** the whole table is copied for now (no files and nothing private in it).
+- **A read-only login for the copy** on the live database, on the server.

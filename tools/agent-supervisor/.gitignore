@@ -1,0 +1,3 @@
+# `go build` output and the local settings (README.md).
+/agent-supervisor
+/.env

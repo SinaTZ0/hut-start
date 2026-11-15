@@ -217,8 +217,9 @@ Agent rules, added to its context (a first list; the real instructions come late
 
 ### Go Supervisor
 
-A small Go service (`tools/agent-supervisor/`, like `tools/error-viewer/`). Docker socket access is effectively root on
-the host, so the app can't have it.
+A small Go service (`tools/agent-supervisor/`, like `tools/error-viewer/`; built, its guide is its
+[README](../../../tools/agent-supervisor/README.md)). Docker socket access is effectively root on the host, so the app
+can't have it.
 
 - Only creates, deletes and reports on containers from one fixed image
 - The app calls it through a narrow authenticated API
@@ -231,7 +232,9 @@ PR review protects production, not the clone. The preview runs AI code before an
 shell and reads outside web pages. So each container gets:
 
 - **No access to production:** no Docker socket, `.env` or production volumes, and not on the production Docker network
-- **Limited internet:** a Docker `internal` network plus a small proxy allowing only the AI APIs and the npm mirror
+- **Limited internet:** the internet but no private address, except the gateway's model port and the box's own
+  database (the prototype's firewall, built). An allow list (only the AI APIs and the npm mirror) would block the
+  reference sites the agent reads
 - **Limited privileges:** non-root, `cap_drop: ALL`, `no-new-privileges`
 - **Resource caps:** CPU, memory, processes and disk, so a build can't slow the live site. For example 4 cores and 6 GB
 - **Its own database and bucket,** with public content only (The Chat's Data)
@@ -283,7 +286,10 @@ our own small interface.
       **Tried 2026-11-15** (Test Run, below): yes, on one task. Flash built a real page the repo's way in 14 minutes.
    3. **Supervisor and sandbox, in two phases** (the user, 2026-11-15):
       1. **The supervisor:** the Go service that makes and removes the boxes, each with its clone, its database and
-         its limits (Go Supervisor, Sandbox).
+         its limits (Go Supervisor, Sandbox). **Built 2026-11-15, runs locally**
+         ([tools/agent-supervisor/README.md](../../../tools/agent-supervisor/README.md), its rules and what's not yet
+         there). A box is made in 25–35 s and takes about 270 MB of its own; a first turn through it (DeepSeek via the
+         gateway, the agent reading its database and writing files) took 68 s.
       2. **Test rounds in those boxes until the agent's work is good enough:** requests of different kinds, their
          results compared, each weakness covered (a rule for the agent, or something the box does), then the
          requests run again. **Why:** the test run showed the approach works; this is where its real limits show,

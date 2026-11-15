@@ -1,0 +1,885 @@
+#!/usr/bin/env node
+// @ts-check
+/*===== The Bridge =====*/
+// The box's main process (the prototype's, ../sdk-page-builder/docker/box/bridge/bridge.mjs, with this repository in
+// place of its page template). It owns everything that runs in the box:
+//
+// - the chat's clone in /work/repo, checked out on first boot from the bundle the supervisor copied in, over the
+//   image's packages, on the branch `studio/<chat id>`, with a git commit per turn;
+// - the site's Vite dev server, restarted if it dies, its state reported as `preview.status`;
+// - the agent: dsh's `sdk` profile driven through its SDK client, one prompt at a time;
+// - an event log (/work/state/events.jsonl) the app reads over HTTP, so an app restart mid-turn loses nothing.
+//
+// It exists so the agent outlives the app: were the app to spawn dsh through `docker exec -i`, every app restart would
+// close dsh's stdin and end the turn.
+
+import { spawn, execFileSync } from "node:child_process";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+
+import { DeepSeekHarness } from "@deepseek-ai/dsh-sdk-client";
+
+/*===== Configuration =====*/
+
+const CHAT_ID = requiredEnv("CHAT_ID");
+const BRIDGE_SECRET = Buffer.from(requiredEnv("BRIDGE_SECRET"));
+/** The model a prompt that names none runs on; the app names the chat's own with each prompt. */
+const MODEL = process.env.DEEPSEEK_MODEL || "deepseek-flash";
+/** dsh's thinking levels (`dsh-llm-deepseek → config.ts`). */
+const EFFORTS = new Set(["off", "low", "high", "max"]);
+const PORT = 7070;
+/**
+ * How long the box stays up with the agent idle and nobody reading its events (`BOX_IDLE_MINUTES`, from the app) before
+ * it stops itself. The app reads every running box's events while it runs, so this is for when it's gone.
+ */
+const IDLE_STOP_MS = (Number(process.env.BOX_IDLE_MINUTES) || 15) * 60 * 1000;
+
+const REPO = "/work/repo";
+const STATE = "/work/state";
+const DSH_HOME = `${STATE}/home`;
+const LOG_FILE = `${STATE}/events.jsonl`;
+const PATCH = "/opt/box/studio.patch.yml";
+/** `main` as a git bundle, copied in by the supervisor before the box's first start; deleted once checked out. */
+const BUNDLE = "/work/code.bundle";
+/** The sha256 of the lockfile the image's packages were installed from (box/Dockerfile). */
+const PACKAGES_SUM = "/work/packages.sha256";
+/** The chat's branch: its turns' commits, pushed by the supervisor once it pushes (5.4). */
+const BRANCH = `studio/${CHAT_ID}`;
+
+/** Where the person's attached files are saved in the repo: served by the page at `/uploads/<name>`. */
+const UPLOADS = "public/uploads";
+/** The images the model reads (DeepSeek's), by MIME type. */
+const IMAGE_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+/** Files one prompt carries at most; the app allows fewer. */
+const MAX_FILES = 10;
+/** A prompt's body at most: its files come base64-encoded (the app allows 5 × 10 MB, plus scaled copies). */
+const MAX_PROMPT_BYTES = 100_000_000;
+/** Every other request's body at most. */
+const MAX_BODY_BYTES = 200_000;
+
+/** `look --person`'s screenshots as the app sends them back, base64: up to 9 PNGs from the person's browser. */
+const MAX_LOOK_BYTES = 60_000_000;
+/** How long `look --person` waits for the person's browser: loading the page, scrolling through it, drawing it. */
+const LOOK_TIMEOUT_MS = 75_000;
+const LOOK_DEVICES = new Set(["desktop", "tablet", "phone"]);
+
+/**
+ * dsh events that aren't stored: the system prompt and request metadata repeat on every step and are large, and the
+ * app shows none of them. They still go to live listeners.
+ */
+const UNLOGGED_SESSION_EVENTS = new Set(["system/message", "request/header", "request/context"]);
+
+/**
+ * Reads a required environment variable or exits: the box can't run without it.
+ * @param {string} name
+ */
+function requiredEnv(name) {
+  const value = process.env[name];
+  if (!value) {
+    console.error(`bridge: ${name} is not set`);
+    process.exit(1);
+  }
+  return value;
+}
+
+/** @param {...unknown} parts */
+function log(...parts) {
+  console.log(new Date().toISOString(), "bridge:", ...parts);
+}
+
+/*===== First Boot =====*/
+
+/** Runs git in the repo as the box's own identity. @param {string[]} args */
+function git(args) {
+  return execFileSync("git", args, { cwd: REPO, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+}
+
+/**
+ * Checks the chat's code out on first boot: `main` from the bundle, over the image's packages (which git ignores), on
+ * the chat's branch. Later boots find the repo as the last one left it.
+ *
+ * @throws when the bundle is missing or git fails: the box can't work without its code, so the bridge exits.
+ */
+function setUpRepo() {
+  if (existsSync(`${REPO}/.git`)) return;
+  log("first boot: checking out the code");
+  git(["init", "-q", "-b", BRANCH]);
+  git(["config", "user.name", "HUT Studio"]);
+  git(["config", "user.email", "studio@hut.ac.ir"]);
+  git(["fetch", "-q", BUNDLE, "main:main"]);
+  // `-f`: the image's package.json and lockfile are in the way as untracked files; main's own replace them.
+  git(["checkout", "-q", "-f", "-B", BRANCH, "main"]);
+  rmSync(BUNDLE, { force: true });
+}
+
+/**
+ * Whether the clone's lockfile is the one the image's packages came from. When it isn't (main changed its packages
+ * since the image was built), the dev server may miss a package: the image needs building again.
+ */
+function packagesMatch() {
+  try {
+    const sum = createHash("sha256")
+      .update(readFileSync(`${REPO}/pnpm-lock.yaml`))
+      .digest("hex");
+    return sum === readFileSync(PACKAGES_SUM, "utf8").trim();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Generates what the repository keeps out of git (Paraglide's messages, the route tree), which the dev server's first
+ * request needs (the first test's 500: "Cannot find module '#/paraglide/messages'"). A failure is logged, not fatal:
+ * the dev server reports what's missing, and the agent can fix it.
+ */
+function generateFiles() {
+  for (const script of ["i18n:compile", "generate-routes"]) {
+    try {
+      execFileSync("pnpm", ["-s", script], { cwd: REPO, stdio: ["ignore", "inherit", "inherit"] });
+    } catch (error) {
+      log(`pnpm ${script} failed`, error);
+    }
+  }
+}
+
+/*===== Event Log =====*/
+
+/**
+ * An event as logged and sent. `live` marks one that isn't logged (it repeats the last logged `n`): a listener that
+ * reconnects won't get it again.
+ * @typedef {{ n: number, at: number, source: "dsh" | "bridge", type: string, data: unknown, live?: true }} BridgeEvent
+ * @typedef {(event: BridgeEvent) => void} Listener
+ */
+
+/** The last sequence number written; live-only events don't take one. */
+let lastN = 0;
+/** @type {Set<Listener>} */
+const listeners = new Set();
+
+/**
+ * One line of the log, or `null` when it isn't an event: the box was killed while writing it. Such a line is skipped,
+ * not fatal, or the chat could never start again.
+ * @param {string} line
+ * @returns {BridgeEvent | null}
+ */
+function parseLogLine(line) {
+  try {
+    const event = JSON.parse(line);
+    return typeof event?.n === "number" ? event : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads the log's last `n`, so numbering carries on across restarts.
+ * @returns {boolean} whether the log ends inside a turn: the box stopped (a crash, out of memory, a kill) while the
+ *   agent was answering.
+ */
+function loadLog() {
+  if (!existsSync(LOG_FILE)) return false;
+  const text = readFileSync(LOG_FILE, "utf8");
+  // A line cut short has no newline: closed, so the next event starts its own line.
+  if (text && !text.endsWith("\n")) appendFileSync(LOG_FILE, "\n");
+  let turnOpen = false;
+  for (const line of text.split("\n")) {
+    const event = line ? parseLogLine(line) : null;
+    if (!event) continue;
+    lastN = event.n;
+    if (event.source === "dsh" && event.type === "session.status") {
+      const { sessionId, status } = /** @type {{ sessionId?: string, status?: string }} */ (event.data ?? {});
+      if (sessionId === CHAT_ID) turnOpen = status === "running";
+    } else if (event.source === "bridge" && (event.type === "turn.stopped" || event.type === "bridge.error")) {
+      turnOpen = false;
+    }
+  }
+  return turnOpen;
+}
+
+/** Ends, in the log, a turn the box's last run was stopped in: the chat would show it as still running forever. */
+function reportCutTurn() {
+  emit({
+    source: "bridge",
+    type: "bridge.error",
+    data: { message: "The sandbox stopped before the answer finished. Send the message again to continue." },
+  });
+}
+
+/**
+ * Logs an event (unless `persist` is false) and sends it to every listener.
+ * @param {{ source: BridgeEvent["source"], type: string, data: unknown, persist?: boolean }} input
+ */
+function emit({ source, type, data, persist = true }) {
+  /** @type {BridgeEvent} */
+  const event = { n: persist ? ++lastN : lastN, at: Date.now(), source, type, data };
+  if (!persist) event.live = true;
+  // Written before it's sent, so a listener that reconnects with `after=n` never misses what it was sent.
+  if (persist) appendFileSync(LOG_FILE, `${JSON.stringify(event)}\n`);
+  for (const listener of listeners) listener(event);
+}
+
+/**
+ * Logged events after `after`, oldest first.
+ * @param {number} after
+ * @returns {BridgeEvent[]}
+ */
+function eventsAfter(after) {
+  if (!existsSync(LOG_FILE) || after >= lastN) return [];
+  /** @type {BridgeEvent[]} */
+  const events = [];
+  for (const line of readFileSync(LOG_FILE, "utf8").split("\n")) {
+    if (!line) continue;
+    const event = parseLogLine(line);
+    if (event && event.n > after) events.push(event);
+  }
+  return events;
+}
+
+/*===== Preview (Vite) =====*/
+
+/** @typedef {{ status: "starting" | "ready" | "error", error?: string }} PreviewState */
+
+/** `null` until this boot reports it: the log's last `preview.status` is from the box's previous run. */
+let preview = /** @type {PreviewState | null} */ (null);
+
+/**
+ * Records a change of the dev server's state; repeats aren't reported.
+ * @param {PreviewState} next
+ */
+function setPreview(next) {
+  if (preview && next.status === preview.status && next.error === preview.error) return;
+  preview = next;
+  emit({ source: "bridge", type: "preview.status", data: preview });
+}
+
+// Vite colours its output and frames it with timestamps; the patterns match the plain text.
+// oxlint-disable-next-line no-control-regex -- ANSI colour codes start with the ESC control character.
+const ANSI = /\u001b\[[0-9;]*m/g;
+const VITE_READY = /ready in \d+/;
+const VITE_ERROR =
+  /(Internal server error|Pre-transform error|Transform failed|Failed to (?:load|resolve)|error when starting dev server|\[plugin:[^\]]+\])/i;
+const VITE_RECOVERED = /(hmr update|page reload|hmr invalidate)/i;
+
+/** Starts `vite` in the repo and keeps it running: a crash restarts it after a pause. */
+function startVite() {
+  setPreview({ status: "starting" });
+  // The repository's `dev` is plain `vite dev`, which listens on localhost:3000; the gateway reaches the box on 5173.
+  const child = spawn("pnpm", ["dev", "--host", "0.0.0.0", "--port", "5173", "--strictPort"], {
+    cwd: REPO,
+    env: { ...process.env, FORCE_COLOR: "0", BROWSER: "none" },
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  /** Lines of the current error, collected until output goes quiet. */
+  let errorLines = /** @type {string[]} */ ([]);
+  /** @type {NodeJS.Timeout | undefined} */
+  let errorTimer;
+
+  /** @param {Buffer} chunk */
+  const onOutput = (chunk) => {
+    for (const rawLine of chunk.toString().split("\n")) {
+      const line = rawLine.replace(ANSI, "").trimEnd();
+      if (!line) continue;
+      if (VITE_READY.test(line)) {
+        setPreview({ status: "ready" });
+      } else if (VITE_ERROR.test(line) || errorLines.length > 0) {
+        // An error is several lines (message, file, code frame): gathered briefly, then reported as one.
+        if (errorLines.length < 40) errorLines.push(line);
+        clearTimeout(errorTimer);
+        errorTimer = setTimeout(() => {
+          setPreview({ status: "error", error: errorLines.join("\n").slice(0, 4000) });
+          errorLines = [];
+        }, 150);
+      } else if (VITE_RECOVERED.test(line) && preview?.status === "error") {
+        setPreview({ status: "ready" });
+      }
+    }
+  };
+  child.stdout.on("data", onOutput);
+  child.stderr.on("data", onOutput);
+  child.on("exit", (code, signal) => {
+    log(`vite exited (${code ?? signal}); restarting`);
+    setPreview({ status: "error", error: `The dev server stopped (${code ?? signal}). Restarting…` });
+    setTimeout(startVite, 1000);
+  });
+}
+
+/*===== Agent (dsh) =====*/
+
+/**
+ * The model and thinking level a runtime runs on. dsh fixes both when the runtime starts (`initialize`).
+ * @typedef {{ model: string, effort: string | undefined }} AgentConfig
+ */
+
+/** @type {DeepSeekHarness | null} */
+let harness = null;
+/** What the running runtime was started with. @type {AgentConfig | null} */
+let running = null;
+/** @type {import("@deepseek-ai/dsh-sdk-client").HarnessSession | null} */
+let session = null;
+/** @type {"idle" | "starting" | "running"} */
+let agent = "idle";
+/** Set by `/stop`, so the turn's failure is reported as stopped rather than as an error. */
+let stopping = false;
+
+/**
+ * The running runtime and the chat's session, started on first use. The session id is the chat id, so after a box
+ * restart dsh resumes the same conversation from its home on the volume. A runtime on another model or thinking level
+ * is closed first and a new one resumes the session, so a change carries the conversation on.
+ * @param {AgentConfig} config
+ */
+async function ensureSession(config) {
+  if (harness && session && running?.model === config.model && running.effort === config.effort) return session;
+  if (harness) {
+    log("switching to", config.model, config.effort ?? "default effort");
+    await closeHarness();
+  }
+  const instance = new DeepSeekHarness({
+    profile: "sdk",
+    patches: [PATCH],
+    dshHome: DSH_HOME,
+    cwd: REPO,
+    processCwd: REPO,
+    provider: "deepseek-official",
+    model: config.model,
+    reasoningEffort: /** @type {"off" | "low" | "high" | "max" | undefined} */ (config.effort),
+    // Docker is the boundary: inside the box every operation is allowed, so the agent never waits on a person.
+    approvalRequests: true,
+    env: agentEnv(),
+    initializeTimeoutMs: 60_000,
+  });
+  instance.client.start();
+  instance.client.onRequest(async (method) => {
+    if (method === "approval/request") return { outcome: "allowed-once" };
+    throw new Error(`unsupported request ${method}`);
+  });
+  await instance.start();
+  harness = instance;
+  running = config;
+  void forwardNotifications(instance);
+
+  try {
+    session = await instance.resumeSession(CHAT_ID);
+    log("resumed session", CHAT_ID);
+  } catch {
+    // Never saved yet: a new session with the chat's id.
+    session = instance.session(CHAT_ID);
+    log("new session", CHAT_ID);
+  }
+  return session;
+}
+
+/** The agent's environment: the box's, without the bridge's secret, with dsh's home as `HOME`. */
+function agentEnv() {
+  const env = { ...process.env, HOME: DSH_HOME };
+  delete env.BRIDGE_SECRET;
+  return env;
+}
+
+/**
+ * Sends every notification of the runtime to the log and the listeners, until the runtime closes.
+ * @param {DeepSeekHarness} instance
+ */
+async function forwardNotifications(instance) {
+  try {
+    for await (const notification of instance.client.subscribe()) {
+      const params = /** @type {{ event?: { type?: string, data?: { source?: { kind?: string } } } }} */ (
+        notification.params
+      );
+      const eventType = notification.method === "session.event" ? params.event?.type : undefined;
+      // dsh adds its own context (instructions, time, runtime state) as user messages; only the person's are kept.
+      const injected = eventType === "user/message" && params.event?.data?.source?.kind !== "user";
+      emit({
+        source: "dsh",
+        type: notification.method,
+        data: notification.params,
+        persist: !injected && (eventType === undefined || !UNLOGGED_SESSION_EVENTS.has(eventType)),
+      });
+    }
+  } catch {
+    // The runtime closed (Stop, or it crashed): the turn's own promise reports it.
+  }
+}
+
+/*===== Attachments =====*/
+
+/**
+ * A file sent with a prompt. `upload`: the person's file, saved to `UPLOADS` (`data`) so the page can use it.
+ * `screenshot`: a picture of the preview, for the model only. `image` is the copy the model sees, when it is one.
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   kind: "upload" | "screenshot",
+ *   mimeType: string,
+ *   data?: string,
+ *   image?: { data: string, mimeType: string },
+ * }} PromptFile
+ */
+
+/**
+ * The prompt's files, checked; throws with the reason when one isn't a file the bridge takes.
+ * @param {unknown} value
+ * @returns {PromptFile[]}
+ */
+function readFiles(value) {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_FILES) throw new Error("files must be a short list");
+  return value.map((item) => {
+    const { id, name, kind, mimeType, data, image } = item ?? {};
+    const ok =
+      typeof id === "string" &&
+      /^[a-z0-9]{1,32}$/.test(id) &&
+      typeof name === "string" &&
+      name.length > 0 &&
+      (kind === "upload" || kind === "screenshot") &&
+      typeof mimeType === "string" &&
+      (kind === "upload" ? typeof data === "string" : data === undefined) &&
+      (image === undefined ||
+        (typeof image?.data === "string" && typeof image?.mimeType === "string" && IMAGE_TYPES.has(image.mimeType)));
+    if (!ok) throw new Error("a file is malformed");
+    return { id, name, kind, mimeType, data, image };
+  });
+}
+
+/**
+ * Saves the uploads to `UPLOADS`, under their names made safe for a URL, never over an earlier file.
+ * @param {PromptFile[]} files
+ * @returns {Map<string, string>} each saved file's id → its path in the repo.
+ */
+function saveUploads(files) {
+  const saved = new Map();
+  const uploads = files.filter((file) => file.kind === "upload" && file.data !== undefined);
+  if (uploads.length === 0) return saved;
+  mkdirSync(`${REPO}/${UPLOADS}`, { recursive: true });
+  for (const file of uploads) {
+    const path = `${UPLOADS}/${freeName(file.name)}`;
+    writeFileSync(`${REPO}/${path}`, Buffer.from(file.data ?? "", "base64"));
+    saved.set(file.id, path);
+  }
+  return saved;
+}
+
+/**
+ * Part of a file name with only letters, digits, `_` and `-`: the rest become `-`, none at either end.
+ * @param {string} part
+ */
+function tidy(part) {
+  return part
+    .normalize("NFKD")
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * `name` as a file name in `UPLOADS` that isn't taken: letters, digits, `_` and `-` around one `.`, then `-2`, `-3`, …
+ * before the extension when it is.
+ * @param {string} name
+ */
+function freeName(name) {
+  const dot = name.lastIndexOf(".");
+  const stem = tidy(dot > 0 ? name.slice(0, dot) : name).slice(0, 60) || "file";
+  const extension = dot > 0 ? tidy(name.slice(dot + 1)).slice(0, 10) : "";
+  const clean = extension ? `${stem}.${extension}` : stem;
+  let candidate = clean;
+  for (let count = 2; existsSync(`${REPO}/${UPLOADS}/${candidate}`); count++) {
+    candidate = extension ? `${stem}-${count}.${extension}` : `${stem}-${count}`;
+  }
+  return candidate;
+}
+
+/**
+ * What the model gets: the person's text, a note listing the saved files (in an `<attachments>` tag, which the app's
+ * transcript leaves out of the bubble), then the images.
+ * @param {{ text: string, files: PromptFile[], saved: Map<string, string> }} prompt
+ * @returns {string | import("@deepseek-ai/dsh-sdk-client").SdkPromptContentBlock[]}
+ */
+function promptContent({ text, files, saved }) {
+  if (files.length === 0) return text;
+  const lines = files.map((file) => {
+    const path = saved.get(file.id);
+    if (path)
+      return `- ${path} (the page uses it as /${path.slice("public/".length)})${file.image ? ", shown below" : ""}`;
+    // The person selected it in the preview: it points at what the message is about.
+    return `- a screenshot of the part of the page the person means, as the preview shows it now, shown below`;
+  });
+  const note = [
+    "<attachments>",
+    "Files that came with this message. Saved ones are in the project; use them as they are and don't delete them.",
+    ...lines,
+    "</attachments>",
+  ].join("\n");
+  /** @type {import("@deepseek-ai/dsh-sdk-client").SdkPromptContentBlock[]} */
+  const blocks = [];
+  if (text.trim()) blocks.push({ type: "text", text });
+  blocks.push({ type: "text", text: note });
+  for (const file of files) {
+    if (file.image) blocks.push({ type: "image", data: file.image.data, mimeType: file.image.mimeType });
+  }
+  return blocks;
+}
+
+/*===== Turns =====*/
+
+/**
+ * Runs one prompt to the end, then commits what changed. Never throws: failures become events. Its files are saved and
+ * listed (`turn.attachments`) before the agent starts, so the chat can show them on the message.
+ * @param {{ text: string, files: PromptFile[], config: AgentConfig }} prompt
+ */
+async function runTurn({ text, files, config }) {
+  agent = "starting";
+  stopping = false;
+  noteActivity();
+  try {
+    const saved = saveUploads(files);
+    if (files.length > 0) {
+      emit({
+        source: "bridge",
+        type: "turn.attachments",
+        data: {
+          items: files.map((file) => ({
+            id: file.id,
+            name: file.name,
+            kind: file.kind,
+            mimeType: file.mimeType,
+            path: saved.get(file.id),
+          })),
+        },
+      });
+    }
+    const current = await ensureSession(config);
+    // Stop pressed while the runtime was starting: there was nothing to close yet, so the turn ends here. The runtime
+    // stays for the next prompt.
+    if (stopping) throw new Error("stopped before the turn started");
+    agent = "running";
+    const result = await current.run(promptContent({ text, files, saved }));
+    log("turn finished", result.finishReason);
+  } catch (error) {
+    if (stopping) {
+      emit({ source: "bridge", type: "turn.stopped", data: {} });
+    } else {
+      log("turn failed", error);
+      emit({ source: "bridge", type: "bridge.error", data: { message: errorMessage(error) } });
+      // A runtime that failed may be unusable; the next prompt starts a fresh one on the same session.
+      await closeHarness();
+    }
+  } finally {
+    commitTurn(text.trim() ? text : `attached ${files.map((file) => file.name).join(", ")}`);
+    agent = "idle";
+    stopping = false;
+    noteActivity();
+  }
+}
+
+/** Closes the runtime, ending any turn in progress. dsh has no cancel request, so this is how Stop works. */
+async function closeHarness() {
+  const instance = harness;
+  harness = null;
+  session = null;
+  running = null;
+  await instance?.close().catch((error) => log("close failed", error));
+}
+
+/**
+ * Commits what the turn changed, if anything, and reports the files.
+ * @param {string} prompt
+ */
+function commitTurn(prompt) {
+  try {
+    git(["add", "-A"]);
+    const files = git(["diff", "--cached", "--name-status"]);
+    if (!files) return;
+    const turn = Number(git(["rev-list", "--count", "HEAD"]));
+    const subject = prompt.split("\n")[0]?.trim().slice(0, 72) || "(no text)";
+    git(["commit", "-q", "-m", `turn ${turn}: ${subject}`]);
+    emit({
+      source: "bridge",
+      type: "turn.committed",
+      data: {
+        sha: git(["rev-parse", "HEAD"]),
+        files: files.split("\n").map((line) => {
+          const [status = "", ...path] = line.split("\t");
+          return { status: status[0], path: path.at(-1) ?? "" };
+        }),
+      },
+    });
+  } catch (error) {
+    log("commit failed", error);
+    emit({
+      source: "bridge",
+      type: "bridge.error",
+      data: { message: `Couldn't save the turn: ${errorMessage(error)}` },
+    });
+  }
+}
+
+/** @param {unknown} error */
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/*===== look --person =====*/
+// The `look` skill's `--person` (look.mjs) asks for the page as the person's browser shows it: the request goes out as
+// a live `look.request` event, the app has the person's open chat tab draw the page, and posts the result back to
+// `/look/<id>`. One at a time.
+
+/**
+ * What `look --person` gets: the screenshots (base64 PNGs) and what the person's browser saw, or why there are none.
+ * @typedef {{ shots?: { label: string, data: string }[], report?: Record<string, unknown>, error?: string }} LookResult
+ */
+
+/** The request waiting for the person's browser. @type {{ id: string, resolve: (result: LookResult) => void } | null} */
+let pendingLook = null;
+
+/**
+ * Asks the person's browser for the page, and waits for its answer (or `LOOK_TIMEOUT_MS`).
+ * @param {{ device: string, path: string, at?: string }} request
+ * @returns {Promise<LookResult>}
+ */
+function lookInPersonBrowser(request) {
+  // Nobody reads the events, so nobody would hear the request: the app isn't running.
+  if (listeners.size === 0) return Promise.resolve({ error: "The app isn't connected to this sandbox right now." });
+  const id = randomBytes(6).toString("hex");
+  return new Promise((resolve) => {
+    const timer = setTimeout(
+      () => finishLook({ id, result: { error: "The person's browser didn't answer in time." } }),
+      LOOK_TIMEOUT_MS,
+    );
+    pendingLook = {
+      id,
+      resolve: (result) => {
+        clearTimeout(timer);
+        resolve(result);
+      },
+    };
+    emit({ source: "bridge", type: "look.request", data: { id, ...request }, persist: false });
+  });
+}
+
+/**
+ * Hands the answer to the waiting request. @returns {boolean} whether one with this id was waiting: a second open tab
+ * answers too, after the first.
+ * @param {{ id: string, result: LookResult }} input
+ */
+function finishLook({ id, result }) {
+  if (pendingLook?.id !== id) return false;
+  const { resolve } = pendingLook;
+  pendingLook = null;
+  resolve(result);
+  return true;
+}
+
+/**
+ * The app's answer, loosely checked: it comes from the person's browser through the app.
+ * @param {Record<string, unknown>} body
+ * @returns {LookResult}
+ */
+function readLookResult(body) {
+  if (typeof body.error === "string") return { error: body.error.slice(0, 500) };
+  const shots = Array.isArray(body.shots)
+    ? body.shots
+        .filter((shot) => typeof shot?.label === "string" && typeof shot?.data === "string")
+        .map((shot) => ({ label: String(shot.label).slice(0, 200), data: String(shot.data) }))
+    : [];
+  const report =
+    body.report && typeof body.report === "object" ? /** @type {Record<string, unknown>} */ (body.report) : {};
+  return { shots, report };
+}
+
+/**
+ * Whether a request comes from inside the box: `look --person`, run by the agent, which doesn't have the chat's secret.
+ * The gateway reaches the bridge over the box's network, never over loopback.
+ * @param {import("node:http").IncomingMessage} request
+ */
+function fromInsideBox(request) {
+  const address = request.socket.remoteAddress ?? "";
+  return address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
+}
+
+/*===== HTTP API =====*/
+
+/**
+ * Whether the request carries the chat's secret. Every route needs it: the gateway lets any box reach any bridge.
+ * @param {import("node:http").IncomingMessage} request
+ */
+function authorized(request) {
+  const given = Buffer.from(String(request.headers["x-bridge-secret"] ?? ""));
+  return given.length === BRIDGE_SECRET.length && timingSafeEqual(given, BRIDGE_SECRET);
+}
+
+/**
+ * @param {import("node:http").ServerResponse} response
+ * @param {number} status
+ * @param {unknown} body
+ */
+function sendJson(response, status, body) {
+  response.writeHead(status, { "content-type": "application/json" });
+  response.end(JSON.stringify(body));
+}
+
+/**
+ * Reads a JSON body of at most `limit` bytes.
+ * @param {import("node:http").IncomingMessage} request
+ * @param {number} [limit]
+ * @returns {Promise<Record<string, unknown>>}
+ */
+async function readJson(request, limit = MAX_BODY_BYTES) {
+  /** @type {Buffer[]} */
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += chunk.length;
+    if (size > limit) throw new Error("body too large");
+    chunks.push(chunk);
+  }
+  return size > 0 ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
+}
+
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url ?? "/", "http://bridge");
+
+  /*------ look --person, from inside the box ------*/
+  // The one route without the secret, and only over loopback: all it can do is ask the person's browser for the page.
+  if (request.method === "POST" && url.pathname === "/look" && fromInsideBox(request)) {
+    try {
+      const { device = "desktop", path = "/", at } = await readJson(request);
+      if (typeof device !== "string" || !LOOK_DEVICES.has(device)) {
+        return sendJson(response, 400, { error: "device is desktop, tablet or phone" });
+      }
+      if (typeof path !== "string" || !path.startsWith("/") || path.length > 500) {
+        return sendJson(response, 400, { error: "path is a route like /about" });
+      }
+      if (at !== undefined && (typeof at !== "string" || at.length > 300)) {
+        return sendJson(response, 400, { error: "at is a selector" });
+      }
+      if (pendingLook) return sendJson(response, 409, { error: "another look --person is still running" });
+      return sendJson(response, 200, await lookInPersonBrowser({ device, path, at }));
+    } catch (error) {
+      return sendJson(response, 400, { error: errorMessage(error) });
+    }
+  }
+
+  if (!authorized(request)) return sendJson(response, 401, { error: "unauthorized" });
+
+  try {
+    /*------ Health ------*/
+    if (request.method === "GET" && url.pathname === "/health") {
+      return sendJson(response, 200, {
+        agent,
+        // What the runtime runs on, once one has started.
+        model: running?.model,
+        effort: running?.effort,
+        preview: preview?.status ?? "starting",
+        previewError: preview?.error,
+        lastN,
+      });
+    }
+
+    /*------ Prompt ------*/
+    if (request.method === "POST" && url.pathname === "/prompt") {
+      const { text, model, effort, files: rawFiles } = await readJson(request, MAX_PROMPT_BYTES);
+      const files = readFiles(rawFiles);
+      if (typeof text !== "string" || (!text.trim() && files.length === 0)) {
+        return sendJson(response, 400, { error: "text or files are required" });
+      }
+      if (model !== undefined && (typeof model !== "string" || !/^[a-z0-9.-]{1,64}$/.test(model))) {
+        return sendJson(response, 400, { error: "model is not a model id" });
+      }
+      if (effort !== undefined && (typeof effort !== "string" || !EFFORTS.has(effort))) {
+        return sendJson(response, 400, { error: "effort is not a thinking level" });
+      }
+      if (agent !== "idle") return sendJson(response, 409, { error: "a turn is running" });
+      void runTurn({ text, files, config: { model: model ?? MODEL, effort } });
+      return sendJson(response, 202, { accepted: true });
+    }
+
+    /*------ Stop ------*/
+    if (request.method === "POST" && url.pathname === "/stop") {
+      if (agent === "idle") return sendJson(response, 200, { stopped: false });
+      stopping = true;
+      await closeHarness();
+      return sendJson(response, 200, { stopped: true });
+    }
+
+    /*------ Events ------*/
+    if (request.method === "GET" && url.pathname === "/events") {
+      const after = Number(url.searchParams.get("after") ?? 0) || 0;
+      response.writeHead(200, {
+        "content-type": "text/event-stream",
+        "cache-control": "no-cache",
+        connection: "keep-alive",
+      });
+      /** @param {BridgeEvent} event */
+      const send = (event) => response.write(`data: ${JSON.stringify(event)}\n\n`);
+      // Read and subscribe in the same tick: an event emitted in between can't be lost or sent twice.
+      for (const event of eventsAfter(after)) send(event);
+      listeners.add(send);
+      noteActivity();
+      // A comment now and then keeps proxies from closing a quiet stream.
+      const heartbeat = setInterval(() => response.write(": keep-alive\n\n"), 15_000);
+      request.on("close", () => {
+        listeners.delete(send);
+        clearInterval(heartbeat);
+        noteActivity();
+      });
+      return;
+    }
+
+    /*------ look --person: the Answer ------*/
+    const look = /^\/look\/([a-f0-9]{12})$/.exec(url.pathname);
+    if (request.method === "POST" && look) {
+      const result = readLookResult(await readJson(request, MAX_LOOK_BYTES));
+      const taken = finishLook({ id: look[1], result });
+      return sendJson(response, taken ? 200 : 404, taken ? { taken: true } : { error: "no such look waiting" });
+    }
+
+    sendJson(response, 404, { error: "not found" });
+  } catch (error) {
+    sendJson(response, 400, { error: errorMessage(error) });
+  }
+});
+
+/*===== Idle Stop =====*/
+// A box stops itself once the agent is idle and nobody has read its events for `BOX_IDLE_MINUTES`; the supervisor
+// deletes it a day later (tools/agent-supervisor/README.md). The prototype's app also stopped idle boxes itself.
+
+/** When the agent last worked or a reader came or went. */
+let quietSince = Date.now();
+
+function noteActivity() {
+  quietSince = Date.now();
+}
+
+setInterval(() => {
+  if (agent !== "idle" || listeners.size > 0 || Date.now() - quietSince < IDLE_STOP_MS) return;
+  log("idle with nobody connected; stopping");
+  void shutdown();
+}, 30_000).unref();
+
+/*===== Start =====*/
+
+mkdirSync(DSH_HOME, { recursive: true });
+if (loadLog()) reportCutTurn();
+// First thing, before the code is checked out: until now the chat's last word on the preview is the previous run's
+// "ready", and a page loaded on it would get the gateway's error while Vite isn't up.
+setPreview({ status: "starting" });
+setUpRepo();
+if (!packagesMatch()) {
+  emit({
+    source: "bridge",
+    type: "bridge.notice",
+    data: { message: "This box's packages are from another lockfile than main's: build the box image again." },
+  });
+}
+generateFiles();
+startVite();
+server.listen(PORT, "0.0.0.0", () => log(`listening on ${PORT} for chat ${CHAT_ID}`));
+
+/** Closes dsh cleanly on `docker stop`, so its session log is flushed. */
+async function shutdown() {
+  log("shutting down");
+  server.close();
+  await closeHarness();
+  process.exit(0);
+}
+process.on("SIGTERM", () => void shutdown());
+process.on("SIGINT", () => void shutdown());

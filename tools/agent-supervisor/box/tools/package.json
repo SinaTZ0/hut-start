@@ -1,0 +1,15 @@
+{
+  "name": "spb-box-tools",
+  "private": true,
+  "type": "module",
+  "description": "What runs in a page builder box besides the page: the agent (dsh), its SDK client for the bridge, Playwright for `look`, and modern-screenshot, which `look --person` serves into the page to draw it in the person's browser. Installed into /opt/box by docker/box/Dockerfile.",
+  "dependencies": {
+    "@deepseek-ai/dsh": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-sdk-client": "0.2.2-rc.3",
+    "modern-screenshot": "4.7.0",
+    "playwright-core": "1.64.1"
+  },
+  "overrides": {
+    "zod": "4.6.6"
+  }
+}
