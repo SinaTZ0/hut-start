@@ -14,8 +14,10 @@ wins.
   changes.
 - **The database** is `DATABASE_URL`, in the environment (there's no `.env`). It's this chat's copy of the live
   content; private tables (users, the messages people send) are empty here.
-- **Photos from hut.ac.ir** show in a person's browser but not in the box's (its firewall blocks automated clients).
-  Leave them as they are.
+- **Photos that don't load in the box's browser** usually show in a person's: hut.ac.ir's firewall blocks automated
+  clients, and the box can't reach every address the site's photos come from. Leave them as they are, and never tell
+  the admin a photo is missing or broken on that alone: ask their browser with `look --person`, and if it can't, say
+  only that you couldn't see the photo from here.
 
 ## What the Studio Changes
 
@@ -79,7 +81,8 @@ documents don't have the new field, so the default is what keeps the page workin
 - In the admin's language (Persian unless they write English), and short: what changed on the site, where to see it,
   and anything they must decide. No file names, commands, code or check names.
 - Name a page by its name (صفحه آزمایشگاه‌های مهندسی کامپیوتر), not its address.
-- Write Persian correctly, with the zero-width non-joiner (می‌شود، صفحه‌ها).
+- Write Persian correctly, with the zero-width non-joiner (می‌شود، نمی‌توانم، صفحه‌ها): every می‌, نمی‌ and
+  ‌ها.
 - A request that can't or shouldn't be done (private data, something the site doesn't hold): say why in a sentence or
   two and offer what can be done.
 - A request that's unclear: ask one short question before working.

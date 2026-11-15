@@ -297,8 +297,8 @@ our own small interface.
       2. **Test rounds in those boxes until the agent's work is good enough:** requests of different kinds, their
          results compared, each weakness covered (a rule for the agent, or something the box does), then the
          requests run again. **Why:** the test run showed the approach works; this is where its real limits show,
-         before the studio page is built on it. **Four rounds run 2026-11-15 and 16** (Test Rounds, below): 8 of 10
-         right in round 4, which added new kinds; the phone book (written directly) and photos still to cover.
+         before the studio page is built on it. **Five rounds run 2026-11-15 and 16** (Test Rounds, below): round 5
+         closed round 4's gaps (the phone book, photos), 7 of 8 right. Done; next is the studio page.
    4. The studio page, with the page builder and agentic editing's button beside Edit.
 6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. They start in
    the test rounds (5.3.2), from the weaknesses those show, and are finished once a first version runs and we've seen
@@ -398,7 +398,18 @@ refuse).
     where the admin changes it, and the box's database login allowed to write `page_content` only.
   - **Photos:** an attached drawing became page art in code, which the admin can't swap later. The chat's own media
     store (Its Media, above) is what lets an upload become content.
-- **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page, a real photo.
+- **Round 5, page documents only (2026-11-16):** the rule has its own section, with a table of what has its own
+  manager and its name in the admin menu, and each box gives the agent its own database login that writes
+  `page_content` only (`agentWritableTables`). The phone book, the calendar and a search description were each sent to
+  their manager with no change, in 9 to 84 seconds; a lab still went into the live document. Photos follow a stopgap
+  until the chat's media store: the agent adds a place for a photo if the page has none and the admin chooses the
+  photo with «ویرایش صفحه». Found and covered: a photo the box couldn't load was called missing (the rule now covers
+  every photo the box can't load), and one long answer lost its zero-width non-joiners. Left for the studio page:
+  - **Shared code:** both photo runs changed the page store for a whole-image photo kind and didn't tell the admin.
+    The studio page says so itself when a change touches shared code, since that's what sends it to review.
+  - **Uploads:** the bridge saves an upload into the chat's code, so the submit leaves out the ones nothing uses.
+  - **`look --person`:** the studio page answers it, from the admin's open chat.
+- **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page.
 
 ## Reference
 
