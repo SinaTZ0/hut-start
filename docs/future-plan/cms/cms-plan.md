@@ -277,14 +277,22 @@ our own small interface.
 4. **Small CMS.** Done: articles (with general pictures), the hero, forms, the inbox, the phone book and the calendar
    (Part 1).
 5. **The studio, last** (the user, 2026-11-14), starting from the prototype (The Prototype):
-   1. Check access: can the server reach DeepSeek and OpenAI, and push to GitHub (Reference)?
+   1. Check access: can the server reach DeepSeek and OpenAI, and push to GitHub (Reference)? **Done** (the user,
+      2026-11-15).
    2. Test DeepSeek on this repo: one real page task in a box. Is the result worth our review time?
       **Tried 2026-11-15** (Test Run, below): yes, on one task. Flash built a real page the repo's way in 14 minutes.
-   3. Supervisor and sandbox.
+   3. **Supervisor and sandbox, in two phases** (the user, 2026-11-15):
+      1. **The supervisor:** the Go service that makes and removes the boxes, each with its clone, its database and
+         its limits (Go Supervisor, Sandbox).
+      2. **Test rounds in those boxes until the agent's work is good enough:** requests of different kinds, their
+         results compared, each weakness covered (a rule for the agent, or something the box does), then the
+         requests run again. **Why:** the test run showed the approach works; this is where its real limits show,
+         before the studio page is built on it.
    4. The studio page, with the page builder and agentic editing's button beside Edit.
-6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. Written only
-   once a first version runs and we've seen its results, its cost and the resources it uses (the user, 2026-11-14).
-   Until then the agents run on the first list under What the Agent Can Do.
+6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. They start in
+   the test rounds (5.3.2), from the weaknesses those show, and are finished once a first version runs and we've seen
+   its results, its cost and the resources it uses (the user, 2026-11-14). Until then the agents run on the first list
+   under What the Agent Can Do.
 
 `it.hut.ac.ir` has no page here on purpose: it's kept for showing the page builder to people, built live as its first
 demo (the user, 2026-11-14). The admin manual (`admin-manual-guideline/`) is the very last step, once every feature
@@ -338,6 +346,9 @@ enai.hut.ac.ir, linked from the research and publications pages.
     (Decisions → No code changed) and the agent rule "read a stored page's live document" cover it.
   - It restarted the dev server itself when the new route didn't show at once. The box owns the dev server; the
     agent needs a way to ask for a restart, or the rule not to.
+- **The agent's instructions:** dsh puts the clone's `CLAUDE.md` into the agent's context by itself ("workspace
+  instructions", seen in its session log), so the repo's rules reach it without a copy. What the studio adds (the
+  rules under What the Agent Can Do, and what the rounds show) goes in a file of its own.
 - **What the box needs that the prototype's didn't:** a fresh clone runs `pnpm i18n:compile` and
   `pnpm generate-routes` before the dev server starts (generated, gitignored files); `node_modules` copied from the
   image, not installed (about 1 GB); the clone's `.env` pointing at the chat's database, with secrets of its own.

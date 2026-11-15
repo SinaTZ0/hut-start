@@ -5,9 +5,9 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 
 ## Plans
 
-| Plan                               | What                                             | State                           |
-| ---------------------------------- | ------------------------------------------------ | ------------------------------- |
-| [cms/cms-plan.md](cms/cms-plan.md) | The CMS: what's built, and the Create/Edit agent | Small CMS done; the studio next |
+| Plan                               | What                                             | State                              |
+| ---------------------------------- | ------------------------------------------------ | ---------------------------------- |
+| [cms/cms-plan.md](cms/cms-plan.md) | The CMS: what's built, and the Create/Edit agent | Small CMS done; the studio started |
 
 The finished plans and where they went:
 
