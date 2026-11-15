@@ -79,6 +79,10 @@ The document on the server is data, like an admin's edit: a deploy never touches
 documents no longer fit (a field renamed, a section split) makes the page fail to load until they're converted, so
 it needs a way to convert them on the server in the same deploy. There's no such step yet; ask before making one.
 
+A section **added** to a page can avoid that: declare it with a `.default()`, holding the same starting value as
+`initial`. A document stored before the section existed then parses with it, shows it, and stays editable, because a
+write fills in the schema's defaults before changing a value.
+
 | Helper                            | Stores                                  | Control                          |
 | --------------------------------- | --------------------------------------- | -------------------------------- |
 | `text({ label, max, multiline })` | `{ fa, en? }`                           | `Editable`                       |

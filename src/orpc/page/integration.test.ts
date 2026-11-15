@@ -30,6 +30,10 @@ const member = z.strictObject({
   /** Set by whoever writes the page, never from it. */
   role: z.string().nullable(),
 });
+const faq = z.strictObject({
+  title: text({ label, max: 50 }),
+  entries: rows({ label, row: z.strictObject({ id: z.string(), question: text({ label, max: 50 }) }) }),
+});
 const schema = z
   .strictObject({
     title: text({ label, max: 50 }),
@@ -38,6 +42,8 @@ const schema = z
     members: rows({ label, row: member }),
     sections: rows({ label, row: z.strictObject({ id: z.string(), title: text({ label, max: 50 }) }) }),
     headId: z.string().nullable(),
+    /** Added after the test page's starting document was written, like a section added to a live page. */
+    faq: faq.default({ title: { fa: "پرسش" }, entries: [{ id: "q1", question: { fa: "پرسش یک" } }] }),
   })
   .refine((page) => page.headId === null || page.members.some((one) => one.id === page.headId), "head is a member");
 
@@ -62,9 +68,9 @@ afterAll(async () => {
 });
 
 /*===== Helpers =====*/
-async function stored(): Promise<typeof initial | undefined> {
+async function stored(): Promise<z.infer<typeof schema> | undefined> {
   const [row] = await db.select().from(pageContent).where(eq(pageContent.pageId, pageId));
-  return row?.content as typeof initial | undefined;
+  return row?.content as z.infer<typeof schema> | undefined;
 }
 
 function set(input: { path: string; value: string; locale?: "fa" | "en" }) {
@@ -82,6 +88,19 @@ describe("a page never edited", () => {
     expect(page?.content).toMatchObject({ title: "عنوان", duties: ["یک"] });
     expect(page?.updatedAt).toBeNull();
     expect(await stored()).toBeUndefined();
+  });
+});
+
+/*===== Sections Added Later =====*/
+describe("a section added after the document was stored", () => {
+  it("shows its default and can be edited, then stores it", async () => {
+    const page = await getPage({ db, id: pageId });
+    expect(page?.content).toMatchObject({ faq: { title: "پرسش", entries: [{ id: "q1", question: "پرسش یک" }] } });
+
+    expect(await set({ path: "faq.entries[id=q1].question", value: "پرسش تازه" })).toEqual({ kind: "success" });
+    expect((await stored())?.faq.entries[0]?.question).toEqual({ fa: "پرسش تازه" });
+
+    await db.delete(pageContent).where(eq(pageContent.pageId, pageId));
   });
 });
 

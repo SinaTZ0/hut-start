@@ -131,7 +131,9 @@ async function writePage({
 }): Promise<PageEditResult> {
   return db
     .transaction(async (tx): Promise<PageEditResult> => {
-      const current = await lockPageContent({ db: tx, pageId, initial: page.initial });
+      const stored = await lockPageContent({ db: tx, pageId, initial: page.initial });
+      // A document stored before the page added a defaulted value gains it here too, so that value can be edited.
+      const current: unknown = page.schema.parse(stored);
       const document = structuredClone(current);
 
       const changed = change(document);
