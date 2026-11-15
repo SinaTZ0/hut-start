@@ -70,27 +70,52 @@ var copiedTables = []tableCopy{
 // boxDatabase is the name of a box's database and of its login, the same.
 func boxDatabase(id string) string { return "box_" + id }
 
-// boxDatabaseURL is how the box (and the copier) reach its database, as its own login.
+// agentLogin is the agent's own login to the box's database (agentWritableTables).
+func agentLogin(id string) string { return boxDatabase(id) + "_agent" }
+
+// agentWritableTables are the only tables the agent's login may change: the studio changes page documents only
+// (cms-plan.md → The Chat's Data), and a submit carries nothing else to the site. The phone book, the calendar,
+// articles, forms, slides and page names have their own managers; a write there would look done in the preview and
+// never reach the site, so the agent's login can't make it, and the agent finds out at once.
+//
+// This makes the rule visible to the agent; it isn't a wall. The preview's dev server runs with the box's own login
+// as the same user, so a determined agent could find that one. What guards the site is that a submit carries page
+// documents only.
+var agentWritableTables = []string{"page_content"}
+
+// boxDatabaseURL is how the box's dev server (and the copier) reach its database, as the box's own login, the owner.
 func boxDatabaseURL(id, password string) string {
+	return databaseURL(boxDatabase(id), password, boxDatabase(id))
+}
+
+// agentDatabaseURL is how the agent reaches the box's database: its own login, reading every table, writing only
+// agentWritableTables.
+func agentDatabaseURL(id, password string) string {
+	return databaseURL(agentLogin(id), password, boxDatabase(id))
+}
+
+func databaseURL(login, password, database string) string {
 	u := url.URL{
 		Scheme: "postgresql",
-		User:   url.UserPassword(boxDatabase(id), password),
+		User:   url.UserPassword(login, password),
 		Host:   dbContainer + ":5432",
-		Path:   "/" + boxDatabase(id),
+		Path:   "/" + database,
 	}
 	return u.String()
 }
 
-// createDatabase makes the box's login and its database, owned by that login and closed to every other one, then
-// fills it from the live database.
-func (s *supervisor) createDatabase(ctx context.Context, id, password string) error {
+// createDatabase makes the box's login and its database, owned by that login and closed to every other one but the
+// agent's login, then fills it from the live database.
+func (s *supervisor) createDatabase(ctx context.Context, id, password, agentPassword string) error {
 	name := quoteIdent(boxDatabase(id))
+	agent := quoteIdent(agentLogin(id))
 	// CREATE DATABASE can't run in a transaction block, so these go one statement at a time (psql's default).
 	sql := fmt.Sprintf(`CREATE ROLE %[1]s LOGIN PASSWORD %[2]s;
+CREATE ROLE %[3]s LOGIN PASSWORD %[4]s;
 CREATE DATABASE %[1]s OWNER %[1]s;
 REVOKE CONNECT, TEMPORARY ON DATABASE %[1]s FROM PUBLIC;
-GRANT CONNECT ON DATABASE %[1]s TO %[1]s;
-`, name, quoteLiteral(password))
+GRANT CONNECT ON DATABASE %[1]s TO %[1]s, %[3]s;
+`, name, quoteLiteral(password), agent, quoteLiteral(agentPassword))
 	if _, err := s.studioSQL(ctx, sql); err != nil {
 		return err
 	}
@@ -109,7 +134,7 @@ func (s *supervisor) copyDatabase(ctx context.Context, id, password string) erro
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges",
 		"-e", "SOURCE_URL", "-e", "TARGET_URL",
 		"--entrypoint", "sh",
-		postgresImage, "-c", copyScript(),
+		postgresImage, "-c", copyScript(agentLogin(id)),
 	}
 	env := map[string]string{"SOURCE_URL": s.cfg.SourceDatabaseURL, "TARGET_URL": boxDatabaseURL(id, password)}
 	if _, err := dockerWith(ctx, dockerRun{Args: args, Env: env}); err != nil {
@@ -129,8 +154,8 @@ func (s *supervisor) copyDatabase(ctx context.Context, id, password string) erro
 }
 
 // copyScript is the shell script the copier runs, with the URLs in its environment. pg-boss's schema is left out: the
-// box's app makes its own queue.
-func copyScript() string {
+// box's app makes its own queue. Last, as the tables' owner, it gives the agent's login its grants.
+func copyScript(agent string) string {
 	var script strings.Builder
 	script.WriteString("set -euo pipefail\n")
 	dump := `pg_dump --no-owner --no-privileges --no-comments --exclude-schema=pgboss`
@@ -149,7 +174,20 @@ func copyScript() string {
 			shellQuote("COPY ("+query+") TO STDOUT"), load, shellQuote("COPY "+into+" FROM STDIN"))
 	}
 	fmt.Fprintf(&script, "%s --section=post-data \"$SOURCE_URL\" | %s\n", dump, load)
+	fmt.Fprintf(&script, "%s -c %s\n", load, shellQuote(agentGrants(agent)))
 	return script.String()
+}
+
+// agentGrants lets the agent's login read the app's tables and change only agentWritableTables. Tables the dev server
+// makes later (pg-boss's) aren't granted: the agent has no use for them.
+func agentGrants(agent string) string {
+	login := quoteIdent(agent)
+	var sql strings.Builder
+	fmt.Fprintf(&sql, "GRANT USAGE ON SCHEMA public TO %s; GRANT SELECT ON ALL TABLES IN SCHEMA public TO %s;", login, login)
+	for _, table := range agentWritableTables {
+		fmt.Fprintf(&sql, " GRANT INSERT, UPDATE, DELETE ON %s TO %s;", quoteIdent(table), login)
+	}
+	return sql.String()
 }
 
 // shellQuote quotes a value for a POSIX shell.
@@ -157,17 +195,19 @@ func shellQuote(value string) string {
 	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
 }
 
-// dropDatabase removes the box's database and its login. Missing ones are fine: a box that failed halfway has neither.
+// dropDatabase removes the box's database and both its logins. Missing ones are fine: a box that failed halfway has
+// none. The agent's grants live in the database, so its login drops cleanly after it.
 func (s *supervisor) dropDatabase(ctx context.Context, id string) error {
 	name := quoteIdent(boxDatabase(id))
-	_, err := s.studioSQL(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS %[1]s WITH (FORCE);\nDROP ROLE IF EXISTS %[1]s;\n", name))
+	agent := quoteIdent(agentLogin(id))
+	_, err := s.studioSQL(ctx, fmt.Sprintf("DROP DATABASE IF EXISTS %[1]s WITH (FORCE);\nDROP ROLE IF EXISTS %[1]s;\nDROP ROLE IF EXISTS %[2]s;\n", name, agent))
 	return err
 }
 
-// boxDatabaseIDs lists the boxes that have a database or a login in the studio's Postgres.
+// boxDatabaseIDs lists the boxes that have a database or a login (either of the two) in the studio's Postgres.
 func (s *supervisor) boxDatabaseIDs(ctx context.Context) ([]string, error) {
 	out, err := s.studioSQL(ctx, `SELECT datname FROM pg_database WHERE datname LIKE 'box\_%'
-UNION SELECT rolname FROM pg_roles WHERE rolname LIKE 'box\_%';`)
+UNION SELECT regexp_replace(rolname, '_agent$', '') FROM pg_roles WHERE rolname LIKE 'box\_%';`)
 	if err != nil {
 		return nil, err
 	}

@@ -203,15 +203,17 @@ func (s *supervisor) createBox(ctx context.Context) (box, error) {
 	}
 
 	/*------ Database ------*/
-	dbPassword := randomHex(24)
-	if err := s.createDatabase(ctx, id, dbPassword); err != nil {
+	dbPassword, agentPassword := randomHex(24), randomHex(24)
+	if err := s.createDatabase(ctx, id, dbPassword, agentPassword); err != nil {
 		return fail("database", err)
 	}
 
 	/*------ Container ------*/
 	secrets := map[string]string{
-		"BRIDGE_SECRET":      randomHex(24),
-		"DATABASE_URL":       boxDatabaseURL(id, dbPassword),
+		"BRIDGE_SECRET": randomHex(24),
+		"DATABASE_URL":  boxDatabaseURL(id, dbPassword),
+		// The bridge gives the agent this one as its DATABASE_URL (agentWritableTables).
+		"AGENT_DATABASE_URL": agentDatabaseURL(id, agentPassword),
 		"BETTER_AUTH_SECRET": randomHex(32),
 		"ALTCHA_HMAC_KEY":    randomHex(32),
 	}
@@ -246,7 +248,8 @@ func (s *supervisor) boxCreateArgs(id string) []string {
 		"--cap-add", "NET_ADMIN", "--cap-add", "NET_RAW",
 		"--cap-add", "SETUID", "--cap-add", "SETGID", "--cap-add", "SETPCAP",
 		"--security-opt", "no-new-privileges",
-		"-e", "BRIDGE_SECRET", "-e", "DATABASE_URL", "-e", "BETTER_AUTH_SECRET", "-e", "ALTCHA_HMAC_KEY",
+		"-e", "BRIDGE_SECRET", "-e", "DATABASE_URL", "-e", "AGENT_DATABASE_URL", "-e", "BETTER_AUTH_SECRET",
+		"-e", "ALTCHA_HMAC_KEY",
 	}
 	public := []string{
 		"CHAT_ID=" + id,

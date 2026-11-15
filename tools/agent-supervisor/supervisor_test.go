@@ -55,13 +55,35 @@ func TestUsersAreBlanked(t *testing.T) {
 }
 
 func TestCopyScriptQuotesQueries(t *testing.T) {
-	script := copyScript()
+	script := copyScript("box_abcdefghij_agent")
 	// The blanked users' literals survive the shell: each query is one single-quoted argument.
 	if !strings.Contains(script, `'\''Studio'\''`) {
 		t.Errorf("the user query's quotes aren't escaped for the shell:\n%s", script)
 	}
 	if !strings.Contains(script, "--exclude-schema=pgboss") {
 		t.Error("pg-boss's queue must stay out of the copy")
+	}
+}
+
+/*===== The Agent Writes Page Documents Only =====*/
+
+func TestAgentWritesPageDocumentsOnly(t *testing.T) {
+	grants := agentGrants("box_abcdefghij_agent")
+	writes := regexp.MustCompile(`GRANT ([A-Z, ]+) ON ([^ ;]+) TO`).FindAllStringSubmatch(grants, -1)
+	for _, grant := range writes {
+		privileges, on := grant[1], grant[2]
+		if privileges == "SELECT" || privileges == "USAGE" {
+			continue
+		}
+		if on != `"page_content"` {
+			t.Errorf("the agent may write %s (%s): it changes page documents only", on, privileges)
+		}
+	}
+	if strings.Contains(grants, "ALL PRIVILEGES") || strings.Contains(grants, "TRUNCATE") {
+		t.Errorf("the agent's grants go beyond reading and page documents: %s", grants)
+	}
+	if !strings.Contains(copyScript("box_abcdefghij_agent"), "GRANT SELECT ON ALL TABLES") {
+		t.Error("the copier doesn't grant the agent's login")
 	}
 }
 

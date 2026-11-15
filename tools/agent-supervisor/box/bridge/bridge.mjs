@@ -24,6 +24,8 @@ import { DeepSeekHarness } from "@deepseek-ai/dsh-sdk-client";
 
 const CHAT_ID = requiredEnv("CHAT_ID");
 const BRIDGE_SECRET = Buffer.from(requiredEnv("BRIDGE_SECRET"));
+// Never fall back to the box's own login: the agent would write tables it mustn't (agentEnv).
+const AGENT_DATABASE_URL = requiredEnv("AGENT_DATABASE_URL");
 /** The model a prompt that names none runs on; the app names the chat's own with each prompt. */
 const MODEL = process.env.DEEPSEEK_MODEL || "deepseek-flash";
 /** dsh's thinking levels (`dsh-llm-deepseek → config.ts`). */
@@ -414,10 +416,15 @@ async function ensureSession(config) {
   return session;
 }
 
-/** The agent's environment: the box's, without the bridge's secret, with dsh's home as `HOME`. */
+/**
+ * The agent's environment: the box's, without the bridge's secret, with dsh's home as `HOME`, and its own database
+ * login as `DATABASE_URL`, which writes page documents only (the supervisor's `agentWritableTables`). The dev server
+ * keeps the box's own login.
+ */
 function agentEnv() {
-  const env = { ...process.env, HOME: DSH_HOME };
+  const env = { ...process.env, HOME: DSH_HOME, DATABASE_URL: AGENT_DATABASE_URL };
   delete env.BRIDGE_SECRET;
+  delete env.AGENT_DATABASE_URL;
   return env;
 }
 

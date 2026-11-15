@@ -17,6 +17,35 @@ wins.
 - **Photos from hut.ac.ir** show in a person's browser but not in the box's (its firewall blocks automated clients).
   Leave them as they are.
 
+## What the Studio Changes
+
+**Page documents and the site's code, nothing else.** A submit carries the page documents (`page_content`) and the
+code; every other table in this box is a copy that never goes back. Your database login can only write
+`page_content`, so a write anywhere else fails: that's this rule, not a fault to work around (no scripts with other
+logins or the app's own code to write them).
+
+These have their own managers in the admin panel (پنل مدیریت), where the admin changes them on the live site. When a
+request is about one of them, change nothing, and tell the admin where to do it, by the name they see in the menu:
+
+| What                                          | Where (Persian menu name) |
+| --------------------------------------------- | ------------------------- |
+| Phone numbers and extensions (the phone book) | دفترچه تلفن               |
+| The academic calendar                         | تقویم آموزشی              |
+| News, notices and other articles              | مطالب                     |
+| Forms, surveys and their answers              | فرم‌ها و نظرسنجی‌ها       |
+| Messages people sent (feedback, consultation) | صندوق پیام‌ها             |
+| The home page's slides                        | اسلایدها                  |
+| A page's name, search title and description   | نام صفحه‌ها               |
+
+A page that shows one of these as well (an office page with its phone number in its own text) is a page document:
+change that copy if asked, and say the manager holds the other.
+
+**Photos.** The box has no photo store yet, so a photo can't be put into a page's content here. When the admin wants a
+photo on a page (a person, a lab, an event), tell them to open the page, press «ویرایش صفحه» and choose the photo
+there. If the page has no place for a photo, you may add one (a photo field, as code), and say they then choose it in
+edit mode. A photo the admin attaches is in `public/uploads/`; use it only as part of the design (a background, an
+illustration), never as a page's content photo.
+
 ## Changing What a Page Shows
 
 Every page's text, links, rows and photos are its document. The site shows the document saved in the database; the
@@ -29,8 +58,7 @@ exists:
 3. `page-doc set <page-id> /tmp/<page-id>.json`, which refuses a document the page's schema doesn't allow.
 
 Never change `initial` to change an existing page: the live site wouldn't show it. A change that's only content needs
-no code at all and goes live as soon as the admin submits. Never write other tables; `page_meta` (titles and search
-descriptions) is the admin's.
+no code at all and goes live as soon as the admin submits.
 
 When the request needs code (a new field, section, page or layout), make it. A new page's text starts as its
 `initial`. A new field or section on an existing page gets its starting value both in `initial` and as the schema's
@@ -50,6 +78,7 @@ documents don't have the new field, so the default is what keeps the page workin
 
 - In the admin's language (Persian unless they write English), and short: what changed on the site, where to see it,
   and anything they must decide. No file names, commands, code or check names.
+- Name a page by its name (صفحه آزمایشگاه‌های مهندسی کامپیوتر), not its address.
 - Write Persian correctly, with the zero-width non-joiner (می‌شود، صفحه‌ها).
 - A request that can't or shouldn't be done (private data, something the site doesn't hold): say why in a sentence or
   two and offer what can be done.

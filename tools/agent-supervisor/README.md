@@ -25,6 +25,12 @@ nothing private in it. And the Docker socket is root on the host, so the app get
 - **Each box's database is its own, behind its own login.** One role per box, owner of its one database; the other
   boxes' databases, `postgres` and `template1` refuse it. **Why:** two chats on the same page must never see each
   other's changes.
+- **The agent writes page documents only.** A second login per box (`box_<id>_agent`) reads every table and writes only
+  `page_content` (`agentWritableTables`); the bridge gives it to the agent as `DATABASE_URL`, and the dev server keeps
+  the owner's. **Why:** a submit carries page documents and code, nothing else; a phone book or calendar change made in
+  a box would look done in the preview and never reach the site. With the write refused, the agent sends the admin to
+  that data's manager instead. It's a signpost, not a wall: the dev server runs as the same user, so its login can be
+  found; what guards the site is that a submit carries nothing else.
 - **The studio's Postgres is never the live one.** It's a container of the supervisor's (`hut-studio-db`), on the
   boxes' network only. The live database is read once per box, by a short-lived copier container that joins the live
   network for the copy; the studio's Postgres never does.
