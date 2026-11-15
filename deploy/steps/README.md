@@ -9,11 +9,10 @@ A step is a file named `<yyyymmdd>-<hhmm>-<what>.md`, added in the commit that n
 ```md
 ---
 run:
-  - seed pages --replace phonebook
+  - seed pages --replace library
 ---
 
-The library's extensions were corrected in src/db/pages/directory.ts. Edits made to the phone book on the server are
-lost.
+A form's file was corrected in src/db/pages/library.ts. Edits made to the forms library on the server are lost.
 ```
 
 - `run:` lists the commands, in order. Only the deploy tool's `seed …` commands may be steps (`deploy/deploy.sh help`).

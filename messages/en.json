@@ -937,9 +937,11 @@
   "phonebook_role_legal": "Legal affairs",
   "phonebook_people": [
     {
-      "declarations": ["input count", "local countText = count: number"],
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
       "match": {
-        "": "{countText} people"
+        "countPlural=one": "{countText} person",
+        "countPlural=other": "{countText} people"
       }
     }
   ],
@@ -1548,8 +1550,8 @@
   "form_builder_title": "Form title",
   "form_builder_intro": "Intro",
   "form_builder_intro_hint": "A few sentences above the questions: what the form is for and how long it takes.",
-  "form_builder_english_of": "{label} in English",
-  "form_builder_english_placeholder": "English (optional)",
+  "localized_field_english_of": "{label} in English",
+  "localized_field_english_placeholder": "English (optional)",
   "form_builder_question_text": "Question",
   "form_builder_section_heading": "Section heading",
   "form_builder_section_text": "Section text",
@@ -1980,5 +1982,94 @@
   "track_state_closed": "Closed without an answer",
   "track_sent_on": "Sent on {date}",
   "track_answered_on": "answered on {date}",
-  "track_closed_on": "closed on {date}"
+  "track_closed_on": "closed on {date}",
+  "phonebook_admin_title": "Phone book",
+  "phonebook_admin_lede": "The internal phone book's units and their people. A change shows on the phone book page as soon as it's saved.",
+  "phonebook_admin_view": "View the page",
+  "phonebook_admin_add_unit": "Add a unit",
+  "phonebook_admin_add_unit_detail": "It goes at the end of its division. It isn't shown on the page until someone is in it.",
+  "phonebook_admin_group": "Division",
+  "phonebook_admin_group_empty": "No units in this division.",
+  "phonebook_admin_unit_empty": "Empty; not shown on the page",
+  "phonebook_admin_move_up": "Move {name} up",
+  "phonebook_admin_move_down": "Move {name} down",
+  "phonebook_admin_edit": "Edit",
+  "phonebook_admin_edit_unit": "Edit {name}",
+  "phonebook_admin_failed": "The change didn't go through. Try again.",
+  "phonebook_admin_back": "All units",
+  "phonebook_admin_unit_title": "Phone book unit",
+  "phonebook_admin_unit_gone": "This unit is no longer in the phone book.",
+  "phonebook_admin_unit_lede": "The unit's name, division and people are saved together.",
+  "phonebook_admin_unit_name": "Unit name",
+  "phonebook_admin_remove_unit": "Remove the unit",
+  "phonebook_admin_remove_question": "Remove “{name}”?",
+  "phonebook_admin_remove_detail": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "The unit and its {countText} person leave the phone book at once. This can't be undone.",
+        "countPlural=other": "The unit and its {countText} people leave the phone book at once. This can't be undone."
+      }
+    }
+  ],
+  "phonebook_admin_removed": "“{name}” was removed.",
+  "phonebook_admin_people": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "People ({countText})"
+      }
+    }
+  ],
+  "phonebook_admin_people_hint": "In the page's order. Each person's first extension is their main one.",
+  "phonebook_admin_add_person": "Add a person",
+  "phonebook_admin_person_name": "Name",
+  "phonebook_admin_person_number": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "person {numberText}"
+      }
+    }
+  ],
+  "phonebook_admin_role": "Role",
+  "phonebook_admin_no_role": "No role (a shared line)",
+  "phonebook_admin_extensions": "Extensions",
+  "phonebook_admin_extensions_hint": "Separate with spaces",
+  "phonebook_admin_remove_person": "Remove {name}",
+  "phonebook_admin_save": "Save",
+  "phonebook_admin_saved": "Saved.",
+  "phonebook_admin_unsaved": "There are unsaved changes.",
+  "phonebook_admin_no_changes": "Everything is saved.",
+  "phonebook_admin_leave_unsaved": "This unit has unsaved changes. Leave the page anyway?",
+  "phonebook_admin_conflict": "This unit was changed elsewhere, so the saved version was read again.",
+  "phonebook_admin_check_fields": "Check the marked fields.",
+  "phonebook_admin_error_name": "Write the name.",
+  "phonebook_admin_error_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "At most {maxText} characters."
+      }
+    }
+  ],
+  "phonebook_admin_error_extension": "Each extension is 2 to 5 digits.",
+  "phonebook_admin_error_no_extension": "Write at least one extension.",
+  "phonebook_admin_error_many_extensions": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "At most {maxText} extensions."
+      }
+    }
+  ],
+  "phonebook_admin_error_many_people": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "A unit has at most {maxText} people."
+      }
+    }
+  ]
 }

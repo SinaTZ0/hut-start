@@ -1,7 +1,8 @@
 import type { DirectoryGroup, DirectoryRole } from "#/orpc/directory/constants";
 import { m } from "#/paraglide/messages";
 
-/*===== Labels =====*/
+/*===== Phone Book Labels =====*/
+// The names of the phone book's divisions and roles, shared by `/phonebook` and the admin's `/admin/phonebook`.
 
 export const GROUP_LABELS: Record<DirectoryGroup, () => string> = {
   leadership: m.phonebook_group_leadership,

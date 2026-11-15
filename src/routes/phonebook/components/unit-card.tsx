@@ -8,7 +8,7 @@ import { formatDigits } from "#/lib/university/phone";
 import { DIRECT_DIAL_PREFIX } from "#/orpc/directory/constants";
 import type { DirectoryEntry, DirectoryUnit } from "#/orpc/directory/contract";
 import { m } from "#/paraglide/messages";
-import { ROLE_LABELS } from "../content";
+import { ROLE_LABELS } from "#/lib/university/directory-labels";
 
 /*===== Constants =====*/
 

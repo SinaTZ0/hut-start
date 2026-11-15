@@ -13,6 +13,7 @@ step links to the doc that holds its rules. Read that doc when you reach the ste
 | [frontend/article-editor.md](./frontend/article-editor.md) | The article editor's drafts, publishing, scheduling and the hero's carousel          |
 | [frontend/form-builder.md](./frontend/form-builder.md)     | Built forms: the question catalogue, versions, answers and results                   |
 | [frontend/inbox.md](./frontend/inbox.md)                   | Answering what `/feedback` and `/consultation` receive, and `/track`                 |
+| [frontend/phonebook.md](./frontend/phonebook.md)           | The phone book manager: saving a unit whole, refusing a stale save                   |
 | [deployment.md](./deployment.md)                           | Production stack, deploying, migrations in production, health check, backups         |
 | [deploy-tool.md](./deploy-tool.md)                         | The manual of `deploy/deploy.sh`: menu, `.env` check, deploy steps, database browser |
 

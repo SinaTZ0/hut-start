@@ -11,6 +11,7 @@ import {
   PanelRightCloseIcon,
   PanelRightOpenIcon,
   PenLineIcon,
+  PhoneIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
 
@@ -68,7 +69,10 @@ const GROUPS: SectionGroup[] = [
   },
   {
     label: m.admin_sidebar_group_site,
-    sections: [{ to: "/admin/pages", label: m.admin_sidebar_pages, icon: FileTextIcon }],
+    sections: [
+      { to: "/admin/pages", label: m.admin_sidebar_pages, icon: FileTextIcon },
+      { to: "/admin/phonebook", label: m.phonebook_admin_title, icon: PhoneIcon },
+    ],
   },
 ];
 

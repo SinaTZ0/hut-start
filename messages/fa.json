@@ -1530,8 +1530,8 @@
   "form_builder_title": "عنوان فرم",
   "form_builder_intro": "مقدمه",
   "form_builder_intro_hint": "چند جمله بالای پرسش‌ها: این فرم برای چیست و چقدر وقت می‌گیرد.",
-  "form_builder_english_of": "{label} به انگلیسی",
-  "form_builder_english_placeholder": "انگلیسی (اختیاری)",
+  "localized_field_english_of": "{label} به انگلیسی",
+  "localized_field_english_placeholder": "انگلیسی (اختیاری)",
   "form_builder_question_text": "متن پرسش",
   "form_builder_section_heading": "عنوان بخش",
   "form_builder_section_text": "توضیح بخش",
@@ -1962,5 +1962,92 @@
   "track_state_closed": "بدون پاسخ بسته شد",
   "track_sent_on": "ارسال‌شده در {date}",
   "track_answered_on": "پاسخ در {date}",
-  "track_closed_on": "بسته‌شده در {date}"
+  "track_closed_on": "بسته‌شده در {date}",
+  "phonebook_admin_title": "دفترچه تلفن",
+  "phonebook_admin_lede": "واحدهای دفترچه تلفن داخلی و افرادشان. هر تغییر همین که ذخیره شود در صفحهٔ دفترچه تلفن دیده می‌شود.",
+  "phonebook_admin_view": "دیدن صفحه",
+  "phonebook_admin_add_unit": "افزودن واحد",
+  "phonebook_admin_add_unit_detail": "واحد در انتهای بخشش می‌آید. تا کسی در آن نباشد، در صفحه دیده نمی‌شود.",
+  "phonebook_admin_group": "بخش",
+  "phonebook_admin_group_empty": "واحدی در این بخش نیست.",
+  "phonebook_admin_unit_empty": "خالی؛ در صفحه دیده نمی‌شود",
+  "phonebook_admin_move_up": "بالا بردن {name}",
+  "phonebook_admin_move_down": "پایین بردن {name}",
+  "phonebook_admin_edit": "ویرایش",
+  "phonebook_admin_edit_unit": "ویرایش {name}",
+  "phonebook_admin_failed": "تغییر انجام نشد. دوباره امتحان کنید.",
+  "phonebook_admin_back": "همهٔ واحدها",
+  "phonebook_admin_unit_title": "واحد دفترچه تلفن",
+  "phonebook_admin_unit_gone": "این واحد دیگر در دفترچه تلفن نیست.",
+  "phonebook_admin_unit_lede": "نام، بخش و افراد واحد با هم ذخیره می‌شوند.",
+  "phonebook_admin_unit_name": "نام واحد",
+  "phonebook_admin_remove_unit": "حذف واحد",
+  "phonebook_admin_remove_question": "«{name}» حذف شود؟",
+  "phonebook_admin_remove_detail": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "این واحد و {countText} نفرِ آن همان لحظه از دفترچه تلفن برداشته می‌شوند. این کار برگشت ندارد."
+      }
+    }
+  ],
+  "phonebook_admin_removed": "«{name}» حذف شد.",
+  "phonebook_admin_people": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "افراد ({countText})"
+      }
+    }
+  ],
+  "phonebook_admin_people_hint": "به ترتیبِ صفحه. نخستین داخلیِ هر نفر داخلیِ اصلی اوست.",
+  "phonebook_admin_add_person": "افزودن نفر",
+  "phonebook_admin_person_name": "نام",
+  "phonebook_admin_person_number": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "نفر {numberText}"
+      }
+    }
+  ],
+  "phonebook_admin_role": "سمت",
+  "phonebook_admin_no_role": "بدون سمت (خط مشترک)",
+  "phonebook_admin_extensions": "داخلی‌ها",
+  "phonebook_admin_extensions_hint": "با فاصله جدا کنید",
+  "phonebook_admin_remove_person": "حذف {name}",
+  "phonebook_admin_save": "ذخیره",
+  "phonebook_admin_saved": "ذخیره شد.",
+  "phonebook_admin_unsaved": "تغییرات ذخیره نشده‌اند.",
+  "phonebook_admin_no_changes": "همهٔ تغییرات ذخیره شده‌اند.",
+  "phonebook_admin_leave_unsaved": "تغییرات این واحد ذخیره نشده‌اند. صفحه را ترک می‌کنید؟",
+  "phonebook_admin_conflict": "این واحد جای دیگری تغییر کرده بود؛ نسخهٔ ذخیره‌شده دوباره خوانده شد.",
+  "phonebook_admin_check_fields": "موارد مشخص‌شده را بررسی کنید.",
+  "phonebook_admin_error_name": "نام را بنویسید.",
+  "phonebook_admin_error_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} نویسه."
+      }
+    }
+  ],
+  "phonebook_admin_error_extension": "هر داخلی ۲ تا ۵ رقم است.",
+  "phonebook_admin_error_no_extension": "دست‌کم یک داخلی بنویسید.",
+  "phonebook_admin_error_many_extensions": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} داخلی."
+      }
+    }
+  ],
+  "phonebook_admin_error_many_people": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "یک واحد حداکثر {maxText} نفر دارد."
+      }
+    }
+  ]
 }

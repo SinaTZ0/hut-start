@@ -13,7 +13,8 @@ import { normalizePersianText } from "#/lib/persian-text";
 //
 // A part that already has rows is skipped, so an editor's changes are never overwritten; the library only adds what's
 // missing (a section added to the seed since). `--replace` deletes a part first and loads it again; name parts after it
-// to limit the run: `-- --replace phonebook`.
+// to limit the run: `-- --replace library`. Once loaded, the phone book is the admin's (`/admin/phonebook`,
+// docs/frontend/phonebook.md): `--replace phonebook` deletes their edits.
 
 // The forms page's sections, then the offices' files, in the order the old subsites had them.
 const library = [...forms, ...officeFiles];

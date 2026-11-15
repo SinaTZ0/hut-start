@@ -16,9 +16,10 @@ import {
   SCALE_POINTS,
 } from "#/orpc/form/catalogue";
 import { TEXT_FORMAT, TEXT_FORMATS, type TextFormatKey } from "#/orpc/form/text-formats";
+import { LocalizedField } from "#/components/shared/localized-field/localized-field";
 import { m } from "#/paraglide/messages";
 import { QUESTION_TYPE_INFO, TEXT_FORMAT_LABELS } from "#/routes/admin_forms_formId/questions";
-import { LocalizedField, NumberField } from "./text-fields";
+import { NumberField } from "./text-fields";
 
 /*===== Question Settings =====*/
 // Only what the question's type allows (the plan's rule 1): the catalogue's settings, each as a field.

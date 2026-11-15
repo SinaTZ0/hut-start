@@ -31,6 +31,7 @@ import { FORM_LIMITS, type FormQuestion, QUESTION_TYPES } from "#/orpc/form/cata
 import { compileForm } from "#/orpc/form/compile";
 import { FORM_INTRO_MAX_LENGTH, FORM_TITLE_MAX_LENGTH, type FormContent } from "#/orpc/form/content";
 import type { FormDetail } from "#/orpc/form/contract";
+import { LocalizedField } from "#/components/shared/localized-field/localized-field";
 import { m } from "#/paraglide/messages";
 import { useFormAutosave } from "#/routes/admin_forms_formId/hooks/use-form-autosave";
 import {
@@ -43,7 +44,6 @@ import {
 import { DatesButton, DeleteButton, PublishButton, ResultsButton, ViewButton } from "./form-actions";
 import { QuestionSettings } from "./question-settings";
 import { whenText } from "./schedule";
-import { LocalizedField } from "./text-fields";
 
 /*===== Form Builder =====*/
 

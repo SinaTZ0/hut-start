@@ -117,7 +117,8 @@ files included but without photos, which are added on the site. What an editor c
 
 **The forms and phone book.** `/documents`, the offices' files and `/phonebook` are empty until loaded: Seed → Pages
 (`deploy/deploy.sh seed pages`, `pnpm db:seed:pages` bundled as `deploy/seed-pages.mjs`). A part with rows is skipped;
-`--replace phonebook` loads one part again from `src/db/pages/` (the parts are `library` and `phonebook`).
+`--replace library` loads the library again from `src/db/pages/`. The phone book is loaded once and then kept at
+`/admin/phonebook` ([phonebook.md](frontend/phonebook.md)): `--replace phonebook` would delete the admin's edits.
 
 **The news archive.** `/news` lists what the home feed's sync has stored, which on a new server is only what the old
 homepage shows. Seed → News archive (`deploy/deploy.sh seed archive`, `pnpm crawl:archive` bundled as

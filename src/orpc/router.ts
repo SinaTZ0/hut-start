@@ -16,7 +16,15 @@ import {
 } from "#/orpc/article-draft/procedure";
 import { createCaptchaChallengeProcedure } from "#/orpc/captcha/procedure";
 import { submitConsultationProcedure } from "#/orpc/consultation/procedure";
-import { getPhonebookProcedure } from "#/orpc/directory/procedure";
+import {
+  createDirectoryUnitProcedure,
+  getDirectoryUnitProcedure,
+  getPhonebookProcedure,
+  listDirectoryUnitsProcedure,
+  moveDirectoryUnitProcedure,
+  removeDirectoryUnitProcedure,
+  saveDirectoryUnitProcedure,
+} from "#/orpc/directory/procedure";
 import { submitFeedbackProcedure } from "#/orpc/feedback/procedure";
 import {
   closeFormProcedure,
@@ -120,6 +128,12 @@ export const router = implementer.router({
   },
   directory: {
     phonebook: getPhonebookProcedure,
+    units: listDirectoryUnitsProcedure,
+    unit: getDirectoryUnitProcedure,
+    createUnit: createDirectoryUnitProcedure,
+    saveUnit: saveDirectoryUnitProcedure,
+    moveUnit: moveDirectoryUnitProcedure,
+    removeUnit: removeDirectoryUnitProcedure,
   },
   feedback: {
     submit: submitFeedbackProcedure,

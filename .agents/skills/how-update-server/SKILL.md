@@ -25,17 +25,16 @@ whether a commit needs one and writes it.
    ```md
    ---
    run:
-     - seed pages --replace phonebook
+     - seed pages --replace library
    ---
 
-   The library's extensions were corrected in src/db/pages/directory.ts. Edits made to the phone book on the server are
-   lost.
+   A form's file was corrected in src/db/pages/library.ts. Edits made to the forms library on the server are lost.
    ```
 
    - Name it `deploy/steps/<yyyymmdd>-<hhmm>-<what>.md`, with the current date and time (`date +%Y%m%d-%H%M`).
    - One step for the commit, its commands in the order they must run. Commands that depend on each other go in the
      same step, never in two.
-   - Narrow `--replace` to what changed (`phonebook`, not every part): it deletes what it reloads.
+   - Narrow `--replace` to what changed (`library`, not every part): it deletes what it reloads.
    - The body says what changed and what the commands overwrite on the server.
    - Only `seed …` commands are allowed, and each must be safe to run twice (the deploy repeats a command that was
      stopped halfway).
@@ -60,9 +59,9 @@ typed in the checkout there (`~/hut`) or picked from the `deploy/deploy.sh` menu
 | `src/db/schema.ts` **with** a new file in `drizzle/`                                                                            | Nothing: `update` runs the migration. Drops or renames still read by the old code: split over two deploys (`docs/deployment.md` → Database Changes).                                                                                                                                                                              |
 | `src/db/schema.ts` **without** a new `drizzle/` file                                                                            | Stop: the migration is missing. `pnpm db:generate --name <what>`, check it, commit it with the code.                                                                                                                                                                                                                              |
 | `src/db/pages/library.ts`, `office-files.ts`                                                                                    | Step: `seed pages --replace library`                                                                                                                                                                                                                                                                                              |
-| `src/db/pages/directory.ts`                                                                                                     | Step: `seed pages --replace phonebook` (the part is `phonebook`, the file `directory.ts`).                                                                                                                                                                                                                                        |
+| `src/db/pages/directory.ts`                                                                                                     | `Deploy-Step: none`: only a new server reads it. The server's phone book is the admin's (`/admin/phonebook`); never `--replace phonebook`, which deletes their edits. A number to fix goes in at `/admin/phonebook`.                                                                                                              |
 | `src/db/seed-pages.ts` (how it loads)                                                                                           | Step with the matching `--replace` for what the fix should reach (`--replace` with no names = all of them), or `Deploy-Step: none` when only new servers need it.                                                                                                                                                                 |
-| `src/content/<page-id>.ts` (a page's schema or `initial`)                                                                       | Nothing a step can do: `initial` shows only on a server with no document for that page yet (a new page). On new.hut.ac.ir every department and office has its document, so text is changed on the site, not here. A schema change must still accept the documents stored there, since every edit checks the whole document. |
+| `src/content/<page-id>.ts` (a page's schema or `initial`)                                                                       | Nothing a step can do: `initial` shows only on a server with no document for that page yet (a new page). On new.hut.ac.ir every department and office has its document, so text is changed on the site, not here. A schema change must still accept the documents stored there, since every edit checks the whole document.       |
 | `src/orpc/home-feed/parse.server.ts`, `validation.ts`, `article-body.ts` (how an article is read or cleaned before it's stored) | Step: `seed feed --refresh` (reads every article on the old homepage again; older archive articles keep the old result). `mapper.ts` works on read: nothing.                                                                                                                                                                      |
 | `src/orpc/home-feed/listing.server.ts` (the archive listings)                                                                   | Nothing: the `home-feed.sync` job reads the listings every 30 minutes. A step `seed archive --listings-only` if it can't wait.                                                                                                                                                                                                    |
 | Homepage blocks read by the sync (`sync.server.ts`, `source.server.ts`)                                                         | Nothing; the job's next run (≤ 30 min) uses it.                                                                                                                                                                                                                                                                                   |

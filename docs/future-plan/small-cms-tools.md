@@ -44,8 +44,11 @@ Built (2026-11-15); the guide is [inbox.md](../frontend/inbox.md).
 
 ## Part 2: The Phone Book
 
-- `/admin/phonebook`: add, rename, move and remove units (each in one of `DIRECTORY_GROUPS`), and in each unit its
-  people: name, role, extensions, order.
+Built (2026-11-15); the guide is [phonebook.md](../frontend/phonebook.md).
+
+- `/admin/phonebook`: the units by division, to add, move within their division, or open.
+- `/admin/phonebook/$unitId`: a unit's name in both languages, its division, and its people (name, role, extensions,
+  order), saved together; a save from a page that read an older version is refused. Remove takes the people with it.
 - The seed stays for a new server only; on this one the admin's edits win (no `--replace phonebook` after this).
 
 ## Part 3: The Calendar

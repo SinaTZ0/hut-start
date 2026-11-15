@@ -5,10 +5,10 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 
 ## Plans
 
-| Plan                                     | What                                                                           | State                        |
-| ---------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------- |
-| [cms/cms-plan.md](cms/cms-plan.md)       | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent | Small CMS tools first        |
-| [small-cms-tools.md](small-cms-tools.md) | The inbox, the phone book manager and the calendar manager                     | Inbox built; phone book next |
+| Plan                                     | What                                                                           | State                           |
+| ---------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------- |
+| [cms/cms-plan.md](cms/cms-plan.md)       | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent | Small CMS tools first           |
+| [small-cms-tools.md](small-cms-tools.md) | The inbox, the phone book manager and the calendar manager                     | Phone book built; calendar next |
 
 The finished plans and where they went:
 
@@ -26,7 +26,7 @@ The finished plans and where they went:
 ### Waiting for your hands
 
 - **Try the admin tools yourself:** `/admin/articles`, `/admin/hero`, `/admin/forms`, `/admin/inbox` (answer a message,
-  then look it up at `/track`) and edit mode on a department and an office. Nothing has been tried by a person yet.
+  then look it up at `/track`), `/admin/phonebook` and edit mode on a department and an office. Nothing has been tried by a person yet.
 - **Persian typing in the article editor:** the half-space (ZWNJ) on a real Persian keyboard, and pasting from real Word
   and Telegram clipboards, a Word table with merged cells included. Each passed with a simulated paste only.
 - **General pictures:** add a few in the article editor (cover field → Add a general picture). Until there's one,

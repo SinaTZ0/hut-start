@@ -25,7 +25,7 @@ import { DIRECTORY_GROUPS, MAIN_NUMBER } from "#/orpc/directory/constants";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 import { countEntries, UnitCard } from "./components/unit-card";
-import { GROUP_LABELS, ROLE_LABELS } from "./content";
+import { GROUP_LABELS, ROLE_LABELS } from "#/lib/university/directory-labels";
 
 /*===== Query =====*/
 const phonebookQuery = () => orpc.directory.phonebook.queryOptions();

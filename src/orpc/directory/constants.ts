@@ -23,3 +23,15 @@ export const DIRECT_DIAL_PREFIX = "08138411";
 
 /** The switchboard. */
 export const MAIN_NUMBER = "08138411000";
+
+/*===== Limits =====*/
+// What the admin's phone book (`/admin/phonebook`) accepts. The old list's longest name is 46 characters, its biggest
+// unit 15 people, and nobody has more than two extensions.
+export const DIRECTORY_LIMITS = {
+  name: 120,
+  entries: 80,
+  extensions: 4,
+} as const;
+
+/** An internal extension: the old list's are three digits, a few four. */
+export const EXTENSION_PATTERN = /^\d{2,5}$/;

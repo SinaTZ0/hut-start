@@ -537,6 +537,17 @@
   }
 }
 
+/* A person in the admin's phone book: the name (Persian over English), the role, the extensions, and the row's
+   buttons. Beside the sidebar on a laptop the name had too little room, so there the extensions and buttons go on a
+   second line. */
+@utility grid-cols-person-row {
+  grid-template-columns: minmax(0, 1fr) 11rem 10rem auto;
+
+  @media (width < 80rem) {
+    grid-template-columns: minmax(0, 1fr) 11rem;
+  }
+}
+
 /* A photo set as the writing page lays it out: as many as fit, each big enough to tell apart. */
 @utility grid-cols-photo-set {
   grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));

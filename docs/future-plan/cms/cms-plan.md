@@ -107,8 +107,8 @@ the form builder ([form-builder.md](../../frontend/form-builder.md)). What's lef
 
 - **Calendar manager:** the semester, its dates and rules move from `src/lib/university/semester.ts` to tables, with a
   way to start a new term.
-- **Phone book manager:** write procedures and a UI for `directory_unit` and `directory_entry`, kept apart from
-  department members.
+- **Phone book manager:** built ([phonebook.md](../../frontend/phonebook.md)): units and their people at
+  `/admin/phonebook`, kept apart from department members.
 - **Submissions inbox:** built ([inbox.md](../../frontend/inbox.md)): the admin answers or closes each message, and
   the visitor reads the answer at `/track` by its code.
 - **The cutover:** the crawler is removed, after the photos and files hotlinked from the old site are copied, and the
@@ -274,8 +274,8 @@ our own small interface.
 1. **Admin login and admin area.** Done.
 2. **Edit mode.** Done, on every page.
 3. **Page metadata management.** Done (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
-4. **Small CMS:** articles (with general pictures), the hero and forms done; the calendar, the phone book and the
-   inbox next (Part 1).
+4. **Small CMS:** articles (with general pictures), the hero, forms, the inbox and the phone book done; the calendar
+   next (Part 1).
 5. **The studio, last** (the user, 2026-11-14), starting from the prototype (The Prototype):
    1. Check access: can the server reach DeepSeek and OpenAI, and push to GitHub (Reference)?
    2. Test DeepSeek on this repo: one real page task in a box. Is the result worth our review time?
