@@ -42,7 +42,8 @@ const twItemTone = defineStyles({
 /*===== Trigger Styles =====*/
 
 // A compact tab in the header bar. Hover and an open menu share the quiet `accent` wash; plain links use the same
-// look (`navigationMenuTriggerStyle`), so the row reads as one set.
+// look (`navigationMenuTriggerStyle`), so the row reads as one set. The pills narrow below `2xl`, where the header's
+// row is tight (`SiteHeader`).
 const twTriggerStyles = defineStyles({
   layout: "group/navigation-menu-trigger inline-flex w-max items-center justify-center gap-1",
   typography: "text-nav whitespace-nowrap",
@@ -61,13 +62,13 @@ const twTriggerTone = defineStyles({
     state: "data-popup-open:bg-accent data-popup-open:text-heading",
   },
   glass: {
-    geometry: "h-9 rounded-full px-4",
+    geometry: "h-9 rounded-full px-3 2xl:px-4",
     appearance: "text-on-band",
     hover: "hover:bg-glass-hover",
     state: "data-popup-open:bg-glass-hover",
   },
   frost: {
-    geometry: "h-9 rounded-full px-4",
+    geometry: "h-9 rounded-full px-3 2xl:px-4",
     appearance: "text-heading",
     hover: "hover:bg-accent",
     state: "data-popup-open:bg-accent",

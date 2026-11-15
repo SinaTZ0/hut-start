@@ -2,7 +2,7 @@ import { type RefObject, useEffect, useState } from "react";
 
 /*===== Scrolled Past =====*/
 
-// The desktop header stays on screen over the page's top (`lg:h-19`, 76px), so an element under it is already out of
+// The desktop header stays on screen over the page's top (`xl:h-19`, 76px), so an element under it is already out of
 // sight. On phones the header scrolls away and this only brings the answer forward a little.
 const HIDDEN_TOP = "-80px 0px 0px 0px";
 

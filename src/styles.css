@@ -130,7 +130,7 @@
   /*------ Header room ------*/
   /* Inline, since they read `--header-height` (base layer below), which changes with the screen width. The header lies
      over the page's top: `main` leaves its height free, and the home hero slides up under it. The hero fills the first
-     screen, but never goes below 560px; its body is what's left under the header and, below `lg`, above the tab bar
+     screen, but never goes below 560px; its body is what's left under the header and, below `xl`, above the tab bar
      (`hero-body`), so the systems at its foot are in view on the first screen. On phones the photo covers only the
      top of the hero (`hero-photo`): kept that short, the narrow screen crops it wide enough to show the whole main
      building rather than a slice of it, and the foot stands on the pine it fades into. */
@@ -964,10 +964,10 @@
   /* The header bar's height at the top of the page (`SiteHeader`), which lies over the page's top */
   :root {
     --header-height: 3.75rem;
-    /* The phone tab bar over the bottom of the screen; none from `lg`, where the header carries the navigation */
+    /* The tab bar over the bottom of the screen; none from `xl`, where the header carries the navigation */
     --tab-bar-height: var(--spacing-tab-bar);
 
-    @variant lg {
+    @variant xl {
       --header-height: 4.75rem;
       --tab-bar-height: 0rem;
     }
@@ -1042,12 +1042,12 @@
 /* On wide screens the site header has a snapshot of its own during a page fade (`site-header`), so it cross-fades in
    place above the new page's sliding `#main`: in `root` it would sit under that snapshot, hidden wherever the new
    page's top is opaque (the home page restored mid-scroll, under its dark bands) until the fade ends, then pop back.
-   Below `lg` the header scrolls away with the page, and a snapshot of its own would fly between the two pages' scroll
+   Below `xl` the header scrolls away with the page, and a snapshot of its own would fly between the two pages' scroll
    positions. The header also takes its new state at once and leaves the blend to the cross-fade: going back to a page
    left scrolled, the router restores the scroll after the new page renders at its top, so the header's own
    transitions (`site-header.tsx`) would start mid-fade. */
 :root:active-view-transition-type(page) [data-site-header] {
-  @variant lg {
+  @variant xl {
     view-transition-name: site-header;
   }
 }
@@ -1059,7 +1059,7 @@
    the page sharp through it. The frost turns nearly opaque for the fade instead, and eases back after it (the frosted
    surfaces transition their background colour). */
 :root:active-view-transition-type(page) [data-site-header] {
-  @variant lg {
+  @variant xl {
     --frost: color-mix(in srgb, var(--background-alt) 96%, transparent);
   }
 }
@@ -1069,7 +1069,7 @@
    `src/router.tsx`), the new page's live. */
 :root[data-page-leaving-compact]:active-view-transition-type(page)::view-transition-old(root),
 :root:has([data-site-header][data-scrolled]):active-view-transition-type(page)::view-transition-new(root) {
-  @variant lg {
+  @variant xl {
     clip-path: inset(--spacing(15) 0 0 0);
   }
 }
@@ -1084,9 +1084,9 @@
 }
 
 /*------ Tab Bar ------*/
-/* Below `lg` the tab bar (`tab-bar.tsx`) gets a snapshot of its own for the same reason: in `root` the new page's
+/* Below `xl` the tab bar (`tab-bar.tsx`) gets a snapshot of its own for the same reason: in `root` the new page's
    sliding `#main` covers it until the fade ends, and it pops back. It is fixed to the viewport, so unlike the phone
-   header it sits at the same spot in both states and stays put. Hidden from `lg` up, it isn't captured there. Its
+   header it sits at the same spot in both states and stays put. Hidden from `xl` up, it isn't captured there. Its
    tabs take the new page's highlight at once and the cross-fade blends it. */
 :root:active-view-transition-type(page) [data-tab-bar] {
   view-transition-name: tab-bar;

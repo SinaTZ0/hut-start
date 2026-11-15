@@ -93,7 +93,7 @@ function EditArticleButton({ pageId }: { pageId: string }) {
       params={{ draftId: draft.id }}
       className={buttonVariants({
         variant: "edit",
-        className: "fixed end-6 bottom-20 z-30 hidden md:inline-flex lg:bottom-6 print:hidden",
+        className: "fixed end-6 bottom-20 z-30 hidden md:inline-flex xl:bottom-6 print:hidden",
       })}
     >
       <PencilIcon data-icon="inline-start" />

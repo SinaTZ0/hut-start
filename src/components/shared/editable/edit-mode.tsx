@@ -79,7 +79,7 @@ function EditButton() {
   return (
     <Button
       variant="edit"
-      className="fixed end-6 bottom-20 z-30 hidden md:inline-flex lg:bottom-6"
+      className="fixed end-6 bottom-20 z-30 hidden md:inline-flex xl:bottom-6"
       onClick={() =>
         void navigate({
           to: ".",
