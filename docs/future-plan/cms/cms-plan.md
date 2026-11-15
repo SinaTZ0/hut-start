@@ -279,6 +279,7 @@ our own small interface.
 5. **The studio, last** (the user, 2026-11-14), starting from the prototype (The Prototype):
    1. Check access: can the server reach DeepSeek and OpenAI, and push to GitHub (Reference)?
    2. Test DeepSeek on this repo: one real page task in a box. Is the result worth our review time?
+      **Tried 2026-11-15** (Test Run, below): yes, on one task. Flash built a real page the repo's way in 14 minutes.
    3. Supervisor and sandbox.
    4. The studio page, with the page builder and agentic editing's button beside Edit.
 6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. Written only
@@ -293,7 +294,8 @@ is done.
 
 1. Can the server reach DeepSeek, OpenAI and GitHub? OpenAI doesn't list Iran as a supported country and the server is
    already behind upstream filtering, so expect a proxy or gateway.
-2. Is DeepSeek's code good enough on this repo? The prototype says yes on a small page project; this repo is larger.
+2. Is DeepSeek's code good enough on this repo? One task says yes (Test Run); more kinds of request to try once the
+   studio runs.
 3. Home page placement: what decides which articles appear there after the crawler goes? Until the cutover, written
    articles are mixed in by date. Recommendation after it: newest per category, plus a pin.
 4. ~~Who reads the feedback and consultation submissions?~~ The admin, in the inbox, answering each one for the
@@ -317,6 +319,28 @@ is done.
 | Agent content write over a newer admin edit | A document changed on the site since the chat started is shown first  |
 | A small direct commit breaks the site       | Our checks before the push; one commit per submit; a daily digest     |
 | Disk fills with clones                      | Prebuilt image, idle cleanup, disk caps                               |
+
+## Test Run
+
+2026-11-15, build order 5.2: the prototype's box image (`spb-box:dev`, dsh `0.2.2-rc.3`, `deepseek-flash`, high
+effort) on a clone of `main` with its own copy of the dev database, the key added by the prototype's gateway. One
+request, in Persian as the admin would write it: a page at `/journal` for the university's journal from
+enai.hut.ac.ir, linked from the research and publications pages.
+
+- **The result is worth reviewing.** A new route slice, its stored document with fields for every text, a registry
+  entry, the route in `routes.ts`, the menu link through `pageLink`, Persian and English messages, and the page built
+  from the site's own parts (`PageHero`, `RuledHeading`, cards, the closing band). Lint, typecheck and build passed
+  (checked again outside the agent); no sideways overflow on a phone, no console errors, English works. 14 minutes,
+  about 80k tokens out and 22M read from the cache over 144 model calls; the longest context was 257k tokens.
+- **What it got wrong, all for want of a rule or the runtime:**
+  - It changed the `initial` of two stored pages (research, home), which the live site never reads again, then
+    forced the research row's link in code to make it show. The change was content: the runtime's content write
+    (Decisions → No code changed) and the agent rule "read a stored page's live document" cover it.
+  - It restarted the dev server itself when the new route didn't show at once. The box owns the dev server; the
+    agent needs a way to ask for a restart, or the rule not to.
+- **What the box needs that the prototype's didn't:** a fresh clone runs `pnpm i18n:compile` and
+  `pnpm generate-routes` before the dev server starts (generated, gitignored files); `node_modules` copied from the
+  image, not installed (about 1 GB); the clone's `.env` pointing at the chat's database, with secrets of its own.
 
 ## Reference
 
