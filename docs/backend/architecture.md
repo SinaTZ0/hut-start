@@ -218,7 +218,12 @@ return { id: result.id };
   cancels a statement after 30 seconds, and a transaction left idle for a minute. A job that needs longer (a report, a
   bulk import) sets its own `statement_timeout` inside its transaction (`set local`). A transaction never waits on the
   network: upload the file or fetch the page first, then open it.
-- Back what a query filters and sorts by with an index (`note_owner_id_created_at_idx`).
+- Back what a query filters and sorts by with an index (`note_owner_id_created_at_idx`), and index a foreign key
+  column whose parent rows get deleted (`note_image_media_id_idx`): Postgres doesn't do it for you, and clearing or
+  checking the references would scan the table.
+- Time columns are `timestamptz(...)` (the helper at the top of `schema.ts`), never a plain `timestamp`: that type
+  keeps no zone, so `now()` and psql read and write it in the session's zone. Raw SQL that needs Iran's day says so
+  (`created_at at time zone 'Asia/Tehran'`, `countAnswersPerDay`) rather than trusting the session's zone.
 
 ### Testing
 

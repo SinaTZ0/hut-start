@@ -238,7 +238,7 @@ export function findSubmissions({
 // Counted in Postgres over the jsonb, so a chart never loads every answer into the server (the plan's Storage). Each
 // query reads one form's answers, through `form_submission_form_id_created_at_idx`.
 
-/** Answers per day in Iran. Stored times are UTC. */
+/** Answers per day in Iran. The day is Tehran's whatever zone the database session is in. */
 export async function countAnswersPerDay({
   db,
   formId,
@@ -246,7 +246,7 @@ export async function countAnswersPerDay({
   db: Database;
   formId: string;
 }): Promise<{ day: string; count: number }[]> {
-  const day = sql<string>`((${formSubmission.createdAt} at time zone 'UTC') at time zone 'Asia/Tehran')::date::text`;
+  const day = sql<string>`(${formSubmission.createdAt} at time zone 'Asia/Tehran')::date::text`;
   return db
     .select({ day, count: count() })
     .from(formSubmission)
@@ -326,8 +326,8 @@ export async function latestTexts({
   limit: number;
 }): Promise<{ key: string; text: string; createdAt: Date }[]> {
   if (ids.length === 0) return [];
-  // Milliseconds rather than the column, so the time doesn't depend on how the driver reads a raw query's `timestamp`.
-  // Epoch of a zoneless `timestamp` reads it as UTC, which is how they're stored.
+  // Milliseconds rather than the column: a raw query skips Drizzle's column mapping, so the driver's own date parsing
+  // would decide what the value becomes.
   const result = await db.execute<{ key: string; text: string; created_ms: string | number }>(sql`
     select key, text, extract(epoch from created_at) * 1000 as created_ms from (
       select e.key, e.value #>> '{}' as text, s.created_at,

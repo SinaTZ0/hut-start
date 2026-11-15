@@ -96,6 +96,13 @@ One `media` table records every upload (`src/db/schema.ts`). Entities point to i
    past the attach window means a save and the cleanup can never race. The `attached_at, created_at` index serves the
    scan. It also catches a released media whose `media.discard` job ran out of tries.
 
+### Deleting a User
+
+`media.uploaded_by` is `on delete restrict`, so the database refuses to delete a user who still has media rows. That
+is deliberate: a cascade would remove the rows and leave their files in the bucket with nothing pointing at them. Code
+that deletes an account first deletes that user's entities through their services (which release their media) and
+then any media still left with `deleteMedia`, and only then the user.
+
 ## Files
 
 Downloadable files (a department's curriculum, track plans, lab files) go in the same bucket, but nothing is done to them,

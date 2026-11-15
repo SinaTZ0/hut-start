@@ -13,6 +13,15 @@ import type { ArticleBody } from "#/orpc/home-feed/article-body";
 // runtime client (`client.server.ts`). Every change ships as a migration: `pnpm db:generate --name <what-changed>`, then
 // `pnpm db:migrate` (docs/backend/architecture.md, Database).
 
+/*===== Columns =====*/
+/**
+ * A moment in time, stored as `timestamp with time zone`. Use it for every time column: the plain `timestamp` type
+ * keeps no zone, so `now()` and psql would read and write it in whatever zone the database's session is set to.
+ */
+function timestamptz(name: string) {
+  return timestamp(name, { withTimezone: true });
+}
+
 /*===== Auth (Better-Auth) =====*/
 // Mirrors Better-Auth's core tables. Table and column names must match its model and field
 // names (`user`, `emailVerified`, …) because the Drizzle adapter looks them up by key, so keep
@@ -28,8 +37,8 @@ export const user = pgTable("user", {
   // (`input: false` in `auth.server.ts`).
   role: text("role").notNull().default("user"),
   status: text("status").notNull().default("active"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
+  updatedAt: timestamptz("updated_at")
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
@@ -39,10 +48,10 @@ export const session = pgTable(
   "session",
   {
     id: text("id").primaryKey(),
-    expiresAt: timestamp("expires_at").notNull(),
+    expiresAt: timestamptz("expires_at").notNull(),
     token: text("token").notNull().unique(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at")
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at")
       .notNull()
       .$onUpdate(() => new Date()),
     ipAddress: text("ip_address"),
@@ -66,12 +75,12 @@ export const account = pgTable(
     accessToken: text("access_token"),
     refreshToken: text("refresh_token"),
     idToken: text("id_token"),
-    accessTokenExpiresAt: timestamp("access_token_expires_at"),
-    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    accessTokenExpiresAt: timestamptz("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamptz("refresh_token_expires_at"),
     scope: text("scope"),
     password: text("password"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at")
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at")
       .notNull()
       .$onUpdate(() => new Date()),
   },
@@ -84,9 +93,9 @@ export const verification = pgTable(
     id: text("id").primaryKey(),
     identifier: text("identifier").notNull(),
     value: text("value").notNull(),
-    expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at")
+    expiresAt: timestamptz("expires_at").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at")
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
@@ -104,6 +113,8 @@ export const media = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     // Plain text instead of a pg enum. Allowed values and their variants live in `src/orpc/media/constants.ts`.
     kind: text("kind").notNull(),
+    // `restrict` on purpose: deleting the row would leave its files in the bucket with nothing pointing at them. Code
+    // that deletes a user deletes their media first, through `deleteMedia` (docs/backend/media.md → Deleting a user).
     uploadedBy: text("uploaded_by")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
@@ -113,11 +124,15 @@ export const media = pgTable(
     /** Data URI of a 16 px wide WebP, shown blurred while the image loads. */
     placeholder: text("placeholder").notNull(),
     /** Set when an entity starts using it. Null means not used yet; the cleanup deletes it 25 hours after upload. */
-    attachedAt: timestamp("attached_at"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    attachedAt: timestamptz("attached_at"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
-  // Serves the cleanup's "unattached and older than 25 hours" scan (`findOrphanedMediaIds`).
-  (table) => [index("media_attached_at_created_at_idx").on(table.attachedAt, table.createdAt)],
+  (table) => [
+    // Serves the cleanup's "unattached and older than 25 hours" scan (`findOrphanedMediaIds`).
+    index("media_attached_at_created_at_idx").on(table.attachedAt, table.createdAt),
+    // Serves the upload cap's count (`countUnattachedMedia`) and the foreign key's check when a user is deleted.
+    index("media_uploaded_by_idx").on(table.uploadedBy),
+  ],
 );
 
 /*===== Notes (example feature) =====*/
@@ -134,9 +149,13 @@ export const note = pgTable(
     body: text("body").notNull().default(""),
     /** Cleared if the media row is ever deleted, so a note never points at a missing image. */
     imageMediaId: uuid("image_media_id").references(() => media.id, { onDelete: "set null" }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
-  (table) => [index("note_owner_id_created_at_idx").on(table.ownerId, table.createdAt)],
+  (table) => [
+    index("note_owner_id_created_at_idx").on(table.ownerId, table.createdAt),
+    // Without it, deleting a media row scans every note to clear this column.
+    index("note_image_media_id_idx").on(table.imageMediaId),
+  ],
 );
 
 /*===== Page Content =====*/
@@ -148,7 +167,7 @@ export const pageContent = pgTable("page_content", {
   pageId: text("page_id").primaryKey(),
   content: jsonb("content").notNull(),
   /** Shown as «last updated» and in `sitemap.xml`. */
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  updatedAt: timestamptz("updated_at").notNull().defaultNow(),
 });
 
 /*===== Page Metadata =====*/
@@ -157,19 +176,24 @@ export const pageContent = pgTable("page_content", {
 // `page_content`: editing what a page shows never changes how search engines see it. A null value means the
 // registry's; a page with none of its own has no row.
 
-export const pageMeta = pgTable("page_meta", {
-  /** The page's id in `src/lib/pages.ts`. */
-  pageId: text("page_id").primaryKey(),
-  /** What the menu, the footer, the breadcrumbs and `/sitemap` call it, and its `<title>` without a search title. */
-  name: jsonb("name").$type<LocalizedText>(),
-  searchTitle: jsonb("search_title").$type<LocalizedText>(),
-  description: jsonb("description").$type<LocalizedText>(),
-  /** The link preview: an `article` media, as an article's cover is, so both look alike when shared. */
-  imageMediaId: uuid("image_media_id").references(() => media.id, { onDelete: "set null" }),
-  /** The image's alt text; the page's name when there's none. */
-  imageAlt: jsonb("image_alt").$type<LocalizedText>(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const pageMeta = pgTable(
+  "page_meta",
+  {
+    /** The page's id in `src/lib/pages.ts`. */
+    pageId: text("page_id").primaryKey(),
+    /** What the menu, the footer, the breadcrumbs and `/sitemap` call it, and its `<title>` without a search title. */
+    name: jsonb("name").$type<LocalizedText>(),
+    searchTitle: jsonb("search_title").$type<LocalizedText>(),
+    description: jsonb("description").$type<LocalizedText>(),
+    /** The link preview: an `article` media, as an article's cover is, so both look alike when shared. */
+    imageMediaId: uuid("image_media_id").references(() => media.id, { onDelete: "set null" }),
+    /** The image's alt text; the page's name when there's none. */
+    imageAlt: jsonb("image_alt").$type<LocalizedText>(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
+  },
+  // Without it, deleting a media row scans every page's meta to clear this column.
+  (table) => [index("page_meta_image_media_id_idx").on(table.imageMediaId)],
+);
 
 /*===== Document Library =====*/
 // The university's forms and regulations (`/documents`, src/orpc/library/): numbered sections, each with headed groups of
@@ -186,7 +210,7 @@ export const librarySection = pgTable(
     /** Names its icon (`SECTION_ICONS` in `src/orpc/library/constants.ts`). */
     icon: text("icon").notNull(),
     position: integer("position").notNull().default(0),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
   (table) => [index("library_section_page_id_position_idx").on(table.pageId, table.position)],
 );
@@ -232,7 +256,7 @@ export const directoryUnit = pgTable(
     group: text("group").notNull(),
     name: jsonb("name").$type<LocalizedText>().notNull(),
     position: integer("position").notNull().default(0),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
   (table) => [index("directory_unit_position_idx").on(table.position)],
 );
@@ -306,12 +330,15 @@ export const feedArticle = pgTable(
     /** Who wrote it, from the body's sign-off («روابط‌عمومی …»). */
     source: text("source"),
     /** When the article's own page was last read. Null means not yet: the next run tries again. */
-    enrichedAt: timestamp("enriched_at"),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
-    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    enrichedAt: timestamptz("enriched_at"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
   (table) => [
     index("feed_article_source_asset_id_idx").on(table.sourceAssetId),
+    // Deleting a general picture moves its articles to another, and the foreign key clears what's left: both find
+    // them by this column, in the whole archive.
+    index("feed_article_general_image_id_idx").on(table.generalImageId),
     index("feed_article_kind_category_published_on_idx").on(table.kind, table.category, table.publishedOn),
   ],
 );
@@ -348,7 +375,7 @@ export const heroSlide = pgTable(
     photo: text("photo").notNull(),
     /** The order in the carousel, first slide lowest. Gaps are fine. */
     position: integer("position").notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   // One slide per article: two of the same story in five slides would only crowd the others out.
   (table) => [uniqueIndex("hero_slide_article_id_idx").on(table.articleId)],
@@ -366,40 +393,49 @@ export const generalImage = pgTable(
     mediaId: uuid("media_id")
       .notNull()
       .references(() => media.id, { onDelete: "restrict" }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
-  (table) => [index("general_image_created_at_idx").on(table.createdAt)],
+  (table) => [
+    index("general_image_created_at_idx").on(table.createdAt),
+    // The foreign key's check when a media row is deleted.
+    index("general_image_media_id_idx").on(table.mediaId),
+  ],
 );
 
 /*===== Article Editor =====*/
 // What the admin writes (docs/frontend/article-editor.md). Drafts and scheduled articles live only here, and
 // `feed_article` only ever holds what's live, so no list that reads it can show one by forgetting a filter.
 
-export const articleDraft = pgTable("article_draft", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  /** The article's address, kept for its whole life, so it comes back to the same one after being unpublished. */
-  pageId: text("page_id").notNull().unique(),
-  /** The working copy, saved as the admin types. */
-  content: jsonb("content").$type<ArticleContent>().notNull(),
-  /** What went live last, for "discard changes" and to tell whether there are any. Null while it isn't live. */
-  liveContent: jsonb("live_content").$type<ArticleContent>(),
-  /** When it goes live by itself, or null. */
-  publishAt: timestamp("publish_at"),
-  /**
-   * When it was due to go live and didn't, because it no longer had what publishing asks for. Its schedule ends there rather
-   * than being tried again every minute, which would also send it out half written the moment it became valid.
-   */
-  publishMissedAt: timestamp("publish_missed_at"),
-  /** The live row, or null when it isn't live. */
-  feedArticleId: uuid("feed_article_id").references(() => feedArticle.id, { onDelete: "set null" }),
-  /** Moves on every change to `content`, so a save from an older tab is refused instead of overwriting newer text. */
-  version: integer("version").notNull().default(1),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-});
+export const articleDraft = pgTable(
+  "article_draft",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** The article's address, kept for its whole life, so it comes back to the same one after being unpublished. */
+    pageId: text("page_id").notNull().unique(),
+    /** The working copy, saved as the admin types. */
+    content: jsonb("content").$type<ArticleContent>().notNull(),
+    /** What went live last, for "discard changes" and to tell whether there are any. Null while it isn't live. */
+    liveContent: jsonb("live_content").$type<ArticleContent>(),
+    /** When it goes live by itself, or null. */
+    publishAt: timestamptz("publish_at"),
+    /**
+     * When it was due to go live and didn't, because it no longer had what publishing asks for. Its schedule ends there rather
+     * than being tried again every minute, which would also send it out half written the moment it became valid.
+     */
+    publishMissedAt: timestamptz("publish_missed_at"),
+    /** The live row, or null when it isn't live. */
+    feedArticleId: uuid("feed_article_id").references(() => feedArticle.id, { onDelete: "set null" }),
+    /** Moves on every change to `content`, so a save from an older tab is refused instead of overwriting newer text. */
+    version: integer("version").notNull().default(1),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  // Without it, unpublishing (which deletes the live row) scans every draft to clear this column.
+  (table) => [index("article_draft_feed_article_id_idx").on(table.feedArticleId)],
+);
 
 // Every photo and file a working copy has uploaded. One stays here, and in storage, until a publish leaves it unused:
 // the admin can undo a removal or discard their changes, and either would otherwise bring back a broken photo.
@@ -414,9 +450,13 @@ export const articleDraftAsset = pgTable(
     key: text("key").notNull(),
     /** A photo's row. Null for a file, which has none. */
     mediaId: uuid("media_id").references(() => media.id, { onDelete: "cascade" }),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
-  (table) => [uniqueIndex("article_draft_asset_draft_id_key_idx").on(table.draftId, table.key)],
+  (table) => [
+    uniqueIndex("article_draft_asset_draft_id_key_idx").on(table.draftId, table.key),
+    // Without it, deleting a media row scans every draft's assets for the rows to delete with it.
+    index("article_draft_asset_media_id_idx").on(table.mediaId),
+  ],
 );
 
 /*===== Public Forms =====*/
@@ -441,7 +481,7 @@ export const feedbackMessage = pgTable(
     /** `complaint` or `suggestion` (a suggestion or criticism). */
     kind: text("kind").notNull(),
     body: text("body").notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (table) => [index("feedback_message_unit_created_at_idx").on(table.unit, table.createdAt)],
 );
@@ -458,7 +498,7 @@ export const consultationRequest = pgTable("consultation_request", {
   faculty: text("faculty").notNull(),
   fieldOfStudy: text("field_of_study").notNull(),
   question: text("question").notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
 });
 
 /*===== Built Forms =====*/
@@ -478,14 +518,14 @@ export const form = pgTable("form", {
   /** The version visitors get, or null while it has never been published. */
   currentVersionId: uuid("current_version_id").references((): AnyPgColumn => formVersion.id),
   /** When it starts taking answers, and when it stops. Both set on publishing; a form is never open without an end. */
-  opensAt: timestamp("opens_at"),
-  closesAt: timestamp("closes_at"),
+  opensAt: timestamptz("opens_at"),
+  closesAt: timestamptz("closes_at"),
   /** Hidden from the admin's list and its page answers "not found", but the row stays so its slug stays taken. */
-  deletedAt: timestamp("deleted_at"),
+  deletedAt: timestamptz("deleted_at"),
   /** Moves on every change to `content`, so a save from an older tab is refused instead of overwriting newer work. */
   version: integer("version").notNull().default(1),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
+  updatedAt: timestamptz("updated_at")
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
@@ -503,7 +543,7 @@ export const formVersion = pgTable(
     /** 1, 2, 3… within its form, shown on the results page. */
     number: integer("number").notNull(),
     content: jsonb("content").$type<FormContent>().notNull(),
-    publishedAt: timestamp("published_at").notNull().defaultNow(),
+    publishedAt: timestamptz("published_at").notNull().defaultNow(),
   },
   (table) => [uniqueIndex("form_version_form_id_number_idx").on(table.formId, table.number)],
 );
@@ -525,7 +565,7 @@ export const formSubmission = pgTable(
     trackingCode: text("tracking_code").notNull().unique(),
     /** By question id, as `compileForm` stores them; a question left blank has no key. */
     answers: jsonb("answers").$type<FormAnswers>().notNull(),
-    createdAt: timestamp("created_at").notNull().defaultNow(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (table) => [
     index("form_submission_form_id_created_at_idx").on(table.formId, table.createdAt),
@@ -548,7 +588,7 @@ export const deployStep = pgTable("deploy_step", {
   done: integer("done").notNull().default(0),
   /** Marked done without running, when the ledger was started. */
   skipped: boolean("skipped").notNull().default(false),
-  startedAt: timestamp("started_at").notNull().defaultNow(),
+  startedAt: timestamptz("started_at").notNull().defaultNow(),
   /** Null until every command finished. */
-  finishedAt: timestamp("finished_at"),
+  finishedAt: timestamptz("finished_at"),
 });

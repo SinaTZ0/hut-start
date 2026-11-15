@@ -1,7 +1,7 @@
 # Template Port
 
 Bringing what `../template-start` gained since 2026-10-30 into this site, before the Small CMS's last tools
-([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 to 5 are done (2026-11-15); part 6
+([cms/cms-plan.md](cms/cms-plan.md) → Build Order). Written 2026-11-14. Parts 1 to 6 are done (2026-11-15); part 7
 is next.
 
 ## Why
@@ -136,10 +136,23 @@ since it's a cron line now.
 ### 6. Time Zones in the Database
 
 Every `timestamp` column (40 of them) becomes `timestamp with time zone`, read as UTC on the way (`USING ... AT TIME
-ZONE 'UTC'`), as the template's migration does. Nothing a visitor sees changes: dates are already shown in
-`APP_TIME_ZONE`. **Why bother:** a database or session set to another zone would otherwise shift every stored time,
-silently. The migration rewrites `feed_article` (the whole archive), so it runs in its own deploy, with a dump first,
-as `update` already takes.
+ZONE 'UTC'`), as the template's migration does. **Why bother:** a database or session set to another zone would
+otherwise shift every stored time, silently. The migration rewrites `feed_article` (the whole archive, 11 MB in
+development), so it runs in its own deploy, with a dump first, as `update` already takes.
+
+Done (2026-11-15) as `drizzle/0017_time-zones-and-indexes.sql`, with the rest of the template commit's time-zone and
+index fixes, since they are the same subject:
+
+- **`countAnswersPerDay`** read `created_at at time zone 'UTC'` first, right only for a zoneless column; it now asks
+  for Tehran's day directly.
+- **Dates on the page** weren't in one zone after all: `formatDate` used the machine's, so the server (UTC) and a
+  browser in Tehran printed different days for an `updatedAt` late in the evening. `APP_TIME_ZONE` (`Asia/Tehran`)
+  is now the default of every date helper in `src/lib/locale.ts`, as in the template.
+- **Indexes on foreign keys whose parent rows get deleted:** the template's two (`media.uploaded_by`,
+  `note.image_media_id`) and ours to `media`, `general_image` and `feed_article` (page meta, general pictures,
+  articles' general picture, draft assets, a draft's live row).
+- Left out, as planned: the note feature's paging and its millisecond `created_at` for the cursor; nothing here pages
+  by a time.
 
 ### 7. Watching the Site
 
