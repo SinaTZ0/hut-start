@@ -92,11 +92,18 @@ RUN pnpm_config_registry=${NPM_REGISTRY:-https://registry.npmjs.org}/ \
   && sha256sum pnpm-lock.yaml | cut -d' ' -f1 > /work/packages.sha256
 USER root
 
-#===== Bridge and Skills =====
-COPY start.sh dsh/studio.patch.yml bridge/bridge.mjs /opt/box/
+#===== Bridge, Skills and the Studio's Rules =====
+COPY start.sh dsh/studio.patch.yml bridge/bridge.mjs tools/page-doc.mts /opt/box/
 COPY skills/ /opt/box/skills/
 # Skills dsh offers the agent in every chat, read-only.
 ENV DSH_BUNDLED_SKILL_DIR=/opt/box/skills
+# The studio's rules (agents/AGENTS.md), loaded by dsh as user-global instructions beside the repository's CLAUDE.md.
+# Outside the clone, so the agent can't change them and they never reach the chat's branch.
+COPY agents/AGENTS.md /opt/box/agents/AGENTS.md
+ENV DSH_AGENTS_HOME=/opt/box/agents
+# `page-doc`: a page's live document, read and saved with its schema's check (tools/page-doc.mts).
+RUN printf '#!/bin/sh\nexec /work/repo/node_modules/.bin/tsx /opt/box/page-doc.mts "$@"\n' > /usr/local/bin/page-doc \
+  && chmod 755 /usr/local/bin/page-doc
 WORKDIR /work
 
 EXPOSE 5173 7070

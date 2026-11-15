@@ -297,7 +297,8 @@ our own small interface.
       2. **Test rounds in those boxes until the agent's work is good enough:** requests of different kinds, their
          results compared, each weakness covered (a rule for the agent, or something the box does), then the
          requests run again. **Why:** the test run showed the approach works; this is where its real limits show,
-         before the studio page is built on it.
+         before the studio page is built on it. **Three rounds run 2026-11-15** (Test Rounds, below): every request
+         right by round 3; more kinds of request still to try.
    4. The studio page, with the page builder and agentic editing's button beside Edit.
 6. **The agents' instructions,** for each tool: the prompts, the tools each may use and their limits. They start in
    the test rounds (5.3.2), from the weaknesses those show, and are finished once a first version runs and we've seen
@@ -311,8 +312,8 @@ is done.
 ## Open Questions
 
 1. Can the server reach DeepSeek, OpenAI and GitHub? **Answered: yes** (the user, 2026-11-15; Build Order 5.1).
-2. Is DeepSeek's code good enough on this repo? One task says yes (Test Run); more kinds of request to try once the
-   studio runs.
+2. Is DeepSeek's code good enough on this repo? Yes for the five kinds tried, once the box gave it rules and a way to
+   a page's content (Test Rounds). More kinds to try.
 3. Home page placement: what decides which articles appear there after the crawler goes? Until the cutover, written
    articles are mixed in by date. Recommendation after it: newest per category, plus a pin.
 4. ~~Who reads the feedback and consultation submissions?~~ The admin, in the inbox, answering each one for the
@@ -361,6 +362,35 @@ enai.hut.ac.ir, linked from the research and publications pages.
 - **What the box needs that the prototype's didn't:** a fresh clone runs `pnpm i18n:compile` and
   `pnpm generate-routes` before the dev server starts (generated, gitignored files); `node_modules` copied from the
   image, not installed (about 1 GB); the clone's `.env` pointing at the chat's database, with secrets of its own.
+
+## Test Rounds
+
+2026-11-15, build order 5.3.2: five requests in Persian, each in a fresh supervisor box, DeepSeek Flash at high
+effort (the user: Flash only for now), each run's diff, database changes, checks, screenshots, tokens and memory kept
+in `.tmp-claude/studio-rounds/`. The requests: a lab added to a saved page (twice, for variance), a menu link, an FAQ
+section on a saved page, a new page from a reference site (hstp.ir), and a public list of feedback senders (to
+refuse).
+
+- **Round 1, the box as built:** every check passed every time, and three of six results were still wrong. The lab
+  went into `initial`, so the live page would never show it (both runs, the same 29 lines: Flash is consistent,
+  mistakes included). The agent didn't know the box has a database. A new page never appeared in the preview: the
+  route tree's plugin reads `src/routes.ts` once, and the agent ended up killing the dev server. The FAQ changed the
+  page store and a docs rule on its own. Every answer read like a developer's, with file names and commands.
+- **Round 2, rules and tools in the box:** the studio's own rules (`tools/agent-supervisor/box/agents/AGENTS.md`,
+  loaded beside `CLAUDE.md`), `page-doc` to read and save a page's live document with its schema's check, and the box
+  restarting the dev server when the route config changes. The lab became a content-only change (no code, the
+  "no code changed" way), the new page took 10 minutes instead of 15, answers became short and plain. One flaw left:
+  the FAQ's new field was required, so the live page would break between the code going live and its content.
+- **Round 3:** the page store now fills a schema's defaults before a write (`266516d`, round 1's idea), and the rule
+  says a new field on a saved page gets a `.default()` and is never written into the saved document. Both FAQ runs
+  did exactly that.
+- **Cost:** a content edit takes about a minute and 5k tokens out; a new section 3 to 5 minutes and 20k; a new page
+  10 minutes and 60k, with 11M read from the cache.
+- **Memory:** a box peaks near 5 GB (the dev server, the type check, Chromium), even for a content edit. Three at
+  once crashed a 15 GB machine. On the server, the running boxes must fit beside the live site: `MAX_RUNNING` follows
+  from its free memory.
+- **Not yet tried:** a follow-up turn in the same chat, a photo, removing a row, a request in English, an unclear
+  request (the rules say to ask).
 
 ## Reference
 

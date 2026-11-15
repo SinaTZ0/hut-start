@@ -15,7 +15,7 @@
 
 import { spawn, execFileSync } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, watchFile, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 
 import { DeepSeekHarness } from "@deepseek-ai/dsh-sdk-client";
@@ -261,6 +261,11 @@ const VITE_ERROR =
   /(Internal server error|Pre-transform error|Transform failed|Failed to (?:load|resolve)|error when starting dev server|\[plugin:[^\]]+\])/i;
 const VITE_RECOVERED = /(hmr update|page reload|hmr invalidate)/i;
 
+/** The running dev server, which `restartVite` stops for the exit handler to start again. */
+let vite = /** @type {import("node:child_process").ChildProcess | null} */ (null);
+/** Set while the box restarts the dev server on purpose, so its exit isn't reported as a crash. */
+let restarting = false;
+
 /** Starts `vite` in the repo and keeps it running: a crash restarts it after a pause. */
 function startVite() {
   setPreview({ status: "starting" });
@@ -269,7 +274,10 @@ function startVite() {
     cwd: REPO,
     env: { ...process.env, FORCE_COLOR: "0", BROWSER: "none" },
     stdio: ["ignore", "pipe", "pipe"],
+    // Its own process group, so a restart stops Vite under pnpm too, not only pnpm.
+    detached: true,
   });
+  vite = child;
   /** Lines of the current error, collected until output goes quiet. */
   let errorLines = /** @type {string[]} */ ([]);
   /** @type {NodeJS.Timeout | undefined} */
@@ -299,9 +307,46 @@ function startVite() {
   child.stderr.on("data", onOutput);
   child.on("exit", (code, signal) => {
     log(`vite exited (${code ?? signal}); restarting`);
+    if (restarting) {
+      restarting = false;
+      setPreview({ status: "starting" });
+      startVite();
+      return;
+    }
     setPreview({ status: "error", error: `The dev server stopped (${code ?? signal}). Restarting…` });
     setTimeout(startVite, 1000);
   });
+}
+
+/**
+ * Files the dev server reads once, at start. The route tree's plugin loads `src/routes.ts` once and keeps writing the
+ * tree from that first copy, so a new route never showed (round 1: the agent ran `generate-routes`, Vite wrote the
+ * tree back without the route, and the agent ended up killing the box's dev server). The box restarts it instead.
+ */
+const READ_AT_START = ["src/routes.ts", "tsr.config.json", "vite.config.ts"];
+
+/** Restarts the dev server once the files it reads at start stop changing. */
+function watchStartFiles() {
+  /** @type {NodeJS.Timeout | undefined} */
+  let pending;
+  for (const file of READ_AT_START) {
+    // Polled, not `fs.watch`: an editor that saves by renaming would detach a watch on the file.
+    watchFile(`${REPO}/${file}`, { interval: 1000 }, (now, before) => {
+      if (now.mtimeMs === before.mtimeMs) return;
+      clearTimeout(pending);
+      pending = setTimeout(() => {
+        log(`${file} changed; restarting vite`);
+        emit({ source: "bridge", type: "preview.restart", data: { reason: `${file} changed` } });
+        // The exit handler starts it again, now reading the new files; Vite writes the route tree as it starts.
+        restarting = true;
+        try {
+          if (vite?.pid) process.kill(-vite.pid, "SIGTERM");
+        } catch (error) {
+          log("stopping vite failed", error);
+        }
+      }, 1500);
+    });
+  }
 }
 
 /*===== Agent (dsh) =====*/
@@ -872,6 +917,7 @@ if (!packagesMatch()) {
 }
 generateFiles();
 startVite();
+watchStartFiles();
 server.listen(PORT, "0.0.0.0", () => log(`listening on ${PORT} for chat ${CHAT_ID}`));
 
 /** Closes dsh cleanly on `docker stop`, so its session log is flushed. */

@@ -42,10 +42,23 @@ nothing private in it. And the Docker socket is root on the host, so the app get
   test read enai.hut.ac.ir). The plan's allow-list proxy would block that; where the plan and the prototype differ,
   the prototype wins (cms-plan → The Prototype).
 - **Limits per box:** 4 cores, 6 GB, 1024 processes; every capability is dropped once the firewall is set, and no new
-  privileges. At most `MAX_RUNNING` boxes run at once; one more is refused (409).
+  privileges. At most `MAX_RUNNING` boxes run at once; one more is refused (409). **A box peaks near 5 GB** (the dev
+  server, a type check, Chromium), even for a content edit: set `MAX_RUNNING` so that many fit in the host's free
+  memory. Three at once crashed a 15 GB machine in the test rounds.
 - **A box stops itself** once the agent is idle and nobody has read its events for `BOX_IDLE_MINUTES` (the bridge).
   **A stopped box is deleted after `DELETE_AFTER_HOURS`,** with its database. Leftovers (a database or login with no
   box, a box with no database) are removed at start and every minute.
+- **The studio's rules are the box's, not the repository's** (`box/agents/AGENTS.md`): dsh loads them as user-global
+  instructions (`DSH_AGENTS_HOME`), beside the clone's `CLAUDE.md`. **Why:** outside the clone, the agent can't change
+  them and they never reach the chat's branch. Each rule covers a weakness the test rounds showed
+  (cms-plan → Test Rounds).
+- **A page's content goes through `page-doc`** (`box/tools/page-doc.mts`): `list`, `get` (the document the site shows),
+  `set` (saved only if the page's schema accepts it), `check` (every saved document against the code as it is now).
+  **Why:** the site shows a saved page's document, not its `initial`; without a way to the database, the agent changed
+  `initial` and the live page would never have shown it.
+- **The box restarts the dev server when `src/routes.ts`, `tsr.config.json` or `vite.config.ts` change** (about 3 s).
+  **Why:** the route tree's plugin reads `src/routes.ts` once, so a new page never showed, and the agent ended up
+  killing the dev server itself.
 - **What the box's app runs on:** `NODE_ENV=development`, the home feed's crawler off, a fresh auth secret, and no
   image store: uploads fail, and existing photos load from `MEDIA_PUBLIC_URL`, the live site's.
 
@@ -107,6 +120,8 @@ The bridge commits each turn on the branch `studio/<id>`.
 | `box/bridge/`       | Checks the code out on first boot, runs the dev server and the agent, logs events   |
 | `box/dsh/`          | dsh's overlay: what the agent may write, retries, what's turned off                 |
 | `box/skills/look/`  | The agent's screenshots of the page                                                 |
+| `box/agents/`       | The studio's rules for the agent                                                    |
+| `box/tools/`        | `page-doc`, and the packages of the tools the image installs                        |
 | `gateway/Caddyfile` | Previews and bridges in, model calls out with the key                               |
 
 ## Not Yet
