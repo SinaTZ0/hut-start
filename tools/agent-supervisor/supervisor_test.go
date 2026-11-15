@@ -14,7 +14,7 @@ import (
 // drafts, or the server's own state. `user` only ever in its blanked form (TestUsersAreBlanked).
 var privateTables = []string{
 	"user", "session", "account", "verification", "note", "article_draft", "article_draft_asset", "feedback_message",
-	"consultation_request", "form_submission", "deploy_step",
+	"consultation_request", "form_submission", "deploy_step", "studio_chat",
 }
 
 func TestPrivateTablesAreNotCopied(t *testing.T) {

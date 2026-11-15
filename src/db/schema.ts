@@ -666,6 +666,30 @@ export const formSubmission = pgTable(
   ],
 );
 
+/*===== Studio =====*/
+// The admin's requests to the page builder's agent (docs/future-plan/cms/cms-plan.md → Building the Studio Page). Each
+// one works in a box the agent supervisor makes (`tools/agent-supervisor/`); the box's state is read from the
+// supervisor, never kept here, since Docker is its record. A request outlives its box, which is deleted a day after it
+// stops. Private: the supervisor's copy into a box leaves these tables empty (`copiedTables`), since what the admin
+// asks isn't content.
+
+export const studioChat = pgTable("studio_chat", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** What the list calls it; empty until the first message. */
+  title: text("title").notNull().default(""),
+  /** The supervisor's id for its box (`hut-box-<id>`), null until the box is made. */
+  boxId: text("box_id").unique(),
+  /** Why making its box failed, shown with a way to try again. */
+  boxError: text("box_error"),
+  /** Who asked: the admin's id. */
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamptz("created_at").notNull().defaultNow(),
+  updatedAt: timestamptz("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
 /*===== Deploy Steps =====*/
 // The server's record of the deploy steps it ran (`deploy/steps/`, docs/deployment.md → Deploy Steps). Only the deploy
 // tool reads and writes it, through psql; the app never does. It lives in the database so that a restored dump rolls

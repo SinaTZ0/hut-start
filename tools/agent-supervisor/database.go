@@ -11,7 +11,7 @@ import (
 // Every table is created, since the app reads them all, but only the tables below get rows: the public content pages
 // show (cms-plan.md → The Chat's Data). A table that isn't listed stays empty in every box, so a new table is private
 // until someone adds it here. Never list users, sessions, accounts, drafts, form answers, feedback, consultation
-// requests or deploy steps.
+// requests, deploy steps or the studio's own requests.
 
 // tableCopy is one table's rows copied into a box: the whole table, or what Query selects, into Columns.
 type tableCopy struct {

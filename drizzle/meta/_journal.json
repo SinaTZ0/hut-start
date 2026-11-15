@@ -141,6 +141,13 @@
       "when": 1794726866653,
       "tag": "0019_academic-calendar",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794784945947,
+      "tag": "0020_studio-chat",
+      "breakpoints": true
     }
   ]
 }

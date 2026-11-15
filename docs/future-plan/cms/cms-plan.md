@@ -360,6 +360,10 @@ browser with a real turn, so a wrong turn shows before the next slice builds on 
    history and is read only until slice 5 pushes branches it can start again from. Two env variables,
    `SUPERVISOR_URL` and `SUPERVISOR_TOKEN`. `/admin/studio`: the list of requests, newest first. **Done when** a
    request made on the page starts a box, and stopping or deleting it there matches the supervisor's `GET /boxes`.
+   **Done 2026-11-16** (`src/orpc/studio/`, `studio.make-box`): a box ready 33 s after New request; stop, start and
+   delete matched `GET /boxes` each time. With the supervisor down the list still loads, says so, and refuses a
+   delete rather than leave a box nothing points at. Left for slice 2, with titles: the prototype's reuse of an empty
+   request, and its row menu (rename, delete).
 2. **The chat.** A table for the chat's events, and the bridge relayed server side: send (text and photos), stop,
    and a watch that stores each event and resumes after an app restart, with the busy state and the leak tripwire
    from the prototype. The transcript and composer, in Persian. **Done when** round 5's phone book request, sent

@@ -132,6 +132,11 @@ export const routes = rootRoute("__root.tsx", [
     route("/admin/calendar/$semesterId", "admin_calendar_semesterId/admin-calendar-semester-id.tsx"),
     route("/admin/pages", "admin_pages/admin-pages.tsx"),
     route("/admin/pages/$pageId", "admin_pages_pageId/admin-pages-page-id.tsx"),
+    // The studio has the whole screen, with the list of requests in place of the admin sidebar.
+    layout("admin_studio_layout/admin-studio-layout.tsx", [
+      route("/admin/studio", "admin_studio/admin-studio.tsx"),
+      route("/admin/studio/$chatId", "admin_studio_chatId/admin-studio-chat-id.tsx"),
+    ]),
     ...designStudies("admin"),
   ]),
 

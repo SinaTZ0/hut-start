@@ -21,6 +21,7 @@ The code is `src/lib/jobs.server.ts`, and `src/jobs.server.ts` lists the jobs th
 | `media.cleanup`       | Hourly (`0 * * * *`)                              | Deletes uploads that were never attached ([media.md](./media.md) → Cleanup)          |
 | `article.publish-due` | Every minute                                      | Sends out the scheduled articles that are due (`docs/frontend/article-editor.md`)    |
 | `home-feed.sync`      | Every `HOME_FEED_SYNC_MINUTES`, until the cutover | Reads the old homepage, then the archive's listings ([home-feed.md](./home-feed.md)) |
+| `studio.make-box`     | `createRequest`, in the transaction that adds it  | Asks the agent supervisor for a request's box (25–35 s); never retried               |
 
 The media feature's two (`src/orpc/media/jobs.server.ts`) are the worked examples: `media.discard`, queued by a request,
 and `media.cleanup`, on a schedule.

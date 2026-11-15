@@ -31,12 +31,13 @@ export const Route = createFileRoute("/_admin-layout")({
 
 /**
  * The frame of the admin's tools: the admin sidebar instead of the site header and footer, and computers only, since
- * writing is computer work. The preview is the exception: it shows the article as a visitor will see it, so it keeps
- * the whole screen.
+ * writing is computer work. Two take the whole screen: the preview, which shows the article as a visitor will see it,
+ * and the studio, whose chat and preview need the room and whose list of requests takes the sidebar's place.
  */
 function AdminLayout() {
   const { viewer } = Route.useRouteContext();
   const isPreview = Boolean(useMatch({ from: "/_admin-layout/admin/articles/$draftId/preview", shouldThrow: false }));
+  const isStudio = Boolean(useMatch({ from: "/_admin-layout/_admin-studio-layout", shouldThrow: false }));
 
   // Browser reports carry the signed-in user's ID, as the site's layout arranges for its pages.
   useEffect(() => setReportedUser(viewer.id), [viewer.id]);
@@ -50,6 +51,10 @@ function AdminLayout() {
         <main id="main" className="min-h-svh max-md:hidden">
           <Outlet />
         </main>
+      ) : isStudio ? (
+        <div className="max-md:hidden">
+          <Outlet />
+        </div>
       ) : (
         // The provider stays mounted from one admin page to the next, so the sidebar stays folded or open between them.
         <SidebarProvider className="max-md:hidden">

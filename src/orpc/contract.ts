@@ -14,6 +14,7 @@ import { mediaContract } from "#/orpc/media/contract";
 import { noteContract } from "#/orpc/note/contract";
 import { sessionContract } from "#/orpc/session/contract";
 import { siteContract } from "#/orpc/site/contract";
+import { studioContract } from "#/orpc/studio/contract";
 import { pageContract } from "#/orpc/page/contract";
 import { pageMetaContract } from "#/orpc/page-meta/contract";
 
@@ -38,4 +39,5 @@ export const contract = {
   note: noteContract,
   session: sessionContract,
   site: siteContract,
+  studio: studioContract,
 };
