@@ -5,28 +5,28 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 
 ## Plans
 
-| Plan                                     | What                                                                           | State                           |
-| ---------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------- |
-| [cms/cms-plan.md](cms/cms-plan.md)       | The CMS: what's built, what's left of the Small CMS, and the Create/Edit agent | Small CMS tools first           |
-| [small-cms-tools.md](small-cms-tools.md) | The inbox, the phone book manager and the calendar manager                     | Phone book built; calendar next |
+| Plan                               | What                                             | State                           |
+| ---------------------------------- | ------------------------------------------------ | ------------------------------- |
+| [cms/cms-plan.md](cms/cms-plan.md) | The CMS: what's built, and the Create/Edit agent | Small CMS done; the studio next |
 
 The finished plans and where they went:
 
-| Built                                 | Guide                                                            |
-| ------------------------------------- | ---------------------------------------------------------------- |
-| Editing on the page, the page store   | [page-content.md](../frontend/page-content.md)                   |
-| One file per page, the page registry  | [pages.md](../frontend/pages.md)                                 |
-| The article editor, the hero carousel | [article-editor.md](../frontend/article-editor.md)               |
-| The form builder                      | [form-builder.md](../frontend/form-builder.md)                   |
-| Page names and search text            | [pages.md](../frontend/pages.md#what-the-admin-chooses)          |
-| The template port                     | [deployment.md](../deployment.md), [jobs.md](../backend/jobs.md) |
+| Built                                 | Guide                                                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Editing on the page, the page store   | [page-content.md](../frontend/page-content.md)                                                                     |
+| One file per page, the page registry  | [pages.md](../frontend/pages.md)                                                                                   |
+| The article editor, the hero carousel | [article-editor.md](../frontend/article-editor.md)                                                                 |
+| The form builder                      | [form-builder.md](../frontend/form-builder.md)                                                                     |
+| Page names and search text            | [pages.md](../frontend/pages.md#what-the-admin-chooses)                                                            |
+| The template port                     | [deployment.md](../deployment.md), [jobs.md](../backend/jobs.md)                                                   |
+| The inbox, phone book and calendar    | [inbox.md](../frontend/inbox.md), [phonebook.md](../frontend/phonebook.md), [calendar.md](../frontend/calendar.md) |
 
 ## Loose Ends
 
 ### Waiting for your hands
 
 - **Try the admin tools yourself:** `/admin/articles`, `/admin/hero`, `/admin/forms`, `/admin/inbox` (answer a message,
-  then look it up at `/track`), `/admin/phonebook` and edit mode on a department and an office. Nothing has been tried by a person yet.
+  then look it up at `/track`), `/admin/phonebook`, `/admin/calendar` (copy the term, then make it current and back) and edit mode on a department and an office. Nothing has been tried by a person yet.
 - **Persian typing in the article editor:** the half-space (ZWNJ) on a real Persian keyboard, and pasting from real Word
   and Telegram clipboards, a Word table with merged cells included. Each passed with a simulated paste only.
 - **General pictures:** add a few in the article editor (cover field → Add a general picture). Until there's one,

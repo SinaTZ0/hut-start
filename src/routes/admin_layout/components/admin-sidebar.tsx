@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, type LinkProps, useMatchRoute } from "@tanstack/react-router";
 import {
   ArrowRightIcon,
+  CalendarDaysIcon,
   ClipboardListIcon,
   FileTextIcon,
   GalleryHorizontalIcon,
@@ -72,6 +73,7 @@ const GROUPS: SectionGroup[] = [
     sections: [
       { to: "/admin/pages", label: m.admin_sidebar_pages, icon: FileTextIcon },
       { to: "/admin/phonebook", label: m.phonebook_admin_title, icon: PhoneIcon },
+      { to: "/admin/calendar", label: m.calendar_admin_title, icon: CalendarDaysIcon },
     ],
   },
 ];

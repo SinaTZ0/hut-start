@@ -1,16 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SITE_ORIGIN } from "#/lib/site.server";
-import {
-  CALENDAR_RULES,
-  type CalendarEvent,
-  type Cohort,
-  cohortName,
-  COHORTS,
-  fromJalali,
-  isForCohort,
-  type JDate,
-  SEMESTER,
-} from "#/lib/university/semester";
+import { cohortName, fromJalali, isForCohort, type JDate } from "#/lib/university/semester";
+import type { CalendarEvent, CurrentSemester } from "#/orpc/calendar/contract";
+import { client } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 import { localizeHref } from "#/paraglide/runtime";
 
@@ -51,19 +43,28 @@ function fold(line: string): string {
 }
 
 /** One date as an all-day event: the end is the day after its last day, as all-day events count it. */
-function icsEvent({ event, stamp, url }: { event: CalendarEvent; stamp: string; url: string }): string[] {
-  const summary = event.cohort
-    ? m.calendar_event_cohort({ event: event.label(), cohort: event.cohort() })
-    : event.label();
-  const rule = CALENDAR_RULES.find((candidate) => candidate.id === event.rule);
+function icsEvent({
+  event,
+  semester,
+  stamp,
+  url,
+}: {
+  event: CalendarEvent;
+  semester: CurrentSemester;
+  stamp: string;
+  url: string;
+}): string[] {
+  const summary = event.cohort ? m.calendar_event_cohort({ event: event.label, cohort: event.cohort }) : event.label;
+  const rule = event.rule === undefined ? undefined : semester.rules[event.rule];
   return [
     "BEGIN:VEVENT",
-    `UID:${event.id}-${SEMESTER.code}@hut.ac.ir`,
+    // The date's key stays the same across the admin's saves, so an app that imports the file again finds it.
+    `UID:${event.id}-${semester.code}@hut.ac.ir`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${icsDate(event.start)}`,
     `DTEND;VALUE=DATE:${icsDate(event.end ?? event.start, 1)}`,
     `SUMMARY:${icsText(summary)}`,
-    ...(rule ? [`DESCRIPTION:${icsText(rule.text())}`] : []),
+    ...(rule ? [`DESCRIPTION:${icsText(rule)}`] : []),
     `URL:${url}`,
     "TRANSP:TRANSPARENT",
     "END:VEVENT",
@@ -72,19 +73,25 @@ function icsEvent({ event, stamp, url }: { event: CalendarEvent; stamp: string; 
 
 /*===== calendar.ics =====*/
 /**
- * `GET /calendar.ics` (`/en/calendar.ics` in English): this semester's dates for a calendar app, in the page's
+ * `GET /calendar.ics` (`/en/calendar.ics` in English): the current semester's dates for a calendar app, in the page's
  * language. `?cohort=1403` keeps only the dates for that entry year and the ones for everyone, as the page's filter
- * does; any other value gives every date.
+ * does; any other value gives every date. 404 before a calendar is loaded.
  */
-function handleGet({ request }: { request: Request }) {
-  const param = new URL(request.url).searchParams.get("cohort");
-  const cohort: Cohort | "all" = COHORTS.find((candidate) => candidate === param) ?? "all";
+async function handleGet({ request }: { request: Request }) {
+  const semester = await client.calendar.current();
+  if (!semester) return new Response("No academic calendar yet.", { status: 404 });
+
+  const param = Number(new URL(request.url).searchParams.get("cohort"));
+  const cohort: number | "all" = semester.entryYears.includes(param) ? param : "all";
 
   // The year in the calendar's name, so it still says whose dates these are in the reader's calendar app.
   const calendarName =
     cohort === "all"
-      ? m.calendar_ics_name({ term: SEMESTER.name() })
-      : m.calendar_ics_name_cohort({ cohort: cohortName(cohort), term: SEMESTER.name() });
+      ? m.calendar_ics_name({ term: semester.name })
+      : m.calendar_ics_name_cohort({
+          cohort: cohortName({ year: cohort, first: semester.entryYears[0] ?? cohort }),
+          term: semester.name,
+        });
   const stamp = `${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
   const url = `${SITE_ORIGIN}${localizeHref("/calendar")}`;
   const lines = [
@@ -95,16 +102,16 @@ function handleGet({ request }: { request: Request }) {
     "METHOD:PUBLISH",
     `X-WR-CALNAME:${icsText(calendarName)}`,
     "X-WR-TIMEZONE:Asia/Tehran",
-    ...SEMESTER.events
+    ...semester.events
       .filter((event) => isForCohort({ event, cohort }))
-      .flatMap((event) => icsEvent({ event, stamp, url })),
+      .flatMap((event) => icsEvent({ event, semester, stamp, url })),
     "END:VCALENDAR",
   ];
 
   return new Response(`${lines.map(fold).join("\r\n")}\r\n`, {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": `attachment; filename="hut-calendar-${SEMESTER.code}${cohort === "all" ? "" : `-${cohort}`}.ics"`,
+      "Content-Disposition": `attachment; filename="hut-calendar-${semester.code}${cohort === "all" ? "" : `-${cohort}`}.ics"`,
       "Cache-Control": "public, max-age=3600",
     },
   });

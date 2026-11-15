@@ -112,8 +112,8 @@ func (t *Tool) Admin(args []string) error {
 
 /*===== Seed =====*/
 
-// Seed loads a server's content: the forms library and the phone book, and the news archive. Each part takes its own
-// options after its name; `all` runs the two in that order, the long archive last.
+// Seed loads a server's content: the forms library, the phone book and the calendar, and the news archive. Each part
+// takes its own options after its name; `all` runs the two in that order, the long archive last.
 // `feed` reads the old homepage now, the timer's run, and isn't part of `all`. Without a part, on a terminal, it asks
 // which.
 func (t *Tool) Seed(args []string) error {
@@ -233,10 +233,10 @@ func (t *Tool) seedAll() error {
 /*------ Pages ------*/
 
 // pageParts are the parts of `src/db/seed-pages.ts`, which a run can be limited to.
-var pageParts = map[string]bool{"library": true, "phonebook": true}
+var pageParts = map[string]bool{"library": true, "phonebook": true, "calendar": true}
 
-// seedPages loads the forms library (with the offices' files) and the phone book from the seed bundled into the app's image
-// (`src/db/seed-pages.ts`). A part that has rows is skipped, so editors' changes stay; --replace loads it again, and
+// seedPages loads the forms library (with the offices' files), the phone book and the academic calendar from the seed
+// bundled into the app's image (`src/db/seed-pages.ts`). A part that has rows is skipped, so editors' changes stay; --replace loads it again, and
 // part names limit the run.
 func (t *Tool) seedPages(args []string) error {
 	run := append([]string{"run", "--rm", "--no-deps", "-T", "app", "node", "deploy/seed-pages.mjs"}, args...)

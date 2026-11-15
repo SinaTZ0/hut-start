@@ -279,6 +279,76 @@ export const directoryEntry = pgTable(
   (table) => [index("directory_entry_unit_id_position_idx").on(table.unitId, table.position)],
 );
 
+/*===== Academic Calendar =====*/
+// The semesters' dates and rules (`/calendar`, the home page, src/orpc/calendar/). One semester is current, the one the
+// site shows; the others are past terms and the next one the admin is filling in (docs/frontend/calendar.md).
+
+export const semester = pgTable(
+  "semester",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: jsonb("name").$type<LocalizedText>().notNull(),
+    /** The term's number in the student portal (4051). */
+    code: integer("code").notNull().unique(),
+    /** The entry years the calendar offers, ascending; the first stands for itself and every year before it. */
+    entryYears: jsonb("entry_years").$type<number[]>().notNull(),
+    /** The official calendar on the university's site (an image or a PDF). */
+    sourceHref: text("source_href"),
+    current: boolean("current").notNull().default(false),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
+  },
+  // At most one current semester, so the site never has two to choose from.
+  (table) => [
+    uniqueIndex("semester_current_idx")
+      .on(table.current)
+      .where(sql`${table.current}`),
+  ],
+);
+
+export const semesterRule = pgTable(
+  "semester_rule",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    semesterId: uuid("semester_id")
+      .notNull()
+      .references(() => semester.id, { onDelete: "cascade" }),
+    text: jsonb("text").$type<LocalizedText>().notNull(),
+    position: integer("position").notNull().default(0),
+  },
+  (table) => [index("semester_rule_semester_id_position_idx").on(table.semesterId, table.position)],
+);
+
+export const semesterDate = pgTable(
+  "semester_date",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    semesterId: uuid("semester_id")
+      .notNull()
+      .references(() => semester.id, { onDelete: "cascade" }),
+    /** Kept across saves and copies: with the term's code, the date's UID in `/calendar.ics`. */
+    key: text("key").notNull(),
+    label: jsonb("label").$type<LocalizedText>().notNull(),
+    /** `CALENDAR_KINDS` in `src/orpc/calendar/constants.ts`. */
+    kind: text("kind").notNull(),
+    /** Who it's set for, from the semester's `entryYears`; empty for everyone. */
+    entryYears: jsonb("entry_years").$type<number[]>().notNull(),
+    /** The rule a student should know on this date. */
+    ruleId: uuid("rule_id").references(() => semesterRule.id, { onDelete: "set null" }),
+    /** Days, not moments: the calendar's day in Tehran, stored as its Gregorian date. */
+    start: date("start", { mode: "string" }).notNull(),
+    end: date("end", { mode: "string" }),
+    /** The headline dates: the home page's track and the hero's notice. */
+    milestone: boolean("milestone").notNull().default(false),
+    /** The admin's order, which only breaks a tie between dates that start the same day. */
+    position: integer("position").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("semester_date_semester_id_key_idx").on(table.semesterId, table.key),
+    index("semester_date_semester_id_start_idx").on(table.semesterId, table.start),
+  ],
+);
+
 /*===== Home Feed =====*/
 // What the home page's news, notices, achievements and events show (src/orpc/home-feed/). Until the cutover it mirrors
 // hut.ac.ir's homepage (docs/backend/home-feed.md): an article is a story or notice on the old site, a placement is
@@ -469,7 +539,7 @@ export const articleDraftAsset = pgTable(
 
 /**
  * How the admin dealt with a message: open while `handled_at` is null, answered when it has an `answer`, closed when it
- * was handled without one. Both are set once and never changed (docs/future-plan/small-cms-tools.md, rule 4).
+ * was handled without one. Both are set once and never changed (docs/frontend/inbox.md → The Rules).
  */
 function handling() {
   return {

@@ -2,7 +2,7 @@ import { CalendarPlusIcon } from "lucide-react";
 
 import { buttonVariants } from "#/components/primitive/button/button.styles";
 import { formatDate, formatDateRange, formatRelativeDays } from "#/lib/locale";
-import { type Cohort, cohortName, type EventWithStatus, fromJalali } from "#/lib/university/semester";
+import { cohortName, type EventWithStatus, fromJalali } from "#/lib/university/semester";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages";
 import { localizeHref } from "#/paraglide/runtime";
@@ -14,7 +14,17 @@ import { KindSwatch } from "./swatches";
  * The reader's dates as a list beside the grids: each with its day's square, its dates, and how far off it is, the next
  * one in gold; then a download of the same dates for a calendar app.
  */
-export function MyDates({ events, cohort }: { events: EventWithStatus[]; cohort?: Cohort }) {
+export function MyDates({
+  events,
+  cohort,
+  firstYear,
+}: {
+  events: EventWithStatus[];
+  /** The reader's entry year, once picked. */
+  cohort?: number;
+  /** The semester's first entry year, which stands for the years before it too. */
+  firstYear: number;
+}) {
   const next = events.find((event) => event.status !== "past");
   // A server route, not a page: a plain link, so the router doesn't try to render it.
   const icsHref = localizeHref(cohort ? `/calendar.ics?cohort=${cohort}` : "/calendar.ics");
@@ -24,7 +34,8 @@ export function MyDates({ events, cohort }: { events: EventWithStatus[]; cohort?
       <h2 id="calendar-mine-title" className="border-b pb-2 text-h4">
         {cohort ? (
           <>
-            {m.calendar_mine_for()} <span className="text-destructive">{cohortName(cohort)}</span>
+            {m.calendar_mine_for()}{" "}
+            <span className="text-destructive">{cohortName({ year: cohort, first: firstYear })}</span>
           </>
         ) : (
           m.calendar_mine_title()
@@ -43,11 +54,11 @@ export function MyDates({ events, cohort }: { events: EventWithStatus[]; cohort?
               <KindSwatch kind={event.kind} className="size-6 rounded-sm" />
               <span className="min-w-0 grow">
                 <span className={cn("block text-body-sm font-bold", isPast ? "text-muted-foreground" : "text-heading")}>
-                  {event.label()}
+                  {event.label}
                 </span>
                 <span className="block text-caption text-muted-foreground">
                   {dates}
-                  {event.cohort && ` · ${event.cohort()}`}
+                  {event.cohort && ` · ${event.cohort}`}
                 </span>
               </span>
               <span

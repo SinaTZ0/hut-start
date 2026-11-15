@@ -117,7 +117,7 @@ const idInput = z.strictObject({ id: z.uuid() });
 export const getPhonebookContract = oc.errors(commonErrors).output(phonebookSchema);
 
 /*===== Admin Procedures =====*/
-// Admin only, like every CMS tool (docs/future-plan/small-cms-tools.md, rule 1).
+// Admin only, like every CMS tool (docs/frontend/phonebook.md).
 
 /** Every unit with its head count, in the page's order: by division, then the admin's order within it. */
 export const listDirectoryUnitsContract = oc

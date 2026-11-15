@@ -244,7 +244,6 @@
   "home_notices_more_all": "All notices",
   "home_notices_empty": "No notices right now.",
   "home_term_more": "Full academic calendar",
-  "home_term_name": "First semester of {years}",
   "home_term_source": "Official calendar (image and PDF)",
   "home_term_today": "Today",
   "home_term_months": "{from} – {to}",
@@ -285,20 +284,6 @@
     }
   ],
   "home_cohort": "entering {year}",
-  "home_cohort_and_earlier": "entering {year} or earlier",
-  "home_cohort_pair": "entering {first} and {second}",
-  "home_cohort_all": "all years",
-  "home_event_registration": "Course registration",
-  "home_event_late_registration": "Late registration",
-  "home_event_classes_start": "Classes begin",
-  "home_event_add_drop": "Add and drop",
-  "home_event_single_drop": "Single-course withdrawal",
-  "home_event_evaluation": "Teaching evaluation",
-  "home_event_preregistration": "Pre-registration",
-  "home_event_classes_end": "Classes end",
-  "home_event_practical_exams": "Practical exams",
-  "home_event_exams": "Final exams",
-  "home_event_project_deadline": "Last day for project grades and library submission",
   "home_glance_life": "Campus life",
   "home_glance_caption": "Notice, {date} · {name}",
   "home_glance_videos": "University videos on {channel}",
@@ -1080,12 +1065,6 @@
   "calendar_past": "Past",
   "calendar_ics": "Add to my calendar",
   "calendar_ics_name": "Academic calendar, {term}",
-  "calendar_rule_absence": "Under article 17 of the academic regulations, a student with too many absences in a course may not withdraw from it.",
-  "calendar_rule_recheck": "A week after add and drop ends, check your registration again for changes your advisor made.",
-  "calendar_rule_project": "Project grades must be in, and the project with the library, by the last day for project grades.",
-  "calendar_rule_prereg": "Skip pre-registration and next semester you can only register on the late registration day.",
-  "calendar_rule_units": "Skip registration and you can take at most 14 units in add and drop.",
-  "calendar_rule_evaluation": "Skip the teaching evaluation and you get no exam entry card and can't pre-register for next semester.",
   "calendar_events_and": "{first}; {second}",
   "calendar_cohort_caption": "I entered in:",
   "calendar_pick_year": "Pick your entry year first to see your dates.",
@@ -2071,5 +2050,159 @@
         "": "A unit has at most {maxText} people."
       }
     }
-  ]
+  ],
+  "calendar_none": "This semester's calendar isn't published yet.",
+  "home_hero_calendar_none": "Academic calendar",
+  "calendar_admin_title": "Academic calendar",
+  "calendar_admin_lede": "The semesters with their dates and rules. The site shows only the current semester; a new one starts as a copy of it and isn't shown until it's made current.",
+  "calendar_admin_view": "View the calendar",
+  "calendar_admin_empty": "No semesters yet.",
+  "calendar_admin_current": "Current",
+  "calendar_admin_date_count": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} date",
+        "countPlural=other": "{countText} dates"
+      }
+    }
+  ],
+  "calendar_admin_make_current": "Make current",
+  "calendar_admin_make_current_question": "Make “{name}” the current semester?",
+  "calendar_admin_make_current_detail": "The calendar, the home page and the education page show this semester's dates from now on.",
+  "calendar_admin_made_current": "“{name}” is now the current semester.",
+  "calendar_admin_remove": "Remove",
+  "calendar_admin_remove_question": "Remove “{name}”?",
+  "calendar_admin_remove_detail": "Its dates and rules go with it. This can't be undone.",
+  "calendar_admin_removed": "“{name}” was removed.",
+  "calendar_admin_edit": "Edit",
+  "calendar_admin_edit_semester": "Edit {name}",
+  "calendar_admin_failed": "That didn't work. Try again.",
+  "calendar_admin_new": "New semester",
+  "calendar_admin_new_detail": "A copy of the current semester, with all its dates and rules. Move the dates to the new term, then make it current when it's ready.",
+  "calendar_admin_name": "Semester name",
+  "calendar_admin_code": "Term number in the student portal",
+  "calendar_admin_code_hint": "Four digits, like 4052",
+  "calendar_admin_semester_title": "Semester",
+  "calendar_admin_back": "All semesters",
+  "calendar_admin_gone": "This semester is gone.",
+  "calendar_admin_current_note": "This is the current semester: what you save shows on the site at once.",
+  "calendar_admin_draft_note": "This semester isn't on the site yet. When it's ready, make it current from the list of semesters.",
+  "calendar_admin_entry_years": "Entry years",
+  "calendar_admin_entry_years_hint": "Separate with spaces. The first also covers the years before it.",
+  "calendar_admin_source": "Link to the official calendar",
+  "calendar_admin_source_hint": "The calendar's image or PDF on the university's site. Left empty, no link is shown.",
+  "calendar_admin_dates": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "Dates ({countText})"
+      }
+    }
+  ],
+  "calendar_admin_dates_hint": "The calendar lists them by their first day. A milestone also shows on the home page's track and the notice above it.",
+  "calendar_admin_add_date": "Add a date",
+  "calendar_admin_date_label": "Title",
+  "calendar_admin_date_number": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "Date {numberText}"
+      }
+    }
+  ],
+  "calendar_admin_kind": "Kind",
+  "calendar_admin_milestone": "Milestone",
+  "calendar_admin_start": "First day",
+  "calendar_admin_end": "Last day",
+  "calendar_admin_day_hint": "Like 1405/06/15",
+  "calendar_admin_end_hint": "Leave empty for a single day",
+  "calendar_admin_for_years": "For entry years",
+  "calendar_admin_for_years_hint": "Tick none for everyone.",
+  "calendar_admin_rule": "Rule",
+  "calendar_admin_no_rule": "No rule",
+  "calendar_admin_rule_option": [
+    {
+      "declarations": ["input number", "input text", "local numberText = number: number"],
+      "match": {
+        "": "{numberText}. {text}"
+      }
+    }
+  ],
+  "calendar_admin_remove_date": "Remove {name}",
+  "calendar_admin_remove_date_short": "Remove date",
+  "calendar_admin_rules": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "Rules ({countText})"
+      }
+    }
+  ],
+  "calendar_admin_rules_hint": "The calendar numbers them in this order, and each date can point to one.",
+  "calendar_admin_rule_number": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "Rule {numberText}"
+      }
+    }
+  ],
+  "calendar_admin_add_rule": "Add a rule",
+  "calendar_admin_move_up": "Move {name} up",
+  "calendar_admin_move_down": "Move {name} down",
+  "calendar_admin_remove_rule": "Remove {name}",
+  "calendar_admin_save": "Save",
+  "calendar_admin_saved": "Saved.",
+  "calendar_admin_unsaved": "You have unsaved changes.",
+  "calendar_admin_no_changes": "Everything is saved.",
+  "calendar_admin_conflict": "This semester was saved somewhere else; its new version is loaded. Make your changes again.",
+  "calendar_admin_leave_unsaved": "You have unsaved changes. Leave this page?",
+  "calendar_admin_check_fields": "Some fields need fixing; each says what next to it.",
+  "calendar_admin_error_required": "Fill this in.",
+  "calendar_admin_error_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "At most {maxText} characters."
+      }
+    }
+  ],
+  "calendar_admin_error_code": "A term number is four digits, like 4052.",
+  "calendar_admin_error_code_taken": "Another semester has this number.",
+  "calendar_admin_error_date": "Write the day as 1405/06/15.",
+  "calendar_admin_error_end": "The last day is before the first.",
+  "calendar_admin_error_entry_year": "An entry year is four digits, like 1403.",
+  "calendar_admin_error_no_entry_year": "Write at least one entry year.",
+  "calendar_admin_error_many_entry_years": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "At most {maxText} entry years."
+      }
+    }
+  ],
+  "calendar_admin_error_entry_year_twice": "An entry year is there twice.",
+  "calendar_admin_error_date_entry_year": "This entry year isn't one of the semester's.",
+  "calendar_admin_error_rule": "This rule is gone; pick another.",
+  "calendar_admin_error_no_dates": "A semester needs at least one date.",
+  "calendar_admin_error_many_dates": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "At most {maxText} dates."
+      }
+    }
+  ],
+  "calendar_admin_error_many_rules": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "At most {maxText} rules."
+      }
+    }
+  ],
+  "calendar_admin_error_no_current": "There's no current semester to copy.",
+  "calendar_admin_error_remove_current": "The current semester can't be removed; make another one current first."
 }

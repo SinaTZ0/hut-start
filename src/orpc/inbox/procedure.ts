@@ -61,7 +61,7 @@ export const closeInboxMessageProcedure = base.inbox.close
 
 /*===== Public: Track =====*/
 // Anyone may ask, so its own limit: enough for a visitor who mistypes a few times, far too few to guess a code's 40
-// random bits (docs/future-plan/small-cms-tools.md, rule 2).
+// random bits (docs/frontend/inbox.md → The Rules).
 const TRACK_RATE_LIMIT = { name: "inbox-track", limit: 20, windowMs: 10 * 60_000 };
 
 export const trackInboxMessageProcedure = base.inbox.track

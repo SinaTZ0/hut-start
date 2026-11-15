@@ -12,7 +12,7 @@ import {
 /*===== Inbox Answer =====*/
 // The admin's answer to a feedback message or a consultation question, as Tiptap JSON: paragraphs, bold, links and two
 // kinds of list, a part of what an article holds, so `/track` draws it with the article's renderer
-// (docs/future-plan/small-cms-tools.md, rule 3). Browser-safe: the contract, the editor and the page use it.
+// (docs/frontend/inbox.md → The Rules). Browser-safe: the contract, the editor and the page use it.
 
 /** About two pages of text: an answer, not an article. */
 export const INBOX_ANSWER_MAX_LENGTH = 8000;

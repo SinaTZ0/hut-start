@@ -20,10 +20,11 @@ import { NewsSection } from "./components/news-section";
 import { SemesterSection } from "./components/semester-section";
 import { ServiceRail } from "./components/service-rail";
 import { Welcome } from "./components/welcome";
-import { SEMESTER, semesterState, todayInTehran } from "#/lib/university/semester";
+import { semesterState, todayInTehran } from "#/lib/university/semester";
 
 /*===== Query =====*/
 const homeFeedQuery = () => orpc.homeFeed.get.queryOptions();
+const semesterQuery = () => orpc.calendar.current.queryOptions();
 
 const EDIT_RELOADS = [pageContentQuery("home").queryKey];
 
@@ -37,6 +38,7 @@ export const Route = createFileRoute("/_site-layout/")({
     Promise.all([
       context.queryClient.ensureQueryData(pageContentQuery("home")),
       context.queryClient.ensureQueryData(homeFeedQuery()),
+      context.queryClient.ensureQueryData(semesterQuery()),
     ]),
   // A public page: the full set of tags, plus structured data that tells search engines the site's name. Its title is
   // the site's name, which stays code; the admin may choose its description and image (docs/frontend/pages.md → Names).
@@ -70,13 +72,15 @@ const columnClasses = "mx-auto max-w-site px-gutter";
  */
 function Home() {
   const { data: feed } = useSuspenseQuery(homeFeedQuery());
+  const { data: semester } = useSuspenseQuery(semesterQuery());
   // Today in Tehran, once per page view. The server and the browser agree on it except across midnight.
   const today = useMemo(() => todayInTehran(), []);
-  const semester = useMemo(() => semesterState({ events: SEMESTER.events, today }), [today]);
+  // No semester only on a server whose calendar was never loaded: the hero then just links to the calendar.
+  const state = useMemo(() => semester && semesterState({ events: semester.events, today }), [semester, today]);
 
   return (
     <EditablePage reloads={EDIT_RELOADS}>
-      <Hero next={semester.nextMilestone} slides={feed.heroSlides}>
+      <Hero next={state?.nextMilestone} term={semester?.name} slides={feed.heroSlides}>
         <ServiceRail />
       </Hero>
 
@@ -84,11 +88,13 @@ function Home() {
       <div className={`${columnClasses} pt-after-arc pb-section`}>
         <NewsSection today={today} news={feed.news} notices={feed.notices} />
       </div>
-      <div className="border-y bg-background-alt">
-        <div className={`${columnClasses} py-section`}>
-          <SemesterSection state={semester} />
+      {semester && state && (
+        <div className="border-y bg-background-alt">
+          <div className={`${columnClasses} py-section`}>
+            <SemesterSection semester={semester} state={state} />
+          </div>
         </div>
-      </div>
+      )}
 
       <Glance spotlight={feed.spotlight} />
       <Arc tone="band" />

@@ -21,6 +21,7 @@ decide. The `notes` route (`src/routes/notes/`) is the worked example.
 | [frontend/form-builder.md](./frontend/form-builder.md)         | Forms the admin builds, and adding a question type           |
 | [frontend/inbox.md](./frontend/inbox.md)                       | Answering `/feedback` and `/consultation`, and `/track`      |
 | [frontend/phonebook.md](./frontend/phonebook.md)               | The phone book's units and people at `/admin/phonebook`      |
+| [frontend/calendar.md](./frontend/calendar.md)                 | The semesters, their dates and rules at `/admin/calendar`    |
 | [backend/media.md](./backend/media.md)                         | Uploading and rendering images                               |
 
 ## Steps

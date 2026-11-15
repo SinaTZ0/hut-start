@@ -134,6 +134,13 @@
       "when": 1794702343725,
       "tag": "0018_inbox-answers",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794726866653,
+      "tag": "0019_academic-calendar",
+      "breakpoints": true
     }
   ]
 }

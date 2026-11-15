@@ -5,8 +5,8 @@ import { m } from "#/paraglide/messages";
 
 /*===== Calendar =====*/
 // The academic calendar (`/calendar`): its heading and the rules section's title. The semester's dates and rules are
-// the official calendar's (`src/lib/university/semester.ts`), shared with the home page. Its `<title>` and search
-// description are the registry's (`src/lib/pages.ts`).
+// the admin's (`/admin/calendar`, src/orpc/calendar/), shared with the home page. Its `<title>` and search description
+// are the registry's (`src/lib/pages.ts`).
 
 export const schema = z.strictObject({
   title: text({ label: m.content_label_heading, max: 120 }),

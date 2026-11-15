@@ -1,6 +1,7 @@
 import { formatDate, formatDateParts } from "#/lib/locale";
-import { type EventKind, type EventWithStatus, fromJalali, type JDate } from "#/lib/university/semester";
-import { m } from "#/paraglide/messages";
+import { type EventWithStatus, fromJalali, type JDate } from "#/lib/university/semester";
+import { KIND_LABELS } from "#/lib/university/calendar-labels";
+import { CALENDAR_KINDS, type CalendarKind } from "#/orpc/calendar/constants";
 import { getLocale, type Locale } from "#/paraglide/runtime";
 
 /*===== Calendar System =====*/
@@ -120,7 +121,7 @@ export function headlineFirst(events: EventWithStatus[]): EventWithStatus[] {
 /*===== Kinds =====*/
 
 /** Each kind's `kind-*` utility (styles.css), which sets the hue and ink its days and swatches are drawn in. */
-export const KIND_CLASSES: Record<EventKind, string> = {
+export const KIND_CLASSES: Record<CalendarKind, string> = {
   registration: "kind-registration",
   classes: "kind-classes",
   changes: "kind-changes",
@@ -129,10 +130,7 @@ export const KIND_CLASSES: Record<EventKind, string> = {
 };
 
 /** The kinds in the legend's order, which is the semester's. */
-export const KINDS: { kind: EventKind; label: () => string }[] = [
-  { kind: "registration", label: m.calendar_kind_registration },
-  { kind: "classes", label: m.calendar_kind_classes },
-  { kind: "changes", label: m.calendar_kind_changes },
-  { kind: "evaluation", label: m.calendar_kind_evaluation },
-  { kind: "exams", label: m.calendar_kind_exams },
-];
+export const KINDS: { kind: CalendarKind; label: () => string }[] = CALENDAR_KINDS.map((kind) => ({
+  kind,
+  label: KIND_LABELS[kind],
+}));

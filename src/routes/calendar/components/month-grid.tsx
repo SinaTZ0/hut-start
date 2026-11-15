@@ -85,7 +85,7 @@ function Day({ day, events, today }: { day: CalendarDay; events?: EventWithStatu
   const shown = headlineFirst(events);
   const what = shown
     .map((event) =>
-      event.cohort ? m.calendar_event_cohort({ event: event.label(), cohort: event.cohort() }) : event.label(),
+      event.cohort ? m.calendar_event_cohort({ event: event.label, cohort: event.cohort }) : event.label,
     )
     .reduce((first, second) => m.calendar_events_and({ first, second }));
   const label = m.calendar_day_label({ date: formatDate(day.date, { day: "numeric", month: "long" }), event: what });

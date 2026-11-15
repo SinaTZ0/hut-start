@@ -1,4 +1,4 @@
-import type { EventKind } from "#/lib/university/semester";
+import type { CalendarKind } from "#/orpc/calendar/constants";
 import { cn } from "#/lib/utils";
 import { KIND_CLASSES } from "../days";
 
@@ -6,7 +6,7 @@ import { KIND_CLASSES } from "../days";
 // Small squares drawn the way the grid draws a day, so the legend and the date list point at the days.
 
 /** A kind's square: a date day in small. */
-export function KindSwatch({ kind, className }: { kind: EventKind; className?: string }) {
+export function KindSwatch({ kind, className }: { kind: CalendarKind; className?: string }) {
   return (
     <span
       aria-hidden

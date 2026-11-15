@@ -2,8 +2,9 @@
 
 Status, 2026-11-15: editing on the page, the article editor (with the hero's carousel and general pictures), the form
 builder and page metadata (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)) are built,
-committed and not pushed. The template port is done too (2026-11-15). Next is what's left of the Small CMS (Part 1). The
-studio (Part 3) comes last, built from the working prototype in `../sdk-page-builder` (The Prototype).
+committed and not pushed. The template port is done too (2026-11-15), and so is the Small CMS (Part 1) with its inbox,
+phone book and calendar. The studio (Part 3) is next and last, built from the working prototype in
+`../sdk-page-builder` (The Prototype).
 
 ## Goal
 
@@ -14,7 +15,7 @@ to an agent, with us reviewing any code change that's more than small before it 
 
 | Part            | What it's for                                                           | Goes live                                                      |
 | --------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Small CMS**   | Articles, the hero, forms; later the calendar and phone book            | Immediately                                                    |
+| **Small CMS**   | Articles, the hero, forms, the inbox, the phone book and the calendar   | Immediately                                                    |
 | **Edit mode**   | Fixing what an existing page shows                                      | Immediately                                                    |
 | **Create/Edit** | Agentic editing (a page's content, no code) and the page builder (code) | Content on submit; small code by itself; the rest after review |
 
@@ -101,12 +102,11 @@ Don't reintroduce these without a new reason:
 ## Part 1: Small CMS
 
 Built: the articles the home page shows (news, notices, achievements, courses, incubator stories) with drafts, preview,
-scheduling and English ([article-editor.md](../../frontend/article-editor.md)), the hero's carousel (`/admin/hero`), and
-the form builder ([form-builder.md](../../frontend/form-builder.md)). What's left, in order and with its rules, is
-[small-cms-tools.md](../small-cms-tools.md):
+scheduling and English ([article-editor.md](../../frontend/article-editor.md)), the hero's carousel (`/admin/hero`), the
+form builder ([form-builder.md](../../frontend/form-builder.md)), and the three tools that followed, one commit each:
 
-- **Calendar manager:** the semester, its dates and rules move from `src/lib/university/semester.ts` to tables, with a
-  way to start a new term.
+- **Calendar manager:** built ([calendar.md](../../frontend/calendar.md)): semesters with their dates and rules at
+  `/admin/calendar`; a new term starts as a copy of the current one and shows once it's made current.
 - **Phone book manager:** built ([phonebook.md](../../frontend/phonebook.md)): units and their people at
   `/admin/phonebook`, kept apart from department members.
 - **Submissions inbox:** built ([inbox.md](../../frontend/inbox.md)): the admin answers or closes each message, and
@@ -274,8 +274,8 @@ our own small interface.
 1. **Admin login and admin area.** Done.
 2. **Edit mode.** Done, on every page.
 3. **Page metadata management.** Done (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
-4. **Small CMS:** articles (with general pictures), the hero, forms, the inbox and the phone book done; the calendar
-   next (Part 1).
+4. **Small CMS.** Done: articles (with general pictures), the hero, forms, the inbox, the phone book and the calendar
+   (Part 1).
 5. **The studio, last** (the user, 2026-11-14), starting from the prototype (The Prototype):
    1. Check access: can the server reach DeepSeek and OpenAI, and push to GitHub (Reference)?
    2. Test DeepSeek on this repo: one real page task in a box. Is the result worth our review time?

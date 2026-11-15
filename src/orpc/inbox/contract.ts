@@ -93,7 +93,7 @@ export type InboxMessage = z.infer<typeof inboxMessageSchema>;
 
 /**
  * What `/track` shows for a code: its kind, its state and the answer. Never the message or the contact details
- * (docs/future-plan/small-cms-tools.md, rule 2).
+ * (docs/frontend/inbox.md → The Rules).
  */
 export const trackedMessageSchema = z.object({
   kind: z.enum(INBOX_KINDS),

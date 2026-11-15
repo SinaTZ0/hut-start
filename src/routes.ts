@@ -128,6 +128,8 @@ export const routes = rootRoute("__root.tsx", [
     route("/admin/inbox/$code", "admin_inbox_code/admin-inbox-code.tsx"),
     route("/admin/phonebook", "admin_phonebook/admin-phonebook.tsx"),
     route("/admin/phonebook/$unitId", "admin_phonebook_unitId/admin-phonebook-unit-id.tsx"),
+    route("/admin/calendar", "admin_calendar/admin-calendar.tsx"),
+    route("/admin/calendar/$semesterId", "admin_calendar_semesterId/admin-calendar-semester-id.tsx"),
     route("/admin/pages", "admin_pages/admin-pages.tsx"),
     route("/admin/pages/$pageId", "admin_pages_pageId/admin-pages-page-id.tsx"),
     ...designStudies("admin"),

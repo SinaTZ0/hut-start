@@ -1,4 +1,5 @@
 import { articleDraftContract } from "#/orpc/article-draft/contract";
+import { calendarContract } from "#/orpc/calendar/contract";
 import { captchaContract } from "#/orpc/captcha/contract";
 import { consultationContract } from "#/orpc/consultation/contract";
 import { directoryContract } from "#/orpc/directory/contract";
@@ -20,6 +21,7 @@ import { pageMetaContract } from "#/orpc/page-meta/contract";
 // Source of truth for the API. The browser client is typed from this, never from the router.
 export const contract = {
   articleDraft: articleDraftContract,
+  calendar: calendarContract,
   captcha: captchaContract,
   consultation: consultationContract,
   directory: directoryContract,

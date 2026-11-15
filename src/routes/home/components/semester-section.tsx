@@ -11,7 +11,8 @@ import { formatDate, formatDateParts, formatDateRange, formatRelativeDays } from
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages";
 import { at, useHomeContent } from "../content";
-import { daysBetween, type EventWithStatus, fromJalali, SEMESTER, type SemesterState } from "#/lib/university/semester";
+import { daysBetween, type EventWithStatus, fromJalali, type SemesterState } from "#/lib/university/semester";
+import type { CurrentSemester } from "#/orpc/calendar/contract";
 
 /*===== Helpers =====*/
 
@@ -88,7 +89,7 @@ function Milestone({ event, state, isNext }: { event: EventWithStatus; state: Se
         {month}
       </span>
       <span className={cn("mt-1.5 text-body-sm font-bold", isPast ? "text-muted-foreground" : "text-foreground")}>
-        {event.label()}
+        {event.label}
       </span>
       <span className="sr-only">
         {isPast ? m.home_term_dates_past({ dates: fullDates(event) }) : m.home_term_dates({ dates: fullDates(event) })}
@@ -108,7 +109,7 @@ function Milestone({ event, state, isNext }: { event: EventWithStatus; state: Se
  * The semester on one card: a thin track at true scale, one cell per day, pine once passed and gold while under way,
  * with a line for today; under it the milestones as large cells, the next one picked out in gold.
  */
-export function SemesterSection({ state }: { state: SemesterState }) {
+export function SemesterSection({ semester, state }: { semester: CurrentSemester; state: SemesterState }) {
   const content = useHomeContent();
   const editing = useEditing();
   const milestones = state.events.filter((event) => event.milestone);
@@ -127,18 +128,20 @@ export function SemesterSection({ state }: { state: SemesterState }) {
         kicker={<Editable target={at("term.kicker")} value={content.term.kicker} />}
         title={<Editable target={at("term.title")} value={content.term.title} />}
         lede={(content.term.lede || editing) && <Editable target={at("term.lede")} value={content.term.lede} />}
-        more={{ label: m.home_term_more(), href: SEMESTER.calendarHref }}
+        more={{ label: m.home_term_more(), href: "/calendar" }}
       />
 
       <div className="overflow-hidden rounded-lg border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4 md:px-8 md:py-5">
           <p className="flex items-center gap-2 font-bold text-heading">
             <CalendarIcon aria-hidden className="size-4.5 text-brand-text" />
-            {SEMESTER.name()}
+            {semester.name}
           </p>
-          <SiteLink href={SEMESTER.sourceHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
-            {m.home_term_source()}
-          </SiteLink>
+          {semester.sourceHref && (
+            <SiteLink href={semester.sourceHref} className={buttonVariants({ variant: "secondary", size: "sm" })}>
+              {m.home_term_source()}
+            </SiteLink>
+          )}
         </div>
 
         {/*===== Track =====*/}

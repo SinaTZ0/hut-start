@@ -115,10 +115,12 @@ seed data after that reaches the server through a deploy step (Deploy Steps belo
 (docs/frontend/page-content.md), and a page with none shows the starting one in its code (`src/content/`), people and
 files included but without photos, which are added on the site. What an editor changes is stored and stays.
 
-**The forms and phone book.** `/documents`, the offices' files and `/phonebook` are empty until loaded: Seed → Pages
-(`deploy/deploy.sh seed pages`, `pnpm db:seed:pages` bundled as `deploy/seed-pages.mjs`). A part with rows is skipped;
-`--replace library` loads the library again from `src/db/pages/`. The phone book is loaded once and then kept at
-`/admin/phonebook` ([phonebook.md](frontend/phonebook.md)): `--replace phonebook` would delete the admin's edits.
+**The forms, phone book and calendar.** `/documents`, the offices' files, `/phonebook` and `/calendar` are empty until
+loaded: Seed → Pages (`deploy/deploy.sh seed pages`, `pnpm db:seed:pages` bundled as `deploy/seed-pages.mjs`). A part
+with rows is skipped; `--replace library` loads the library again from `src/db/pages/`. The phone book is loaded once
+and then kept at `/admin/phonebook` ([phonebook.md](frontend/phonebook.md)): `--replace phonebook` would delete the
+admin's edits. So is the calendar, at `/admin/calendar` ([calendar.md](frontend/calendar.md)): `--replace calendar`
+would delete every semester the admin added or changed.
 
 **The news archive.** `/news` lists what the home feed's sync has stored, which on a new server is only what the old
 homepage shows. Seed → News archive (`deploy/deploy.sh seed archive`, `pnpm crawl:archive` bundled as

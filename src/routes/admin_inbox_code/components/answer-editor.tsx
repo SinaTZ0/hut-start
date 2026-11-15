@@ -99,7 +99,7 @@ function Toolbar({ editor, disabled }: { editor: Editor | null; disabled: boolea
 /*===== Answer Editor =====*/
 
 /**
- * Where an open message is answered or closed. Either is final (docs/future-plan/small-cms-tools.md, rule 4): the
+ * Where an open message is answered or closed. Either is final (docs/frontend/inbox.md → The Rules): the
  * visitor may read it at `/track` straight away. The text isn't kept until it's sent.
  */
 export function AnswerEditor({ message }: { message: InboxMessage }) {

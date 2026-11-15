@@ -6,8 +6,8 @@ import { m } from "#/paraglide/messages";
 /*===== Education =====*/
 // The Education menu section as a page (`/education`): the departments first, then the education offices, beside the
 // education notices and the semester's next dates. The departments' cards and names are the registry's, and the dates
-// the calendar's (`src/lib/university/semester.ts`). Its links start as the menu's and are the page's own from then on.
-// Its `<title>` and search description are the registry's (`src/lib/pages.ts`).
+// the calendar's (`calendar.current`, `/admin/calendar`). Its links start as the menu's and are the page's own from then
+// on. Its `<title>` and search description are the registry's (`src/lib/pages.ts`).
 
 /** A link in one of the page's lists: the words a visitor reads and where it leads. */
 const linkRow = z.strictObject({

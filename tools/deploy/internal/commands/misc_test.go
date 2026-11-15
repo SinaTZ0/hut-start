@@ -15,7 +15,7 @@ func TestCheckSeedRefusesTheMovedParts(t *testing.T) {
 			t.Errorf("checkSeed(%q) accepted a command that's gone", args)
 		}
 	}
-	for _, args := range [][]string{{"pages"}, {"pages", "--replace", "library", "phonebook"}, {"feed", "--refresh"}} {
+	for _, args := range [][]string{{"pages"}, {"pages", "--replace", "library", "phonebook"}, {"pages", "calendar"}, {"feed", "--refresh"}} {
 		if err := checkSeed(args); err != nil {
 			t.Errorf("checkSeed(%q) = %v", args, err)
 		}

@@ -23,6 +23,7 @@ export function ConfirmAction({
   variant,
   icon,
   disabled,
+  confirmVariant = "destructive",
   onConfirm,
 }: {
   label: string;
@@ -31,6 +32,8 @@ export function ConfirmAction({
   variant: "destructive" | "secondary" | "ghost";
   icon?: ReactNode;
   disabled: boolean;
+  /** The confirming button's look: red for what's lost, the admin's own green for a change that loses nothing. */
+  confirmVariant?: "destructive" | "edit";
   onConfirm: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -48,7 +51,7 @@ export function ConfirmAction({
         </DialogHeader>
         <DialogFooter>
           <Button
-            variant="destructive"
+            variant={confirmVariant}
             onClick={() => {
               setOpen(false);
               onConfirm();

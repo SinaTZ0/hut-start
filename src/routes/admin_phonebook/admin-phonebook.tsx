@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_admin-layout/admin/phonebook")({
 
 /**
  * The phone book's units by division, in the public page's order, each to move within its division or open to edit
- * (docs/future-plan/small-cms-tools.md → Part 2).
+ * (docs/frontend/phonebook.md).
  */
 function PhonebookAdminPage() {
   const { data } = useSuspenseQuery(orpc.directory.units.queryOptions());

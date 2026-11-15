@@ -14,6 +14,7 @@ step links to the doc that holds its rules. Read that doc when you reach the ste
 | [frontend/form-builder.md](./frontend/form-builder.md)     | Built forms: the question catalogue, versions, answers and results                   |
 | [frontend/inbox.md](./frontend/inbox.md)                   | Answering what `/feedback` and `/consultation` receive, and `/track`                 |
 | [frontend/phonebook.md](./frontend/phonebook.md)           | The phone book manager: saving a unit whole, refusing a stale save                   |
+| [frontend/calendar.md](./frontend/calendar.md)             | The calendar manager: one current semester, a new term as a copy, typed Jalali days  |
 | [deployment.md](./deployment.md)                           | Production stack, deploying, migrations in production, health check, backups         |
 | [deploy-tool.md](./deploy-tool.md)                         | The manual of `deploy/deploy.sh`: menu, `.env` check, deploy steps, database browser |
 

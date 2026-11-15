@@ -14,7 +14,7 @@ import { cn } from "#/lib/utils";
 import type { FeedItem } from "#/orpc/home-feed/contract";
 import { m } from "#/paraglide/messages";
 import { at, useHomeContent } from "../content";
-import { fromJalali, SEMESTER, type EventWithStatus } from "#/lib/university/semester";
+import { fromJalali, type EventWithStatus } from "#/lib/university/semester";
 import { HeroCarousel } from "./hero-carousel";
 
 /*===== Constants =====*/
@@ -98,10 +98,13 @@ function HeroActions({ compact = false }: { compact?: boolean }) {
  */
 export function Hero({
   next,
+  term,
   slides,
   children,
 }: {
   next?: EventWithStatus;
+  /** The current semester's name, for the notice when no milestone is ahead; none before a calendar is loaded. */
+  term: string | undefined;
   /** The carousel's, in order; empty for none. */
   slides: FeedItem[];
   children: ReactNode;
@@ -205,14 +208,16 @@ export function Hero({
               <p className="order-1 min-w-0 basis-full text-start md:order-none md:basis-auto">
                 {next ? (
                   <>
-                    <strong className="font-extrabold">{next.label()}</strong>
-                    {next.cohort && <span className="text-body-sm text-on-band-muted"> ({next.cohort()})</span>}
+                    <strong className="font-extrabold">{next.label}</strong>
+                    {next.cohort && <span className="text-body-sm text-on-band-muted"> ({next.cohort})</span>}
                     {/* One unit, so a narrow card wraps it whole onto the next line rather than splitting the dates; a
                         space rather than a margin parts it from the title, so it starts flush when it wraps. */}{" "}
                     <span className="inline-block text-body-sm text-on-band-muted md:ms-2">{eventTiming(next)}</span>
                   </>
                 ) : (
-                  <strong className="font-extrabold">{m.home_hero_calendar_fallback({ term: SEMESTER.name() })}</strong>
+                  <strong className="font-extrabold">
+                    {term ? m.home_hero_calendar_fallback({ term }) : m.home_hero_calendar_none()}
+                  </strong>
                 )}
               </p>
             </div>

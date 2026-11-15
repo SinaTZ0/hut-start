@@ -27,6 +27,7 @@ import { UpcomingDates } from "./components/upcoming-dates";
 // The education, graduate and open education notices are the home feed's, already cached when the visitor comes from
 // the home page.
 const homeFeedQuery = () => orpc.homeFeed.get.queryOptions();
+const semesterQuery = () => orpc.calendar.current.queryOptions();
 
 const EDIT_RELOADS = [pageContentQuery("education").queryKey];
 
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/_site-layout/education")({
     Promise.all([
       context.queryClient.ensureQueryData(pageContentQuery("education")),
       context.queryClient.ensureQueryData(homeFeedQuery()),
+      context.queryClient.ensureQueryData(semesterQuery()),
     ]),
   head: (args) => pageMeta({ args, ...pageText({ args, id: "education" }) }),
   component: EducationPage,
@@ -60,6 +62,7 @@ const NOTICES_HREF = "/news?kind=notice";
 function EducationPage() {
   const { content } = usePageContent<typeof schema>("education");
   const { data: feed } = useSuspenseQuery(homeFeedQuery());
+  const { data: semester } = useSuspenseQuery(semesterQuery());
   const editing = useEditing();
   const entry = page("education");
   const names = usePageNames();
@@ -140,7 +143,10 @@ function EducationPage() {
                 {m.home_notices_more_all()}
               </TextLink>
             </div>
-            <UpcomingDates title={<Editable target={at("datesTitle")} value={content.datesTitle} />} />
+            <UpcomingDates
+              semester={semester}
+              title={<Editable target={at("datesTitle")} value={content.datesTitle} />}
+            />
           </div>
         </div>
       </section>

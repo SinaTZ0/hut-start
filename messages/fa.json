@@ -242,7 +242,6 @@
   "home_notices_more_all": "همه اطلاعیه‌ها",
   "home_notices_empty": "فعلاً اطلاعیه‌ای نیست.",
   "home_term_more": "تقویم کامل آموزشی",
-  "home_term_name": "نیم‌سال اول سال تحصیلی {years}",
   "home_term_source": "تقویم رسمی (تصویر و PDF)",
   "home_term_today": "امروز",
   "home_term_months": "{from} تا {to}",
@@ -277,20 +276,6 @@
     }
   ],
   "home_cohort": "ورودی {year}",
-  "home_cohort_and_earlier": "ورودی {year} و ماقبل",
-  "home_cohort_pair": "ورودی {first} و {second}",
-  "home_cohort_all": "همه ورودی‌ها",
-  "home_event_registration": "انتخاب واحد",
-  "home_event_late_registration": "انتخاب واحد با تأخیر",
-  "home_event_classes_start": "شروع کلاس‌ها",
-  "home_event_add_drop": "حذف و اضافه",
-  "home_event_single_drop": "حذف تک‌درس",
-  "home_event_evaluation": "ارزشیابی اساتید",
-  "home_event_preregistration": "پیش‌ثبت‌نام",
-  "home_event_classes_end": "پایان کلاس‌ها",
-  "home_event_practical_exams": "امتحانات دروس عملی",
-  "home_event_exams": "امتحانات پایان‌ترم",
-  "home_event_project_deadline": "آخرین مهلت ثبت نمره پروژه و تحویل به کتابخانه",
   "home_glance_life": "زندگی در دانشگاه",
   "home_glance_caption": "اطلاعیه {date} · {name}",
   "home_glance_videos": "ویدیوهای دانشگاه در {channel}",
@@ -1064,12 +1049,6 @@
   "calendar_past": "گذشت",
   "calendar_ics": "افزودن به تقویم من",
   "calendar_ics_name": "تقویم آموزشی، {term}",
-  "calendar_rule_absence": "براساس ماده ۱۷ آیین‌نامه آموزشی، دانشجویی که در درسی غیبت بیش از حد داشته باشد، مجاز به حذف اضطراری آن درس نیست.",
-  "calendar_rule_recheck": "یک هفته پس از پایان حذف و اضافه، انتخاب واحد خود را دوباره بررسی کنید تا از تغییراتی که استاد راهنما داده باخبر شوید.",
-  "calendar_rule_project": "نمره پروژه باید تا آخرین مهلت ثبت نمره پروژه ثبت و پروژه به کتابخانه تحویل شده باشد.",
-  "calendar_rule_prereg": "دانشجویی که در پیش‌ثبت‌نام شرکت نکند، در نیم‌سال بعد فقط در روز انتخاب واحد با تأخیر می‌تواند انتخاب واحد کند.",
-  "calendar_rule_units": "دانشجویی که در انتخاب واحد شرکت نکند، در حذف و اضافه حداکثر ۱۴ واحد می‌تواند بگیرد.",
-  "calendar_rule_evaluation": "دانشجویی که در ارزشیابی اساتید شرکت نکند، کارت ورود به جلسه امتحان نمی‌گیرد و نمی‌تواند برای نیم‌سال بعد پیش‌ثبت‌نام کند.",
   "calendar_events_and": "{first}؛ {second}",
   "calendar_cohort_caption": "ورودی من:",
   "calendar_pick_year": "برای دیدن تاریخ‌هایتان، اول ورودی خود را انتخاب کنید.",
@@ -2049,5 +2028,157 @@
         "": "یک واحد حداکثر {maxText} نفر دارد."
       }
     }
-  ]
+  ],
+  "calendar_none": "تقویم این نیم‌سال هنوز منتشر نشده است.",
+  "home_hero_calendar_none": "تقویم آموزشی",
+  "calendar_admin_title": "تقویم آموزشی",
+  "calendar_admin_lede": "نیم‌سال‌ها با تاریخ‌ها و قانون‌هایشان. سایت فقط نیم‌سال جاری را نشان می‌دهد؛ نیم‌سال تازه رونوشتی از جاری است و تا جاری نشود دیده نمی‌شود.",
+  "calendar_admin_view": "دیدن تقویم",
+  "calendar_admin_empty": "هنوز نیم‌سالی نیست.",
+  "calendar_admin_current": "جاری",
+  "calendar_admin_date_count": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} تاریخ"
+      }
+    }
+  ],
+  "calendar_admin_make_current": "جاری کردن",
+  "calendar_admin_make_current_question": "«{name}» نیم‌سال جاری شود؟",
+  "calendar_admin_make_current_detail": "تقویم، صفحهٔ اصلی و صفحهٔ آموزش از همین لحظه تاریخ‌های این نیم‌سال را نشان می‌دهند.",
+  "calendar_admin_made_current": "«{name}» نیم‌سال جاری شد.",
+  "calendar_admin_remove": "حذف",
+  "calendar_admin_remove_question": "«{name}» حذف شود؟",
+  "calendar_admin_remove_detail": "تاریخ‌ها و قانون‌های این نیم‌سال هم با آن حذف می‌شوند. این کار برگشت ندارد.",
+  "calendar_admin_removed": "«{name}» حذف شد.",
+  "calendar_admin_edit": "ویرایش",
+  "calendar_admin_edit_semester": "ویرایش {name}",
+  "calendar_admin_failed": "تغییر انجام نشد. دوباره امتحان کنید.",
+  "calendar_admin_new": "نیم‌سال تازه",
+  "calendar_admin_new_detail": "رونوشتی از نیم‌سال جاری با همهٔ تاریخ‌ها و قانون‌هایش ساخته می‌شود. تاریخ‌ها را به نیم‌سال تازه ببرید و وقتی آماده شد جاری‌اش کنید.",
+  "calendar_admin_name": "نام نیم‌سال",
+  "calendar_admin_code": "شمارهٔ نیم‌سال در سامانهٔ آموزشی",
+  "calendar_admin_code_hint": "چهار رقم، مانند ۴۰۵۲",
+  "calendar_admin_semester_title": "نیم‌سال",
+  "calendar_admin_back": "همهٔ نیم‌سال‌ها",
+  "calendar_admin_gone": "این نیم‌سال دیگر نیست.",
+  "calendar_admin_current_note": "این نیم‌سال جاری است: هر چه ذخیره کنید همان لحظه در سایت دیده می‌شود.",
+  "calendar_admin_draft_note": "این نیم‌سال هنوز در سایت دیده نمی‌شود. وقتی آماده شد، از فهرست نیم‌سال‌ها جاری‌اش کنید.",
+  "calendar_admin_entry_years": "ورودی‌ها",
+  "calendar_admin_entry_years_hint": "با فاصله جدا کنید. اولی ورودی‌های پیش از خودش را هم دربر می‌گیرد.",
+  "calendar_admin_source": "پیوند تقویم رسمی",
+  "calendar_admin_source_hint": "تصویر یا PDF تقویم در سایت دانشگاه. خالی بماند، پیوندی نشان داده نمی‌شود.",
+  "calendar_admin_dates": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "تاریخ‌ها ({countText})"
+      }
+    }
+  ],
+  "calendar_admin_dates_hint": "در تقویم به ترتیب روز شروع می‌آیند. تاریخ مهم در نوار صفحهٔ اصلی و اعلان بالای آن هم دیده می‌شود.",
+  "calendar_admin_add_date": "افزودن تاریخ",
+  "calendar_admin_date_label": "عنوان",
+  "calendar_admin_date_number": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "تاریخ {numberText}"
+      }
+    }
+  ],
+  "calendar_admin_kind": "نوع",
+  "calendar_admin_milestone": "تاریخ مهم",
+  "calendar_admin_start": "روز شروع",
+  "calendar_admin_end": "روز پایان",
+  "calendar_admin_day_hint": "مانند ۱۴۰۵/۰۶/۱۵",
+  "calendar_admin_end_hint": "برای تاریخ یک‌روزه خالی بگذارید",
+  "calendar_admin_for_years": "برای ورودی‌ها",
+  "calendar_admin_for_years_hint": "هیچ‌کدام را نزنید تا برای همه باشد.",
+  "calendar_admin_rule": "قانون",
+  "calendar_admin_no_rule": "بدون قانون",
+  "calendar_admin_rule_option": [
+    {
+      "declarations": ["input number", "input text", "local numberText = number: number"],
+      "match": {
+        "": "{numberText}. {text}"
+      }
+    }
+  ],
+  "calendar_admin_remove_date": "حذف {name}",
+  "calendar_admin_remove_date_short": "حذف تاریخ",
+  "calendar_admin_rules": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "قانون‌ها ({countText})"
+      }
+    }
+  ],
+  "calendar_admin_rules_hint": "تقویم آن‌ها را به همین ترتیب شماره می‌زند و هر تاریخ می‌تواند به یکی اشاره کند.",
+  "calendar_admin_rule_number": [
+    {
+      "declarations": ["input number", "local numberText = number: number"],
+      "match": {
+        "": "قانون {numberText}"
+      }
+    }
+  ],
+  "calendar_admin_add_rule": "افزودن قانون",
+  "calendar_admin_move_up": "بالا بردن {name}",
+  "calendar_admin_move_down": "پایین بردن {name}",
+  "calendar_admin_remove_rule": "حذف {name}",
+  "calendar_admin_save": "ذخیره",
+  "calendar_admin_saved": "ذخیره شد.",
+  "calendar_admin_unsaved": "تغییرات ذخیره نشده‌اند.",
+  "calendar_admin_no_changes": "همهٔ تغییرات ذخیره شده‌اند.",
+  "calendar_admin_conflict": "این نیم‌سال در جای دیگری ذخیره شده بود؛ نسخهٔ تازه‌اش آمد. تغییرات خود را دوباره وارد کنید.",
+  "calendar_admin_leave_unsaved": "تغییرات ذخیره نشده‌اند. از این صفحه بروید؟",
+  "calendar_admin_check_fields": "چند خانه را باید درست کنید؛ پیام هر کدام کنار خودش است.",
+  "calendar_admin_error_required": "این خانه را پر کنید.",
+  "calendar_admin_error_too_long": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} نویسه."
+      }
+    }
+  ],
+  "calendar_admin_error_code": "شمارهٔ نیم‌سال چهار رقم است، مانند ۴۰۵۲.",
+  "calendar_admin_error_code_taken": "نیم‌سال دیگری همین شماره را دارد.",
+  "calendar_admin_error_date": "روز را به شکل ۱۴۰۵/۰۶/۱۵ بنویسید.",
+  "calendar_admin_error_end": "روز پایان پیش از روز شروع است.",
+  "calendar_admin_error_entry_year": "هر ورودی چهار رقم است، مانند ۱۴۰۳.",
+  "calendar_admin_error_no_entry_year": "دست‌کم یک ورودی بنویسید.",
+  "calendar_admin_error_many_entry_years": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} ورودی."
+      }
+    }
+  ],
+  "calendar_admin_error_entry_year_twice": "یک ورودی دو بار آمده است.",
+  "calendar_admin_error_date_entry_year": "این ورودی در فهرست ورودی‌های نیم‌سال نیست.",
+  "calendar_admin_error_rule": "این قانون دیگر نیست؛ قانون دیگری انتخاب کنید.",
+  "calendar_admin_error_no_dates": "نیم‌سال دست‌کم یک تاریخ لازم دارد.",
+  "calendar_admin_error_many_dates": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} تاریخ."
+      }
+    }
+  ],
+  "calendar_admin_error_many_rules": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "حداکثر {maxText} قانون."
+      }
+    }
+  ],
+  "calendar_admin_error_no_current": "نیم‌سال جاری‌ای نیست که از آن رونوشت ساخته شود.",
+  "calendar_admin_error_remove_current": "نیم‌سال جاری را نمی‌شود حذف کرد؛ اول نیم‌سال دیگری را جاری کنید."
 }

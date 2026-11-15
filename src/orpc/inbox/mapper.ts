@@ -88,7 +88,7 @@ export function toInboxMessage(found: Found): InboxMessage {
   };
 }
 
-/** Only the state and the answer: the message and the contact details stay out (small-cms-tools.md, rule 2). */
+/** Only the state and the answer: the message and the contact details stay out (docs/frontend/inbox.md → The Rules). */
 export function toTrackedMessage(found: Found): TrackedMessage {
   const { code: _code, ...rest } = handling(found.record);
   return { kind: found.kind, ...rest, answer: found.record.answer };

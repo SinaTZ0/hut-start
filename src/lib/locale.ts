@@ -132,3 +132,16 @@ export function formatRelativeDays(days: number): string {
   }
   return format.format(days, "day");
 }
+
+const listFormats = new Map<string, Intl.ListFormat>();
+
+/** Items joined for the current locale: «۱۴۰۳ و ۱۴۰۴», «الف، ب و ج»; "1403 and 1404". */
+export function formatList(items: string[]): string {
+  const locale = getLocale();
+  let format = listFormats.get(locale);
+  if (!format) {
+    format = new Intl.ListFormat(locale, { type: "conjunction" });
+    listFormats.set(locale, format);
+  }
+  return format.format(items);
+}

@@ -62,7 +62,7 @@ const ALL_UNITS = "all";
 
 /**
  * What visitors sent through `/feedback` and `/consultation`, a kind to a tab, open ones first. Each opens on its own page
- * to be answered or closed (docs/future-plan/small-cms-tools.md → Part 1).
+ * to be answered or closed (docs/frontend/inbox.md).
  */
 function InboxPage() {
   const search = Route.useSearch();

@@ -17,6 +17,15 @@ import {
 import { createCaptchaChallengeProcedure } from "#/orpc/captcha/procedure";
 import { submitConsultationProcedure } from "#/orpc/consultation/procedure";
 import {
+  createSemesterProcedure,
+  getCurrentSemesterProcedure,
+  getSemesterProcedure,
+  listSemestersProcedure,
+  makeSemesterCurrentProcedure,
+  removeSemesterProcedure,
+  saveSemesterProcedure,
+} from "#/orpc/calendar/procedure";
+import {
   createDirectoryUnitProcedure,
   getDirectoryUnitProcedure,
   getPhonebookProcedure,
@@ -103,6 +112,15 @@ export const router = implementer.router({
     delete: deleteArticleDraftProcedure,
     uploadPhoto: uploadArticlePhotoProcedure,
     uploadFile: uploadArticleFileProcedure,
+  },
+  calendar: {
+    current: getCurrentSemesterProcedure,
+    semesters: listSemestersProcedure,
+    semester: getSemesterProcedure,
+    createSemester: createSemesterProcedure,
+    saveSemester: saveSemesterProcedure,
+    makeCurrent: makeSemesterCurrentProcedure,
+    removeSemester: removeSemesterProcedure,
   },
   captcha: {
     createChallenge: createCaptchaChallengeProcedure,

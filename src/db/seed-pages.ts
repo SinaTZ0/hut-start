@@ -1,20 +1,33 @@
 import { storedPage } from "#/content/pages";
 import { db } from "#/db/client.server";
+import { calendarSemester } from "#/db/pages/calendar";
 import { directory } from "#/db/pages/directory";
 import { library as forms } from "#/db/pages/library";
 import { officeFiles } from "#/db/pages/office-files";
-import { directoryEntry, directoryUnit, libraryDocument, libraryGroup, librarySection } from "#/db/schema";
+import {
+  directoryEntry,
+  directoryUnit,
+  libraryDocument,
+  libraryGroup,
+  librarySection,
+  semester,
+  semesterDate,
+  semesterRule,
+} from "#/db/schema";
 import { normalizePersianText } from "#/lib/persian-text";
+import { jalaliToIso } from "#/lib/university/semester";
 
 /*===== Seed Pages =====*/
 // Loads the old site's content that isn't a page of its own (`src/db/pages/`): the forms library, with the files the
-// offices' pages show, and the phone book. The pages themselves are in the content store (`src/content/`).
+// offices' pages show, the phone book and the academic calendar. The pages themselves are in the content store
+// (`src/content/`).
 // `pnpm db:seed:pages`, or in production `deploy/deploy.sh seed pages`.
 //
 // A part that already has rows is skipped, so an editor's changes are never overwritten; the library only adds what's
 // missing (a section added to the seed since). `--replace` deletes a part first and loads it again; name parts after it
 // to limit the run: `-- --replace library`. Once loaded, the phone book is the admin's (`/admin/phonebook`,
-// docs/frontend/phonebook.md): `--replace phonebook` deletes their edits.
+// docs/frontend/phonebook.md): `--replace phonebook` deletes their edits. So are the semesters (`/admin/calendar`,
+// docs/frontend/calendar.md): `--replace calendar` deletes every semester the admin added or changed.
 
 // The forms page's sections, then the offices' files, in the order the old subsites had them.
 const library = [...forms, ...officeFiles];
@@ -41,6 +54,50 @@ async function seedPhonebook(): Promise<string> {
     }
   });
   return `${directory.reduce((sum, unit) => sum + unit.entries.length, 0)} lines`;
+}
+
+/*===== Calendar =====*/
+async function seedCalendar(): Promise<string> {
+  const seed = calendarSemester;
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(semester)
+      .values({
+        name: seed.name,
+        code: seed.code,
+        entryYears: seed.entryYears,
+        sourceHref: seed.sourceHref,
+        current: true,
+      })
+      .returning({ id: semester.id });
+    if (!row) throw new Error(`Inserting the semester ${seed.code} returned no row`);
+
+    const rules = await tx
+      .insert(semesterRule)
+      .values(seed.rules.map((rule, position) => ({ semesterId: row.id, text: rule.text, position })))
+      .returning({ id: semesterRule.id, position: semesterRule.position });
+    const ruleId = (key: string | undefined) => {
+      if (!key) return null;
+      const position = seed.rules.findIndex((rule) => rule.key === key);
+      return rules.find((rule) => rule.position === position)?.id ?? null;
+    };
+
+    await tx.insert(semesterDate).values(
+      seed.dates.map((date, position) => ({
+        semesterId: row.id,
+        key: date.key,
+        label: date.label,
+        kind: date.kind,
+        entryYears: date.entryYears ?? [],
+        ruleId: ruleId(date.rule),
+        start: jalaliToIso(date.start),
+        end: date.end ? jalaliToIso(date.end) : null,
+        milestone: date.milestone ?? false,
+        position,
+      })),
+    );
+  });
+  return `term ${seed.code}, ${seed.dates.length} dates and ${seed.rules.length} rules`;
 }
 
 /*===== Library =====*/
@@ -108,6 +165,12 @@ const PARTS: Record<string, Part> = {
     // Entries go with their unit (cascade).
     clear: async () => void (await db.delete(directoryUnit)),
     seed: seedPhonebook,
+  },
+  calendar: {
+    has: async () => (await db.select({ id: semester.id }).from(semester).limit(1)).length > 0,
+    // Dates and rules go with their semester (cascade).
+    clear: async () => void (await db.delete(semester)),
+    seed: seedCalendar,
   },
 };
 

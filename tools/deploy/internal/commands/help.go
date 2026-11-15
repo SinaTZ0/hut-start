@@ -53,9 +53,9 @@ With no command, a menu with the stack's status under it.
   admin [<email>]               give an account the admin role
   seed [all]                    all loads pages and archive, in this order; without a part, on a terminal, it
                                 asks which
-  seed pages [--replace] [library|phonebook...]
-                                the forms (with the offices' files) and the phone book where missing;
-                                --replace loads them again (editors' changes are lost)
+  seed pages [--replace] [library|phonebook|calendar...]
+                                the forms (with the offices' files), the phone book and the calendar
+                                where missing; --replace loads them again (editors' changes are lost)
   seed archive [--listings-only] [--pages <n>] [--articles <n>]
                                 the news archive from the old site's listings, then every article page not
                                 read yet (an hour or more the first time; safe to stop and rerun)

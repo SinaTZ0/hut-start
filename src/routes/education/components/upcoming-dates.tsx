@@ -1,7 +1,8 @@
 import { type ReactNode, useMemo } from "react";
 
 import { formatDate, formatDateParts, formatDateRange } from "#/lib/locale";
-import { fromJalali, SEMESTER, semesterState, todayInTehran } from "#/lib/university/semester";
+import { fromJalali, semesterState, todayInTehran } from "#/lib/university/semester";
+import type { CurrentSemester } from "#/orpc/calendar/contract";
 
 /*===== Constants =====*/
 
@@ -9,19 +10,23 @@ const DATE_COUNT = 3;
 
 /*===== Upcoming Dates =====*/
 
-/** The semester's next milestones, under way or ahead, as calendar leaves with their dates, under `title`. */
-export function UpcomingDates({ title }: { title: ReactNode }) {
+/**
+ * The semester's next milestones, under way or ahead, as calendar leaves with their dates, under `title`. Nothing once
+ * they've all passed, or before a calendar is loaded.
+ */
+export function UpcomingDates({ semester, title }: { semester: CurrentSemester | null; title: ReactNode }) {
   // Today in Tehran, once per page view, as on the home page.
   const events = useMemo(() => {
-    const state = semesterState({ events: SEMESTER.events, today: todayInTehran() });
+    if (!semester) return [];
+    const state = semesterState({ events: semester.events, today: todayInTehran() });
     return state.events.filter((event) => event.milestone && event.status !== "past").slice(0, DATE_COUNT);
-  }, []);
+  }, [semester]);
 
   if (events.length === 0) return null;
 
   return (
     <aside aria-labelledby="upcoming-dates-title" className="rounded-md border bg-card p-5 sm:p-6">
-      <p className="text-caption text-muted-foreground">{SEMESTER.name()}</p>
+      <p className="text-caption text-muted-foreground">{semester?.name}</p>
       <h3 id="upcoming-dates-title" className="text-h4">
         {title}
       </h3>
@@ -40,8 +45,8 @@ export function UpcomingDates({ title }: { title: ReactNode }) {
               </span>
               <span className="min-w-0">
                 <span className="block text-body-sm font-bold text-heading">
-                  {event.label()}
-                  {event.cohort && <span className="font-normal text-muted-foreground"> · {event.cohort()}</span>}
+                  {event.label}
+                  {event.cohort && <span className="font-normal text-muted-foreground"> · {event.cohort}</span>}
                 </span>
                 <span className="block text-caption text-muted-foreground">
                   {event.end
