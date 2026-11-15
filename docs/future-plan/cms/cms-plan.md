@@ -129,6 +129,7 @@ a live preview, one Docker box per chat holding the page project and the agent, 
 through its TypeScript SDK, a gateway that adds the model key on the way out so it never enters a box, a commit per
 turn, and a `look` skill that screenshots the page. Its `docs/plan.md` marks what was a shortcut for a local prototype
 (**prototype only**: no auth, SQLite, internet in the boxes) and its `docs/progress.md` what was tried and measured.
+The internet in the boxes stays here, without private addresses (Sandbox).
 
 Start the studio from it. Where it and this plan differ, follow the prototype: it previews with the box's Vite dev
 server, and its agent is the DeepSeek Harness. Checking the server's access and DeepSeek's work on this repo (Build
@@ -201,7 +202,8 @@ copy is simpler and always current.
 ### What the Agent Can Do
 
 - Read, write and edit files and use the shell in the clone
-- `read_page(url)`: read a reference page. Its content is untrusted and private addresses are blocked
+- `read_page(url)`: read a reference page. Its content is untrusted and private addresses are blocked. For now it's
+  dsh's own web fetch, inside the box's firewall (Sandbox)
 - `generate_image(prompt)`: GPT images, saved to `public/images` on the branch so they get reviewed in the PR
 
 Agent rules, added to its context (a first list; the real instructions come later, see Build Order):
@@ -232,9 +234,11 @@ PR review protects production, not the clone. The preview runs AI code before an
 shell and reads outside web pages. So each container gets:
 
 - **No access to production:** no Docker socket, `.env` or production volumes, and not on the production Docker network
-- **Limited internet:** the internet but no private address, except the gateway's model port and the box's own
-  database (the prototype's firewall, built). An allow list (only the AI APIs and the npm mirror) would block the
-  reference sites the agent reads
+- **Limited internet** (the user, 2026-11-15): the internet, but no private address (the host, the live site, the
+  local network, the other boxes), except the gateway's model port and the box's own database. It's the prototype's
+  firewall, built in the supervisor. **Why:** the agent reads reference sites (the first test read enai.hut.ac.ir),
+  which an allow list of only the AI APIs and the npm mirror would block. The model key stays in the gateway, so a box
+  has no secret worth sending out
 - **Limited privileges:** non-root, `cap_drop: ALL`, `no-new-privileges`
 - **Resource caps:** CPU, memory, processes and disk, so a build can't slow the live site. For example 4 cores and 6 GB
 - **Its own database and bucket,** with public content only (The Chat's Data)
@@ -306,8 +310,7 @@ is done.
 
 ## Open Questions
 
-1. Can the server reach DeepSeek, OpenAI and GitHub? OpenAI doesn't list Iran as a supported country and the server is
-   already behind upstream filtering, so expect a proxy or gateway.
+1. Can the server reach DeepSeek, OpenAI and GitHub? **Answered: yes** (the user, 2026-11-15; Build Order 5.1).
 2. Is DeepSeek's code good enough on this repo? One task says yes (Test Run); more kinds of request to try once the
    studio runs.
 3. Home page placement: what decides which articles appear there after the crawler goes? Until the cutover, written
@@ -327,7 +330,7 @@ is done.
 | ------------------------------------------- | --------------------------------------------------------------------- |
 | Agent PRs too poor to review cheaply        | Test first; our docs and lint rules help                              |
 | Clone escapes or reaches production         | Sandbox settings; supervisor as the only Docker user                  |
-| Malicious instructions on a reference page  | No secrets in the clone, limited internet, PR review                  |
+| Malicious instructions on a reference page  | No secrets in the box, no private addresses, PR review                |
 | Agent library API changes                   | Pin the version; keep it behind our own small interface               |
 | Admin frustrated by waits                   | Keep the last preview visible; show steps; state review time up front |
 | Agent content write over a newer admin edit | A document changed on the site since the chat started is shown first  |
