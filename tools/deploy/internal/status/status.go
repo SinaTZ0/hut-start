@@ -416,8 +416,26 @@ func Schedule(p *project.Project) *Line {
 // Disk is the fullest of the disks the server's data is on (the checkout, the backups, Docker's): yellow from 80%
 // used, red from 90%, where a build or a database dump can fail halfway.
 func Disk(p *project.Project) *Line {
+	return disk(p, map[syscall.Fsid]bool{})
+}
+
+// DiskOutsideDocker is Disk for the checkout's and the backups' disks when they aren't Docker's, nil when they all
+// are: the error viewer watches Docker's disk, the one its volume is on, and mails about it itself.
+func DiskOutsideDocker(p *project.Project) *Line {
+	var fs syscall.Statfs_t
+	if syscall.Statfs(DockerDir, &fs) != nil {
+		return Disk(p)
+	}
+	line := disk(p, map[syscall.Fsid]bool{fs.Fsid: true})
+	if line.Color == Dim {
+		return nil
+	}
+	return line
+}
+
+// disk is the Disk line, leaving out the disks already in seen.
+func disk(p *project.Project, seen map[syscall.Fsid]bool) *Line {
 	var worst *diskUse
-	seen := map[syscall.Fsid]bool{}
 	for _, path := range []string{p.Root, backup.Dir(p), DockerDir} {
 		var fs syscall.Statfs_t
 		if syscall.Statfs(path, &fs) != nil || fs.Blocks == 0 || seen[fs.Fsid] {
@@ -467,6 +485,21 @@ type diskUse struct {
 	path    string
 	percent int
 	free    int64
+}
+
+// Watcher is the error viewer's container, which watches the site and mails about it: red when it's down, since then
+// nothing does.
+func Watcher(s *stack.Stack) *Line {
+	switch state := s.State("error-viewer"); state {
+	case "healthy":
+		return &Line{Green, "Watcher", "the error viewer is up"}
+	case "starting":
+		return &Line{Yellow, "Watcher", "the error viewer is starting"}
+	case "missing":
+		return &Line{Red, "Watcher", "the error viewer isn't running, so nothing watches the site"}
+	default:
+		return &Line{Red, "Watcher", "the error viewer is " + state + ", so nothing watches the site"}
+	}
 }
 
 // Alerts says where alerts are mailed: yellow while they're off, since then nobody hears of a failure.

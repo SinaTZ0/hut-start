@@ -45,7 +45,7 @@ func testWeb(t *testing.T) *web {
 	}
 	t.Cleanup(func() { _ = st.close() })
 	base, _ := url.Parse("http://localhost:8000")
-	wb, err := newWeb(st, config{AdminPassword: "password", SessionSecret: strings.Repeat("s", 32), BaseURL: base}, log)
+	wb, err := newWeb(st, config{AdminPassword: "password", SessionSecret: strings.Repeat("s", 32), BaseURL: base}, nil, log)
 	if err != nil {
 		t.Fatal(err)
 	}

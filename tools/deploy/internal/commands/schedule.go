@@ -122,10 +122,10 @@ func (t *Tool) scheduleOff(crontab string) error {
 // checkState holds the problems the last check found, so the hourly check only speaks when they change.
 func (t *Tool) checkState() string { return runlog.Dir(t.P.Root) + "/check.state" }
 
-// Check is the hourly job: it looks for trouble nobody is watching for (the app down, no recent backup or off-site
-// copy, a disk nearly full, your own certificate about to expire) and mails it to the alert addresses when it differs
-// from what the last check found, and an all-clear once it's gone. `--test` sends a test mail. It exits 1 while
-// there's a problem.
+// Check is the hourly job: it looks for what the error viewer, which watches the site, can't see (the viewer itself
+// down, no recent backup or off-site copy, a disk of the checkout's or the backups' nearly full, your own certificate
+// about to expire) and mails it to the alert addresses when it differs from what the last check found, and an
+// all-clear once it's gone. `--test` sends a test mail. It exits 1 while there's a problem.
 func (t *Tool) Check(args []string) error {
 	if err := t.requireSetUp(); err != nil {
 		return err
@@ -144,19 +144,21 @@ func (t *Tool) Check(args []string) error {
 	}
 
 	/*------ Look ------*/
-	// Red only for the lines that are also yellow in passing (the app starting, a disk filling slowly).
+	// Red only for the lines that are also yellow in passing (the viewer starting, a disk filling slowly). The app and
+	// Docker's disk are the viewer's to watch: it mails about them within minutes (tools/error-viewer/README.md →
+	// Watching).
 	var problems []string
 	for _, c := range []struct {
 		line    *status.Line
 		redOnly bool
 	}{
-		{status.App(t.P, t.S), true},
+		{status.Watcher(t.S), true},
 		{status.Backup(t.P), false},
 		{status.Offsite(t.P), false},
-		{status.Disk(t.P), true},
+		{status.DiskOutsideDocker(t.P), true},
 		{status.SSL(t.P), false},
 	} {
-		// A line that doesn't apply to this server (off-site backups that are off).
+		// A line that doesn't apply to this server (off-site backups that are off, no disk apart from Docker's).
 		if c.line == nil {
 			continue
 		}

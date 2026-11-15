@@ -29,9 +29,6 @@ type store struct {
 	// Asks the retention loop to run now. The writer sends on it after every pruneAfterBytes it stores, so a flood
 	// can't outgrow the size cap between two hourly runs.
 	pruneNow chan struct{}
-	// Called by the writer for the first event of a kind of error that is new or back after notifyQuiet. Nil without
-	// notifications; set before the first enqueue (setAnnouncer).
-	announce func(eventRow)
 }
 
 const (
@@ -39,8 +36,6 @@ const (
 	maxBatchSize = 100
 	// How much the writer stores between two size checks.
 	pruneAfterBytes = 32 << 20
-	// A kind of error is announced again once it has been silent this long.
-	notifyQuiet = 6 * time.Hour
 )
 
 var errNotFound = errors.New("event not found")
@@ -114,6 +109,28 @@ func migrate(db *sql.DB) error {
 			return err
 		}
 	}
+	if version < 5 {
+		// The watcher's problems (watch.go): one row from when a check finds one until it's over.
+		_, err := db.Exec(`
+			create table if not exists alerts (
+				id             integer primary key,
+				check_name     text not null,
+				severity       text not null,
+				text           text not null,
+				started_at     integer not null,
+				ended_at       integer,
+				mailed_at      integer,
+				over_mailed_at integer,
+				mail_error     text
+			);
+			create index if not exists alerts_open on alerts (check_name) where ended_at is null;
+			create index if not exists alerts_ended on alerts (ended_at);
+			pragma user_version = 5;
+		`)
+		if err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -166,11 +183,6 @@ func (s *store) enqueue(row eventRow) bool {
 	}
 }
 
-// setAnnouncer makes the writer call fn for events worth a notification. Call it before the server starts.
-func (s *store) setAnnouncer(fn func(eventRow)) {
-	s.announce = fn
-}
-
 // runWriter inserts queued rows until the queue is closed, taking whatever has piled up (up to maxBatchSize) into one
 // transaction.
 func (s *store) runWriter() {
@@ -191,11 +203,7 @@ func (s *store) runWriter() {
 				break collect
 			}
 		}
-		announce := s.worthAnnouncing(batch)
 		s.insertAll(batch)
-		for _, row := range announce {
-			s.announce(row)
-		}
 
 		/*------ Size Check ------*/
 		for _, row := range batch {
@@ -235,32 +243,6 @@ func (s *store) insertAll(batch []eventRow) {
 	if lost > 0 {
 		s.log.Error("could not store events", "err", err, "lost", lost, "count", len(batch))
 	}
-}
-
-// worthAnnouncing picks, before the batch is stored, the errors whose kind (group) has no event in the last
-// notifyQuiet: at most one per group.
-func (s *store) worthAnnouncing(batch []eventRow) []eventRow {
-	if s.announce == nil {
-		return nil
-	}
-	var rows []eventRow
-	seen := map[string]bool{}
-	for _, row := range batch {
-		if row.GroupKey == "" || seen[row.GroupKey] || (row.Level != "error" && row.Level != "fatal") {
-			continue
-		}
-		seen[row.GroupKey] = true
-		var last sql.NullInt64
-		err := s.db.QueryRow("select max(received_at) from events where group_key = ?", row.GroupKey).Scan(&last)
-		if err != nil {
-			s.log.Warn("could not look up an event's group", "err", err)
-			continue
-		}
-		if !last.Valid || last.Int64 < row.ReceivedAt-notifyQuiet.Milliseconds() {
-			rows = append(rows, row)
-		}
-	}
-	return rows
 }
 
 // insert stores rows in one transaction. An ID that is already stored is skipped: SDKs retry a send they believe failed.
@@ -673,8 +655,8 @@ type retention struct {
 }
 
 // prune deletes events older than MaxAge and all but the newest MaxEvents, then the oldest ones until the database
-// is under MaxBytes, and returns the freed pages to the file system. Count and age alone don't bound the disk: events
-// differ a thousandfold in size.
+// is under MaxBytes, and the watcher's alerts over for alertKeep, and returns the freed pages to the file system.
+// Count and age alone don't bound the disk: events differ a thousandfold in size.
 func (s *store) prune(ctx context.Context, keep retention, now time.Time) (int64, error) {
 	old, err := s.db.ExecContext(ctx, "delete from events where received_at < ?", now.Add(-keep.MaxAge).UnixMilli())
 	if err != nil {
@@ -717,6 +699,9 @@ func (s *store) prune(ctx context.Context, keep retention, now time.Time) (int64
 		deleted += oldestCount
 	}
 
+	if _, err := s.db.ExecContext(ctx, "delete from alerts where ended_at < ?", now.Add(-alertKeep).UnixMilli()); err != nil {
+		return deleted, err
+	}
 	if _, err := s.db.ExecContext(ctx, "pragma incremental_vacuum"); err != nil {
 		return deleted, err
 	}

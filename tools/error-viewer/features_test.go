@@ -2,8 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
+	"mime"
 	"mime/quotedprintable"
 	"net/http"
 	"net/http/httptest"
@@ -12,6 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -228,48 +231,118 @@ func TestSymbolicatorMapsBrowserFrames(t *testing.T) {
 	}
 }
 
-/*===== Notifications =====*/
+/*===== Watching =====*/
 
-// A kind of error is announced when it first shows up, not for every event of it.
-func TestNotifierAnnouncesANewKindOfErrorOnce(t *testing.T) {
+// newTestWatcher is a watcher on a temporary database that mails the fake server. Its disk limits can't be reached, so
+// only the checks a test sets up find anything.
+func newTestWatcher(t *testing.T, st *store, smtpServer *fakeSMTP, configure func(*watchConfig)) *watcher {
+	t.Helper()
+	base, _ := url.Parse("http://localhost:8000")
+	cfg := config{
+		DataDir:       t.TempDir(),
+		AllowedOrigin: "https://site.example",
+		BaseURL:       base,
+		Mail:          smtpServer.config(),
+		Watch:         watchConfig{Errors: 10, Slow: 20, DiskWarn: 100, DiskSevere: 100, SummaryHour: 8},
+	}
+	configure(&cfg.Watch)
+	return newWatcher(st, cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
+
+func subjects(t *testing.T, mails []string) []string {
+	t.Helper()
+	var out []string
+	for _, raw := range mails {
+		m, err := mail.ReadMessage(strings.NewReader(raw))
+		if err != nil {
+			t.Fatal(err)
+		}
+		subject, _ := new(mime.WordDecoder).DecodeHeader(m.Header.Get("Subject"))
+		out = append(out, subject)
+	}
+	return out
+}
+
+// A site that stops answering is mailed once, after three minutes, and once more when it's back, even across a
+// restart of the viewer in between.
+func TestWatcherMailsADownSiteOnceAndWhenItIsOver(t *testing.T) {
+	var status atomic.Int32
+	status.Store(http.StatusServiceUnavailable)
+	app := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(int(status.Load()))
+	}))
+	t.Cleanup(app.Close)
+	healthURL, _ := url.Parse(app.URL + "/healthz")
 	smtpServer := newFakeSMTP(t)
-	server, st := newTestServer(t, func(cfg *config) { cfg.Mail = smtpServer.config() })
-	send := func(id, message, level string) {
-		envelope := "{}\n{\"type\":\"event\"}\n" + `{"event_id":"` + id + `","environment":"production","level":"` + level +
-			`","exception":{"values":[{"type":"Error","value":"` + message + `"}]}}` + "\n"
-		postEnvelope(t, server, "/api/1/envelope/?sentry_key="+testKey, envelope)
-	}
-	send("1ec79c33ec9942ab8353589fcb2e04dc", "note 1 not found", "error")
-	waitForEvents(t, st, 1)
-	send("2ec79c33ec9942ab8353589fcb2e04dc", "note 2 not found", "error")
-	send("3ec79c33ec9942ab8353589fcb2e04dc", "storage is down", "error")
-	send("4ec79c33ec9942ab8353589fcb2e04dc", "slow thing", "warning")
-	waitForEvents(t, st, 4)
+	st := testStore(t)
+	watch := func(w *watchConfig) { w.HealthURL = healthURL }
+	ctx := context.Background()
+	now := time.Now()
 
-	deadline := time.Now().Add(2 * time.Second)
-	for len(smtpServer.received()) < 2 && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
+	w := newTestWatcher(t, st, smtpServer, watch)
+	for minute := 1; minute <= 4; minute++ {
+		w.tick(ctx, now.Add(time.Duration(minute)*time.Minute), minute)
 	}
-	time.Sleep(50 * time.Millisecond) // a third mail, if one were wrongly on its way
-	mails := smtpServer.received()
-	if len(mails) != 2 {
-		t.Fatalf("%d mails, want 2 (one per new kind of error): %q", len(mails), mails)
+	got := subjects(t, smtpServer.received())
+	if len(got) != 1 || !strings.HasPrefix(got[0], "[site.example] Site: down for 3 minutes") {
+		t.Fatalf("mails while down = %q, want one", got)
 	}
-	first, err := mail.ReadMessage(strings.NewReader(mails[0]))
-	if err != nil {
+
+	// A restart: the first failure after it changes nothing, and the site answering ends the alert.
+	w = newTestWatcher(t, st, smtpServer, watch)
+	w.tick(ctx, now.Add(5*time.Minute), 1)
+	status.Store(http.StatusOK)
+	w.tick(ctx, now.Add(6*time.Minute), 2)
+	got = subjects(t, smtpServer.received())
+	if len(got) != 2 || got[1] != "[site.example] Site is back to normal" {
+		t.Fatalf("mails = %q, want the alert and its end", got)
+	}
+	if open, _ := st.openAlert(ctx, "site"); open != nil {
+		t.Errorf("the alert is still open: %+v", open)
+	}
+}
+
+// Too many server errors is worth knowing, not a mail of its own: it waits for the daily summary, which goes to the
+// first address only and lists the new kind of error.
+func TestWatcherKeepsWarningsForTheDailySummary(t *testing.T) {
+	smtpServer := newFakeSMTP(t)
+	st := testStore(t)
+	ctx := context.Background()
+	now := time.Now()
+	var rows []eventRow
+	for i := range 11 {
+		rows = append(rows, eventRow{ID: fmt.Sprintf("%032x", i+1), ReceivedAt: now.Add(-time.Minute).UnixMilli(),
+			Kind: "error", Level: "error", Platform: "node", Title: "Error: storage is down", GroupKey: "storage",
+			Payload: compressPayload([]byte("{}"))})
+	}
+	if err := st.insert(rows); err != nil {
 		t.Fatal(err)
 	}
-	body, _ := io.ReadAll(quotedprintable.NewReader(first.Body))
-	if subject := first.Header.Get("Subject"); subject != "[production] New error: Error: note 1 not found" {
-		t.Errorf("first subject = %q", subject)
+
+	w := newTestWatcher(t, st, smtpServer, func(*watchConfig) {})
+	w.tick(ctx, now, 0)
+	if mails := smtpServer.received(); len(mails) != 0 {
+		t.Fatalf("a warning was mailed at once: %q", subjects(t, mails))
 	}
-	if to := first.Header.Get("To"); to != "admin@example.com, dev@example.com" {
-		t.Errorf("first To = %q", to)
+	if open, _ := st.openAlert(ctx, "errors"); open == nil || open.Severity != warning {
+		t.Fatalf("errors alert = %+v, want an open warning", open)
 	}
-	if !strings.Contains(string(body), "http://localhost:8000/events/1ec79c33ec9942ab8353589fcb2e04dc") {
-		t.Errorf("first body = %q", body)
+
+	_ = st.setMetaValue(ctx, "summary_sent_at", now.Add(-48*time.Hour).UnixMilli())
+	w.summaryIfDue(ctx, now)
+	mails := smtpServer.received()
+	if len(mails) != 1 {
+		t.Fatalf("%d summaries, want 1", len(mails))
 	}
-	if !strings.Contains(mails[1], "storage is down") {
-		t.Errorf("second mail = %q", mails[1])
+	m, _ := mail.ReadMessage(strings.NewReader(mails[0]))
+	body, _ := io.ReadAll(quotedprintable.NewReader(m.Body))
+	if to := m.Header.Get("To"); to != "admin@example.com" {
+		t.Errorf("summary To = %q, want the first address", to)
+	}
+	for _, want := range []string{"Server errors: 11 in 10 minutes", "Error: storage is down (11 times)",
+		"http://localhost:8000/events/" + rows[0].ID} {
+		if !strings.Contains(string(body), want) {
+			t.Errorf("summary lacks %q:\n%s", want, body)
+		}
 	}
 }

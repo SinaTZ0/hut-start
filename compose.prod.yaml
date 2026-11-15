@@ -188,8 +188,17 @@ services:
       # Where the viewer reads the app's client source maps, to show browser stacks as source. Inside the stack only:
       # Caddy refuses `*.map` to the outside (`deploy/Caddyfile`).
       SOURCEMAP_ORIGIN: http://app:3000
-      # Optional: the mail account that announces each new kind of error (tools/error-viewer/README.md →
-      # Notifications), set with `deploy/deploy.sh mail`. An empty host sends nothing.
+      # The watcher (tools/error-viewer/README.md → Watching): what it asks each minute, and its limits, set with
+      # `deploy/deploy.sh mail` → Change the limits. Summaries and mail times are in Tehran's time.
+      WATCH_HEALTH_URL: http://app:3000/healthz
+      WATCH_STORAGE_URL: http://seaweedfs:8333/healthz
+      WATCH_ERRORS: ${ALERT_LIMIT_ERRORS:-10}
+      WATCH_SLOW: ${ALERT_LIMIT_SLOW:-20}
+      WATCH_DISK_WARN: ${ALERT_DISK_WARN:-85}
+      WATCH_DISK_SEVERE: ${ALERT_DISK_SEVERE:-95}
+      WATCH_TIME_ZONE: Asia/Tehran
+      # Optional: the mail account the watcher's alerts and daily summary go from, set with `deploy/deploy.sh mail`.
+      # An empty host sends nothing.
       SMTP_HOST: ${ALERT_SMTP_HOST:-}
       SMTP_PORT: ${ALERT_SMTP_PORT:-}
       SMTP_SECURITY: ${ALERT_SMTP_SECURITY:-}

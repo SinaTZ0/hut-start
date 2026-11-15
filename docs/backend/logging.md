@@ -17,8 +17,9 @@ log.error({ err }) ──▶ log line + error viewer event      browser error �
   JSON object per line to stdout for Docker to collect. Development prints one line per log through `pino-pretty`.
 - **Errors go to the error viewer.** `tools/error-viewer` is a small Go service of this repo that speaks Sentry's
   protocol, so the app uses the official Sentry SDKs (`@sentry/node`, `@sentry/browser`) pointed at it. It stores each
-  event with its stack and context in SQLite and lists them for searching. It doesn't group, alert or email. Development
-  runs it with `pnpm errors` (`go run`), production from `compose.prod.yaml`.
+  event with its stack and context in SQLite and lists them for searching, alike events grouped. In production it
+  also watches the site and mails what's wrong (`docs/deployment.md` → Watching the Site). Development runs it with
+  `pnpm errors` (`go run`), production from `compose.prod.yaml`.
 - **One trace per request.** `src/lib/trace.server.ts` keeps the request's timings in `AsyncLocalStorage`, so a query
   deep inside a service lands in the right request without anything being passed down. Slow requests are reported to
   the error viewer with the trace's timeline.

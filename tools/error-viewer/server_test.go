@@ -39,11 +39,7 @@ func newTestServer(t *testing.T, configure ...func(*config)) (*httptest.Server, 
 	for _, fn := range configure {
 		fn(&cfg)
 	}
-	if cfg.Mail != nil {
-		notify := newNotifier(context.Background(), cfg, log)
-		st.setAnnouncer(notify.offer)
-	}
-	handler, err := newHandler(st, cfg, log)
+	handler, err := newHandler(st, cfg, newWatcher(st, cfg, log), log)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,6 +192,10 @@ func TestDashboardPagesRender(t *testing.T) {
 	server, st := newTestServer(t)
 	postEnvelope(t, server, "/api/1/envelope/?sentry_key="+testKey, sampleEnvelope)
 	waitForEvents(t, st, 1)
+	alert := alertRow{Check: "site", Severity: severe, Text: "down for 3 minutes", StartedAt: time.Now().UnixMilli()}
+	if _, err := st.startAlert(context.Background(), alert); err != nil {
+		t.Fatal(err)
+	}
 
 	jar, _ := cookiejar.New(nil)
 	client := &http.Client{Jar: jar}
@@ -210,6 +210,7 @@ func TestDashboardPagesRender(t *testing.T) {
 		"/?q=4f1c2b9e-0000-4000-8000-000000000000&auto=1": "boom",
 		"/events/9ec79c33ec9942ab8353589fcb2e04dc":        "4f1c2b9e-0000-4000-8000-000000000000",
 		"/rows?after=0-": "boom",
+		"/watch":         "down for 3 minutes",
 	}
 	for path, want := range pages {
 		res, err := client.Get(server.URL + path)

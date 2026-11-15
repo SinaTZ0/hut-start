@@ -143,6 +143,11 @@ pre,
   font-weight: 600;
   color: var(--foreground);
 }
+.topbar-start {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
 
 main {
   max-width: 1280px;

@@ -15,7 +15,10 @@
   <body>
     {{/*===== Header =====*/}}
     <header class="topbar">
-      <a class="brand" href="/">Error viewer</a>
+      <div class="topbar-start">
+        <a class="brand" href="/">Error viewer</a>
+        {{if .SignedIn}}<a href="/watch">Watch</a>{{end}}
+      </div>
       {{if .SignedIn}}
         <form method="post" action="/logout">
           <button type="submit" class="ghost">Sign out</button>

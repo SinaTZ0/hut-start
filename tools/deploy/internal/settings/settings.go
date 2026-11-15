@@ -72,6 +72,11 @@ var Registry = []Setting{
 	{"ALERT_SMTP_PASSWORD", "optional", Stack},
 	{"ALERT_EMAIL_FROM", "optional", Stack},
 	{"ALERT_EMAIL_TO", "optional", Stack},
+	// The error viewer's watch limits, set by the same action (commands/mail.go → alertLimits); Compose has defaults.
+	{"ALERT_LIMIT_ERRORS", "int", Stack},
+	{"ALERT_LIMIT_SLOW", "int", Stack},
+	{"ALERT_DISK_WARN", "int", Stack},
+	{"ALERT_DISK_SEVERE", "int", Stack},
 	{"SENTRY_DSN", "derived", Stack},
 	{"GOPROXY", "optional", Stack},
 	{"NPM_REGISTRY", "registry", Stack},

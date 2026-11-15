@@ -1,0 +1,95 @@
+{{define "content"}}
+  {{/*===== Now =====*/}}
+  <section class="card">
+    <h1>Watch</h1>
+    <p class="muted">
+      What the viewer checks, and what it found. Severe problems are mailed at once and again when they're over; the
+      rest waits for the daily summary.
+    </p>
+    <div class="table-wrap">
+      <table class="events">
+        <thead>
+          <tr><th>Check</th><th>State</th><th>Last seen</th><th class="time">Checked</th></tr>
+        </thead>
+        <tbody>
+          {{range .Checks}}
+            <tr>
+              <td>{{.Label}}</td>
+              <td>
+                {{if eq .Severity "severe"}}<span class="badge error">severe</span>
+                {{else if eq .Severity "warning"}}<span class="badge warning">warning</span>
+                {{else if .Pending}}<span class="badge">unsure</span>
+                {{else if .CheckedAt}}<span class="badge">ok</span>
+                {{else}}<span class="badge">not checked yet</span>{{end}}
+              </td>
+              <td>{{.Detail}}</td>
+              <td class="time">
+                {{if .CheckedAt}}<time datetime="{{iso .CheckedAt}}" title="{{exact .CheckedAt}}" data-ago>{{ago .CheckedAt}}</time>{{end}}
+              </td>
+            </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  {{/*===== Settings =====*/}}
+  <section class="card">
+    <h2>Limits and mail</h2>
+    <ul>
+      <li>
+        The site and the image store are asked each minute, and count as down after {{.DownAfter}} failures in a row
+        (severe).
+      </li>
+      <li>
+        Every 5 minutes: more than {{.Watch.Errors}} server errors or {{.Watch.Slow}} slow requests in
+        {{.Window}} minutes is worth knowing; the disk {{.Watch.DiskWarn}}% full is worth knowing, {{.Watch.DiskSevere}}%
+        is severe.
+      </li>
+      {{if .Mail}}
+        <li>Severe problems are mailed to {{.MailTo}}.</li>
+        <li>
+          The daily summary goes to {{.SummaryTo}}, next
+          <time datetime="{{iso .NextSummary}}" data-local>{{exact .NextSummary}}</time>.
+        </li>
+      {{else}}
+        <li>Mail is off: problems show only here. In production, Email alerts in the deploy tool turns it on.</li>
+      {{end}}
+    </ul>
+  </section>
+
+  {{/*===== History =====*/}}
+  <section class="card">
+    <h2>Problems in the last 30 days</h2>
+    {{if .Alerts}}
+      <div class="table-wrap">
+        <table class="events">
+          <thead>
+            <tr><th>Check</th><th>Severity</th><th>What</th><th class="time">Started</th><th class="time">Over</th><th>Mail</th></tr>
+          </thead>
+          <tbody>
+            {{range .Alerts}}
+              <tr>
+                <td>{{.Label}}</td>
+                <td><span class="badge {{if eq .Severity "severe"}}error{{else}}warning{{end}}">{{.Severity}}</span></td>
+                <td>{{.Text}}</td>
+                <td class="time"><time datetime="{{iso .StartedAt}}" data-local>{{exact .StartedAt}}</time></td>
+                <td class="time">
+                  {{if .EndedAt}}<time datetime="{{iso .EndedAt}}" data-local>{{exact .EndedAt}}</time>{{else}}still going{{end}}
+                </td>
+                <td>
+                  {{if .MailedAt}}sent{{if .OverMailedAt}}, and when over{{end}}
+                  {{else if not $.Mail}}mail is off
+                  {{else if eq .Severity "severe"}}not sent{{else}}in the summary{{end}}
+                  {{if .MailError}}<br /><span class="muted">{{.MailError}}</span>{{end}}
+                </td>
+              </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    {{else}}
+      <p class="empty">None.</p>
+    {{end}}
+  </section>
+{{end}}

@@ -39,13 +39,15 @@ With no command, a menu with the stack's status under it.
                                 every Friday, a restore test every Sunday and a check every hour; without an
                                 argument it shows them
   check [--test]                what the hourly job runs: mails the alert addresses (deploy/deploy.sh mail) when
-                                the app is down, the backups stopped, a disk is nearly full or your own
-                                certificate runs out, and exits 1 while it's so; --test sends a test mail
+                                the error viewer (which watches the site) is down, the backups stopped, a disk
+                                outside Docker's is nearly full or your own certificate runs out, and exits 1
+                                while it's so; --test sends a test mail
   cert [auto|<folder>]          switch to Let's Encrypt, or install your own certificate from a folder
   status                        containers, disk, backups and the status lines
   logs [<service>]              follow a service's logs: %s
   mail [--test]                 the account alerts are mailed from and who gets them: asks, sends a test mail,
-                                saves once it arrived; --test sends another with the saved settings
+                                saves once it arrived; also the watcher's limits; --test sends another with the
+                                saved settings
   deploy-key                    give the server a read-only key of its own to the repository, so updates
                                 keep coming once it's private; with one in use, checks that it still reads
   admin [<email>]               give an account the admin role

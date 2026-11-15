@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -34,10 +35,11 @@ type config struct {
 	RetentionDays  int
 	MaxEvents      int
 	MaxDBMegabytes int
-	// Optional: where the app serves its client source maps, and the mail account that announces new kinds of errors
-	// (nil without SMTP_HOST).
+	// Optional: where the app serves its client source maps, and the mail account the watcher's alerts and summary go
+	// from (nil without SMTP_HOST).
 	SourcemapOrigin *url.URL
 	Mail            *mailConfig
+	Watch           watchConfig
 }
 
 // loadConfig reads the environment. Every problem is collected, so one start shows all of them.
@@ -56,17 +58,18 @@ func loadConfig() (config, error) {
 		}
 		return fallback
 	}
-	positiveInt := func(name string, fallback int) int {
+	intIn := func(name string, fallback, low, high int) int {
 		value := os.Getenv(name)
 		if value == "" {
 			return fallback
 		}
 		n, err := strconv.Atoi(value)
-		if err != nil || n <= 0 {
-			problems = append(problems, fmt.Errorf("%s must be a positive whole number", name))
+		if err != nil || n < low || n > high {
+			problems = append(problems, fmt.Errorf("%s must be a whole number from %d to %d", name, low, high))
 		}
 		return n
 	}
+	positiveInt := func(name string, fallback int) int { return intIn(name, fallback, 1, math.MaxInt) }
 
 	cfg := config{
 		ListenAddr:     optional("LISTEN_ADDR", ":8000"),
@@ -93,6 +96,29 @@ func loadConfig() (config, error) {
 		return u
 	}
 	cfg.SourcemapOrigin = optionalURL("SOURCEMAP_ORIGIN")
+
+	/*------ Watching ------*/
+	cfg.Watch = watchConfig{
+		HealthURL:   optionalURL("WATCH_HEALTH_URL"),
+		StorageURL:  optionalURL("WATCH_STORAGE_URL"),
+		Errors:      positiveInt("WATCH_ERRORS", 10),
+		Slow:        positiveInt("WATCH_SLOW", 20),
+		DiskWarn:    intIn("WATCH_DISK_WARN", 85, 1, 100),
+		DiskSevere:  intIn("WATCH_DISK_SEVERE", 95, 1, 100),
+		SummaryHour: intIn("WATCH_SUMMARY_HOUR", 8, 0, 23),
+		Location:    time.UTC,
+	}
+	if cfg.Watch.DiskWarn > cfg.Watch.DiskSevere {
+		problems = append(problems, errors.New("WATCH_DISK_WARN must not be above WATCH_DISK_SEVERE"))
+	}
+	if zone := os.Getenv("WATCH_TIME_ZONE"); zone != "" {
+		location, err := time.LoadLocation(zone)
+		if err != nil {
+			problems = append(problems, fmt.Errorf("WATCH_TIME_ZONE: %w", err))
+		} else {
+			cfg.Watch.Location = location
+		}
+	}
 
 	/*------ Mail ------*/
 	if host := os.Getenv("SMTP_HOST"); host != "" {
@@ -194,19 +220,19 @@ func run(log *slog.Logger) error {
 		})
 	}()
 
-	/*------ Notifications ------*/
-	closeNotifier := func() {}
-	if cfg.Mail != nil {
-		notify := newNotifier(ctx, cfg, log)
-		st.setAnnouncer(notify.offer)
-		closeNotifier = notify.close
-	}
+	/*------ Watching ------*/
+	watch := newWatcher(st, cfg, log)
+	watchDone := make(chan struct{})
 
 	/*------ HTTP ------*/
-	handler, err := newHandler(st, cfg, log)
+	handler, err := newHandler(st, cfg, watch, log)
 	if err != nil {
 		return err
 	}
+	go func() {
+		defer close(watchDone)
+		watch.run(ctx)
+	}()
 	server := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           handler,
@@ -224,8 +250,8 @@ func run(log *slog.Logger) error {
 	case err := <-serveErr:
 		stop()
 		<-retentionDone
+		<-watchDone
 		_ = st.close()
-		closeNotifier()
 		return err
 	case <-ctx.Done():
 	}
@@ -238,9 +264,8 @@ func run(log *slog.Logger) error {
 		log.Error("http shutdown", "err", err)
 	}
 	<-retentionDone
-	err = st.close()
-	closeNotifier()
-	return err
+	<-watchDone
+	return st.close()
 }
 
 // healthcheck asks the running server's /healthz and returns the process exit code.

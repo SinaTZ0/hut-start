@@ -2,9 +2,8 @@
 
 Status, 2026-11-15: editing on the page, the article editor (with the hero's carousel and general pictures), the form
 builder and page metadata (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)) are built,
-committed and not pushed. Next is the template port ([../template-port.md](../template-port.md)), then what's left of
-the Small CMS (Part 1). The studio (Part 3) comes last, built from the working prototype in `../sdk-page-builder` (The
-Prototype).
+committed and not pushed. The template port is done too (2026-11-15). Next is what's left of the Small CMS (Part 1). The
+studio (Part 3) comes last, built from the working prototype in `../sdk-page-builder` (The Prototype).
 
 ## Goal
 
@@ -274,7 +273,7 @@ our own small interface.
 2. **Edit mode.** Done, on every page.
 3. **Page metadata management.** Done (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
 4. **Small CMS:** articles (with general pictures), the hero and forms done; the calendar, the phone book and the
-   inbox next (Part 1), after the template port ([../template-port.md](../template-port.md)).
+   inbox next (Part 1).
 5. **The studio, last** (the user, 2026-11-14), starting from the prototype (The Prototype):
    1. Check access: can the server reach DeepSeek and OpenAI, and push to GitHub (Reference)?
    2. Test DeepSeek on this repo: one real page task in a box. Is the result worth our review time?

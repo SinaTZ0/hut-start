@@ -31,8 +31,8 @@ var assets embed.FS
 // newHandler builds the whole HTTP surface. The ingest endpoint and /healthz are public; everything else needs a
 // session and is protected against cross-origin form posts. Ingest stays outside that protection on purpose: browsers
 // post to it from the app's origin.
-func newHandler(st *store, cfg config, log *slog.Logger) (http.Handler, error) {
-	wb, err := newWeb(st, cfg, log)
+func newHandler(st *store, cfg config, watch *watcher, log *slog.Logger) (http.Handler, error) {
+	wb, err := newWeb(st, cfg, watch, log)
 	if err != nil {
 		return nil, err
 	}
@@ -85,6 +85,7 @@ func noStore(next http.Handler) http.Handler {
 
 type web struct {
 	store     *store
+	watch     *watcher
 	cfg       config
 	log       *slog.Logger
 	pages     map[string]*template.Template
@@ -104,9 +105,10 @@ const (
 	sessionMaxAge = 7 * 24 * time.Hour
 )
 
-func newWeb(st *store, cfg config, log *slog.Logger) (*web, error) {
+func newWeb(st *store, cfg config, watch *watcher, log *slog.Logger) (*web, error) {
 	wb := &web{
 		store:     st,
+		watch:     watch,
 		cfg:       cfg,
 		log:       log,
 		assetHash: map[string]string{},
@@ -164,6 +166,7 @@ func newWeb(st *store, cfg config, log *slog.Logger) (*web, error) {
 		"list":   {"layout.html", "list.html", "rows.html"},
 		"detail": {"layout.html", "detail.html"},
 		"login":  {"layout.html", "login.html"},
+		"watch":  {"layout.html", "watch.html"},
 	}
 	wb.pages = map[string]*template.Template{}
 	for name, files := range pageFiles {
@@ -191,6 +194,7 @@ func (wb *web) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /events/delete-selected", wb.deleteSelected)
 	mux.HandleFunc("GET /events/{id}", wb.detail)
 	mux.HandleFunc("POST /events/{id}/delete", wb.deleteEvent)
+	mux.HandleFunc("GET /watch", wb.watchPage)
 }
 
 func (wb *web) assetURL(name string) string {
@@ -249,6 +253,49 @@ func (wb *web) healthz(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+/*===== Watch =====*/
+
+// watchView is the watcher's page: each check now, the limits, where mail goes, and the problems of the last 30 days.
+type watchView struct {
+	Checks      []checkStatus
+	Alerts      []watchAlert
+	Watch       watchConfig
+	Window      int
+	DownAfter   int
+	Mail        bool
+	MailTo      string
+	SummaryTo   string
+	NextSummary int64
+}
+
+type watchAlert struct {
+	alertRow
+	Label string
+}
+
+func (wb *web) watchPage(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	alerts, err := wb.store.alertsSince(r.Context(), now.Add(-30*24*time.Hour).UnixMilli(), 100)
+	if err != nil {
+		wb.serverError(w, r, err)
+		return
+	}
+	view := watchView{
+		Checks:      wb.watch.statuses(),
+		Watch:       wb.cfg.Watch,
+		Window:      int(watchWindow.Minutes()),
+		DownAfter:   downAfter,
+		NextSummary: wb.watch.nextSummary(now).UnixMilli(),
+	}
+	for _, a := range alerts {
+		view.Alerts = append(view.Alerts, watchAlert{a, wb.watch.label(a.Check)})
+	}
+	if m := wb.cfg.Mail; m != nil {
+		view.Mail, view.MailTo, view.SummaryTo = true, strings.Join(m.To, ", "), m.To[0]
+	}
+	wb.render(w, r, "watch", "layout", http.StatusOK, page{Title: "Watch", SignedIn: true, Body: view})
 }
 
 /*===== List =====*/

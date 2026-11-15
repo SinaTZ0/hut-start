@@ -21,7 +21,7 @@ lines, the `.env` check, deploy steps and the database browser.
  10) Schedule          nightly backups and hourly checks, by cron
  11) SSL certificate   automatic or your own files
  12) Status            containers, health, disk
- 13) Email alerts      where alerts are mailed, with a test mail
+ 13) Email alerts      where alerts are mailed, and the watcher's limits
  14) Logs              pick a service, follow
  15) Deploy key        read the repository with a key, before it goes private
  16) Make admin        promote an account by email
@@ -199,11 +199,14 @@ that changed the jobs, the Schedule line turns yellow ("out of date") until `sch
 before the tool kept a schedule has the two backup lines pasted by hand: the line says so, and `schedule on` names
 them, to remove with `crontab -e` so the backups don't run twice.
 
-`check` is the hourly job. It reads five status lines (App, Last backup, Off-site, Disk, SSL) and counts as a problem:
-the app not running or unhealthy, no backup or one that's too old, an off-site copy that's too old, a disk 90% full, and
-your own certificate missing, expired or within 30 days of it. It keeps what it found in `deploy/logs/check.state` and
-mails the alert addresses only when that changes, then an all-clear when nothing is left. It exits 1 while there's a
-problem, and keeps no log file of its own. A mail that couldn't be sent is tried again the next hour.
+`check` is the hourly job. It covers what the error viewer, which watches the site, can't see
+([deployment.md](./deployment.md) → Watching the Site), and counts as a problem: the error viewer not running or
+unhealthy, no backup or one that's too old, an off-site copy that's too old, the checkout's or the backups' disk 90%
+full when it isn't Docker's (the viewer watches that one), and your own certificate missing, expired or within 30 days
+of it. The app is left to the viewer, which notices within three minutes. It keeps what it found in
+`deploy/logs/check.state` and mails the alert addresses only when that changes, then an all-clear when nothing is left.
+It exits 1 while there's a problem, and keeps no log file of its own. A mail that couldn't be sent is tried again the
+next hour.
 
 Any other command that fails without a terminal, which is how cron runs them, mails its failure and the name of its
 log file to the same addresses; so does a job that couldn't start because another action held the lock. The mail

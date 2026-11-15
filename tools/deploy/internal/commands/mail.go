@@ -40,7 +40,9 @@ func (t *Tool) Mail(args []string) error {
 	}
 	ui.Info("Email alerts go to %s, from %s through %s:%d (%s).", strings.Join(cfg.To, ", "), cfg.From, cfg.Host,
 		cfg.Port, cfg.Security)
-	choice, err := ui.Choose("What now?", []string{"Change them", "Send a test mail", "Turn email alerts off", "Leave them"})
+	ui.Info("The watcher's limits: %s.", t.describeLimits())
+	choice, err := ui.Choose("What now?", []string{"Change them", "Change the limits", "Send a test mail",
+		"Turn email alerts off", "Leave them"})
 	if err != nil {
 		return err
 	}
@@ -48,8 +50,10 @@ func (t *Tool) Mail(args []string) error {
 	case 0:
 		return t.setUpMail(cfg, true)
 	case 1:
-		return t.sendTestMail(cfg)
+		return t.setLimits()
 	case 2:
+		return t.sendTestMail(cfg)
+	case 3:
 		sure, err := ui.Confirm("Turn email alerts off? Nobody hears of errors or failed backups after this.", false)
 		if err != nil || !sure {
 			return err
@@ -64,7 +68,7 @@ func (t *Tool) Mail(args []string) error {
 // doesn't need them to run.
 func (t *Tool) setUpMailDuringSetup() error {
 	later := func() { ui.Info("  Later: Email alerts in the menu (deploy/deploy.sh mail).") }
-	want, err := ui.Confirm("Set up email alerts now? (new kinds of errors, failed backups, a server in trouble)", false)
+	want, err := ui.Confirm("Set up email alerts now? (the site down, failed backups, a daily summary of errors)", false)
 	if err != nil {
 		return err
 	}
@@ -201,9 +205,10 @@ func (t *Tool) sendTestMail(cfg mail.Config) error {
 	domain := envfile.Get(t.P.EnvFile(), "DOMAIN")
 	ui.Step("Sending a test mail to %s", strings.Join(cfg.To, ", "))
 	err := cfg.Send("Test mail from "+domain, fmt.Sprintf("This is a test from the deploy tool on %s.\n\n"+
-		"Alerts about https://%s will come from this address: each new kind of error the error viewer receives, a "+
-		"scheduled backup that failed, and what the hourly check finds (the app down, no recent backup, a disk "+
-		"nearly full).\n\nNothing needs doing.", domain, domain))
+		"Alerts about https://%s will come from this address: from the error viewer, the site or its image store "+
+		"down and a disk nearly full, and each morning a summary of the day's errors (to the first address only); "+
+		"from the deploy tool, a scheduled backup that failed and what the hourly check finds (no recent backup, "+
+		"the error viewer down).\n\nNothing needs doing.", domain, domain))
 	if err != nil {
 		return err
 	}
@@ -230,6 +235,13 @@ func (t *Tool) saveMail(values map[string]string, restart bool) error {
 	if !restart {
 		return nil
 	}
+	return t.restartViewer(before)
+}
+
+// restartViewer recreates the error viewer with the saved settings. before is .env's state from before they were
+// saved: when nothing else was waiting for Apply, the stack counts as applied again, since the error viewer is the
+// only service that reads them.
+func (t *Tool) restartViewer(before envfile.AppliedState) error {
 	ui.Step("Restarting the error viewer")
 	if err := t.S.Run("up", "-d", "--no-deps", "error-viewer"); err != nil {
 		return ui.Fail("The error viewer didn't restart (see above). The settings are saved; Apply starts it with them.")
@@ -241,6 +253,68 @@ func (t *Tool) saveMail(values map[string]string, restart bool) error {
 		ui.Warn("Other changes to .env are still waiting: Apply deploys them.")
 	}
 	return nil
+}
+
+/*------ The Watcher's Limits ------*/
+
+// alertLimits are the error viewer's watch limits (tools/error-viewer/README.md → Watching), with the defaults
+// compose.prod.yaml gives it while .env has none.
+var alertLimits = []struct {
+	key, question  string
+	def, low, high int
+}{
+	{"ALERT_LIMIT_ERRORS", "Server errors in 10 minutes before they're worth knowing", 10, 1, 100_000},
+	{"ALERT_LIMIT_SLOW", "Slow requests in 10 minutes before they're worth knowing", 20, 1, 100_000},
+	{"ALERT_DISK_WARN", "Disk use, in %, that's worth knowing", 85, 1, 100},
+	{"ALERT_DISK_SEVERE", "Disk use, in %, that's severe and mailed at once", 95, 1, 100},
+}
+
+// limit is a limit's value in .env, or its default.
+func (t *Tool) limit(key string, def int) int {
+	if n, err := strconv.Atoi(envfile.Get(t.P.EnvFile(), key)); err == nil && n > 0 {
+		return n
+	}
+	return def
+}
+
+func (t *Tool) describeLimits() string {
+	v := func(i int) int { return t.limit(alertLimits[i].key, alertLimits[i].def) }
+	return fmt.Sprintf("more than %d server errors or %d slow requests in 10 minutes and a disk %d%% full go in the "+
+		"daily summary; a disk %d%% full is mailed at once", v(0), v(1), v(2), v(3))
+}
+
+// setLimits asks for each limit, the current one as default, saves them and restarts the error viewer with them.
+func (t *Tool) setLimits() error {
+	ui.Info("Where the site is down is fixed (three minutes without an answer). These decide the rest: tune them " +
+		"after a week, against the error viewer's real numbers.")
+	values := map[string]int{}
+	for _, l := range alertLimits {
+		for {
+			answer, err := ui.Ask(l.question, strconv.Itoa(t.limit(l.key, l.def)), "")
+			if err != nil {
+				return err
+			}
+			n, err := strconv.Atoi(answer)
+			if err == nil && n >= l.low && n <= l.high {
+				values[l.key] = n
+				break
+			}
+			ui.Warn("A whole number from %d to %d.", l.low, l.high)
+		}
+	}
+	if values["ALERT_DISK_WARN"] > values["ALERT_DISK_SEVERE"] {
+		return ui.Fail("The disk use that's worth knowing can't be above the severe one. Nothing was saved.")
+	}
+
+	env := t.P.EnvFile()
+	before := t.Env.State()
+	for _, l := range alertLimits {
+		if err := envfile.Set(env, l.key, strconv.Itoa(values[l.key])); err != nil {
+			return err
+		}
+	}
+	ui.OK("Saved in .env.")
+	return t.restartViewer(before)
 }
 
 var (

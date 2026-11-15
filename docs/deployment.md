@@ -179,31 +179,79 @@ source, so Caddy answers `404` for every `.map` path from outside, a trailing `/
 the map there too (`deploy/Caddyfile`). Keep that rule if you change the Caddyfile, and add the same to any other
 proxy you put in front of the app.
 
-**Notifications.** With email alerts set up (Alerts by Email below), the viewer mails the alert addresses when a kind
-of error shows up that is new, or back after six hours of silence: the title, where it happened and the link to the
-event. At most five at once, then one a minute. The mail leaves the server: an error's title can hold whatever the
-error message held. Without them it sends nothing.
+### Watching the Site
+
+The error viewer is also the site's watcher ([README](../tools/error-viewer/README.md) → Watching). Each minute it
+asks the app's `/healthz` (the app and its database) and the image store's; every five minutes it reads how full
+Docker's disk is and counts the server errors and slow requests of the last ten minutes. Its **Watch** page, in the
+viewer's top bar, shows each check, the limits, and the problems of the last 30 days with what was mailed.
+
+| Problem                                                         | Severity      | Mailed                      |
+| --------------------------------------------------------------- | ------------- | --------------------------- |
+| The site or the image store not answering for 3 minutes running | severe        | at once, and when it's over |
+| Docker's disk 95% full (`ALERT_DISK_SEVERE`)                    | severe        | at once, and when it's over |
+| Docker's disk 85% full (`ALERT_DISK_WARN`)                      | worth knowing | in the daily summary        |
+| More than 10 server errors in 10 minutes (`ALERT_LIMIT_ERRORS`) | worth knowing | in the daily summary        |
+| More than 20 slow requests in 10 minutes (`ALERT_LIMIT_SLOW`)   | worth knowing | in the daily summary        |
+| A new kind of error                                             | worth knowing | in the daily summary        |
+
+A severe problem goes to every alert address, once, and a second mail says when it's over: never one a minute. The
+**daily summary** goes to the first address at 08:00 Tehran time: each check now, the problems of the day, its
+server errors and slow requests, and the kinds of error seen for the first time, each with its link. It also shows
+the watcher is alive: a morning without one means the viewer, or its mail, is down. The limits are set with Email
+alerts → Change the limits (below). They're where it starts: after the first week on the live site, compare them
+with the viewer's real numbers and tune them, so they fire on trouble and not on a busy morning.
+
+The mails leave the server, and an error's title can hold whatever its message held. Without email alerts the viewer
+mails nothing, and problems show only on its page.
+
+**Who watches the watcher.** The deploy tool's hourly check mails when the error viewer isn't running (Backups →
+Being told). Neither can see the VM itself go off. A small script on another machine can, such as the off-site
+backups' VM, if it has `curl` and a working `mail` command (mailutils, set up to relay). It mails once after two
+failed tries in a row, ten minutes, and once when the site is back:
+
+```sh
+#!/bin/sh
+# ~/watch-site.sh, run by cron every five minutes: */5 * * * * sh ~/watch-site.sh
+site=new.hut.ac.ir
+to=alerts@example.com
+fails=$HOME/.watch-site-fails
+if curl -fsS -m 20 "https://$site/healthz" >/dev/null; then
+  if [ "$(cat "$fails" 2>/dev/null)" -ge 2 ] 2>/dev/null; then
+    echo "https://$site answers again." | mail -s "[$site] Back up" "$to"
+  fi
+  rm -f "$fails"
+else
+  n=$(( $(cat "$fails" 2>/dev/null || echo 0) + 1 ))
+  echo "$n" >"$fails"
+  if [ "$n" -eq 2 ]; then
+    echo "https://$site/healthz doesn't answer from outside the server." | mail -s "[$site] Down" "$to"
+  fi
+fi
+```
 
 ### Alerts by Email
 
-Alerts go by email from an account on a mail server: the university gives the site one. The error viewer mails each
-new kind of error; the deploy tool mails its own: a scheduled job that failed, and what the hourly check finds (Backups
-below). Both send over SMTP themselves, with no mail service in between, and the tool reads the settings from `.env`,
-so its alerts go out with the error viewer stopped.
+Alerts go by email from an account on a mail server: the university gives the site one. The error viewer mails what it
+watches (Watching the Site above); the deploy tool mails its own: a scheduled job that failed, and what the hourly check
+finds (Backups below). Both send over SMTP themselves, with no mail service in between, and the tool reads the settings
+from `.env`, so its alerts go out with the error viewer stopped.
 
 Set it up from the menu's **Email alerts** (`deploy/deploy.sh mail`), never by editing `.env`. It asks for the mail
-server, its security (`starttls` on port 587, the usual one; `tls` on 465; `none` on 25, for a relay inside the
-network, which never gets a password), the port, the account and its password, the address mail is sent from, and who
-gets it (several addresses, separated by commas). It then sends a test mail, and saves the settings only once you say
-it arrived; then it restarts the error viewer with them, which needs no Apply. Run again, it shows where alerts go and
-offers to change them, send another test mail, or turn them off. Set up offers it before the first build, and the
-**Alerts** status line says whether they're on. `deploy/deploy.sh mail --test` sends a test mail with the saved
-settings, from a script too.
+server, its security (`starttls` on port 587, the usual one; `tls` on 465; `none` on 25, for a relay inside the network,
+which never gets a password), the port, the account and its password, the address mail is sent from, and who gets it
+(several addresses, separated by commas). It then sends a test mail, and saves the settings only once you say it
+arrived; then it restarts the error viewer with them, which needs no Apply. Run again, it shows where alerts go and the
+watcher's limits, and offers to change either, send another test mail, or turn them off. Set up offers it before the
+first build, and the **Alerts** status line says whether they're on. `deploy/deploy.sh mail --test` sends a test mail
+with the saved settings, from a script too.
 
 The settings are `ALERT_SMTP_HOST`, `ALERT_SMTP_PORT`, `ALERT_SMTP_SECURITY`, `ALERT_SMTP_USER`,
 `ALERT_SMTP_PASSWORD`, `ALERT_EMAIL_FROM` and `ALERT_EMAIL_TO`. The password is kept base64-encoded, so a `$`, `#`,
-quote or space in it reaches the error viewer as typed (Compose would read them itself). Without the settings, alerts
-show only in the logs and the status lines.
+quote or space in it reaches the error viewer as typed (Compose would read them itself). The limits are
+`ALERT_LIMIT_ERRORS`, `ALERT_LIMIT_SLOW`, `ALERT_DISK_WARN` and `ALERT_DISK_SEVERE`; while they're unset Compose gives
+the viewer the defaults above. Without the settings, alerts show only in the logs, the status lines and the viewer's
+Watch page.
 
 ## Package Registries
 
@@ -437,11 +485,12 @@ an hour after that night's dump, and a dump that doesn't restore fails the job, 
 Last backup line says when a restore was last tested ([deploy-tool.md](./deploy-tool.md) → Testing a Backup).
 
 **Being told.** With email alerts set up (Alerts by Email above), the tool mails the alert addresses when a scheduled
-job fails, and when the hourly check finds the app down, no recent backup, a disk 90% full or your own certificate
-within 30 days of running out. The check speaks when what it finds changes, not every hour, and sends an all-clear
-when it's over. Test the mail with `deploy/deploy.sh check --test`. Without email alerts, the same shows only in
-`cron.log` and the status lines. The check runs on the server, so it can't report a server that's off: that needs a
-monitor outside it.
+job fails, and when the hourly check finds the error viewer down, no recent backup, a disk 90% full that isn't
+Docker's (the viewer watches that one), or your own certificate within 30 days of running out. The app is the
+viewer's to watch, within minutes (Watching the Site above). The check speaks when what it finds changes, not every
+hour, and sends an all-clear when it's over. Test the mail with `deploy/deploy.sh check --test`. Without email alerts,
+the same shows only in `cron.log` and the status lines. The check runs on the server, so it can't report a server
+that's off: Watching the Site has the few lines for a machine outside it.
 
 **Off-site copies, optional.** The backups above are on the server's own disk, so losing the server loses them with
 it. The university's Veeam backs up the whole VM, which covers a lost server; off-site copies are for getting the

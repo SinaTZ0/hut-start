@@ -44,7 +44,15 @@ Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 | `MAX_EVENTS`           | `50000`                | Only the newest this many events are kept                                                                 |
 | `MAX_DB_MB`            | `1024`                 | The most the database may hold, in MB; the oldest events are deleted past it                              |
 | `SOURCEMAP_ORIGIN`     | (none)                 | Where the app serves its client source maps (`http://app:3000`); without it browser stacks stay minified  |
-| `SMTP_HOST`            | (none)                 | The mail server that sends a mail for each new kind of error; empty sends none                            |
+| `WATCH_HEALTH_URL`     | (none)                 | The app's health check (`http://app:3000/healthz`), asked each minute; without it, not watched            |
+| `WATCH_STORAGE_URL`    | (none)                 | The image store's (`http://seaweedfs:8333/healthz`); any answer below 500 counts as up                    |
+| `WATCH_ERRORS`         | `10`                   | More server errors than this in 10 minutes is worth knowing                                               |
+| `WATCH_SLOW`           | `20`                   | More slow requests than this in 10 minutes is worth knowing                                               |
+| `WATCH_DISK_WARN`      | `85`                   | Percent of `DATA_DIR`'s disk used that's worth knowing                                                    |
+| `WATCH_DISK_SEVERE`    | `95`                   | Percent that's severe                                                                                     |
+| `WATCH_SUMMARY_HOUR`   | `8`                    | The hour (0 to 23) the daily summary goes out                                                             |
+| `WATCH_TIME_ZONE`      | `UTC`                  | The zone of that hour and of the times in mails (`Asia/Tehran`)                                           |
+| `SMTP_HOST`            | (none)                 | The mail server the watcher's alerts and summary go through; empty sends none                             |
 | `SMTP_SECURITY`        | `starttls`             | `starttls`, `tls` (encrypted from the start) or `none` (a relay inside the network, never a password)     |
 | `SMTP_PORT`            | by security            | 587, 465 or 25                                                                                            |
 | `SMTP_USER`            | (none)                 | The account; empty signs in as nobody                                                                     |
@@ -62,9 +70,9 @@ Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 | `event.go`     | Event JSON → row columns: title, kind, level, tags                                             |
 | `store.go`     | SQLite: schema, the writer goroutine, list, group and search queries, retention                |
 | `sourcemap.go` | Source maps: the decoder, and mapping a browser event's frames when it arrives                 |
-| `notify.go`    | The mail for a new kind of error, and how many go out                                          |
+| `watch.go`     | The watcher: its checks, the alerts it keeps and mails, the daily summary                      |
 | `mail.go`      | Sending a mail over SMTP (`net/smtp`)                                                          |
-| `web.go`       | Dashboard routes, sign-in and sessions, security headers                                       |
+| `web.go`       | Dashboard routes, the Watch page, sign-in and sessions, security headers                       |
 | `detail.go`    | The detail page's view of an event                                                             |
 | `hidden.go`    | Finds hidden and look-alike characters in a value, for the detail page                         |
 | `ratelimit.go` | Token buckets and the client address                                                           |
@@ -111,13 +119,27 @@ library frames. The minified position stays in the frame's `data.minified`. Mapp
 events readable: a deploy replaces the built files and their maps. The viewer asks the app only for paths that end in
 `.js.map`, whatever a frame says, keeps the 24 maps used last in memory, and retries a missing one after a minute.
 
-**Notifications.** With `SMTP_HOST`, an error (level `error` or `fatal`) whose group has no stored event in the last
-six hours is announced: one mail to every `MAIL_TO` address, its subject the environment and title, its body the kind,
-path, release and the event's link. At most five at once, then one a minute; the next mail says how many were held
-back. A kind of error that keeps failing is announced once. The title is chosen by whoever sends the event, so its
-line breaks are removed and it's encoded before it becomes the subject: it can't add a header. In production the
-settings come from the deploy tool's Email alerts action (`docs/deployment.md` → Alerts by Email); where the template
-posts to a chat webhook, this site mails.
+**Watching.** The viewer already runs all the time and receives every error and slow request, so it also watches
+the site (`watch.go`). Each minute it asks `WATCH_HEALTH_URL` and `WATCH_STORAGE_URL`; every five minutes it reads
+how full the disk under `DATA_DIR` is (in production its Docker volume, so Docker's disk) and counts the last ten
+minutes' server errors (level `error` or `fatal`, not from a browser) and slow requests. Each check finds nothing,
+something worth knowing, or something severe: a health URL failing three times in a row, or the disk past
+`WATCH_DISK_SEVERE`. A single failure changes nothing, so a deploy or a restart isn't an outage.
+
+A problem is a row in the `alerts` table from when a check finds it until it's over, so a restart neither mails it
+again nor forgets to say it's over. With `SMTP_HOST`, a severe one is mailed to every `MAIL_TO` address at once, and
+again when it's over or no longer severe; a mail that couldn't be sent is tried again at the check's next run. The
+rest waits for the **daily summary**, at `WATCH_SUMMARY_HOUR` in `WATCH_TIME_ZONE`, sent to the first address only:
+each check now, the problems of the last day, its server errors and slow requests, and the kinds of error whose first
+stored event arrived in it. When it was last sent is kept in `meta`, so a restart doesn't send it twice; a first start
+sends none until the next one. A title in the summary is chosen by whoever sent the event, so its line breaks are
+removed, and the subject never holds one.
+
+The **Watch** page shows each check's last run, the limits, where mail goes, and the problems of the last 30 days
+with what was mailed. Over problems are kept 90 days. In production the mail settings and the limits come from the
+deploy tool's Email alerts action (`docs/deployment.md` → Watching the Site); where the template posts to a chat
+webhook, this site mails. In development `pnpm errors` sets no health URLs and no mail: the page shows the disk and the
+counts.
 
 **Throttled repeats.** The app sends only the first few of a run of alike reports. The next one it sends carries the
 count it left out: a slow request's `timeline.skipped`, shown in its Timeline card ("N more slow requests on this route

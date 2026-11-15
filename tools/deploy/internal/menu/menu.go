@@ -44,7 +44,7 @@ var items = []item{
 	}},
 	{"cert", "SSL certificate", "automatic or your own files", func(t *commands.Tool) error { return t.Cert(nil) }},
 	{"status", "Status", "containers, health, disk", func(t *commands.Tool) error { return t.Status(nil) }},
-	{"mail", "Email alerts", "where alerts are mailed, with a test mail", func(t *commands.Tool) error {
+	{"mail", "Email alerts", "where alerts are mailed, and the watcher's limits", func(t *commands.Tool) error {
 		return t.Mail(nil)
 	}},
 	{"logs", "Logs", "pick a service, follow", func(t *commands.Tool) error { return t.Logs(nil) }},
