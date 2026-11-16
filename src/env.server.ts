@@ -55,7 +55,7 @@ const envSchema = z.object({
   HOME_FEED_SYNC_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
   // The agent supervisor, which makes the studio's boxes (`tools/agent-supervisor/`), and its API's bearer token. Both
   // unset turns the studio off: it says it isn't set up. Optional until the studio runs on the server, so an update
-  // never stops to ask for them (docs/future-plan/cms/cms-plan.md → Building the Studio Page).
+  // never stops to ask for them (docs/future-plan/cms/cms-plan.md → Rules).
   SUPERVISOR_URL: z.preprocess((value) => (value === "" ? undefined : value), z.url().optional()),
   SUPERVISOR_TOKEN: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32).optional()),
 });

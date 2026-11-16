@@ -9,7 +9,7 @@ import (
 
 /*===== What a Box's Database Holds =====*/
 // Every table is created, since the app reads them all, but only the tables below get rows: the public content pages
-// show (cms-plan.md → The Chat's Data). A table that isn't listed stays empty in every box, so a new table is private
+// show (cms-plan.md → The Request's Data). A table that isn't listed stays empty in every box, so a new table is private
 // until someone adds it here. Never list users, sessions, accounts, drafts, form answers, feedback, consultation
 // requests, deploy steps or the studio's own requests.
 
@@ -74,7 +74,7 @@ func boxDatabase(id string) string { return "box_" + id }
 func agentLogin(id string) string { return boxDatabase(id) + "_agent" }
 
 // agentWritableTables are the only tables the agent's login may change: the studio changes page documents only
-// (cms-plan.md → The Chat's Data), and a submit carries nothing else to the site. The phone book, the calendar,
+// (cms-plan.md → The Request's Data), and a submit carries nothing else to the site. The phone book, the calendar,
 // articles, forms, slides and page names have their own managers; a write there would look done in the preview and
 // never reach the site, so the agent's login can't make it, and the agent finds out at once.
 //

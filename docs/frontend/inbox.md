@@ -44,4 +44,4 @@ doesn't, since nobody answers a survey.
 
 - **Telling the visitor by email or SMS** that an answer is there: the site sends no mail of its own yet
   ([future-plan/README.md](../future-plan/README.md) → Later).
-- **Sending a feedback message on to its unit:** one admin reads everything for now (cms-plan → Decisions).
+- **Sending a feedback message on to its unit:** one admin reads everything for now (cms-plan → Rules).

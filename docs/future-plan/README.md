@@ -5,9 +5,9 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 
 ## Plans
 
-| Plan                               | What                                             | State                              |
-| ---------------------------------- | ------------------------------------------------ | ---------------------------------- |
-| [cms/cms-plan.md](cms/cms-plan.md) | The CMS: what's built, and the Create/Edit agent | Small CMS done; the studio started |
+| Plan                               | What                                          | State                           |
+| ---------------------------------- | --------------------------------------------- | ------------------------------- |
+| [cms/cms-plan.md](cms/cms-plan.md) | The CMS: what's left, the studio's next tasks | Studio slices 1–3 built locally |
 
 The finished plans and where they went:
 
@@ -63,4 +63,4 @@ the server's step ledger never ran, run `seed departments` and `seed pages offic
   outside the box is worth having.
 - **Package updates:** a fresh `pnpm up` as its own commit when one is due (the template's own is `7e133d3`).
 - **`it.hut.ac.ir`:** no page here, on purpose: it's kept as the page builder's first live demo
-  ([cms-plan.md](cms/cms-plan.md) → Build Order). Don't build it before then.
+  ([cms-plan.md](cms/cms-plan.md) → Rules). Don't build it before then.

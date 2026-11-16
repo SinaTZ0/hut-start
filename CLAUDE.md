@@ -4,7 +4,7 @@ These instructions apply to the entire repository unless overridden by a more sp
 
 This is a TanStack Start application (TanStack Router + TanStack Query, built by Vite and served by Nitro), started from the project template. The application is Persian first (right-to-left), with English (left-to-right) as a second language; a page's own content is stored so the admin can edit it (`docs/frontend/page-content.md`), and every other text a person reads is a Paraglide message (`docs/frontend/i18n.md`). Its look and feel is defined in `docs/frontend/app-identity.md`.
 
-The docs have three entry points. Start backend work at `docs/backend-flow.md` and frontend work at `docs/frontend-flow.md`. Each one is a list of steps that links to the rule docs in `docs/backend/` and `docs/frontend/` at the step where they apply. Read `docs/cms.md` before building or changing a page or an admin tool: the CMS is how the university keeps the site up to date without us, and every page must stay editable with it. Work that spans both (a new feature, a new field shown on a page) follows the backend flow first, then the frontend flow. When a new project starts from the template, `docs/customize-template.md` turns its homepage design into the app's design system.
+The docs have three entry points. Start backend work at `docs/backend-flow.md` and frontend work at `docs/frontend-flow.md`. Each one is a list of steps that links to the rule docs in `docs/backend/` and `docs/frontend/` at the step where they apply. Read `docs/cms.md` before building or changing a page or an admin tool: the CMS is how the university keeps the site up to date without us, and every page must stay editable with it. The studio (the admin's AI page builder, `/admin/studio`) is described in `docs/studio.md`, and what's left of it in `docs/future-plan/cms/cms-plan.md` → Next Tasks. Work that spans both (a new feature, a new field shown on a page) follows the backend flow first, then the frontend flow. When a new project starts from the template, `docs/customize-template.md` turns its homepage design into the app's design system.
 
 - Backend: contract-first oRPC, Better-Auth email + password with an Altcha sign-up captcha, per-address rate limits on the API and auth endpoints (`docs/backend/architecture.md` → Rate limiting), Drizzle + Postgres, image uploads to S3-compatible storage (`docs/backend/media.md`), background jobs on pg-boss, queued in the same Postgres (`docs/backend/jobs.md`), and pino logging with per-request timing, plus error and slow-request reports to the error viewer, a small Go service in `tools/error-viewer/` that also watches the site and mails what's wrong (`docs/backend/logging.md`, `docs/deployment.md` → Watching the Site).
 - Frontend: flat route slices and primitives (`docs/frontend/architecture.md`, `docs/frontend/components.md`), TanStack Query as the one data cache, filled by route loaders and preloaded on hover (`docs/frontend/data-loading.md`), typed search params (`docs/frontend/search-params.md`), page meta through `pageMeta` (`docs/frontend/seo.md`), and Persian and English messages through Paraglide JS, with the language in the URL (`/notes`, `/en/notes`; `docs/frontend/i18n.md`).
@@ -21,6 +21,19 @@ The docs have three entry points. Start backend work at `docs/backend-flow.md` a
 - Before committing a change to seed data or to how the home feed reads articles, add the deploy step the server needs (`deploy/steps/`, the `how-update-server` skill); the `commit-msg` hook checks.
 - Put temporary scripts, diagnostics, experiments, and logs in `./.tmp-claude/`.
 - Create `./.tmp-claude/` as needed. It is gitignored and must never contain deliverable source files.
+
+## Working Agreement
+
+How the maintainer wants the work done, on top of the rules above. Each came from a real case.
+
+- **Commit each finished, checked part yourself:** once its checks pass (lint, typecheck, the relevant tests, a browser check where it applies), one commit per part, and say its hash. **Never push or deploy, and run nothing on the production server, unless the user says so:** `main` is far ahead of the server and must reach it in a set order (`docs/future-plan/README.md` → Push and deploy).
+- **Build the simplest version.** When a part doesn't work out, leave it out and report it at the end; never patch around it.
+- **Plans open with the why and the rules,** each rule with its reason; tables, field lists and steps come after.
+- **Docs, plans and reports are local files** in the repo or `./.tmp-claude/`: never Claude Docs, a docs connector or a claude.ai artifact. A visual comparison is a standalone HTML file in `./.tmp-claude/<topic>/` or a design-study route, never a switch inside the app.
+- **Motion:** CSS transitions first, React's `<ViewTransition>` where CSS can't follow (`docs/frontend/app-identity.md` → Motion); no hand-written measuring and animating code.
+- **Local servers:** start this app on port 3419 (3000 belongs to another project on this machine, and sibling projects may run their own servers). Stop only what you started, by its PID, never with `pkill -f`. Leave nothing running at the end of a turn unless the user wants it.
+- **The local database** was built with `db:push`: never run `drizzle-kit migrate` / `pnpm db:migrate` on it; apply a new migration's SQL with a small script in `./.tmp-claude/`. Never clear its photos or remove real rows; put back any data a check changed. Browser checks sign in as the seed admin from `.env` (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`; sign-in allows 10 a minute).
+- **A test round of the studio's agent ends with a local HTML report,** with before and after screenshots of each change (`docs/studio.md` → Checking It).
 
 ## Testing and Validation
 

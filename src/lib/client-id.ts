@@ -24,7 +24,7 @@ export function readClientId(cookieHeader: string | null | undefined): string | 
  * Uses `getRandomValues` rather than `randomUUID`, which only exists on HTTPS and localhost.
  *
  * A page with no cookies gets an ID for itself alone: one in a sandboxed frame (the studio's preview,
- * `docs/future-plan/cms/cms-plan.md` → Sandbox) has no origin of its own, and `document.cookie` throws there. Left to
+ * `docs/studio.md` → The Preview) has no origin of its own, and `document.cookie` throws there. Left to
  * throw, it would stop the page before it hydrates.
  */
 export function ensureClientId(): string {

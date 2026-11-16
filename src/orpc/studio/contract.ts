@@ -8,7 +8,7 @@ import { BOX_FAILURES, BOX_STATES, TITLE_MAX_LENGTH } from "#/orpc/studio/consta
 
 /*===== Schemas =====*/
 // The studio: the admin's requests to the page builder's agent, each working in a box of its own
-// (docs/future-plan/cms/cms-plan.md → Building the Studio Page). Nothing here carries a box's bridge secret or the
+// (docs/future-plan/cms/cms-plan.md → Rules). Nothing here carries a box's bridge secret or the
 // supervisor's token: both stay on the server.
 
 export const studioRequestSchema = z.object({

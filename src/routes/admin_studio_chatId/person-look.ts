@@ -10,7 +10,7 @@ import { LOOK_LIMITS, type LookReport, type LookResult } from "#/orpc/studio/con
 // `vite-plugins/person-look.ts` in the box) scrolls through it and draws it. The answer goes back through the server to
 // the box.
 //
-// The frame is sandboxed like the preview, without `allow-same-origin` (cms-plan.md → Sandbox): the page has no origin
+// The frame is sandboxed like the preview, without `allow-same-origin` (docs/studio.md → The Preview): the page has no origin
 // of its own, so its messages come from `null` and are told apart by the frame's window alone. What goes to it (draw,
 // at what size) isn't secret, so it's sent to any origin.
 

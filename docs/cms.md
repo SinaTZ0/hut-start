@@ -5,9 +5,9 @@ any tool an admin uses: it names every tool, what each is for and where its rule
 the guides it links.
 
 The CMS has one admin, signed in (`deploy/deploy.sh admin <email>` makes one), and manages two kinds of things at the
-same level: **content** (articles, the hero, forms, page names; later the calendar and the phone book) and **pages**
+same level: **content** (articles, the hero, forms, page names, the calendar, the phone book, the inbox) and **pages**
 (what each page shows, and the pages themselves). The plan for what's left is
-[future-plan/cms/cms-plan.md](./future-plan/cms/cms-plan.md).
+[future-plan/cms/cms-plan.md](./future-plan/cms/cms-plan.md); the studio as built is [studio.md](./studio.md).
 
 ## The Rules
 
@@ -22,7 +22,7 @@ same level: **content** (articles, the hero, forms, page names; later the calend
   never quietly change how search engines see it.
 - **Content goes live at once; code is checked first.** A content change is live when it's saved. A code change from
   the page builder is committed to `main` when it's small and becomes a PR we review otherwise
-  ([cms-plan.md](./future-plan/cms/cms-plan.md) → Decisions). **Why:** the admin can't break the site's code, and the
+  ([cms-plan.md](./future-plan/cms/cms-plan.md) → How a Submitted Change Goes Live). **Why:** the admin can't break the site's code, and the
   review is part of the university's maintenance agreement.
 
 ## Content Tools
@@ -44,11 +44,11 @@ Until the cutover, the home page's news also mirrors hut.ac.ir, read by a crawle
 
 Three ways a page changes, chosen by what the change is, not by who asks.
 
-| Tool            | For                                                                       | Code | Goes live                                | State   |
-| --------------- | ------------------------------------------------------------------------- | ---- | ---------------------------------------- | ------- |
-| Normal editing  | A typo, an old number, a moved link, a photo, a file                      | No   | When saved                               | Built   |
-| Agentic editing | What the page's schema allows: a row added or taken off, a list reordered | No   | When the admin submits                   | Planned |
-| Page builder    | A new page, a new section or field, a different layout                    | Yes  | A commit to `main` when small, else a PR | Planned |
+| Tool            | For                                                                       | Code | Goes live                                | State                                        |
+| --------------- | ------------------------------------------------------------------------- | ---- | ---------------------------------------- | -------------------------------------------- |
+| Normal editing  | A typo, an old number, a moved link, a photo, a file                      | No   | When saved                               | Built                                        |
+| Agentic editing | What the page's schema allows: a row added or taken off, a list reordered | No   | When the admin submits                   | Studio half built ([studio.md](./studio.md)) |
+| Page builder    | A new page, a new section or field, a different layout                    | Yes  | A commit to `main` when small, else a PR | Studio half built ([studio.md](./studio.md)) |
 
 ### Normal Editing
 
@@ -69,7 +69,7 @@ the faculty", "these three labs closed"). The agent first checks whether that ne
   change the page already allows, if there is one.
 
 It runs on the same agent and runtime as the page builder, with its own instructions. Plan:
-[cms-plan.md](./future-plan/cms/cms-plan.md) → Part 3.
+[cms-plan.md](./future-plan/cms/cms-plan.md) → Next Tasks.
 
 ### Page Builder
 
@@ -77,8 +77,8 @@ The studio, for a new page or a change to a page's code: a new section or field,
 The agent works in its own copy of the repo and data, the admin sees the real page change as it works, and on submit the
 change goes live by what it touched: content only is written at once, small code is committed to `main`, the rest
 becomes a PR. A page it builds follows the same rules as ours: a registry entry with its default name and description
-([pages.md](./frontend/pages.md) → Adding a Page) and its text in its document. Plan:
-[cms-plan.md](./future-plan/cms/cms-plan.md) → Part 3.
+([pages.md](./frontend/pages.md) → Adding a Page) and its text in its document. How it works:
+[studio.md](./studio.md); what's left: [cms-plan.md](./future-plan/cms/cms-plan.md) → Next Tasks.
 
 ## Which Tool
 
@@ -97,10 +97,11 @@ becomes a PR. A page it builds follows the same rules as ours: a registry entry 
 | Answer a complaint or a counselling question                         | Inbox                                 |
 | Rename a page in the menu, or change what Google shows for it        | Page names                            |
 | Change a number in the phone book, or add someone                    | Phone book                            |
-| Change the semester's dates                                          | A developer, until its tool exists    |
+| Change the semester's dates                                          | Calendar                              |
 
 ## The Agents' Instructions
 
 Not written yet, on purpose. The prompts, the tools each agent may use and their limits are written once a first
-version of the studio runs and we've seen its results, its cost and the resources it uses (cms-plan.md → Build Order).
-Until then, the rules above and the first list in cms-plan.md → What the Agent Can Do are what both agents follow.
+version of the studio runs and we've seen its results, its cost and the resources it uses (cms-plan.md → Next Tasks).
+Until then, the rules above, `CLAUDE.md` and the studio's rules (`tools/agent-supervisor/box/agents/AGENTS.md`) are
+what both agents follow.

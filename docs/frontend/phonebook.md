@@ -17,7 +17,7 @@ each is listed under, and the people in each with their extensions.
   by the admin's order within each; moving a unit never crosses into another division, and changing a unit's division
   puts it last there.
 - **A unit with nobody in it isn't shown.** A new unit can be filled in before anyone sees it.
-- **Separate from the department pages** (cms-plan → Decisions): adding a professor to a department doesn't touch the
+- **Separate from the department pages** (cms-plan → Rules): adding a professor to a department doesn't touch the
   phone book.
 - **Admin only**, like every CMS tool: `requireRoleMiddleware("admin")` on every procedure but `directory.phonebook`.
 

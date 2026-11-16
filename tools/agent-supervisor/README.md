@@ -2,8 +2,8 @@
 
 A small Go service that makes and removes the studio's boxes: one container per chat, holding a clone of this
 repository, a database of its own, the site's dev server and the agent (the DeepSeek Harness, `dsh`), behind limits.
-The app calls its API; only it talks to Docker. The studio's design is
-[cms-plan.md](../../docs/future-plan/cms/cms-plan.md) → Part 3; the box is the prototype's
+The app calls its API; only it talks to Docker. How the studio fits together is
+[docs/studio.md](../../docs/studio.md), what's left [cms-plan.md](../../docs/future-plan/cms/cms-plan.md); the box is the prototype's
 (`../sdk-page-builder/docker/box/`), changed for this repository.
 
 **Why it exists:** the first test ran in a box made by hand: `node_modules` copied in (1 GB), the whole local database
@@ -48,11 +48,11 @@ nothing private in it. And the Docker socket is root on the host, so the app get
 - **A box reaches the internet, but no private address** except, on its own network, the gateway's model port and the
   studio's Postgres (`box/start.sh`, the prototype's firewall). **Why:** the agent reads reference sites (the first
   test read enai.hut.ac.ir). The plan's allow-list proxy would block that; where the plan and the prototype differ,
-  the prototype wins (cms-plan → The Prototype).
+  the prototype wins (cms-history.md → The Prototype).
 - **A preview runs with no origin of its own.** The studio frames it sandboxed without `allow-same-origin`, so the
   gateway's preview route answers CORS for any origin, gives the box's app the preview's own origin in place of
   `null`, and drops cookies both ways (`gateway/Caddyfile`). **Why:** the page runs code the agent wrote; in the
-  admin's browser it must not act with their session (cms-plan → Sandbox).
+  admin's browser it must not act with their session (docs/studio.md → The Preview).
 - **Limits per box:** 4 cores, 6 GB, 1024 processes; every capability is dropped once the firewall is set, and no new
   privileges. At most `MAX_RUNNING` boxes run at once; one more is refused (409). **A box peaks near 5 GB** (the dev
   server, a type check, Chromium), even for a content edit: set `MAX_RUNNING` so that many fit in the host's free
@@ -63,7 +63,7 @@ nothing private in it. And the Docker socket is root on the host, so the app get
 - **The studio's rules are the box's, not the repository's** (`box/agents/AGENTS.md`): dsh loads them as user-global
   instructions (`DSH_AGENTS_HOME`), beside the clone's `CLAUDE.md`. **Why:** outside the clone, the agent can't change
   them and they never reach the chat's branch. Each rule covers a weakness the test rounds showed
-  (cms-plan → Test Rounds).
+  (cms-history.md → Test Rounds).
 - **A page's content goes through `page-doc`** (`box/tools/page-doc.mts`): `list`, `get` (the document the site shows),
   `set` (saved only if the page's schema accepts it), `check` (every saved document against the code as it is now).
   **Why:** the site shows a saved page's document, not its `initial`; without a way to the database, the agent changed
@@ -139,6 +139,8 @@ The bridge commits each turn on the branch `studio/<id>`.
 
 ## Not Yet
 
+- **A preview host name with a secret token per box** (cms-plan → Next Tasks → 1): the preview is still reached by
+  the box id, locally only.
 - **Pushing the chat's branch, and the GitHub token:** with submit, in the studio page. Until then a box's commits stay
   in the box.
 - **Photos the agent adds:** a per-chat bucket in the studio's SeaweedFS, when the studio takes attachments.

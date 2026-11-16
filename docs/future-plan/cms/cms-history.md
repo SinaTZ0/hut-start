@@ -1,0 +1,138 @@
+# CMS History
+
+How the CMS got where it is: what was tried, measured and decided along the way. Read it for the why behind a rule in
+[cms-plan.md](cms-plan.md); the plan is what's next, [../../studio.md](../../studio.md) is how the studio works now.
+Newest last.
+
+## The Prototype
+
+`../sdk-page-builder` (the project next to this one) is a working studio, built as the studio's prototype: chat beside
+a live preview, one Docker box per chat holding the page project and the agent, the DeepSeek Harness (`dsh`) driven
+through its TypeScript SDK, a gateway that adds the model key on the way out so it never enters a box, a commit per
+turn, and a `look` skill that screenshots the page. Its `docs/plan.md` marks what was a shortcut for a local prototype
+(no auth, SQLite, internet in the boxes) and its `docs/progress.md` what was tried and measured. The studio started
+from it (the user, 2026-11-14): where it and the plan differed, the prototype won. The internet in the boxes stayed,
+without private addresses.
+
+## Build Order So Far
+
+1. **Admin login and admin area.**
+2. **Edit mode,** on every page ([page-content.md](../../frontend/page-content.md)).
+3. **Page metadata** (`/admin/pages`, [pages.md](../../frontend/pages.md#what-the-admin-chooses)).
+4. **The Small CMS:** articles with general pictures and the hero ([article-editor.md](../../frontend/article-editor.md)),
+   forms ([form-builder.md](../../frontend/form-builder.md)), then one commit each (2026-11-15): the inbox
+   ([inbox.md](../../frontend/inbox.md)), the phone book ([phonebook.md](../../frontend/phonebook.md)) and the calendar
+   ([calendar.md](../../frontend/calendar.md)).
+5. **The studio** (the user, 2026-11-14: last):
+   1. **Server access** (2026-11-15, the user): the server reaches DeepSeek, OpenAI and GitHub (Reference, below).
+   2. **The test run** (2026-11-15, below): is DeepSeek's work on this repo worth our review time? Yes, on one task.
+   3. **The supervisor** (2026-11-15, `11e4b7a`): `tools/agent-supervisor/`, boxes with a clone, a database copy and
+      limits. A box is made in 25–35 s and takes about 270 MB of its own; a first turn through it took 68 s.
+   4. **Test rounds** in its boxes until the agent's work was good enough (2026-11-15 and 16, below).
+   5. **The studio page,** in seven slices (2026-11-16 on): slices 1–3 below; the rest is in the plan.
+
+## Test Run
+
+2026-11-15: the prototype's box image (`spb-box:dev`, dsh `0.2.2-rc.3`, `deepseek-flash`, high effort) on a clone of
+`main` with its own copy of the dev database, the key added by the prototype's gateway. One request, in Persian as the
+admin would write it: a page at `/journal` for the university's journal from enai.hut.ac.ir, linked from the research
+and publications pages.
+
+- **The result was worth reviewing.** A new route slice, its stored document with fields for every text, a registry
+  entry, the route in `routes.ts`, the menu link through `pageLink`, Persian and English messages, and the page built
+  from the site's own parts. Lint, typecheck and build passed; no sideways overflow on a phone, no console errors,
+  English works. 14 minutes, about 80k tokens out and 22M read from the cache over 144 model calls.
+- **What it got wrong, all for want of a rule or the runtime:** it changed the `initial` of two stored pages, which the
+  live site never reads again, then forced a link in code to make it show; and it restarted the dev server itself when
+  a new route didn't show.
+- **dsh puts the clone's `CLAUDE.md` into the agent's context by itself,** so the repo's rules reach it without a copy;
+  what the studio adds goes in a file of its own.
+- **What the box needed that the prototype's didn't:** `pnpm i18n:compile` and `pnpm generate-routes` before the dev
+  server starts; `node_modules` from the image, not installed (about 1 GB); the clone's `.env` pointing at the chat's
+  database.
+
+## Test Rounds
+
+2026-11-15 and 16: requests in Persian, each in a fresh supervisor box, DeepSeek Flash at high effort, each run's diff,
+database changes, checks, screenshots, tokens and memory kept in `.tmp-claude/studio-rounds/` (local), with a report
+per round.
+
+- **Round 1, the box as built:** every check passed every time, and three of six results were still wrong. A lab went
+  into `initial`, so the live page would never show it (both runs, the same 29 lines: Flash is consistent, mistakes
+  included). The agent didn't know the box has a database. A new page never appeared in the preview: the route tree's
+  plugin reads `src/routes.ts` once. The FAQ changed the page store and a docs rule on its own. Every answer read like
+  a developer's.
+- **Round 2, rules and tools in the box:** the studio's own rules (`box/agents/AGENTS.md`), `page-doc` to read and save
+  a page's live document with its schema's check, and the box restarting the dev server when the route config changes.
+  The lab became a content-only change, the new page took 10 minutes instead of 15, answers became short and plain.
+  One flaw: the FAQ's new field was required, so the live page would break between the code going live and its
+  content.
+- **Round 3:** the page store fills a schema's defaults before a write (`266516d`), and the rule says a new field on a
+  saved page gets a `.default()`. Both FAQ runs did exactly that.
+- **Cost:** a content edit takes about a minute and 5k tokens out; a new section 3 to 5 minutes and 20k; a new page 10
+  minutes and 60k, with 11M read from the cache.
+- **Memory:** a box peaks near 5 GB (the dev server, the type check, Chromium), even for a content edit. Three at once
+  crashed a 15 GB machine.
+- **Round 4, new kinds:** a follow-up turn, removing a row, English, a search description, the menu, the refusal (a
+  public list of feedback senders: refused) and the new page again: all right; an unclear request got one question
+  and no change. Two gaps: asked to change a phone extension, the agent wrote the phone book's table with its own
+  script; and an attached drawing became page art in code, which the admin can't swap later.
+- **Round 5, page documents only:** the rule got its own section naming what has its own manager, and each box gives
+  the agent a database login that writes `page_content` only. The phone book, the calendar and a search description
+  were each sent to their manager with no change; a lab still went into the live document. Photos follow a stopgap
+  until the chat's media store (the agent adds a place for a photo, the admin picks the photo with «ویرایش صفحه»).
+  7 of 8 right. Left for the studio page: saying when a change touches shared code, leaving out unused uploads, and
+  answering `look --person`.
+- **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page.
+
+## The Studio Page, Slices 1–3
+
+Planned 2026-11-16 in seven slices; each ends in something the admin can use, checked in a browser with a real turn.
+
+1. **Requests and boxes** (`e26b6bc`): a box ready 33 s after New request; stop, start and delete matched the
+   supervisor's `GET /boxes` each time. With the supervisor down the list still loads, says so, and refuses a delete
+   rather than leave a box nothing points at.
+2. **The chat** (`8051b0f`): round 5's phone book request, sent from the page, changed nothing and sent the admin to
+   «دفترچه تلفن», as in round 5, in 64 s; 101 events stored, the same after a reload. A turn left running while the app
+   was killed was read to its end after the restart. Stop, a photo, rename, Persian and English worked. **Changed from
+   the prototype:** the tripwire's scan is the supervisor's, so the key stays out of the app; the app reads a box's
+   events only while a page watches or a turn runs, so the bridge can stop an idle box; no model menu.
+3. **The preview and `look --person`** (`74bad6f`, `feaf8a5`, built locally): the box's site in a frame sandboxed
+   without `allow-same-origin`, phone and desktop, Persian and English; a content change showed as it was saved; a
+   broken file's compile error showed and cleared; Select area attached a part of the preview; `look --person` was
+   answered from the admin's tab (122 s cold, 57 s warm). **Changed from the prototype:** no `allow-same-origin` and
+   no Open in a new tab; the gateway answers CORS and drops cookies; the preview reloads after each content save and
+   keeps its page; the drawing library gets default styles from a shadow root (39 s against 79 s with its own helper
+   frame, which can't be read without an origin); longer look limits for this site's long pages; the bridge stopped
+   taking browser console lines and Vite's reload after an error for build errors and fixes.
+
+### How the Server Routes a Preview
+
+Found in slice 3: the plan's per-chat token in the URL couldn't work as planned. A frame with no origin of its own
+sends no cookie with any request, and a module script carries nothing but its URL, so a token can only gate a preview
+through the URL's host or its path. A path didn't work for this site: under `vite dev --base /p/<token>/` the router
+moves with it, but the site's pictures, its `/rpc` calls and the links in stored content leave the prefix (21
+different paths on two pages, tried locally). The options were (a) a preview host name with the token in it, keeping
+the sandbox but needing the university's DNS; (b) ports on new.hut.ac.ir with `allow-same-origin` and a cookie, which
+leaves the API's origin check as the only wall; (c) the path, with app changes throughout. **The user chose (a),
+2026-11-16** ("the safest"); it reverses the earlier dropped idea "a preview domain of its own" for this reason.
+
+## Answered Questions
+
+- Can the server reach DeepSeek, OpenAI and GitHub? Yes (the user, 2026-11-15).
+- Who reads the feedback and consultation messages? The admin, in the inbox, answering each one for the sender to read
+  at `/track` (the user, 2026-11-15).
+- Is DeepSeek's code good enough on this repo? Yes for the kinds tried, once the box gave it rules and a way to a page's
+  content (Test Rounds).
+
+## Reference
+
+Server access check, run on the server. `401` means the API is reachable. Also try `git ls-remote` on the repo with a
+token that can push.
+
+```sh
+curl -sS -m 15 -o /dev/null -w "%{http_code}\n" https://api.deepseek.com/models
+curl -sS -m 15 -o /dev/null -w "%{http_code}\n" https://api.openai.com/v1/models
+```
+
+DeepSeek's tool calls: [api-docs.deepseek.com/guides/tool_calls](https://api-docs.deepseek.com/guides/tool_calls/).

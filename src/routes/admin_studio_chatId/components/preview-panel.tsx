@@ -29,7 +29,7 @@ import { EditBorder, FirstPageGlow, usePageGlow } from "./page-glow";
  * tablet's or desktop's size. A compile error the dev server reports is shown over the page.
  *
  * Ported from the prototype (`../sdk-page-builder/src/routes/home/preview-panel.tsx`). Changed: the frame is sandboxed
- * without `allow-same-origin` (docs/future-plan/cms/cms-plan.md → Sandbox), so the agent's code runs with no origin of
+ * without `allow-same-origin` (docs/studio.md → The Preview), so the agent's code runs with no origin of
  * its own and can't act with the admin's session; and there is no Open in a new tab, which would run that code
  * unsandboxed. The page's own language switch, in its header, shows it in English.
  *

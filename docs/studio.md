@@ -1,0 +1,157 @@
+# The Studio
+
+The admin's page builder: at `/admin/studio`, the admin asks an AI agent for a new page or a change to one, in
+Persian, and watches it work in a live preview of the site beside the chat. Each request gets a **box**, a Docker
+container holding a clone of `main`, a copy of the site's public data and the agent. Nothing reaches the live site
+until the admin submits, and then only the way the plan's rules allow ([cms-plan.md](future-plan/cms/cms-plan.md) →
+How a Submitted Change Goes Live).
+
+This guide is how the studio works as built, and how to run and check it locally. What's left to build, and why it's
+built this way, is in [cms-plan.md](future-plan/cms/cms-plan.md); how it got here (the prototype, the test rounds) is
+in [cms-history.md](future-plan/cms/cms-history.md). The supervisor's own rules and API are in its
+[README](../tools/agent-supervisor/README.md).
+
+## The Rules
+
+Each holds for any change to the studio. The reason follows each one.
+
+- **The app never talks to Docker, only to the supervisor and the boxes' bridges.** Access to the Docker socket is root
+  on the host.
+- **No secret reaches the browser.** The supervisor's token is in the app's env; a box's bridge secret is used on the
+  server only (`src/orpc/studio/bridge.server.ts`). The bridge secret drives the agent.
+- **The model key never enters a box or the app.** Only the gateway holds it and adds it to the agent's model calls,
+  and the supervisor scans every event the app reads from a box for any part of it (`POST /tripwire`): on a hit the
+  request is blocked and its box stopped. The agent reads outside web pages, which may carry instructions to leak it.
+- **Private tables never reach a box.** The supervisor copies the live database through an allow list
+  (`tools/agent-supervisor/database.go`); a new table stays empty in every box until it's listed. The studio's own
+  tables (`studio_chat`, `studio_event`, `studio_attachment`) hold the admin's messages: never list them.
+- **The agent writes page documents only.** Its database login in the box may write `page_content` and nothing else;
+  the phone book, the calendar, articles and forms have their own managers, and a submit carries page documents only.
+- **The preview runs sandboxed, with no origin of its own** (`sandbox` without `allow-same-origin`). It runs code the
+  agent wrote, and no review has seen it yet: it must not be able to act with the admin's session.
+- **Every studio procedure is admin only,** in the oRPC middleware.
+- **At most two boxes at once on a development machine.** A box peaks near 5 GB; three crashed a 15 GB machine.
+- **DeepSeek Flash only** for now (the user, 2026-11-15): no model menu, no Pro.
+- **Port the prototype, don't redesign it** (`../sdk-page-builder`): its chat, preview and `look` were tested. What
+  changes is underneath: Postgres for SQLite, the supervisor for its Docker code, this app's primitives, Persian.
+
+## How It Fits Together
+
+```text
+ admin's browser                     the app (this repo)                    host                      box (one per request)
+┌──────────────────────┐  oRPC   ┌──────────────────────────┐  HTTP   ┌──────────────┐  docker  ┌────────────────────────┐
+│ /admin/studio/$id    │◀──────▶│ src/orpc/studio/          │───────▶│ supervisor    │────────▶│ bridge (port 7070)      │
+│  chat  │  preview ───┼───┐    │  supervisor.server.ts     │        │ (Go, :7420)   │         │  dsh agent ── gateway ──┼─▶ DeepSeek
+│        │  (sandboxed)│   │    │  bridge.server.ts ────────┼──┐     └──────────────┘         │  Vite dev server (5173) │
+└──────────────────────┘   │    │  studio_* tables          │  │     ┌──────────────┐         │  clone of main          │
+                           │    └──────────────────────────┘  └───▶│ gateway       │────────▶│  box's own database     │
+                           └──────────────────────────────────────▶│ (Caddy, :3421)│         └────────────────────────┘
+                                                                    └──────────────┘
+```
+
+| Part                 | Where                                                                     | What it does                                                                                                            |
+| -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Studio page          | `src/routes/admin_studio*/`                                               | The list of requests (sidebar), the chat, the preview                                                                   |
+| Studio API           | `src/orpc/studio/`                                                        | Requests and boxes (`service.server.ts`), the chat (`chat.server.ts`), the bridge relay (`bridge.server.ts`)            |
+| Tables               | `src/db/schema.ts` → `studio_chat`, `studio_event`, `studio_attachment`   | A request, every event its box logged, the admin's attached files                                                       |
+| Supervisor           | `tools/agent-supervisor/` ([README](../tools/agent-supervisor/README.md)) | Makes, starts, stops and deletes boxes; copies the database; the tripwire; deletes stopped boxes after a day            |
+| Gateway              | `tools/agent-supervisor/gateway/Caddyfile`                                | The only way in or out of the boxes' network: previews and bridges in, model calls out with the key                     |
+| Box image            | `tools/agent-supervisor/box/`                                             | `hut-box:dev`: the bridge, dsh, Playwright, `page-doc`, the `look` skill, the studio's agent rules (`agents/AGENTS.md`) |
+| The page's look hook | `vite-plugins/person-look.ts`                                             | In a box only: adds `look --person`'s script to the site's pages                                                        |
+
+### A Request
+
+1. **New request** makes a `studio_chat` row and asks the supervisor for a box in the background (`studio.make-box`,
+   25–35 s). The box gets a git bundle of `main`, its own database copied from the live one, and limits (4 cores, 6 GB).
+   A box's state is read from the supervisor each time, never stored: Docker is its record.
+2. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
+   bridge saves every file in the clone's `public/uploads/`. The app keeps its own copy in `studio_attachment`. A
+   stopped box is started first. One turn at a time.
+3. **Events:** the app reads the bridge's event stream while a page watches the request or a turn runs. Each event is
+   scanned by the tripwire, stored in `studio_event` (resuming after `studio_chat.last_n`, so an app restart catches up
+   on what the box logged meanwhile: `resumeEventStreams` in `src/server.ts`), then passed to the open pages
+   (`studio.watch`, an event iterator). With no page open and the agent idle, the app lets go, and the bridge stops the
+   box after `BOX_IDLE_MINUTES`. The page maps events to the transcript in `transcript-model.ts`.
+4. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
+   (`box/agents/AGENTS.md`, loaded beside it). It changes a stored page's content with `page-doc` (the live document,
+   checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>`.
+5. **Submit** isn't built yet (cms-plan → Next Tasks).
+
+### The Preview
+
+The box's Vite dev server, reached through the gateway at `http://p-<box id>.localhost:3421` locally, framed by
+`components/preview-panel.tsx`:
+
+- **Sandboxed without `allow-same-origin`:** the page's origin is `null`. The browser sends it no cookies, it has no
+  storage, and its calls to the live site fail the API's origin check. So the gateway's preview route answers CORS for
+  any origin, replaces `Origin: null` with the preview's own origin (the box's app checks it too), and drops cookies
+  both ways. The site's own code must not assume cookies or storage exist (`src/lib/client-id.ts` falls back).
+- **Changes show as they're made:** a file the agent saves reaches the page by HMR; a page's content it saves with
+  `page-doc set` is in the box's database, which HMR doesn't see, so the preview reloads after each successful save
+  (`Transcript.contentSaves`). A reload keeps the page the frame was on: the page's script (`page-client.mjs`) reports
+  it with `spb-preview:location`.
+- **Devices:** responsive, phone, tablet, desktop or a typed size, kept per browser; English through the site's own
+  language switch inside the frame.
+- **A compile error** the dev server reports shows over the page (the bridge reads Vite's output: `preview.status`).
+  The bridge ignores the browser messages the dev server prints (`[Client] …`, `(client) [console.…]`) and Vite's
+  reload in the second after an error.
+- **Select area** captures the tab (Chrome and Edge ask once), lets the admin drag over a still, and attaches the PNG
+  to the message as a `screenshot`: the model sees it, the clone doesn't keep it.
+- **No Open in a new tab:** top level, the agent's code would run unsandboxed.
+
+**On the server** a preview can't be `*.localhost`: each box's preview gets a host name with a secret token in it
+(cms-plan → Next Tasks → 1, the user's choice).
+
+### `look --person`
+
+The agent's `look` skill screenshots the page in the box's own browser. With `--person` it asks the admin's browser
+instead, which reaches sites the box can't:
+
+1. `look.mjs` asks the bridge, which sends a live `look.request` event (never stored).
+2. The app passes it to every open tab of the request; with none, it answers "not open" at once.
+3. The tab (`person-look.ts`) opens the page in a hidden frame, sandboxed like the preview, named `spb-look`. The
+   page's script scrolls through it and draws up to six slices with modern-screenshot.
+4. The first tab to finish posts the PNGs through `studio.lookResult`, and the app passes them to the bridge.
+
+In a page with no origin, modern-screenshot's helper frame can't be read, so `page-client.mjs` gives it the browser's
+default styles from a shadow root instead. Limits: 120 s to draw, 160 s in all (the bridge), 175 s for `look.mjs`. A
+phone's six slices of `/offices/central-lab` take about 40 s.
+
+## Running It Locally
+
+1. **Docker** with the local Postgres and SeaweedFS the app uses already running.
+2. **The box image:** `tools/agent-supervisor/box/build.sh` → `hut-box:dev`. Build it again whenever anything under
+   `box/` or the lockfile changes. A box runs the image's bridge, skills and packages, never the working tree's.
+3. **The supervisor:** its `.env` in `tools/agent-supervisor/` (the variables in its README; it holds the DeepSeek key,
+   so never print or commit it), then `go build -o agent-supervisor . && ./agent-supervisor` from that folder, in the
+   background, PID noted. It starts the gateway and the studio's Postgres and listens on `127.0.0.1:7420`. A changed
+   Caddyfile recreates the gateway at start.
+4. **The app:** `.env` has `SUPERVISOR_URL=http://127.0.0.1:7420` and the supervisor's `SUPERVISOR_TOKEN` (optional
+   until the server step; without them the studio says it isn't set up). Start it with
+   `pnpm exec vite dev --port 3419` (port 3000 belongs to another project on this machine), PID noted.
+5. **Sign in** as the seed admin (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` from `.env`) and open `/admin/studio`.
+
+Stop both by their PIDs when done, never with `pkill -f`. The gateway and the studio's Postgres containers stay up.
+
+- **A box gets the committed `main`:** an uncommitted change to the site doesn't reach a box. The studio page itself is
+  the working tree's.
+- **Migrations:** never `drizzle-kit migrate` / `pnpm db:migrate` on the local database (it was built by `db:push`);
+  apply a new migration's SQL with a small script (`.tmp-claude/apply0021.mjs` is the pattern).
+- **Model use:** every turn calls DeepSeek on the user's key. Allowed for checks, but say what a round cost.
+- **Never use `it.hut.ac.ir` as a test request:** it's the user's live demo of the studio.
+
+## Checking It
+
+The browser checks are in [tools/agent-supervisor/checks/](../tools/agent-supervisor/checks/README.md): `boxes.mjs`
+(slice 1), `studio.mjs` (slices 2 and 3, two model turns), `look.mjs`, `cleanup.mjs`, and `report.mjs` for a local
+HTML report. A test round of the agent's work (many requests, compared) ends with that kind of report, with before and
+after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
+`tools/agent-supervisor/`.
+
+## Known Gaps
+
+- **Step descriptions are the agent's own words,** often English. A prompt rule comes with the agents' instructions.
+- **Sending to a fresh box** waits up to 90 s for its bridge; the text stays in the composer meanwhile (prototype's).
+- **The first-change glow** shows on a request's first turn whatever it does (the prototype's "first page" glow).
+- **An attached file is committed in the clone** as a code change; slice 6 leaves out the uploads nothing uses.
+- **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.

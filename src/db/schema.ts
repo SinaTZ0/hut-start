@@ -680,7 +680,7 @@ export const formSubmission = pgTable(
 );
 
 /*===== Studio =====*/
-// The admin's requests to the page builder's agent (docs/future-plan/cms/cms-plan.md → Building the Studio Page). Each
+// The admin's requests to the page builder's agent (docs/future-plan/cms/cms-plan.md → Rules). Each
 // one works in a box the agent supervisor makes (`tools/agent-supervisor/`); the box's state is read from the
 // supervisor, never kept here, since Docker is its record. A request outlives its box, which is deleted a day after it
 // stops. Private: the supervisor's copy into a box leaves these tables empty (`copiedTables`), since what the admin

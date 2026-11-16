@@ -15,14 +15,13 @@
 :80 {
 	# A box's preview: `p-<chat id>.localhost:<port>` → its Vite dev server. Websockets (HMR) pass through.
 	#
-	# The studio frames it sandboxed without `allow-same-origin` (docs/future-plan/cms/cms-plan.md → Sandbox), so the
+	# The studio frames it sandboxed without `allow-same-origin` (docs/studio.md → The Preview), so the
 	# page has no origin of its own: every module, picture and API call it makes is cross-origin, sent with
 	# `Origin: null` and no cookies. Hence:
 	# - CORS for any origin, preflights answered here. No credentials are allowed, and none are sent;
 	# - `Origin: null` becomes the preview's own origin, so the box's app accepts its own page's API calls (its
 	#   same-origin check, `src/orpc/handler.server.ts`);
-	# - cookies are dropped both ways: the box never sees the admin's, and its own never reach the browser (on the
-	#   server, the preview shares the site's host).
+	# - cookies are dropped both ways: the box never sees the admin's, and its own never reach the browser.
 	@preview header_regexp preview Host ^p-([a-z0-9]{10})\.localhost(?::\d+)?$
 	handle @preview {
 		@preflight {
