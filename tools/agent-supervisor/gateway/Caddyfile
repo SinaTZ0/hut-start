@@ -3,6 +3,7 @@
 #
 # Two listeners:
 # - :80, published on the host's 127.0.0.1:${GATEWAY_PORT}: the previews and the bridges, for the browser and the app.
+#   On a server, the public Caddy in front adds HTTPS and passes the preview names on (checks/https/Caddyfile rehearses it).
 # - :8080, never published, so only containers can reach it: the model API (Messages), for the boxes. The real key is added here
 #   and lives only in this container's environment.
 
@@ -13,7 +14,10 @@
 }
 
 :80 {
-	# A box's preview: `p-<chat id>.localhost:<port>` → its Vite dev server. Websockets (HMR) pass through.
+	# A box's preview: `p-<token>.<preview domain>` → its Vite dev server, by the box's network alias `p-<token>`
+	# (agent-supervisor/boxes.go). The token is the preview's only key: a name that isn't a box's alias resolves to
+	# nothing, and the box's id opens no preview. `PREVIEW_DOMAIN` is set by the supervisor (`localhost` locally).
+	# Websockets (HMR) pass through.
 	#
 	# The studio frames it sandboxed without `allow-same-origin` (docs/studio.md → The Preview), so the
 	# page has no origin of its own: every module, picture and API call it makes is cross-origin, sent with
@@ -22,7 +26,10 @@
 	# - `Origin: null` becomes the preview's own origin, so the box's app accepts its own page's API calls (its
 	#   same-origin check, `src/orpc/handler.server.ts`);
 	# - cookies are dropped both ways: the box never sees the admin's, and its own never reach the browser.
-	@preview header_regexp preview Host ^p-([a-z0-9]{10})\.localhost(?::\d+)?$
+	@preview {
+		host *.{$PREVIEW_DOMAIN}
+		header_regexp preview Host ^(p-[a-z2-7]{26})\.
+	}
 	handle @preview {
 		@preflight {
 			method OPTIONS
@@ -37,7 +44,7 @@
 			}
 			respond 204
 		}
-		reverse_proxy hut-box-{re.preview.1}:5173 {
+		reverse_proxy {re.preview.1}:5173 {
 			header_up -Cookie
 			header_up Origin ^null$ http://{hostport}
 			header_down -Set-Cookie

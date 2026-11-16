@@ -5,12 +5,13 @@ Browser checks for the studio page (`/admin/studio`), run by hand against the lo
 boxes and, where a turn runs, real DeepSeek calls. They aren't tests the suite runs: each needs Docker, the box image,
 the supervisor and the model key.
 
-| Check         | What it shows                                                                                                                                                                                                | Model turns | Takes |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ----- |
-| `boxes.mjs`   | Slice 1: New request makes a box; Stop, Start and Delete match the supervisor's `GET /boxes`                                                                                                                 | none        | 1 min |
-| `studio.mjs`  | Slices 2 and 3: the sandboxed preview, phone and English, a content change showing as saved, history after a reload, `look --person` from this tab, a compile error, the divider in RTL, Select area, rename | two         | 6 min |
-| `look.mjs`    | `look --person` alone, with how long each answer took                                                                                                                                                        | one         | 3 min |
-| `cleanup.mjs` | Deletes every request in the local studio, with its box and database                                                                                                                                         | none        | 10 s  |
+| Check         | What it shows                                                                                                                                                                                                      | Model turns | Takes |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- | ----- |
+| `boxes.mjs`   | Slice 1: New request makes a box; Stop, Start and Delete match the supervisor's `GET /boxes`                                                                                                                       | none        | 1 min |
+| `studio.mjs`  | Slices 2 and 3: the sandboxed preview, phone and English, a content change showing as saved, history after a reload, `look --person` from this tab, a compile error, the divider in RTL, Select area, rename       | two         | 6 min |
+| `tokens.mjs`  | Task 1: two requests' previews each answer as their own box by their token's host name; HMR's socket connects; a wrong token, a box id and a deleted box get no page; the `ask` says yes only to a live box's name | none        | 3 min |
+| `look.mjs`    | `look --person` alone, with how long each answer took                                                                                                                                                              | one         | 3 min |
+| `cleanup.mjs` | Deletes every request in the local studio, with its box and database                                                                                                                                               | none        | 10 s  |
 
 Run from the repository root with the app's `.env` (seed admin, `DATABASE_URL`, `SUPERVISOR_URL`, `SUPERVISOR_TOKEN`):
 
@@ -32,3 +33,28 @@ HTML page with its screenshots.
   old headless shell can't share a tab.
 - The checks only read the local database, except that the agent's content change lands in its box's copy, never in
   the local site.
+
+## HTTPS
+
+On the server the studio is HTTPS, so its previews must be too: a page served over HTTPS can't frame an `http` one.
+The server's public Caddy will make a certificate for each preview name the first time it's opened (on demand), after
+asking the supervisor whether the name is a live box's. `https/Caddyfile` plays that Caddy locally: Caddy's own CA in
+place of Let's Encrypt, `*.localhost` in place of the university's wildcard name, port 3443 in place of 443. It
+rehearses everything but the real DNS name and certificates.
+
+1. Copy the Caddy binary out of the gateway's image once (it's a static binary):
+   `id=$(docker create caddy:2.10.2-alpine) && docker cp $id:/usr/bin/caddy .tmp-claude/bin/caddy && docker rm $id`.
+2. Start the supervisor with `PREVIEW_BASE_URL=https://localhost:3443`, and the app with
+   `BETTER_AUTH_URL=https://localhost:3443` (the environment wins over `.env`).
+3. From the repository root, in the background:
+   `.tmp-claude/bin/caddy run --config tools/agent-supervisor/checks/https/Caddyfile --adapter caddyfile`. Its CA and
+   certificates go to `.tmp-claude/studio-checks/https/caddy/`.
+4. Run any check with `CHECK_APP_URL=https://localhost:3443` (the browser accepts the local CA's certificates).
+   `tokens.mjs` then also lists the names Caddy made certificates for: the studio's and the live previews' only. A
+   name that isn't a live box's fails the TLS handshake; a deleted box's name, already certified, gets a 502.
+
+Locally the previews' photos don't show over HTTPS: they come from `MEDIA_PUBLIC_URL`, `http://localhost:8333`, which
+an HTTPS page blocks as mixed content. On the server that's the site's own HTTPS `/media`. A fresh box compiles its
+first page for up to two minutes over either.
+
+Stop the three by their PIDs afterwards, and start the supervisor and the app again without those variables.

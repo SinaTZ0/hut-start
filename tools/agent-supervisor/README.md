@@ -49,6 +49,13 @@ nothing private in it. And the Docker socket is root on the host, so the app get
   studio's Postgres (`box/start.sh`, the prototype's firewall). **Why:** the agent reads reference sites (the first
   test read enai.hut.ac.ir). The plan's allow-list proxy would block that; where the plan and the prototype differ,
   the prototype wins (cms-history.md → The Prototype).
+- **A preview is reached by its token's host name and nothing else.** The supervisor makes a random token per box (128
+  bits, lowercase base32), keeps it as a label, and gives the box the network alias `p-<token>`; the preview is
+  `p-<token>.<PREVIEW_BASE_URL's host>`, and the gateway proxies that name to that alias. A name that isn't a box's
+  alias resolves to nothing, and the box's id opens no preview. **Why:** the frame can't carry a cookie or a path
+  prefix (docs/studio.md → The Preview), so the host name is the only place a secret fits; anyone with the token
+  sees the request's work in progress, nobody else. `GET /preview-hosts` lets the public Caddy make a certificate only
+  for a live box's name ([checks/README.md](checks/README.md) → HTTPS).
 - **A preview runs with no origin of its own.** The studio frames it sandboxed without `allow-same-origin`, so the
   gateway's preview route answers CORS for any origin, gives the box's app the preview's own origin in place of
   `null`, and drops cookies both ways (`gateway/Caddyfile`). **Why:** the page runs code the agent wrote; in the
@@ -100,7 +107,7 @@ Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 | `LISTEN_ADDR`                        | `127.0.0.1:7420`  |                                                                                          |
 | `BOX_IMAGE`                          | `hut-box:dev`     |                                                                                          |
 | `GATEWAY_PORT`                       | `3421`            | The gateway on the host's 127.0.0.1: previews and bridges                                |
-| `PREVIEW_HOST`                       | `localhost`       | A preview is `http://p-<id>.<PREVIEW_HOST>:<GATEWAY_PORT>`                               |
+| `PREVIEW_BASE_URL`                   | gateway's address | A preview is this with `p-<token>.` before the host: `http://localhost:3421` locally     |
 | `MAX_RUNNING`                        | `3`               | Boxes running at once                                                                    |
 | `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS` | `4`, `6g`, `1024` | Each box's limits                                                                        |
 | `BOX_IDLE_MINUTES`                   | `30`              | Idle time after which a box stops itself                                                 |
@@ -108,7 +115,7 @@ Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 
 ## The API
 
-Every route but `GET /healthz` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
+Every route but `GET /healthz` and `GET /preview-hosts` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
 
 | Call                       | Does                                                                                      |
 | -------------------------- | ----------------------------------------------------------------------------------------- |
@@ -118,6 +125,7 @@ Every route but `GET /healthz` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
 | `POST /boxes/:id/stop`     | Stops it                                                                                  |
 | `DELETE /boxes/:id`        | Removes the box, its database and its login                                               |
 | `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key   |
+| `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`   |
 
 A box's turns go to its bridge through the gateway, with `x-bridge-secret`: `GET <bridgeUrl>/health` (the agent's
 state and the preview's: wait for `"preview":"ready"` after making a box), `POST <bridgeUrl>/prompt`
@@ -136,11 +144,12 @@ The bridge commits each turn on the branch `studio/<id>`.
 | `box/agents/`       | The studio's rules for the agent                                                    |
 | `box/tools/`        | `page-doc`, and the packages of the tools the image installs                        |
 | `gateway/Caddyfile` | Previews and bridges in, model calls out with the key                               |
+| `checks/`           | The browser checks; `checks/https/` the HTTPS rehearsal                             |
 
 ## Not Yet
 
-- **A preview host name with a secret token per box** (cms-plan → Next Tasks → 1): the preview is still reached by
-  the box id, locally only.
+- **HTTPS for the previews on the server:** rehearsed locally only (`checks/https/`); it needs the university's
+  wildcard name (cms-plan → On the Server).
 - **Pushing the chat's branch, and the GitHub token:** with submit, in the studio page. Until then a box's commits stay
   in the box.
 - **Photos the agent adds:** a per-chat bucket in the studio's SeaweedFS, when the studio takes attachments.

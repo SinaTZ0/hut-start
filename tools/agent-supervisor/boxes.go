@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base32"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -34,14 +35,16 @@ func newSupervisor(cfg config) *supervisor {
 }
 
 /*===== Boxes =====*/
-// A box is a container named `hut-box-<id>`, with the labels below. Its id, its database's password and its bridge's
-// secret are in its environment; Docker is the only record (README.md → The Rules).
+// A box is a container named `hut-box-<id>`, with the labels below. Its id and its preview's token are labels, its
+// database's password and its bridge's secret are in its environment; Docker is the only record (README.md → The
+// Rules).
 
 const (
-	boxLabel    = studioLabel + "=box"
-	boxIDLabel  = "hut.studio.box"
-	boxNameBase = "hut-box-"
-	idAlphabet  = "abcdefghijklmnopqrstuvwxyz0123456789"
+	boxLabel     = studioLabel + "=box"
+	boxIDLabel   = "hut.studio.box"
+	previewLabel = "hut.studio.preview"
+	boxNameBase  = "hut-box-"
+	idAlphabet   = "abcdefghijklmnopqrstuvwxyz0123456789"
 	// The gateway's routes match exactly this shape (gateway/Caddyfile).
 	idLength = 10
 )
@@ -52,13 +55,34 @@ func validID(id string) bool { return idPattern.MatchString(id) }
 
 func boxName(id string) string { return boxNameBase + id }
 
+/*------ The Preview's Token ------*/
+// A box's preview is reached at `p-<token>.<preview domain>` and nowhere else (README.md → The Rules). The token is
+// 128 random bits in lowercase base32, a valid DNS label; the box carries it as a label and as its network alias
+// `p-<token>`, which is what the gateway proxies to.
+
+var (
+	tokenEncoding = base32.StdEncoding.WithPadding(base32.NoPadding)
+	// The gateway's preview route matches exactly this shape (gateway/Caddyfile).
+	tokenPattern = regexp.MustCompile(`^[a-z2-7]{26}$`)
+)
+
+func validToken(token string) bool { return tokenPattern.MatchString(token) }
+
+func randomToken() string {
+	bytes := make([]byte, 16)
+	_, _ = rand.Read(bytes)
+	return strings.ToLower(tokenEncoding.EncodeToString(bytes))
+}
+
+func previewAlias(token string) string { return "p-" + token }
+
 // box is what the API tells about one box.
 type box struct {
 	ID        string     `json:"id"`
 	State     string     `json:"state"`
 	CreatedAt time.Time  `json:"createdAt"`
 	StoppedAt *time.Time `json:"stoppedAt,omitempty"`
-	// The site as the box runs it, and the bridge's base address, both through the gateway.
+	// The site as the box runs it, at its token's host name, and the bridge's base address, both through the gateway.
 	PreviewURL string `json:"previewUrl"`
 	BridgeURL  string `json:"bridgeUrl"`
 	// Sent as `x-bridge-secret` with every call to the bridge.
@@ -139,7 +163,7 @@ func (s *supervisor) boxFrom(c inspected) (box, bool) {
 		ID:           id,
 		State:        "stopped",
 		CreatedAt:    c.Created,
-		PreviewURL:   s.previewURL(id),
+		PreviewURL:   s.previewURL(c.Config.Labels[previewLabel]),
 		BridgeURL:    fmt.Sprintf("http://127.0.0.1:%d/bridge/%s", s.cfg.GatewayPort, id),
 		BridgeSecret: envValue(c.Config.Env, "BRIDGE_SECRET"),
 	}
@@ -155,8 +179,35 @@ func (s *supervisor) boxFrom(c inspected) (box, bool) {
 	return b, true
 }
 
-func (s *supervisor) previewURL(id string) string {
-	return fmt.Sprintf("http://p-%s.%s:%d", id, s.cfg.PreviewHost, s.cfg.GatewayPort)
+// previewURL is the preview's address for a token: `PREVIEW_BASE_URL` with `p-<token>.` before its host. Empty for a
+// box without a valid token, which the app shows as no preview.
+func (s *supervisor) previewURL(token string) string {
+	if !validToken(token) {
+		return ""
+	}
+	return fmt.Sprintf("%s://%s.%s", s.cfg.PreviewBase.Scheme, previewAlias(token), s.cfg.PreviewBase.Host)
+}
+
+// previewToken reads the token from a preview's host name, `p-<token>.<preview domain>` exactly.
+func (s *supervisor) previewToken(domain string) (string, bool) {
+	label, ok := strings.CutSuffix(domain, "."+s.cfg.PreviewBase.Hostname())
+	token, isPreview := strings.CutPrefix(label, "p-")
+	return token, ok && isPreview && validToken(token)
+}
+
+// previewHostIsLive answers Caddy's `ask` before it gets a certificate for a host name (README.md → The API): only the
+// exact name of a box that exists, running or stopped. Anything else, a deleted box's name included, is refused, so
+// nobody can make Caddy ask Let's Encrypt for names of their own.
+func (s *supervisor) previewHostIsLive(ctx context.Context, domain string) (bool, error) {
+	token, ok := s.previewToken(domain)
+	if !ok {
+		return false, nil
+	}
+	out, err := docker(ctx, "ps", "-aq", "--filter", "label="+boxLabel, "--filter", "label="+previewLabel+"="+token)
+	if err != nil {
+		return false, err
+	}
+	return out != "", nil
 }
 
 func envValue(env []string, name string) string {
@@ -194,7 +245,7 @@ func (s *supervisor) createBox(ctx context.Context) (box, error) {
 		return box{}, fmt.Errorf("the box image %s isn't built: run tools/agent-supervisor/box/build.sh", s.cfg.BoxImage)
 	}
 
-	id := randomID()
+	id, token := randomID(), randomToken()
 	s.making.Store(id, true)
 	defer s.making.Delete(id)
 	started := time.Now()
@@ -219,7 +270,7 @@ func (s *supervisor) createBox(ctx context.Context) (box, error) {
 		"BETTER_AUTH_SECRET": randomHex(32),
 		"ALTCHA_HMAC_KEY":    randomHex(32),
 	}
-	if _, err := dockerWith(ctx, dockerRun{Args: s.boxCreateArgs(id), Env: secrets}); err != nil {
+	if _, err := dockerWith(ctx, dockerRun{Args: s.boxCreateArgs(id, token), Env: secrets}); err != nil {
 		return fail("container", err)
 	}
 
@@ -237,11 +288,12 @@ func (s *supervisor) createBox(ctx context.Context) (box, error) {
 
 // boxCreateArgs is `docker create` for a box (README.md → The Rules; the prototype's container settings). The
 // secrets' values come from the CLI's environment.
-func (s *supervisor) boxCreateArgs(id string) []string {
+func (s *supervisor) boxCreateArgs(id, token string) []string {
 	args := []string{
 		"create", "--name", boxName(id), "--hostname", "box",
-		"--label", boxLabel, "--label", boxIDLabel + "=" + id,
-		"--network", boxesNetwork,
+		"--label", boxLabel, "--label", boxIDLabel + "=" + id, "--label", previewLabel + "=" + token,
+		// The gateway reaches the preview by this name only: a host name without a box's token resolves to nothing.
+		"--network", boxesNetwork, "--network-alias", previewAlias(token),
 		"--restart", "no",
 		"--cpus", s.cfg.BoxCPUs, "--memory", s.cfg.BoxMemory, "--pids-limit", itoa(s.cfg.BoxPids),
 		// Only what start.sh needs to set the firewall (NET_ADMIN, NET_RAW) and switch to `box` (SETUID, SETGID,
@@ -262,7 +314,9 @@ func (s *supervisor) boxCreateArgs(id string) []string {
 		/*------ The app's environment (src/env.server.ts) ------*/
 		"NODE_ENV=development",
 		"LOG_LEVEL=warn",
-		"BETTER_AUTH_URL=" + s.previewURL(id),
+		"BETTER_AUTH_URL=" + s.previewURL(token),
+		// Vite answers only host names it knows; `*.localhost` it does already, the server's preview domain it doesn't.
+		"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=" + previewAlias(token) + "." + s.cfg.PreviewBase.Hostname(),
 		// No image store yet: uploads fail, and the live site's photos load from where it serves them.
 		"S3_ENDPOINT=http://127.0.0.1:9",
 		"S3_BUCKET_NAME=studio",

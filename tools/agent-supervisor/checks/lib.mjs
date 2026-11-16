@@ -30,10 +30,19 @@ export async function signIn({ viewport = { width: 1600, height: 960 } } = {}) {
     channel: "chromium",
     args: ["--auto-accept-this-tab-capture", `--window-size=${viewport.width},${viewport.height}`],
   });
-  const context = await browser.newContext({ locale: "fa-IR", viewport });
+  // The HTTPS rehearsal's certificates are Caddy's local CA's, which this browser doesn't know.
+  const context = await browser.newContext({ locale: "fa-IR", viewport, ignoreHTTPSErrors: APP.startsWith("https:") });
   const page = await context.newPage();
   await page.goto(`${APP}/auth?redirectTo=/admin/studio`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1500);
+  // Hydrated first: a form submitted before React attaches goes out as a plain GET with the password in the URL.
+  await page.waitForFunction(
+    () => {
+      const form = document.querySelector("#sign-in-email")?.closest("form");
+      return form && Object.keys(form).some((key) => key.startsWith("__reactProps"));
+    },
+    null,
+    { timeout: 60_000 },
+  );
   await page.fill("#sign-in-email", process.env.SEED_ADMIN_EMAIL);
   await page.fill("#sign-in-password", process.env.SEED_ADMIN_PASSWORD);
   await page.click('form button[type="submit"]');
@@ -42,12 +51,20 @@ export async function signIn({ viewport = { width: 1600, height: 960 } } = {}) {
   return { browser, page };
 }
 
-/** Makes a request with New request and waits for its box; returns its id. */
+/**
+ * Makes a request with New request and waits for its box; returns its id. The newest request nobody wrote in or named
+ * is opened again instead (`createRequest`), so name it (`rename`) before making another.
+ */
 export async function newRequest(page, { timeout = 180_000 } = {}) {
+  const from = page.url();
   await page.getByRole("button", { name: "درخواست تازه" }).click();
-  await page.waitForURL((url) => url.pathname.startsWith("/admin/studio/"));
-  const id = page.url().split("/").pop();
+  // From another request's page the URL already starts with /admin/studio/: wait for the new one's.
+  for (let i = 0; i < 120 && page.url() === from; i++) await page.waitForTimeout(500);
+  const id = new URL(page.url()).pathname.split("/").pop();
+  if (page.url() === from || !id) throw new Error(`New request didn't open a request (still on ${from})`);
   await page.locator("header").getByText("آماده", { exact: true }).waitFor({ timeout });
+  // Settled before the next click: one made right away (another New request, Delete) can be lost.
+  await page.waitForTimeout(2000);
   return id;
 }
 
@@ -67,4 +84,16 @@ export async function supervisorBoxes() {
     headers: { authorization: `Bearer ${process.env.SUPERVISOR_TOKEN}` },
   });
   return (await response.json()).boxes;
+}
+
+/** Renames a request from the sidebar's menu, as the admin would; it then no longer counts as unused. */
+export async function rename(page, id, title) {
+  const row = page.locator(`[data-slot=sidebar-menu-item]:has(a[href*="${id}"])`);
+  await row.hover();
+  await row.locator("[data-sidebar=menu-action]").click();
+  await page.getByRole("menuitem", { name: "تغییر نام" }).click();
+  const input = page.getByRole("textbox", { name: "نام درخواست" });
+  await input.fill(title);
+  await input.press("Enter");
+  await page.getByText(title, { exact: true }).first().waitFor({ timeout: 10_000 });
 }

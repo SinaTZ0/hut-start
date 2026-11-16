@@ -41,8 +41,8 @@ type config struct {
 
 	BoxImage    string
 	GatewayPort int
-	// The host a box's preview is reached on: `p-<id>.<PreviewHost>:<GatewayPort>`.
-	PreviewHost string
+	// Where previews are reached: a box's is this with `p-<token>.` before the host (`PREVIEW_BASE_URL`).
+	PreviewBase *url.URL
 	MaxRunning  int
 	BoxCPUs     string
 	BoxMemory   string
@@ -96,7 +96,6 @@ func loadConfig() (config, error) {
 		MediaPublicURL:    required("MEDIA_PUBLIC_URL", 1),
 		BoxImage:          optional("BOX_IMAGE", "hut-box:dev"),
 		GatewayPort:       intIn("GATEWAY_PORT", 3421, 1, 65535),
-		PreviewHost:       optional("PREVIEW_HOST", "localhost"),
 		MaxRunning:        intIn("MAX_RUNNING", 3, 1, 50),
 		BoxCPUs:           optional("BOX_CPUS", "4"),
 		BoxMemory:         optional("BOX_MEMORY", "6g"),
@@ -107,6 +106,13 @@ func loadConfig() (config, error) {
 	if u, err := url.Parse(cfg.SourceDatabaseURL); cfg.SourceDatabaseURL != "" &&
 		(err != nil || (u.Scheme != "postgres" && u.Scheme != "postgresql") || u.Host == "") {
 		problems = append(problems, errors.New("SOURCE_DATABASE_URL must be a postgres:// URL"))
+	}
+	previewBase := optional("PREVIEW_BASE_URL", fmt.Sprintf("http://localhost:%d", cfg.GatewayPort))
+	if u, err := url.Parse(previewBase); err != nil || (u.Scheme != "http" && u.Scheme != "https") ||
+		u.Hostname() == "" || strings.Trim(u.Path, "/") != "" || u.RawQuery != "" || u.User != nil {
+		problems = append(problems, errors.New("PREVIEW_BASE_URL must be an http(s) URL with a host name only, such as https://preview.example.org"))
+	} else {
+		cfg.PreviewBase = u
 	}
 	if u, err := url.Parse(cfg.MediaPublicURL); cfg.MediaPublicURL != "" &&
 		(err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "") {

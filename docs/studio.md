@@ -79,9 +79,13 @@ Each holds for any change to the studio. The reason follows each one.
 
 ### The Preview
 
-The box's Vite dev server, reached through the gateway at `http://p-<box id>.localhost:3421` locally, framed by
-`components/preview-panel.tsx`:
+The box's Vite dev server, reached through the gateway at `p-<token>.<preview domain>` (locally
+`http://p-<token>.localhost:3421`), framed by `components/preview-panel.tsx`:
 
+- **The token is the preview's only key:** 128 random bits the supervisor makes per box, in the host name because the
+  frame can't carry a cookie or a path prefix (below). The gateway proxies the name to the box's network alias
+  `p-<token>`; any other name, the box's id included, reaches nothing. Anyone holding the URL sees the request's work
+  in progress, which is why the app gives `previewUrl` to the admin only.
 - **Sandboxed without `allow-same-origin`:** the page's origin is `null`. The browser sends it no cookies, it has no
   storage, and its calls to the live site fail the API's origin check. So the gateway's preview route answers CORS for
   any origin, replaces `Origin: null` with the preview's own origin (the box's app checks it too), and drops cookies
@@ -99,8 +103,11 @@ The box's Vite dev server, reached through the gateway at `http://p-<box id>.loc
   to the message as a `screenshot`: the model sees it, the clone doesn't keep it.
 - **No Open in a new tab:** top level, the agent's code would run unsandboxed.
 
-**On the server** a preview can't be `*.localhost`: each box's preview gets a host name with a secret token in it
-(cms-plan → Next Tasks → 1, the user's choice).
+**On the server** the previews need the university's wildcard name (such as `*.preview.new.hut.ac.ir`) and HTTPS,
+since an HTTPS page can't frame an `http` one. The public Caddy makes a certificate per preview name on first use,
+after the supervisor's `GET /preview-hosts` says it's a live box's; that's rehearsed locally with Caddy's own CA
+([checks/README.md](../tools/agent-supervisor/checks/README.md) → HTTPS). Why the host and not a path:
+cms-history.md → How the Server Routes a Preview.
 
 ### `look --person`
 
@@ -143,8 +150,8 @@ Stop both by their PIDs when done, never with `pkill -f`. The gateway and the st
 ## Checking It
 
 The browser checks are in [tools/agent-supervisor/checks/](../tools/agent-supervisor/checks/README.md): `boxes.mjs`
-(slice 1), `studio.mjs` (slices 2 and 3, two model turns), `look.mjs`, `cleanup.mjs`, and `report.mjs` for a local
-HTML report. A test round of the agent's work (many requests, compared) ends with that kind of report, with before and
+(slice 1), `studio.mjs` (slices 2 and 3, two model turns), `tokens.mjs` (the preview's token), `look.mjs`,
+`cleanup.mjs`, and `report.mjs` for a local HTML report; any of them over HTTPS with the rehearsal there. A test round of the agent's work (many requests, compared) ends with that kind of report, with before and
 after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
 `tools/agent-supervisor/`.
 
@@ -154,4 +161,6 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
 - **Sending to a fresh box** waits up to 90 s for its bridge; the text stays in the composer meanwhile (prototype's).
 - **The first-change glow** shows on a request's first turn whatever it does (the prototype's "first page" glow).
 - **An attached file is committed in the clone** as a code change; slice 6 leaves out the uploads nothing uses.
+- **The first `look --person` on a fresh box** can pass the tab's 120 s drawing limit while the dev server compiles
+  the page's modules for the first time; the agent then uses its own `look`. Warm it takes about a minute.
 - **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.

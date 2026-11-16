@@ -24,7 +24,7 @@ log("request", id);
 const preview = page.getByRole("region", { name: "پیش‌نمایش" });
 await preview.getByText("زنده", { exact: true }).waitFor({ timeout: 180_000 });
 const frame = page.frameLocator('iframe[title="پیش‌نمایش صفحه"]');
-const inner = () => page.frames().find((each) => each !== page.mainFrame() && each.url().includes(".localhost:3421"));
+const inner = () => page.frames().find((each) => each !== page.mainFrame() && /\/\/p-[a-z2-7]{26}\./.test(each.url()));
 await frame.locator("header").first().waitFor({ timeout: 120_000 });
 await page.waitForTimeout(3000);
 results.sandbox = await page.locator('iframe[title="پیش‌نمایش صفحه"]').getAttribute("sandbox");
@@ -34,7 +34,7 @@ await page.screenshot({ path: `${OUT}/01-preview.png` });
 /*------ A Page, a Phone, English ------*/
 await inner().evaluate(() => (location.href = "/offices/central-lab"));
 // A cold dev server compiles the route first.
-await frame.locator("h1", { hasText: "آزمایشگاه مرکزی" }).waitFor({ timeout: 90_000 });
+await frame.locator("h1", { hasText: "آزمایشگاه مرکزی" }).waitFor({ timeout: 180_000 });
 await preview.getByRole("button", { name: "تلفن همراه" }).click();
 await page.waitForTimeout(2000);
 await page.screenshot({ path: `${OUT}/02-phone.png` });

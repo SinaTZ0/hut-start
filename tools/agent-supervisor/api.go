@@ -11,13 +11,15 @@ import (
 )
 
 /*===== API =====*/
-// The app's way in (README.md → The API). Every route but `/healthz` needs the token.
+// The app's way in (README.md → The API). Every route but `/healthz` and `/preview-hosts` needs the token.
 
 func (s *supervisor) routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	// Caddy's on-demand TLS `ask`, which can't send a token. It only answers yes or no for a host name already known.
+	mux.HandleFunc("GET /preview-hosts", s.handlePreviewHost)
 	mux.Handle("GET /boxes", s.authorized(s.handleList))
 	mux.Handle("POST /boxes", s.authorized(s.handleCreate))
 	mux.Handle("GET /boxes/{id}", s.authorized(s.withBox(s.getBox)))
@@ -71,6 +73,20 @@ func (s *supervisor) handleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	s.removeBox(r.Context(), id)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// handlePreviewHost answers `GET /preview-hosts?domain=<host name>`: 200 for a live box's preview name, 404 otherwise.
+func (s *supervisor) handlePreviewHost(w http.ResponseWriter, r *http.Request) {
+	live, err := s.previewHostIsLive(r.Context(), r.URL.Query().Get("domain"))
+	if err != nil {
+		writeFailure(w, err)
+		return
+	}
+	if !live {
+		writeError(w, http.StatusNotFound, "not a preview")
+		return
+	}
+	w.WriteHeader(http.StatusOK)
 }
 
 // withBox is a handler for one box's action: the id checked, then the box as the action leaves it.

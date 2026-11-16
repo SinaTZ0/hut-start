@@ -104,46 +104,20 @@ port-based preview (cms-history.md → How the Server Routes a Preview).
 
 - **Built and committed, not pushed:** the Small CMS, edit mode, page metadata ([../../cms.md](../../cms.md)); the
   supervisor, its box image and gateway; the studio page's slices 1–3: requests and boxes, the chat, the preview and
-  `look --person` ([../../studio.md](../../studio.md)).
+  `look --person` ([../../studio.md](../../studio.md)); the preview reached by a secret token in its host name,
+  rehearsed over HTTPS with Caddy's own CA (cms-history.md → The Preview's Token).
 - **Checked locally only**, with the browser checks in `tools/agent-supervisor/checks/`. Nothing of the studio runs on
   the server.
 - **Waiting on the user:** pushing and deploying `main` (its order is in [../README.md](../README.md) → Push and
   deploy); the server's resize (agreed: 32 GB, 16 cores, an 80 GB+ disk; not confirmed done); the preview domain and
-  DNS (task 1).
+  DNS (Open Questions 1).
 
 ## Next Tasks
 
 In this order. Each ends in something checked in a browser with a real turn, so a wrong step shows before the next
 builds on it, and each is committed once its checks pass.
 
-### 1. A Preview Host Name per Box, With a Token
-
-**What:** each box's preview is reached at `p-<token>.<preview host>`, where the token is a secret the supervisor makes
-for the box, and nowhere else. Locally the preview host is `localhost` (Chrome sends every `*.localhost` name to
-127.0.0.1, so it stands in for a wildcard DNS name); on the server it's a wildcard name the university adds, such as
-`*.preview.new.hut.ac.ir`.
-
-- **The supervisor** makes a random token per box when it makes the box (at least 128 bits, lowercase base32 so it's a
-  valid DNS label), keeps it on the container (a label: Docker stays the only record), and gives the box the network
-  alias `p-<token>` on the boxes' network. `previewUrl` (and the box's `BETTER_AUTH_URL`) use it.
-- **The gateway** routes `p-<token>.<preview host>` to `p-<token>:5173`. A host that's no box's alias reaches nothing;
-  the box id no longer opens a preview.
-- **The app** needs no change beyond what it already passes on (`StudioRequest.previewUrl`, admin only).
-- **TLS, for the server:** Caddy's on-demand certificates, gated by an `ask` endpoint on the supervisor that answers
-  only for a live token; or one wildcard certificate if the university's DNS has an API (a DNS challenge). Let's
-  Encrypt allows about 50 new certificates a week for all of `hut.ac.ir`, shared with the rest of the university, so
-  per-host certificates fit a few requests a week, not more.
-
-**Done when**, locally: `checks/studio.mjs` passes on token previews (HMR, the reload after a content save,
-`look --person`); a wrong token, an old box-id host and a deleted box's token get no page; two requests at once each
-see only their own box; and an HTTPS rehearsal works: the gateway with Caddy's local CA (`tls internal`, on-demand with
-the `ask` endpoint) and the studio served over HTTPS too, since a browser blocks an `http` preview in an `https` page.
-The supervisor's Go tests cover the token and the `ask` answer.
-
-**Needs from the university (through the user), before the server task:** the preview domain name, and whether its
-DNS has an API.
-
-### 2. Submit, Content Only (Slice 4)
+### 1. Submit, Content Only (Slice 4)
 
 When a request starts, the app records each page document's `updated_at`, read before the supervisor copies the
 database, so an edit made during the copy is offered rather than lost. Submit compares them with the live ones, shows
@@ -152,7 +126,7 @@ page store with edit mode's schema check, keeping a copy of each from before. Af
 **Done when** a lab added in a request is on the local site after submit, and a page edited in edit mode meanwhile is
 offered to choose.
 
-### 3. Submit With Code (Slice 5)
+### 2. Submit With Code (Slice 5)
 
 The checks in the box (lint, typecheck, build), the scoring script, then the supervisor pushes the request's branch and
 makes the commit to `main` or the PR (it holds the GitHub token; the agent never sees it). The page says when a change
@@ -162,7 +136,7 @@ scoring script. **Pushing is tried on a throwaway repository first; the real one
 GitHub account the agent commits as is the user's to give. **Done when** a small code request ends as one commit, and
 one scored 3 or more as a PR.
 
-### 4. Photos, and the Button Beside Edit (Slice 6)
+### 3. Photos, and the Button Beside Edit (Slice 6)
 
 The request's bucket in the studio's SeaweedFS (The Request's Data, below): a photo attached in a request becomes
 media at submit when a submitted document uses it, and the agent may then set a photo field (round 5's stopgap,
@@ -170,16 +144,24 @@ choosing the photo in «ویرایش صفحه», comes out of the box's rules). 
 studio on that page with content-only instructions; a new page starts from the request list. **Done when** a request
 "put this photo on the about page" ends with the photo live after submit.
 
-### 5. On the Server (Slice 7)
+### 4. On the Server (Slice 7)
 
 Only when the user asks, after `main` is pushed and deployed in its order and the server resized. The supervisor, its
-Postgres and the gateway in Compose; Caddy's preview host and certificates (task 1); the deploy tool's menu actions for
+Postgres and the gateway in Compose; the previews' HTTPS (below); the deploy tool's menu actions for
 the supervisor's settings (its token, the DeepSeek key, the GitHub token), and the two app variables joining Compose,
 `.env.production.example` and the deploy tool's registry (`docs/deployment.md` → Adding a Variable); a read-only login
 for the database copy; `MAX_RUNNING` by the server's free memory (a box peaks near 5 GB). The npm registry is blocked
 there (the deploy tool uses a mirror) and the box image must be built there or carried in.
 
-### 6. The Agents' Instructions
+**The previews' HTTPS**, rehearsed locally (`tools/agent-supervisor/checks/README.md` → HTTPS): the university's
+wildcard name pointing at the server (Open Questions 1); `PREVIEW_BASE_URL=https://<that name>` for the supervisor; and
+`checks/https/Caddyfile`'s preview block in `deploy/Caddyfile` with the real name, proxying to the gateway (no longer
+published on the host's 127.0.0.1 only, but on the Compose network Caddy shares) with the `ask` reaching the
+supervisor. Certificates: on demand per name, which Let's Encrypt allows about 50 a week for all of `hut.ac.ir`
+(shared with the rest of the university), so a few requests a week; or one wildcard certificate by a DNS challenge if
+the university's DNS has an API (a Caddy build with that DNS provider's module).
+
+### 5. The Agents' Instructions
 
 What each tool's prompt says, the tools each may use, how agentic editing decides a request needs code, and how much of
 the docs each reads; also known small gaps: step descriptions in Persian, saying when shared code changed. Decided
@@ -245,8 +227,8 @@ touch `routes.ts` and the messages).
 
 ## Open Questions
 
-1. **The preview domain and the university's DNS** (task 1): the name, and whether the DNS has an API. The user asks
-   the university.
+1. **The preview domain and the university's DNS** (task 4): a wildcard name such as `*.preview.new.hut.ac.ir`
+   pointing at the server, and whether the DNS has an API. The user asks the university.
 2. **Which GitHub account the agent commits as,** and the throwaway repository to try pushing on (slice 5). The user.
 3. **The review time in the agreement.** The user and the university.
 4. **The menu, the footer and the services catalogue** are code. Recommendation: they stay code, changed by the agent

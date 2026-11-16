@@ -29,7 +29,8 @@ without private addresses.
    3. **The supervisor** (2026-11-15, `11e4b7a`): `tools/agent-supervisor/`, boxes with a clone, a database copy and
       limits. A box is made in 25–35 s and takes about 270 MB of its own; a first turn through it took 68 s.
    4. **Test rounds** in its boxes until the agent's work was good enough (2026-11-15 and 16, below).
-   5. **The studio page,** in seven slices (2026-11-16 on): slices 1–3 below; the rest is in the plan.
+   5. **The studio page,** in seven slices (2026-11-16 on): slices 1–3 and the preview's token below; the rest is
+      in the plan.
 
 ## Test Run
 
@@ -116,6 +117,23 @@ different paths on two pages, tried locally). The options were (a) a preview hos
 the sandbox but needing the university's DNS; (b) ports on new.hut.ac.ir with `allow-same-origin` and a cookie, which
 leaves the API's origin check as the only wall; (c) the path, with app changes throughout. **The user chose (a),
 2026-11-16** ("the safest"); it reverses the earlier dropped idea "a preview domain of its own" for this reason.
+
+## The Preview's Token
+
+Task 1 after slice 3 (2026-11-16, built locally): each box's preview at `p-<token>.<preview domain>`, the token 128
+random bits the supervisor keeps as the box's label and network alias; the gateway proxies the name to the alias, so a
+name that isn't a box's reaches nothing. `GET /preview-hosts` answers Caddy's on-demand `ask`. `checks/tokens.mjs`
+passed over HTTP and over HTTPS (Caddy's own CA in front, the studio on HTTPS too): two requests each saw only their
+own box; HMR's socket connected through both proxies; a wrong token, a box id in place of the token and the bare box
+name got no page (over HTTPS no certificate at all); a deleted box's name got a 502 and the `ask` refused it; Caddy
+made certificates for the studio and the two live previews only. `checks/studio.mjs` over HTTPS with two real turns
+passed everything but one: `look --person` on the fresh box went past the tab's 120 s drawing limit twice, and the
+agent fell back to its own `look`; on the warm box it took 53 s, as over HTTP (cold it was 122 s in slice 3, so the
+limit is tight on a cold box, whatever the scheme). **Found:** New request opens the newest unnamed, unused request
+again, so a check that wants two requests names the first; the box's Vite answers only `*.localhost` by default, so the
+supervisor gives it the server's preview name (`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`); locally the previews'
+photos are mixed content over HTTPS (`MEDIA_PUBLIC_URL` is `http://localhost:8333`). Left for the server (slice 7):
+the wildcard DNS name and real certificates.
 
 ## Answered Questions
 

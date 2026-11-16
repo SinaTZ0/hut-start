@@ -63,7 +63,8 @@ func (s *supervisor) ensureNetwork(ctx context.Context) error {
 func (s *supervisor) gatewayConfigHash(caddyfile []byte) string {
 	sum := sha256.New()
 	sum.Write(caddyfile)
-	fmt.Fprintf(sum, "\n%s\n%d\n%s\n%s", gatewayImage, s.cfg.GatewayPort, s.cfg.DeepSeekKey, boxesNetwork)
+	fmt.Fprintf(sum, "\n%s\n%d\n%s\n%s\n%s", gatewayImage, s.cfg.GatewayPort, s.cfg.DeepSeekKey, boxesNetwork,
+		s.cfg.PreviewBase.Hostname())
 	return hex.EncodeToString(sum.Sum(nil))[:16]
 }
 
@@ -106,6 +107,7 @@ func (s *supervisor) ensureGateway(ctx context.Context) error {
 			"-p", fmt.Sprintf("127.0.0.1:%d:80", s.cfg.GatewayPort),
 			// The value comes from the CLI's environment, not the command line.
 			"-e", "DEEPSEEK_API_KEY",
+			"-e", "PREVIEW_DOMAIN=" + s.cfg.PreviewBase.Hostname(),
 			"-v", caddyfile + ":/etc/caddy/Caddyfile:ro",
 			gatewayImage,
 		},

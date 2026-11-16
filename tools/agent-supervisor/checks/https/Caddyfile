@@ -1,0 +1,37 @@
+# The HTTPS rehearsal (README.md here → HTTPS): the server's public Caddy, played locally. On the server its Caddy
+# (deploy/Caddyfile) terminates HTTPS for the site and the preview names and passes the previews on to the gateway; here
+# Caddy's own local CA stands in for Let's Encrypt, `*.localhost` for the university's wildcard name, and port 3443 for
+# 443. Run it with the Caddy binary (README.md here), from the repository root.
+#
+# The two things only HTTPS shows:
+# - a page served over HTTPS can't frame an `http` preview, so the studio and its previews move to HTTPS together;
+# - a preview's certificate is made the first time its name is opened (on-demand), and only after the supervisor's
+#   `ask` says the name is a live box's. Anything else gets no certificate, so no page. On the server the same `ask`
+#   keeps a stranger from spending the university's Let's Encrypt allowance (about 50 new names a week for hut.ac.ir).
+{
+	admin off
+	persist_config off
+	# Caddy's own CA for every site, without installing its root in the system's store (that needs root).
+	local_certs
+	skip_install_trust
+	# No `http://` → `https://` redirects: they'd need port 80.
+	auto_https disable_redirects
+	storage file_system .tmp-claude/studio-checks/https/caddy
+	on_demand_tls {
+		ask http://127.0.0.1:7420/preview-hosts
+	}
+}
+
+# The studio: the app's dev server, started with BETTER_AUTH_URL=https://localhost:3443.
+https://localhost:3443 {
+	reverse_proxy 127.0.0.1:3419
+}
+
+# The previews: a certificate per name, on demand, then the gateway, which routes by the name (gateway/Caddyfile).
+# Caddy keeps the Host header, so the gateway and the box see `p-<token>.localhost:3443`.
+https://*.localhost:3443 {
+	tls {
+		on_demand
+	}
+	reverse_proxy 127.0.0.1:3421
+}

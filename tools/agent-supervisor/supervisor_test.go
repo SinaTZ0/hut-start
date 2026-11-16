@@ -3,6 +3,7 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"regexp"
 	"strings"
 	"testing"
@@ -130,6 +131,52 @@ func TestOnlyBoxIDsReachDocker(t *testing.T) {
 	for range 100 {
 		if id := randomID(); !validID(id) {
 			t.Fatalf("randomID made %q", id)
+		}
+	}
+}
+
+/*===== The Preview's Token =====*/
+
+func TestPreviewTokens(t *testing.T) {
+	base, _ := url.Parse("https://preview.example.org")
+	s := newSupervisor(config{PreviewBase: base})
+	seen := map[string]bool{}
+	for range 100 {
+		token := randomToken()
+		if !validToken(token) || seen[token] {
+			t.Fatalf("randomToken made %q", token)
+		}
+		seen[token] = true
+	}
+	token := randomToken()
+	if got, want := s.previewURL(token), "https://p-"+token+".preview.example.org"; got != want {
+		t.Errorf("previewURL: got %s, want %s", got, want)
+	}
+	// A box made before tokens, or with a broken label, has no preview at all, never one by its id.
+	if got := s.previewURL("abcdefghij"); got != "" {
+		t.Errorf("previewURL of a box id: got %s", got)
+	}
+	if got, ok := s.previewToken("p-" + token + ".preview.example.org"); !ok || got != token {
+		t.Errorf("previewToken missed the token in its own host name")
+	}
+}
+
+// Caddy's `ask` gets no token, so a name that isn't exactly a preview's is refused before Docker is asked.
+func TestAskRefusesOtherNames(t *testing.T) {
+	base, _ := url.Parse("https://preview.example.org")
+	handler := newSupervisor(config{Token: strings.Repeat("t", 40), PreviewBase: base}).routes()
+	token := randomToken()
+	for _, domain := range []string{
+		"", "preview.example.org", "example.org", "p-abcdefghij.preview.example.org",
+		"p-" + token + ".example.org", "p-" + token + ".preview.example.org.evil.org",
+		"x.p-" + token + ".preview.example.org", "p-" + strings.ToUpper(token) + ".preview.example.org",
+		"p-" + token[:25] + ".preview.example.org", token + ".preview.example.org",
+	} {
+		request := httptest.NewRequest("GET", "/preview-hosts?domain="+url.QueryEscape(domain), nil)
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusNotFound {
+			t.Errorf("%q: got %d, want 404", domain, response.Code)
 		}
 	}
 }
