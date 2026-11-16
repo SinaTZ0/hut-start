@@ -29,9 +29,10 @@ export type SupervisorBox = z.infer<typeof boxSchema>;
  * - `unreachable`: the supervisor didn't answer, or answered with something it shouldn't.
  * - `busy`: as many boxes run as it allows (`MAX_RUNNING`); one must stop first.
  * - `not-found`: no such box; it was deleted (a stopped box is, after `DELETE_AFTER_HOURS`).
+ * - `unpushable`: it can't submit code: pushing isn't set up there (no remote), or the box predates submits.
  * - `failed`: it answered with an error of its own, logged there.
  */
-export type SupervisorFailure = "unconfigured" | "unreachable" | "busy" | "not-found" | "failed";
+export type SupervisorFailure = "unconfigured" | "unreachable" | "busy" | "not-found" | "unpushable" | "failed";
 
 export class SupervisorError extends Error {
   readonly failure: SupervisorFailure;
@@ -89,6 +90,10 @@ async function call({
 
   if (response.status === 404) throw new SupervisorError("not-found", "no such box");
   if (response.status === 409) throw new SupervisorError("busy", "too many boxes are running");
+  if (response.status === 422) {
+    log.warn({ method, path, answer: await response.text() }, "the supervisor can't submit this request's code");
+    throw new SupervisorError("unpushable", "the supervisor can't submit this request's code");
+  }
   if (response.status === 401) {
     // The two tokens differ: a setup mistake, not something to try again.
     log.error({ method, path }, "the supervisor refused the app's token");
@@ -180,6 +185,48 @@ export type BoxChanges = z.infer<typeof boxChangesSchema>;
 export async function getBoxChanges(id: string): Promise<BoxChanges> {
   const parsed = boxChangesSchema.safeParse(
     await call({ method: "GET", path: `/boxes/${encodeURIComponent(id)}/changes`, timeoutMs: 3 * 60_000 }),
+  );
+  if (!parsed.success) throw new SupervisorError("unreachable", "the supervisor's answer didn't parse");
+  return parsed.data;
+}
+
+/** What a code submit did (`tools/agent-supervisor/submit.go`): one commit pushed to `main`, or a PR. */
+const submittedSchema = z.object({
+  route: z.enum(["commit", "pr"]),
+  sha: z.string(),
+  branch: z.string(),
+  url: z.string(),
+  checks: z.array(z.object({ name: z.string(), passed: z.boolean() })),
+  reasons: z.array(z.string()),
+});
+
+export type SubmittedCode = z.infer<typeof submittedSchema>;
+
+// The checks build the site in the box: a few minutes, and a submit waits for another one to end.
+const SUBMIT_TIMEOUT_MS = 30 * 60_000;
+
+/**
+ * Checks the box's code, makes one commit of it and pushes it to `main` or opens it as a PR, as the supervisor's gate
+ * decides. Starts a stopped box first.
+ *
+ * @throws {SupervisorError} `unpushable` when pushing isn't set up there.
+ */
+export async function submitBoxCode({
+  id,
+  title,
+  request,
+}: {
+  id: string;
+  title: string;
+  request: string;
+}): Promise<SubmittedCode> {
+  const parsed = submittedSchema.safeParse(
+    await call({
+      method: "POST",
+      path: `/boxes/${encodeURIComponent(id)}/submit`,
+      body: JSON.stringify({ title, request }),
+      timeoutMs: SUBMIT_TIMEOUT_MS,
+    }),
   );
   if (!parsed.success) throw new SupervisorError("unreachable", "the supervisor's answer didn't parse");
   return parsed.data;

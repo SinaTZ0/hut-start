@@ -163,6 +163,21 @@ added made it a PR with the shared-code warning; a stopped box was started to re
 again on the new path. **Found:** a fresh box's bridge doesn't answer for up to a minute or two, which the dialog first
 reported as the workspaces not answering; it now says the workspace is still starting.
 
+## Submit With Code, the Push (Slice 5)
+
+Built 2026-11-16, once the user had made the studio's GitHub account and a private trial repository with a
+fine-grained token. `POST /boxes/:id/submit` (`submit.go`) runs Prettier on the changed files and `pnpm lint`,
+`typecheck` and `build` in the box (about 70 s here), fetches and scores the branch, commits its tree on the base under
+the studio's name and pushes it to `main`, or to `studio/<box id>` with a PR whose text says why. The app sends the code
+(«ارسال کد»), keeps the request's changed documents waiting (`studio_chat.waiting_pages`) and writes them when the admin
+presses «نوشتن صفحه‌ها» once the code is live; a document the live schema refuses or would cut short is refused as
+not live yet. `checks/push.mjs`, no model turns, passed first against a local bare remote, then against the trial
+repository: a line in one page's route went to `main` as one commit on the base (`e2bcfbe`, only that file), its page
+was then written; a page plus the stylesheet (3 points, and `main` had moved) became PR #1 with its reasons, and its
+page, carrying a field the live schema doesn't know, was refused and the site left as it was. **Found:** a stylesheet
+change alone scores 2, under the threshold (the first run's check expected a PR); and the box's preview sometimes
+loops a carousel context error after code is changed in it by hand (a hot update, not the change itself).
+
 ## Answered Questions
 
 - Can the server reach DeepSeek, OpenAI and GitHub? Yes (the user, 2026-11-15).

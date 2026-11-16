@@ -55,6 +55,10 @@ function refusalError({
       return errors.CONFLICT({ data: { errors: [m.studio_error_starting()], fields: {} } });
     case "undated":
       return errors.CONFLICT({ data: { errors: [m.studio_error_undated()], fields: {} } });
+    case "sending":
+      return errors.CONFLICT({ data: { errors: [m.studio_error_sending()], fields: {} } });
+    case "unpushable":
+      return errors.SERVICE_UNAVAILABLE({ data: { errors: [m.studio_error_unpushable()], fields: {} } });
     case "unconfigured":
       return errors.SERVICE_UNAVAILABLE({ data: { errors: [m.studio_error_unconfigured()], fields: {} } });
     case "unreachable":

@@ -16,7 +16,7 @@ The docs have three entry points. Start backend work at `docs/backend-flow.md` a
 
 - Run project commands from the repository root.
 - After making code changes, run `pnpm lint` and fix all errors.
-- Do not create, switch to, or push branches, worktrees, or tags. All work is committed directly on `main`; if a task seems to need a branch, ask the user first.
+- Do not create, switch to, or push branches, worktrees, or tags. All work is committed directly on `main`; if a task seems to need a branch, ask the user first. The one exception is the studio's supervisor, which pushes a `studio/<box id>` branch for each request it sends to review as a PR (`docs/studio.md` → Submitting); nobody else makes those.
 - Commit messages follow Conventional Commits (`feat: …`, `fix(note): …`, lowercase subject); the `commit-msg` hook rejects anything else. Never bypass the hooks with `--no-verify`.
 - Before committing a change to seed data or to how the home feed reads articles, add the deploy step the server needs (`deploy/steps/`, the `how-update-server` skill); the `commit-msg` hook checks.
 - Put temporary scripts, diagnostics, experiments, and logs in `./.tmp-claude/`.

@@ -58,7 +58,9 @@ function studioRequestsQuery() {
   return {
     ...orpc.studio.requests.queryOptions(),
     refetchInterval: (query: { state: { data?: StudioOverview } }) =>
-      query.state.data?.requests.some((request) => isBoxChanging(request.state)) ? CHANGING_MS : SETTLED_MS,
+      query.state.data?.requests.some((request) => isBoxChanging(request.state) || request.sending)
+        ? CHANGING_MS
+        : SETTLED_MS,
   };
 }
 

@@ -107,7 +107,8 @@ port-based preview (cms-history.md → How the Server Routes a Preview).
   `look --person` ([../../studio.md](../../studio.md)); the preview reached by a secret token in its host name,
   rehearsed over HTTPS with Caddy's own CA (cms-history.md → The Preview's Token); slice 4, submit of a request that
   changed page content only, with a page edited on the site meanwhile offered to choose (cms-history.md → Submit,
-  Content Only).
+  Content Only); slice 5, submit with code: checks in the box, one commit to `main` or a PR, pages waiting for their
+  code (cms-history.md → Submit With Code), tried on a private trial repository.
 - **Checked locally only**, with the browser checks in `tools/agent-supervisor/checks/`. Nothing of the studio runs on
   the server.
 - **Waiting on the user:** pushing and deploying `main` (its order is in [../README.md](../README.md) → Push and
@@ -121,11 +122,14 @@ builds on it, and each is committed once its checks pass.
 
 ### 1. Submit With Code (Slice 5)
 
-**Built so far** (cms-history.md → Submit With Code, First Part): the box's branch fetched out into the supervisor's
-own repository and diffed against the box's base; the scoring script (`tools/agent-supervisor/score.go`); the submit
-dialog naming the files, the gate's outcome and shared code. **Left:** the checks in the box (lint, typecheck, build),
-the push and the commit to `main` or the PR, which wait for the GitHub account and the throwaway repository (Open
-Questions 2).
+**Built so far** (cms-history.md → Submit With Code): the box's branch fetched out into the supervisor's own
+repository and diffed against the box's base; the scoring script (`tools/agent-supervisor/score.go`); the checks in the
+box, one commit on the base, the push to `main` or a PR branch and the PR (`submit.go`); the request's pages waiting
+for its code and written by the admin once it's live (docs/studio.md → Submitting); `CLAUDE.md`'s exception for
+`studio/*`. Checked end to end on the private trial repository (`checks/push.mjs`: one commit on `main`, PR #1).
+**Left,** on the real repository and only when the user says: the agent account's access and token for it, the
+ruleset on `main` (the agent may push, nobody else without a PR) and CODEOWNERS for the scoring script; a rebase
+when `main` moved, which is a PR for now.
 
 The checks in the box (lint, typecheck, build), the scoring script, then the supervisor pushes the request's branch and
 makes the commit to `main` or the PR (it holds the GitHub token; the agent never sees it). The page says when a change
@@ -228,7 +232,8 @@ touch `routes.ts` and the messages).
 
 1. **The preview domain and the university's DNS** (task 3): a wildcard name such as `*.preview.new.hut.ac.ir`
    pointing at the server, and whether the DNS has an API. The user asks the university.
-2. **Which GitHub account the agent commits as,** and the throwaway repository to try pushing on (slice 5). The user.
+2. **The agent account on the real repository** (slice 5): the account and a private trial repository with its token
+   exist (the user, 2026-11-16); giving it access to the real repository, and the ruleset, wait for the user.
 3. **The review time in the agreement.** The user and the university.
 4. **The menu, the footer and the services catalogue** are code. Recommendation: they stay code, changed by the agent
    and reviewed, since every page shares them.

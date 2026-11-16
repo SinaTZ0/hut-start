@@ -48,6 +48,13 @@ nothing private in it. And the Docker socket is root on the host, so the app get
   the clone's config, hooks and refs, `main` included, and can commit by itself; the base and the diff are out of its
   reach. The diff is scored by `score.go`, the gate between one commit and a PR (cms-plan → How a Submitted Change
   Goes Live); it's under `tools/`, which always makes a PR, so the agent can't change its own gate.
+- **A request's code is pushed from here as one commit, never as the agent's commits** (`submit.go`): the box formats
+  the changed files and runs `pnpm lint`, `typecheck` and `build` (a failure makes a PR, never stops the submit), then
+  the supervisor commits the fetched branch's tree on the base under `GIT_AUTHOR_NAME`/`GIT_AUTHOR_EMAIL` and pushes it
+  to `main` (score under the threshold, checks passed, the remote's `main` still the base) or to `studio/<id>` with a PR.
+  **Why:** what reaches `main` is exactly the tree that was scored and checked, under the studio's name; the token
+  (`GITHUB_TOKEN`, in git's environment and the API's header only) never enters a box. One submit at a time: a build
+  needs room beside the boxes. Try it on a throwaway remote first; the real repository only when the user says.
 - **The model key stays in the gateway.** A box holds a dummy key; the gateway adds the real one and lets through only
   the model and search calls. **The leak tripwire is here too** (`tripwire.go`): the app sends each event it reads
   from a box to `POST /tripwire` before storing it, and blocks the chat on a hit. **Why:** the scan needs the key, and
@@ -102,40 +109,45 @@ It doesn't run on the server yet: Compose, the deploy tool and Caddy's preview r
 
 Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 
-| Variable                             | Default           | Meaning                                                                                  |
-| ------------------------------------ | ----------------- | ---------------------------------------------------------------------------------------- |
-| `SUPERVISOR_TOKEN`                   | (required)        | The API's bearer token, at least 32 characters; `openssl rand -hex 24`                   |
-| `REPO_DIR`                           | (required)        | The repository whose `main` boxes get; `../..` locally                                   |
-| `DEEPSEEK_API_KEY`                   | (required)        | The model key, given to the gateway only                                                 |
-| `SOURCE_DATABASE_URL`                | (required)        | The live database, as the copier reaches it (`…@postgres_server:5432/hut-start` locally) |
-| `SOURCE_NETWORK`                     | (none)            | The Docker network that host is on (`todo_network` locally)                              |
-| `STUDIO_DB_PASSWORD`                 | (required)        | The studio Postgres's superuser, at least 16 characters                                  |
-| `MEDIA_PUBLIC_URL`                   | (required)        | Where the live site's photos are served                                                  |
-| `LISTEN_ADDR`                        | `127.0.0.1:7420`  |                                                                                          |
-| `BOX_IMAGE`                          | `hut-box:dev`     |                                                                                          |
-| `GATEWAY_PORT`                       | `3421`            | The gateway on the host's 127.0.0.1: previews and bridges                                |
-| `PREVIEW_BASE_URL`                   | gateway's address | A preview is this with `p-<token>.` before the host: `http://localhost:3421` locally     |
-| `MAX_RUNNING`                        | `3`               | Boxes running at once                                                                    |
-| `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS` | `4`, `6g`, `1024` | Each box's limits                                                                        |
-| `BOX_IDLE_MINUTES`                   | `30`              | Idle time after which a box stops itself                                                 |
-| `DELETE_AFTER_HOURS`                 | `24`              | How long a stopped box is kept                                                           |
-| `STATE_DIR`                          | `state`           | The supervisor's own files: the bare repository requests' branches are fetched into      |
+| Variable                              | Default                          | Meaning                                                                                  |
+| ------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `SUPERVISOR_TOKEN`                    | (required)                       | The API's bearer token, at least 32 characters; `openssl rand -hex 24`                   |
+| `REPO_DIR`                            | (required)                       | The repository whose `main` boxes get; `../..` locally                                   |
+| `DEEPSEEK_API_KEY`                    | (required)                       | The model key, given to the gateway only                                                 |
+| `SOURCE_DATABASE_URL`                 | (required)                       | The live database, as the copier reaches it (`…@postgres_server:5432/hut-start` locally) |
+| `SOURCE_NETWORK`                      | (none)                           | The Docker network that host is on (`todo_network` locally)                              |
+| `STUDIO_DB_PASSWORD`                  | (required)                       | The studio Postgres's superuser, at least 16 characters                                  |
+| `MEDIA_PUBLIC_URL`                    | (required)                       | Where the live site's photos are served                                                  |
+| `LISTEN_ADDR`                         | `127.0.0.1:7420`                 |                                                                                          |
+| `BOX_IMAGE`                           | `hut-box:dev`                    |                                                                                          |
+| `GATEWAY_PORT`                        | `3421`                           | The gateway on the host's 127.0.0.1: previews and bridges                                |
+| `PREVIEW_BASE_URL`                    | gateway's address                | A preview is this with `p-<token>.` before the host: `http://localhost:3421` locally     |
+| `MAX_RUNNING`                         | `3`                              | Boxes running at once                                                                    |
+| `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS`  | `4`, `6g`, `1024`                | Each box's limits                                                                        |
+| `BOX_IDLE_MINUTES`                    | `30`                             | Idle time after which a box stops itself                                                 |
+| `DELETE_AFTER_HOURS`                  | `24`                             | How long a stopped box is kept                                                           |
+| `STATE_DIR`                           | `state`                          | The supervisor's own files: the bare repository requests' branches are fetched into      |
+| `GITHUB_REPO`, `GITHUB_TOKEN`         | (none)                           | `owner/name` code is pushed to and PRs opened on, and the agent account's token          |
+| `CODE_REMOTE`                         | GitHub's URL                     | Where to push instead (a local bare repository for checks); no PR is opened off GitHub   |
+| `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL` | `HUT Studio`, `studio@hut.ac.ir` | The name the studio's commits are made under: the agent's GitHub account                 |
+| `GITHUB_API_URL`                      | GitHub's                         |                                                                                          |
 
 ## The API
 
 Every route but `GET /healthz` and `GET /preview-hosts` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
 
-| Call                       | Does                                                                                                                                               |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `POST /boxes`              | Copies the database, makes the box, puts the code in, starts it (25–35 s); 409 at the cap                                                          |
-| `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                                                                                     |
-| `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                                                                                    |
-| `POST /boxes/:id/stop`     | Stops it                                                                                                                                           |
-| `DELETE /boxes/:id`        | Removes the box, its database and its login                                                                                                        |
-| `GET /boxes/:id/changes`   | The branch's files against the box's base (`{base, head, files, score: {points, pr, sharedCode, reasons}}`); starts a stopped box (409 at the cap) |
-| `GET /boxes/:id/pages`     | `{"pages": [{pageId, updatedAt, content}]}`: every page document in the box's database (stopped or running), for a submit                          |
-| `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key                                                            |
-| `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`                                                            |
+| Call                       | Does                                                                                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /boxes`              | Copies the database, makes the box, puts the code in, starts it (25–35 s); 409 at the cap                                                                           |
+| `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                                                                                                      |
+| `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                                                                                                     |
+| `POST /boxes/:id/stop`     | Stops it                                                                                                                                                            |
+| `DELETE /boxes/:id`        | Removes the box, its database and its login                                                                                                                         |
+| `GET /boxes/:id/changes`   | The branch's files against the box's base (`{base, head, files, score: {points, pr, sharedCode, reasons}}`); starts a stopped box (409 at the cap)                  |
+| `POST /boxes/:id/submit`   | `{title, request}`: checks the code in the box and pushes it (minutes); `{route: "commit"\|"pr", sha, branch, url, checks, changes, reasons}`; 422 without a remote |
+| `GET /boxes/:id/pages`     | `{"pages": [{pageId, updatedAt, content}]}`: every page document in the box's database (stopped or running), for a submit                                           |
+| `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key                                                                             |
+| `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`                                                                             |
 
 A box's turns go to its bridge through the gateway, with `x-bridge-secret`: `GET <bridgeUrl>/health` (the agent's
 state and the preview's: wait for `"preview":"ready"` after making a box), `POST <bridgeUrl>/prompt`
@@ -160,8 +172,8 @@ The bridge commits each turn on the branch `studio/<id>`.
 
 - **HTTPS for the previews on the server:** rehearsed locally only (`checks/https/`); it needs the university's
   wildcard name (cms-plan → On the Server).
-- **Pushing the chat's branch, and the GitHub token:** slice 5. The branch is already fetched out of the box
-  (`refs/studio/<id>` in `STATE_DIR/code.git`) and scored; the checks in the box and the push aren't built.
+- **A rebase when `main` moved:** such a request goes as a PR for now. **The ruleset on `main`** (the agent's account
+  may push, nobody else without a PR) and a daily digest of its commits: on GitHub, with the real repository.
 - **Photos the agent adds:** a per-chat bucket in the studio's SeaweedFS, when the studio takes attachments.
 - **Only the `media` rows pages use:** the whole table is copied for now (no files and nothing private in it).
 - **A read-only login for the copy** on the live database, on the server.

@@ -30,15 +30,17 @@ import { localizeHref } from "#/paraglide/runtime";
 type ReviewedPage = Extract<SubmitReview, { kind: "ready" }>["pages"][number];
 
 /**
- * Submit, content only (cms-plan.md → Next Tasks): opening it asks the server what the request would write, then lists
- * the pages, asks whose version stays for each page edited on the site meanwhile, and writes them. A request that
- * changed code says so, and can't be submitted yet.
+ * Submit (cms-plan.md → How a Submitted Change Goes Live): opening it asks the server what the request would do. For
+ * content only, it lists the pages, asks whose version stays for each page edited on the site meanwhile, and writes
+ * them. For code, it says where the code would go and which pages wait for it, and sends it (minutes). For a request
+ * whose code was sent (`pagesWaiting`), it writes the waiting pages as a content submit does.
  */
 export function SubmitDialog({ request, disabled }: { request: StudioRequest; disabled: boolean }) {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [choices, setChoices] = useState<Record<string, SubmitChoice>>({});
   const title = request.title || m.studio_untitled();
+  const waiting = request.pagesWaiting;
 
   // Asked again on every opening: what the site and the box hold changes while the dialog is closed.
   const review = useQuery({
@@ -56,13 +58,22 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
             setOpen(false);
             toast.add({ title: m.studio_submit_done(), type: "success" });
             break;
+          case "sent":
+            setOpen(false);
+            toast.add({
+              title: result.route === "pr" ? m.studio_submit_sent_pr() : m.studio_submit_sent_commit(),
+              type: "success",
+            });
+            break;
           case "conflict":
-          case "code":
             toast.add({ title: m.studio_submit_conflict(), type: "warning" });
             void review.refetch();
             break;
           case "invalid":
             toast.add({ title: m.studio_submit_invalid(result), type: "error" });
+            break;
+          case "not-live":
+            toast.add({ title: m.studio_submit_not_live(result), type: "error" });
             break;
         }
       },
@@ -91,13 +102,17 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
     >
       <DialogTrigger render={<Button variant="edit" size="xs" disabled={disabled} />}>
         <UploadIcon data-icon="inline-start" />
-        {m.studio_submit()}
+        {waiting ? m.studio_submit_write() : m.studio_submit()}
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{m.studio_submit_title({ title })}</DialogTitle>
+          <DialogTitle>
+            {waiting ? m.studio_submit_waiting_title({ title }) : m.studio_submit_title({ title })}
+          </DialogTitle>
           {review.data?.kind === "ready" && pages.length > 0 && (
-            <DialogDescription>{m.studio_submit_detail()}</DialogDescription>
+            <DialogDescription>
+              {waiting ? m.studio_submit_waiting_detail() : m.studio_submit_detail()}
+            </DialogDescription>
           )}
         </DialogHeader>
 
@@ -109,6 +124,11 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
           </p>
         ) : failure ? (
           <FormAlert message={failure} />
+        ) : submit.isPending && review.data?.kind === "code" ? (
+          <p className="flex items-center gap-2 text-muted-foreground">
+            <Spinner />
+            {m.studio_submit_sending()}
+          </p>
         ) : review.data?.kind === "code" ? (
           <div className="grid gap-3">
             <p>{m.studio_submit_code()}</p>
@@ -126,6 +146,16 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
                 ))}
               </ul>
             </div>
+            {review.data.pages.length > 0 && (
+              <div className="grid gap-1.5">
+                <p className="text-caption font-medium text-muted-foreground">{m.studio_submit_waiting_pages()}</p>
+                <ul className="grid gap-2">
+                  {review.data.pages.map((page) => (
+                    <SubmitPageRow key={page.pageId} page={page} ask={false} />
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         ) : pages.length === 0 ? (
           review.data && <p>{m.studio_submit_nothing()}</p>
@@ -137,6 +167,7 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
                 <SubmitPageRow
                   key={page.pageId}
                   page={page}
+                  ask
                   choice={choices[page.pageId]}
                   onChoose={(choice) => setChoices((current) => ({ ...current, [page.pageId]: choice }))}
                 />
@@ -147,6 +178,16 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
         )}
 
         <DialogFooter>
+          {review.data?.kind === "code" && (
+            <Button
+              variant="edit"
+              disabled={submit.isPending || review.isFetching}
+              onClick={() => submit.mutate({ id: request.id, choices: {} })}
+            >
+              {submit.isPending && <Spinner />}
+              {m.studio_submit_send()}
+            </Button>
+          )}
           {pages.length > 0 && (
             <Button
               variant="edit"
@@ -154,7 +195,7 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
               onClick={() => submit.mutate({ id: request.id, choices })}
             >
               {submit.isPending && <Spinner />}
-              {m.studio_submit()}
+              {waiting ? m.studio_submit_write() : m.studio_submit()}
             </Button>
           )}
           <DialogClose render={<Button variant="edit-quiet" />}>{m.article_action_cancel()}</DialogClose>
@@ -166,15 +207,20 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
 
 /*------ One Page ------*/
 
-/** A page the submit writes, with a link to it on the site and, when the site changed it too, whose version stays. */
+/**
+ * A page the submit writes, with a link to it on the site and, when the site changed it too and the page is written
+ * now (`ask`), whose version stays.
+ */
 function SubmitPageRow({
   page,
+  ask,
   choice,
   onChoose,
 }: {
   page: ReviewedPage;
-  choice: SubmitChoice | undefined;
-  onChoose: (choice: SubmitChoice) => void;
+  ask: boolean;
+  choice?: SubmitChoice;
+  onChoose?: (choice: SubmitChoice) => void;
 }) {
   const id = useId();
   return (
@@ -189,7 +235,7 @@ function SubmitPageRow({
         {page.name}
         <ExternalLinkIcon aria-hidden className="size-3.5" />
       </a>
-      {page.changedOnSite && (
+      {ask && onChoose && page.changedOnSite && (
         <>
           <p className="text-body-sm text-warning">
             {m.studio_submit_changed_on_site({

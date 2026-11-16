@@ -8,33 +8,49 @@ import { listPageMeta } from "#/orpc/page-meta/service";
 import { bridgeHealth, BridgeError, closeEventStream } from "#/orpc/studio/bridge.server";
 import type { ChatRefusal } from "#/orpc/studio/chat.server";
 import type { SubmitChoice, SubmitReview } from "#/orpc/studio/contract";
-import { findChat, insertPageCopy, lockChat, markSubmitted, type StudioChatRecord } from "#/orpc/studio/repository";
+import {
+  clearWaitingPages,
+  findChat,
+  insertPageCopy,
+  lockChat,
+  markSending,
+  markSent,
+  markSubmitted,
+  type StudioChatRecord,
+  unmarkSending,
+} from "#/orpc/studio/repository";
 import {
   type BoxPage,
   getBox,
   getBoxChanges,
   listBoxPages,
   stopBox,
+  submitBoxCode,
   SupervisorError,
 } from "#/orpc/studio/supervisor.server";
 
 const log = createLogger("studio-submit");
 
-/*===== Submit, Content Only =====*/
-// A request whose agent changed only stored page documents goes live at once: each changed document is written
-// through the page store, checked by the page's schema, with a copy of the one it replaces (cms-plan.md → How a
-// Submitted Change Goes Live, 1). A page changed on the site since the request's database was copied is shown to the
-// admin to choose, never written over in silence. Code goes another way (slice 5); until then a request that changed
-// code can't be submitted.
+/*===== Submit =====*/
+// cms-plan.md → How a Submitted Change Goes Live. A request whose agent changed only stored page documents goes live
+// at once: each changed document is written through the page store, checked by the page's schema, with a copy of the
+// one it replaces. A page changed on the site since the request's database was copied is shown to the admin to
+// choose, never written over in silence.
+//
+// A request that changed code sends the code to the supervisor, which checks it in the box and pushes one commit to
+// `main` or opens a PR (`tools/agent-supervisor/submit.go`). Its documents may need that code, so they're kept on the
+// request, waiting, and written the same way once the site runs it: the admin writes them, and a document the live
+// schema refuses or would cut short is `not-live`, never written in part.
 
 /*------ Outcomes ------*/
 
 /**
  * Why a request can't be submitted now: what `ChatRefusal` says for a message, `undated` (its box was made before
- * submit existed, so nothing says what changed on the site meanwhile), and `starting` (its box runs but its bridge
- * doesn't answer yet: it checks the code out and starts the dev server first).
+ * submit existed, so nothing says what changed on the site meanwhile), `starting` (its box runs but its bridge
+ * doesn't answer yet: it checks the code out and starts the dev server first), and `sending` (its code is being
+ * checked and pushed).
  */
-export type SubmitRefusal = ChatRefusal | "undated" | "starting";
+export type SubmitRefusal = ChatRefusal | "undated" | "starting" | "sending";
 
 type NotFound = { kind: "not-found" };
 type Refused = { kind: "refused"; failure: SubmitRefusal };
@@ -43,17 +59,23 @@ export type SubmitResult =
   | { kind: "success"; written: string[] }
   | NotFound
   | Refused
-  /** The request changed code: the files, uploads left out, and what the gate decided. */
-  | CodeChange
+  /** The code went one of the gate's ways; `waiting` documents wait for it. */
+  | { kind: "sent"; route: "commit" | "pr"; url: string; waiting: number }
   /** A page changed on the site after the review, or one the admin wasn't asked about: review again. */
   | { kind: "conflict" }
   /** The page's schema refused the request's document; nothing was written. */
-  | { kind: "invalid"; name: string; message: string };
+  | { kind: "invalid"; name: string; message: string }
+  /** A waiting document needs code the site doesn't run yet; nothing was written. */
+  | { kind: "not-live"; name: string };
 
 /** Files the admin attached, which the bridge saves in the clone: not code (slice 6 makes them media). */
 const UPLOADS = "public/uploads/";
 
-type CodeChange = { kind: "code"; files: string[]; pr: boolean; sharedCode: boolean };
+/** The request changed code: the files, uploads left out, what the gate decided, and the pages that would wait. */
+type CodeChange = { kind: "code"; files: string[]; pr: boolean; sharedCode: boolean; changes: Change[] };
+
+/** Its documents are written now: from its box, or the ones that waited for its code. */
+type Ready = { kind: "ready"; waiting: boolean; changes: Change[] };
 
 /*------ What Changed ------*/
 
@@ -105,6 +127,25 @@ async function findChanges({
   return changes.toSorted((a, b) => a.pageId.localeCompare(b.pageId));
 }
 
+/** The documents waiting for the request's code, against the live pages now. */
+async function findWaiting({
+  db,
+  dates,
+  waiting,
+}: {
+  db: Database;
+  dates: Record<string, string>;
+  waiting: Record<string, unknown>;
+}): Promise<Change[]> {
+  const changes: Change[] = [];
+  for (const [pageId, content] of Object.entries(waiting)) {
+    const live = await findPageContent({ db, pageId });
+    const siteUpdatedAt = live?.updatedAt ?? null;
+    changes.push({ pageId, content, siteUpdatedAt, changedOnSite: !sameDate(siteUpdatedAt, dates[pageId]) });
+  }
+  return changes.toSorted((a, b) => a.pageId.localeCompare(b.pageId));
+}
+
 /**
  * Whether the request can be submitted now, and what it would carry: its box must be there and its agent idle, with
  * every event it logged stored. Whether code changed is the supervisor's diff of the box's branch against the commit
@@ -116,14 +157,22 @@ async function readRequest({
 }: {
   db: Database;
   chat: StudioChatRecord;
-}): Promise<Refused | CodeChange | { kind: "ready"; changes: Change[] }> {
+}): Promise<Refused | CodeChange | Ready> {
   if (chat.blockedAt) return { kind: "refused", failure: "blocked" };
-  if (chat.submittedAt) return { kind: "refused", failure: "submitted" };
+  if (chat.sendingAt) return { kind: "refused", failure: "sending" };
+  if (!chat.pageDates) return { kind: "refused", failure: chat.submittedAt ? "submitted" : "undated" };
+  if (chat.submittedAt) {
+    if (!chat.waitingPages) return { kind: "refused", failure: "submitted" };
+    return {
+      kind: "ready",
+      waiting: true,
+      changes: await findWaiting({ db, dates: chat.pageDates, waiting: chat.waitingPages }),
+    };
+  }
   if (!chat.boxId) return { kind: "refused", failure: "wrong-state" };
-  if (!chat.pageDates) return { kind: "refused", failure: "undated" };
 
   let boxPages: BoxPage[];
-  let code: CodeChange;
+  let code: Omit<CodeChange, "changes">;
   try {
     const box = await getBox(chat.boxId);
     if (box.state === "starting") return { kind: "refused", failure: "wrong-state" };
@@ -142,8 +191,9 @@ async function readRequest({
     return { kind: "refused", failure: error.failure };
   }
 
-  if (code.files.length > 0) return code;
-  return { kind: "ready", changes: await findChanges({ db, dates: chat.pageDates, boxPages }) };
+  const changes = await findChanges({ db, dates: chat.pageDates, boxPages });
+  if (code.files.length > 0) return { ...code, changes };
+  return { kind: "ready", waiting: false, changes };
 }
 
 /** The registry's entry for a changed page, which every stored page has. */
@@ -166,22 +216,23 @@ export async function reviewSubmit({
   const chat = await findChat({ db, id });
   if (!chat) return { kind: "not-found" };
   const read = await readRequest({ db, chat });
-  if (read.kind !== "ready") return read;
+  if (read.kind === "refused") return read;
 
   const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
-  return {
-    kind: "ready",
-    pages: read.changes.map((change) => {
-      const entry = entryOf(change.pageId);
-      return {
-        pageId: change.pageId,
-        name: pageName({ entry, overrides }),
-        path: entry.path,
-        changedOnSite: change.changedOnSite,
-        siteUpdatedAt: change.siteUpdatedAt,
-      };
-    }),
-  };
+  const pages = read.changes.map((change) => {
+    const entry = entryOf(change.pageId);
+    return {
+      pageId: change.pageId,
+      name: pageName({ entry, overrides }),
+      path: entry.path,
+      changedOnSite: change.changedOnSite,
+      siteUpdatedAt: change.siteUpdatedAt,
+    };
+  });
+  if (read.kind === "code") {
+    return { kind: "code", files: read.files, pr: read.pr, sharedCode: read.sharedCode, pages };
+  }
+  return { kind: "ready", pages };
 }
 
 /*------ Submit ------*/
@@ -213,14 +264,18 @@ export async function submitRequest({
   const chat = await findChat({ db, id });
   if (!chat) return { kind: "not-found" };
   const read = await readRequest({ db, chat });
-  if (read.kind !== "ready") return read;
+  if (read.kind === "refused") return read;
+  if (read.kind === "code") return sendCode({ db, chat, changes: read.changes });
   const dates = chat.pageDates ?? {};
 
   const result = await db
     .transaction(async (tx): Promise<SubmitResult> => {
       const locked = await lockChat({ db: tx, id });
       if (!locked) throw new NoSubmit({ kind: "not-found" });
-      if (locked.submittedAt) throw new NoSubmit({ kind: "refused", failure: "submitted" });
+      // What was read must still be what the request is: not submitted, or its pages still waiting.
+      if (read.waiting ? !locked.waitingPages || locked.sendingAt : locked.submittedAt) {
+        throw new NoSubmit({ kind: "refused", failure: "submitted" });
+      }
 
       const written: string[] = [];
       for (const change of read.changes) {
@@ -230,6 +285,9 @@ export async function submitRequest({
           const choice = choices[change.pageId];
           if (choice === undefined) throw new NoSubmit({ kind: "conflict" });
           if (choice === "site") continue;
+        }
+        if (read.waiting && !runsOnLiveCode(change)) {
+          throw new NoSubmit({ kind: "not-live", name: await nameOf({ db: tx, pageId: change.pageId }) });
         }
         const outcome = await replacePage({
           db: tx,
@@ -247,17 +305,17 @@ export async function submitRequest({
         });
         if (outcome.kind === "not-found") throw new NoSubmit({ kind: "conflict" });
         if (outcome.kind === "invalid") {
-          const overrides = new Map((await listPageMeta({ db: tx })).map((meta) => [meta.pageId, meta]));
           log.warn({ chatId: id, pageId: change.pageId }, "a submitted document was refused by its page's schema");
           throw new NoSubmit({
             kind: "invalid",
-            name: pageName({ entry: entryOf(change.pageId), overrides }),
+            name: await nameOf({ db: tx, pageId: change.pageId }),
             message: outcome.message,
           });
         }
         written.push(change.pageId);
       }
-      await markSubmitted({ db: tx, id });
+      if (read.waiting) await clearWaitingPages({ db: tx, id });
+      else await markSubmitted({ db: tx, id });
       return { kind: "success", written };
     })
     .catch((error: unknown) => {
@@ -266,12 +324,102 @@ export async function submitRequest({
     });
   if (result.kind !== "success") return result;
 
-  log.info({ chatId: id, userId, pages: result.written }, "studio request submitted");
-  closeEventStream(id);
+  log.info({ chatId: id, userId, pages: result.written, waiting: read.waiting }, "studio request submitted");
+  if (!read.waiting) await endBox(chat);
+  return result;
+}
+
+/** Nothing more happens in a submitted request's box: its event stream ends and it stops. */
+async function endBox(chat: StudioChatRecord): Promise<void> {
+  closeEventStream(chat.id);
   if (chat.boxId) {
     await stopBox(chat.boxId).catch((error: unknown) =>
-      log.warn({ err: error, chatId: id }, "stopping the box failed"),
+      log.warn({ err: error, chatId: chat.id }, "stopping the box failed"),
     );
   }
-  return result;
+}
+
+async function nameOf({ db, pageId }: { db: Database; pageId: string }): Promise<string> {
+  const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
+  return pageName({ entry: entryOf(pageId), overrides });
+}
+
+/*------ Code ------*/
+
+/**
+ * Whether the site's code takes a waiting document whole: its schema accepts it and keeps every value. Code that
+ * isn't live yet shows as a refusal, or as a schema that drops the fields the new code added.
+ */
+function runsOnLiveCode(change: Change): boolean {
+  const page = storedPage(change.pageId);
+  if (!page) return false;
+  const parsed = page.schema.safeParse(change.content);
+  return parsed.success && keepsAll(change.content, parsed.data);
+}
+
+/** Every value in `input` is in `output` as it was (`output` may add defaults). */
+function keepsAll(input: unknown, output: unknown): boolean {
+  if (Array.isArray(input)) {
+    return Array.isArray(output) && input.length === output.length && input.every((v, i) => keepsAll(v, output[i]));
+  }
+  if (input !== null && typeof input === "object") {
+    if (output === null || typeof output !== "object" || Array.isArray(output)) return false;
+    const kept = output as Record<string, unknown>;
+    return Object.entries(input).every(([key, value]) => keepsAll(value, kept[key]));
+  }
+  return Object.is(input, output);
+}
+
+/**
+ * Sends the request's code: the request is read only from here, the supervisor checks and pushes it (minutes), and
+ * the documents it changed are kept to wait for it. A push that fails leaves the request as it was, to submit again.
+ */
+async function sendCode({
+  db,
+  chat,
+  changes,
+}: {
+  db: Database;
+  chat: StudioChatRecord;
+  changes: Change[];
+}): Promise<SubmitResult> {
+  const id = chat.id;
+  const boxId = chat.boxId;
+  if (!boxId) return { kind: "refused", failure: "wrong-state" };
+  const claimed = await db.transaction(async (tx) => {
+    const locked = await lockChat({ db: tx, id });
+    if (!locked || locked.submittedAt) return false;
+    await markSending({ db: tx, id });
+    return true;
+  });
+  if (!claimed) return { kind: "refused", failure: "submitted" };
+
+  let sent;
+  try {
+    sent = await submitBoxCode({ id: boxId, title: chat.title, request: id });
+  } catch (error) {
+    await unmarkSending({ db, id });
+    if (!(error instanceof SupervisorError)) throw error;
+    log.warn({ err: error, chatId: id }, "sending a request's code failed");
+    if (error.failure === "not-found") return { kind: "refused", failure: "wrong-state" };
+    return { kind: "refused", failure: error.failure };
+  }
+
+  const waiting =
+    changes.length > 0 ? Object.fromEntries(changes.map((change) => [change.pageId, change.content])) : null;
+  await markSent({
+    db,
+    id,
+    code: {
+      route: sent.route,
+      url: sent.url,
+      sha: sent.sha,
+      branch: sent.branch,
+      failedChecks: sent.checks.filter((check) => !check.passed).map((check) => check.name),
+    },
+    waitingPages: waiting,
+  });
+  log.info({ chatId: id, route: sent.route, sha: sent.sha, reasons: sent.reasons }, "studio request's code sent");
+  await endBox(chat);
+  return { kind: "sent", route: sent.route, url: sent.url, waiting: changes.length };
 }

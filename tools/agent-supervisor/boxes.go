@@ -28,6 +28,8 @@ type supervisor struct {
 	making sync.Map
 	// The model key's runs the tripwire looks for (tripwire.go).
 	keyWindows []string
+	// Held while a request's code is checked and pushed (submit.go): one build at a time.
+	submitting sync.Mutex
 }
 
 func newSupervisor(cfg config) *supervisor {

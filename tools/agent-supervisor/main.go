@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -40,6 +41,15 @@ type config struct {
 	StudioDBPassword string
 	// Where the live site's photos are served, which a box's pages read as they are.
 	MediaPublicURL string
+	// Where a request's code is pushed (submit.go): CODE_REMOTE, or GitHub's address of GITHUB_REPO (`owner/name`),
+	// whose API opens the PRs. The token stays here; a box never sees it. Without a remote, code can't be submitted.
+	CodeRemote  string
+	GitHubRepo  string
+	GitHubToken string
+	GitHubAPI   string
+	// The name and address the studio's commits are made under: the agent's GitHub account.
+	AuthorName  string
+	AuthorEmail string
 
 	BoxImage    string
 	GatewayPort int
@@ -54,6 +64,8 @@ type config struct {
 	// How long a stopped box is kept before it's deleted with its database.
 	DeleteAfter time.Duration
 }
+
+var githubRepoPattern = regexp.MustCompile(`^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$`)
 
 // loadConfig reads the environment. Every problem is collected, so one start shows all of them.
 func loadConfig() (config, error) {
@@ -97,6 +109,12 @@ func loadConfig() (config, error) {
 		SourceNetwork:     os.Getenv("SOURCE_NETWORK"),
 		StudioDBPassword:  required("STUDIO_DB_PASSWORD", 16),
 		MediaPublicURL:    required("MEDIA_PUBLIC_URL", 1),
+		CodeRemote:        os.Getenv("CODE_REMOTE"),
+		GitHubRepo:        os.Getenv("GITHUB_REPO"),
+		GitHubToken:       os.Getenv("GITHUB_TOKEN"),
+		GitHubAPI:         strings.TrimSuffix(optional("GITHUB_API_URL", "https://api.github.com"), "/"),
+		AuthorName:        optional("GIT_AUTHOR_NAME", "HUT Studio"),
+		AuthorEmail:       optional("GIT_AUTHOR_EMAIL", "studio@hut.ac.ir"),
 		BoxImage:          optional("BOX_IMAGE", "hut-box:dev"),
 		GatewayPort:       intIn("GATEWAY_PORT", 3421, 1, 65535),
 		MaxRunning:        intIn("MAX_RUNNING", 3, 1, 50),
@@ -120,6 +138,9 @@ func loadConfig() (config, error) {
 	if u, err := url.Parse(cfg.MediaPublicURL); cfg.MediaPublicURL != "" &&
 		(err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "") {
 		problems = append(problems, errors.New("MEDIA_PUBLIC_URL must be an http(s) URL"))
+	}
+	if cfg.GitHubRepo != "" && (!githubRepoPattern.MatchString(cfg.GitHubRepo) || cfg.GitHubToken == "") {
+		problems = append(problems, errors.New("GITHUB_REPO must be owner/name, with GITHUB_TOKEN set"))
 	}
 	if cfg.RepoDir != "" {
 		abs, err := filepath.Abs(cfg.RepoDir)

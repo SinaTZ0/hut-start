@@ -33,6 +33,12 @@ export const studioRequestSchema = z.object({
   previewUrl: z.string().nullable(),
   /** When the admin submitted it; from then on it's read only. */
   submittedAt: z.date().nullable(),
+  /** Its code is being checked and pushed (minutes). */
+  sending: z.boolean(),
+  /** Where its code went: one commit on `main`, or a PR waiting for our review; `url` empty off GitHub. */
+  code: z.object({ route: z.enum(["commit", "pr"]), url: z.string() }).nullable(),
+  /** The pages it changed wait for its code to go live, to be written then. */
+  pagesWaiting: z.boolean(),
 });
 
 export type StudioRequest = z.infer<typeof studioRequestSchema>;
@@ -230,7 +236,8 @@ export const lookResultContract = oc
   .input(z.strictObject({ id: z.uuid(), lookId: z.string().regex(LOOK_ID_PATTERN), result: lookResultSchema }));
 
 /*------ Submit ------*/
-// Content only for now (cms-plan.md → Next Tasks): the request's changed page documents go to the site at once.
+// cms-plan.md → How a Submitted Change Goes Live: a request that changed only page documents writes them at once; one
+// that changed code sends the code (one commit or a PR), and its documents wait for that code to go live.
 
 /** For a page changed on the site since the request started: whose version the site keeps. */
 export const SUBMIT_CHOICES = ["request", "site"] as const;
@@ -254,6 +261,8 @@ const codeChangeSchema = z.object({
   pr: z.boolean(),
   /** It changes code other pages use too (components, styles, the registry, the menu). */
   sharedCode: z.boolean(),
+  /** The pages whose documents it changed: they wait for the code and are written once it's live. */
+  pages: z.array(submitPageSchema),
 });
 
 export const submitReviewSchema = z.discriminatedUnion("kind", [
@@ -264,15 +273,20 @@ export const submitReviewSchema = z.discriminatedUnion("kind", [
 
 export type SubmitReview = z.infer<typeof submitReviewSchema>;
 
-/** What a submit would write: the pages the request changed, or the code it changed, which can't be submitted yet. */
+/**
+ * What a submit would do: write the pages the request changed (`ready`), or send its code (`code`). For a request whose
+ * code was sent, `ready` lists the pages waiting for it.
+ */
 export const reviewSubmitContract = oc
   .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
   .input(idInput)
   .output(submitReviewSchema);
 
 /**
- * Writes the request's changed pages to the site, all or none, and makes it read only. `choices` answers each page
- * changed on the site meanwhile; a page that changed after the review comes back as `conflict`, to review again.
+ * Writes the request's changed pages to the site, all or none, and makes it read only; or, for a request that changed
+ * code, sends the code (minutes: the checks build the site) and keeps its pages waiting; or writes the pages waiting
+ * for code that went live. `choices` answers each page changed on the site meanwhile; a page that changed after the
+ * review comes back as `conflict`, to review again.
  */
 export const submitRequestContract = oc
   .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
@@ -285,8 +299,11 @@ export const submitRequestContract = oc
   .output(
     z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("success"), written: z.array(z.string()) }),
-      codeChangeSchema,
+      /** The code went one of the gate's two ways; `waiting` pages wait for it. */
+      z.object({ kind: z.literal("sent"), route: z.enum(["commit", "pr"]), url: z.string(), waiting: z.number() }),
       z.object({ kind: z.literal("conflict") }),
+      /** A waiting page's document needs code the site doesn't run yet; nothing was written. */
+      z.object({ kind: z.literal("not-live"), name: z.string() }),
       /** The page's schema refused the request's document for `name`; nothing was written. */
       z.object({ kind: z.literal("invalid"), name: z.string(), message: z.string() }),
     ]),

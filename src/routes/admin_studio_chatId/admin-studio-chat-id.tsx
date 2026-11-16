@@ -94,6 +94,29 @@ function RequestPage() {
 
 /*===== Request View =====*/
 
+/** What became of a submitted request: written to the site, or its code sent, with its pages waiting or written. */
+function SubmittedNotice({ request, submittedAt }: { request: StudioRequest; submittedAt: Date }) {
+  const date = formatDate(submittedAt, { dateStyle: "medium", timeStyle: "short" });
+  if (!request.code) {
+    return (
+      <p className="shrink-0 border-b bg-success-surface px-gutter py-2 text-body-sm text-success">
+        {m.studio_submitted_notice({ date })}
+      </p>
+    );
+  }
+  return (
+    <p className="shrink-0 border-b bg-success-surface px-gutter py-2 text-body-sm text-success">
+      {request.code.route === "pr" ? m.studio_sent_pr_notice({ date }) : m.studio_sent_commit_notice({ date })}{" "}
+      {request.pagesWaiting && m.studio_waiting_pages_notice()}{" "}
+      {request.code.url && (
+        <a href={request.code.url} target="_blank" rel="noreferrer" className="font-medium underline">
+          {m.studio_code_link()}
+        </a>
+      )}
+    </p>
+  );
+}
+
 /** Why the request takes no message now, said in the composer; `null` when it takes one (a stopped box starts). */
 function disabledReason(request: StudioRequest): string | null {
   if (request.blocked) return m.studio_composer_blocked();
@@ -173,7 +196,12 @@ function RequestView({ request }: { request: StudioRequest }) {
       <header className="flex h-admin-bar shrink-0 items-center gap-3 border-b bg-card px-gutter">
         <SidebarTrigger />
         <h1 className="min-w-0 truncate text-title text-heading">{title}</h1>
-        {request.submittedAt ? (
+        {request.sending ? (
+          <Badge variant="info">
+            <Spinner />
+            {m.studio_state_sending()}
+          </Badge>
+        ) : request.submittedAt ? (
           <Badge variant="success">{m.studio_state_submitted()}</Badge>
         ) : (
           <StudioBoxStateBadge state={request.state} />
@@ -185,8 +213,14 @@ function RequestView({ request }: { request: StudioRequest }) {
           </span>
         )}
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
-          {!request.submittedAt && !blocked && (request.state === "running" || request.state === "stopped") && (
-            <SubmitDialog request={request} disabled={pending || running} />
+          {request.pagesWaiting && !request.sending ? (
+            <SubmitDialog request={request} disabled={pending} />
+          ) : (
+            !request.submittedAt &&
+            !blocked &&
+            (request.state === "running" || request.state === "stopped") && (
+              <SubmitDialog request={request} disabled={pending || running} />
+            )
           )}
           {(request.state === "running" || request.state === "starting") && (
             <Button variant="secondary" size="xs" disabled={pending} onClick={() => stop.mutate({ id: request.id })}>
@@ -207,12 +241,12 @@ function RequestView({ request }: { request: StudioRequest }) {
       </header>
 
       {/*------ Notices ------*/}
-      {request.submittedAt ? (
-        <p className="shrink-0 border-b bg-success-surface px-gutter py-2 text-body-sm text-success">
-          {m.studio_submitted_notice({
-            date: formatDate(request.submittedAt, { dateStyle: "medium", timeStyle: "short" }),
-          })}
+      {request.sending ? (
+        <p className="shrink-0 border-b bg-info-surface px-gutter py-2 text-body-sm text-info">
+          {m.studio_sending_notice()}
         </p>
+      ) : request.submittedAt ? (
+        <SubmittedNotice request={request} submittedAt={request.submittedAt} />
       ) : blocked ? (
         <p
           role="alert"

@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
-import { studioAttachment, studioChat, studioEvent, studioPageCopy } from "#/db/schema";
+import { studioAttachment, studioChat, studioEvent, studioPageCopy, type StudioCode } from "#/db/schema";
 import type { BoxEvent } from "#/orpc/studio/contract";
 
 /*===== Types =====*/
@@ -268,6 +268,37 @@ export async function lockChat({ db, id }: { db: Database; id: string }): Promis
 
 export async function markSubmitted({ db, id }: { db: Database; id: string }): Promise<void> {
   await db.update(studioChat).set({ submittedAt: new Date() }).where(eq(studioChat.id, id));
+}
+
+/** Makes the request read only while its code is checked and pushed. */
+export async function markSending({ db, id }: { db: Database; id: string }): Promise<void> {
+  const now = new Date();
+  await db.update(studioChat).set({ submittedAt: now, sendingAt: now }).where(eq(studioChat.id, id));
+}
+
+/** Records where its code went and the documents that wait for it. */
+export async function markSent({
+  db,
+  id,
+  code,
+  waitingPages,
+}: {
+  db: Database;
+  id: string;
+  code: StudioCode;
+  waitingPages: Record<string, unknown> | null;
+}): Promise<void> {
+  await db.update(studioChat).set({ sendingAt: null, code, waitingPages }).where(eq(studioChat.id, id));
+}
+
+/** Undoes `markSending` after a push that failed: the request can be submitted again. */
+export async function unmarkSending({ db, id }: { db: Database; id: string }): Promise<void> {
+  await db.update(studioChat).set({ submittedAt: null, sendingAt: null }).where(eq(studioChat.id, id));
+}
+
+/** The waiting documents were written. */
+export async function clearWaitingPages({ db, id }: { db: Database; id: string }): Promise<void> {
+  await db.update(studioChat).set({ waitingPages: null }).where(eq(studioChat.id, id));
 }
 
 /** Keeps a page's document as it was before a submit wrote over it. */

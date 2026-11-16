@@ -686,6 +686,17 @@ export const formSubmission = pgTable(
 // stops. Private: the supervisor's copy into a box leaves these tables empty (`copiedTables`), since what the admin
 // asks isn't content.
 
+/** Where a request's code went (`studio_chat.code`), as the supervisor pushed it. */
+export type StudioCode = {
+  route: "commit" | "pr";
+  /** The PR's page or the commit's on GitHub; empty when the remote isn't GitHub. */
+  url: string;
+  sha: string;
+  branch: string;
+  /** The checks that failed in the box, which made it a PR. */
+  failedChecks: string[];
+};
+
 export const studioChat = pgTable("studio_chat", {
   id: uuid("id").primaryKey().defaultRandom(),
   /** What the list calls it; empty until the first message. */
@@ -708,6 +719,15 @@ export const studioChat = pgTable("studio_chat", {
   pageDates: jsonb("page_dates").$type<Record<string, string>>(),
   /** When the admin submitted it: from then on it's read only. */
   submittedAt: timestamptz("submitted_at"),
+  /** While its code is checked and pushed (minutes): set with `submittedAt`, both cleared if the push fails. */
+  sendingAt: timestamptz("sending_at"),
+  /** Where its code went: one commit on `main`, or a PR waiting for our review. Null for a content-only submit. */
+  code: jsonb("code").$type<StudioCode>(),
+  /**
+   * The documents of the pages it changed, by page id, waiting for its code to go live: written then, as a content
+   * submit is (conflicts offered against `pageDates`), and cleared. Null when none wait.
+   */
+  waitingPages: jsonb("waiting_pages").$type<Record<string, unknown>>(),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
   updatedAt: timestamptz("updated_at")
     .notNull()

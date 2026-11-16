@@ -76,9 +76,8 @@ Each holds for any change to the studio. The reason follows each one.
 4. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
    (`box/agents/AGENTS.md`, loaded beside it). It changes a stored page's content with `page-doc` (the live document,
    checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>`.
-5. **Submit** (content only so far; code is cms-plan → Next Tasks): «ثبت در سایت» asks the server what it would write
-   (`studio.review`, `src/orpc/studio/submit.server.ts`), then writes it (`studio.submit`) and stops the box. See
-   Submitting below.
+5. **Submit:** «ثبت در سایت» asks the server what it would do (`studio.review`, `src/orpc/studio/submit.server.ts`),
+   then writes the pages or sends the code (`studio.submit`) and stops the box. See Submitting below.
 
 ### Submitting
 
@@ -91,7 +90,7 @@ A request whose agent changed only page documents goes live at once (cms-plan.md
   (`GET /boxes/:id/changes`): the branch is packed in the box, fetched into the supervisor's own repository and compared
   there, so neither the agent's own commits nor a moved `main` hide anything. Any file in it, the admin's attachments in
   `public/uploads/` left out, makes the request code. The dialog lists the files, says what the gate decided (one commit
-  after the checks, or our review) and whether other pages share the code, and can't submit it yet (slice 5). A stopped
+  after the checks, or our review), whether other pages share the code, and which pages would wait for it. A stopped
   box is started to read it.
 - **A page edited on the site meanwhile** (its live date isn't the recorded one) is shown with its date, and the admin
   chooses whose version stays. The write checks again with the row locked; a page changed after the review sends the
@@ -102,6 +101,24 @@ A request whose agent changed only page documents goes live at once (cms-plan.md
 - **After it** the request is read only (`studio_chat.submitted_at`): it takes no message, and its box is stopped.
 - The agent must be idle with all its events stored; a request made before submit existed (no page dates) can't be
   submitted.
+
+A request that changed code sends it, «ارسال کد» (cms-plan.md → How a Submitted Change Goes Live, 2 and 3):
+
+- **The supervisor does it** (`POST /boxes/:id/submit`, `tools/agent-supervisor/submit.go`), one submit at a time: in
+  the box, Prettier on the changed files (committed there, as our hooks would), then `pnpm lint`, `pnpm typecheck`,
+  `pnpm build`; then it fetches the branch, scores it, and makes one commit of its tree on the box's base under the
+  studio's name (`GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`). Under the threshold, every check passed and the remote's
+  `main` still the base: pushed to `main`. Otherwise pushed to `studio/<box id>` and opened as a PR on GitHub, its text
+  saying why (the score's reasons, the failed checks with their output's end, `main` moved). The token
+  (`GITHUB_TOKEN`) is only the supervisor's; the box never sees it. It takes minutes (the build alone is a few).
+- **Meanwhile** the request is read only (`studio_chat.submitted_at` and `sending_at`, «در حال ارسال»); a push that
+  fails clears both, to submit again. After it, `studio_chat.code` says where the code went, and the page links to it.
+- **Its pages wait** (`studio_chat.waiting_pages`, the documents as the box held them): they may need the new code,
+  so they're never written before it's live (cms-plan.md → The Rules). «نوشتن صفحه‌ها» writes them as a content submit
+  does, conflicts and copies included, once the admin knows the code is live. A document the live schema refuses, or
+  would cut short (it drops a field the new code adds), is refused as not live yet, and nothing is written.
+- **Without a remote** (`CODE_REMOTE` or `GITHUB_REPO` unset on the supervisor) code can't be submitted; the dialog says
+  sending code isn't set up.
 
 ### The Preview
 
@@ -177,7 +194,8 @@ Stop both by their PIDs when done, never with `pkill -f`. The gateway and the st
 
 The browser checks are in [tools/agent-supervisor/checks/](../tools/agent-supervisor/checks/README.md): `boxes.mjs`
 (slice 1), `studio.mjs` (slices 2 and 3, two model turns), `tokens.mjs` (the preview's token), `submit.mjs` (slice 4,
-one model turn; it writes a page on the local site and puts it back), `look.mjs`,
+one model turn; it writes a page on the local site and puts it back), `code.mjs` and `push.mjs` (slice 5, no model
+turns; `push.mjs` pushes to the supervisor's remote, so only ever a throwaway one), `look.mjs`,
 `cleanup.mjs`, and `report.mjs` for a local HTML report; any of them over HTTPS with the rehearsal there. A test round of the agent's work (many requests, compared) ends with that kind of report, with before and
 after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
 `tools/agent-supervisor/`.
@@ -194,4 +212,11 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
   except a script.
 - **Right after a box is made** the submit dialog says the workspace is still starting until its bridge answers (up to
   a minute or two while it checks the code out and starts the dev server).
+- **A moved `main` makes a PR:** a rebase would need the checks again, so a code request whose base isn't the remote's
+  `main` any more goes to review even when it's small. On the server `main` moves only when something is pushed during
+  a request's life; locally the stand-in remote moves with every commit check.
+- **Waiting pages are written by hand:** nothing tells the app when a request's code is live, so the admin presses
+  «نوشتن صفحه‌ها»; a page whose new fields the live schema doesn't keep is refused until then, but one whose code only
+  changed how it looks would be written early (harmless: the old code shows it).
+- **A send cut off by an app restart** leaves the request marked as sending; nothing clears it yet but a script.
 - **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -29,6 +30,7 @@ func (s *supervisor) routes() http.Handler {
 	mux.Handle("DELETE /boxes/{id}", s.authorized(s.handleDelete))
 	mux.Handle("GET /boxes/{id}/pages", s.authorized(s.handlePages))
 	mux.Handle("GET /boxes/{id}/changes", s.authorized(s.handleChanges))
+	mux.Handle("POST /boxes/{id}/submit", s.authorized(s.handleSubmit))
 	mux.Handle("POST /tripwire", s.authorized(s.handleTripwire))
 	return mux
 }
@@ -120,6 +122,30 @@ func (s *supervisor) handleChanges(w http.ResponseWriter, r *http.Request) {
 }
 
 // handlePreviewHost answers `GET /preview-hosts?domain=<host name>`: 200 for a live box's preview name, 404 otherwise.
+// handleSubmit checks a request's code in its box and pushes it (submit.go). It takes minutes: the build alone is a few.
+func (s *supervisor) handleSubmit(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !validID(id) {
+		writeError(w, http.StatusNotFound, errNotFound.Error())
+		return
+	}
+	var input submitInput
+	if err := json.NewDecoder(io.LimitReader(r.Body, 64<<10)).Decode(&input); err != nil {
+		writeError(w, http.StatusBadRequest, "the body must be JSON: {title, request}")
+		return
+	}
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(31 * time.Minute))
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Minute)
+	defer cancel()
+	result, err := s.submitCode(ctx, id, input)
+	if err != nil {
+		writeFailure(w, err)
+		return
+	}
+	slog.Info("request's code submitted", "box", id, "route", result.Route, "sha", result.Sha, "reasons", result.Reasons)
+	writeJSON(w, http.StatusOK, result)
+}
+
 func (s *supervisor) handlePreviewHost(w http.ResponseWriter, r *http.Request) {
 	live, err := s.previewHostIsLive(r.Context(), r.URL.Query().Get("domain"))
 	if err != nil {
@@ -159,6 +185,9 @@ func writeFailure(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, err.Error())
 	case errors.Is(err, errTooMany):
 		writeError(w, http.StatusConflict, err.Error())
+	case errors.Is(err, errNoRemote), errors.Is(err, errNothingToSubmit), errors.Is(err, errNoBase):
+		// Not a failure: the submit can't be done here, as asked.
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
 		slog.Error("request failed", "err", err)
 		message := "the supervisor couldn't do that"
