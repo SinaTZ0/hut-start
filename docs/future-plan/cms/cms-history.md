@@ -150,6 +150,19 @@ Submit were gone. The page was put back after each run. **Found:** right after a
 the workspaces didn't respond, while the bridge is still starting (a few seconds; the check asks again); the dates
 compare equal across the copy, so only pages the agent wrote count as changed (all 43 equal before the turn).
 
+## Submit With Code, First Part (Slice 5)
+
+Built locally 2026-11-16, before anything that needs GitHub. Each box now carries the commit it was made from as a
+label (read from the bundle it got); the supervisor's `GET /boxes/:id/changes` has the box pack its branch, fetches the
+bundle into its own bare repository and diffs it against that commit with its own git config, then scores it
+(`score.go`, the plan's table, with the always-a-PR paths widened to the build config, `tools/`, `scripts/` and the
+agents' instructions). The submit dialog takes "code or not" from there instead of the turns' commit events, which an
+agent committing by itself would have escaped. `checks/code.mjs`, no model turns, passed: a line added to one page's
+route and committed in the box by hand, with `main` moved onto it, was listed and would be one commit; the stylesheet
+added made it a PR with the shared-code warning; a stopped box was started to read it. `checks/submit.mjs` passed
+again on the new path. **Found:** a fresh box's bridge doesn't answer for up to a minute or two, which the dialog first
+reported as the workspaces not answering; it now says the workspace is still starting.
+
 ## Answered Questions
 
 - Can the server reach DeepSeek, OpenAI and GitHub? Yes (the user, 2026-11-15).

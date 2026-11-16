@@ -8,15 +8,15 @@ import { listPageMeta } from "#/orpc/page-meta/service";
 import { bridgeHealth, BridgeError, closeEventStream } from "#/orpc/studio/bridge.server";
 import type { ChatRefusal } from "#/orpc/studio/chat.server";
 import type { SubmitChoice, SubmitReview } from "#/orpc/studio/contract";
+import { findChat, insertPageCopy, lockChat, markSubmitted, type StudioChatRecord } from "#/orpc/studio/repository";
 import {
-  findChat,
-  findCommittedFiles,
-  insertPageCopy,
-  lockChat,
-  markSubmitted,
-  type StudioChatRecord,
-} from "#/orpc/studio/repository";
-import { type BoxPage, getBox, listBoxPages, stopBox, SupervisorError } from "#/orpc/studio/supervisor.server";
+  type BoxPage,
+  getBox,
+  getBoxChanges,
+  listBoxPages,
+  stopBox,
+  SupervisorError,
+} from "#/orpc/studio/supervisor.server";
 
 const log = createLogger("studio-submit");
 
@@ -30,10 +30,11 @@ const log = createLogger("studio-submit");
 /*------ Outcomes ------*/
 
 /**
- * Why a request can't be submitted now: what `ChatRefusal` says for a message, and `undated` (its box was made before
- * submit existed, so nothing says what changed on the site meanwhile).
+ * Why a request can't be submitted now: what `ChatRefusal` says for a message, `undated` (its box was made before
+ * submit existed, so nothing says what changed on the site meanwhile), and `starting` (its box runs but its bridge
+ * doesn't answer yet: it checks the code out and starts the dev server first).
  */
-export type SubmitRefusal = ChatRefusal | "undated";
+export type SubmitRefusal = ChatRefusal | "undated" | "starting";
 
 type NotFound = { kind: "not-found" };
 type Refused = { kind: "refused"; failure: SubmitRefusal };
@@ -42,8 +43,8 @@ export type SubmitResult =
   | { kind: "success"; written: string[] }
   | NotFound
   | Refused
-  /** The request changed code: the files, uploads left out. */
-  | { kind: "code"; files: string[] }
+  /** The request changed code: the files, uploads left out, and what the gate decided. */
+  | CodeChange
   /** A page changed on the site after the review, or one the admin wasn't asked about: review again. */
   | { kind: "conflict" }
   /** The page's schema refused the request's document; nothing was written. */
@@ -51,6 +52,8 @@ export type SubmitResult =
 
 /** Files the admin attached, which the bridge saves in the clone: not code (slice 6 makes them media). */
 const UPLOADS = "public/uploads/";
+
+type CodeChange = { kind: "code"; files: string[]; pr: boolean; sharedCode: boolean };
 
 /*------ What Changed ------*/
 
@@ -104,7 +107,8 @@ async function findChanges({
 
 /**
  * Whether the request can be submitted now, and what it would carry: its box must be there and its agent idle, with
- * every event it logged stored (the last turn's commit says whether code changed).
+ * every event it logged stored. Whether code changed is the supervisor's diff of the box's branch against the commit
+ * it was made from, never the box's own word (a stopped box is started for it).
  */
 async function readRequest({
   db,
@@ -112,13 +116,14 @@ async function readRequest({
 }: {
   db: Database;
   chat: StudioChatRecord;
-}): Promise<Refused | { kind: "code"; files: string[] } | { kind: "ready"; changes: Change[] }> {
+}): Promise<Refused | CodeChange | { kind: "ready"; changes: Change[] }> {
   if (chat.blockedAt) return { kind: "refused", failure: "blocked" };
   if (chat.submittedAt) return { kind: "refused", failure: "submitted" };
   if (!chat.boxId) return { kind: "refused", failure: "wrong-state" };
   if (!chat.pageDates) return { kind: "refused", failure: "undated" };
 
   let boxPages: BoxPage[];
+  let code: CodeChange;
   try {
     const box = await getBox(chat.boxId);
     if (box.state === "starting") return { kind: "refused", failure: "wrong-state" };
@@ -127,15 +132,17 @@ async function readRequest({
       if (health.agent !== "idle" || health.lastN > chat.lastN) return { kind: "refused", failure: "turn-running" };
     }
     boxPages = await listBoxPages(chat.boxId);
+    const changes = await getBoxChanges(chat.boxId);
+    const files = changes.files.map((file) => file.path).filter((path) => !path.startsWith(UPLOADS));
+    code = { kind: "code", files, pr: changes.score.pr, sharedCode: changes.score.sharedCode };
   } catch (error) {
-    if (error instanceof BridgeError) return { kind: "refused", failure: "unreachable" };
+    if (error instanceof BridgeError) return { kind: "refused", failure: "starting" };
     if (!(error instanceof SupervisorError)) throw error;
     if (error.failure === "not-found") return { kind: "refused", failure: "wrong-state" };
     return { kind: "refused", failure: error.failure };
   }
 
-  const code = (await findCommittedFiles({ db, chatId: chat.id })).filter((path) => !path.startsWith(UPLOADS));
-  if (code.length > 0) return { kind: "code", files: code };
+  if (code.files.length > 0) return code;
   return { kind: "ready", changes: await findChanges({ db, dates: chat.pageDates, boxPages }) };
 }
 

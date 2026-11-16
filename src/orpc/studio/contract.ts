@@ -250,6 +250,10 @@ const codeChangeSchema = z.object({
   kind: z.literal("code"),
   /** The files the agent changed, the admin's attachments left out. */
   files: z.array(z.string()),
+  /** The gate's outcome: it would wait for our review as a PR, rather than go live as one commit after its checks. */
+  pr: z.boolean(),
+  /** It changes code other pages use too (components, styles, the registry, the menu). */
+  sharedCode: z.boolean(),
 });
 
 export const submitReviewSchema = z.discriminatedUnion("kind", [

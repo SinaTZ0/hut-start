@@ -51,6 +51,8 @@ function refusalError({
       return errors.CONFLICT({ data: { errors: [m.studio_error_blocked()], fields: {} } });
     case "submitted":
       return errors.CONFLICT({ data: { errors: [m.studio_error_submitted()], fields: {} } });
+    case "starting":
+      return errors.CONFLICT({ data: { errors: [m.studio_error_starting()], fields: {} } });
     case "undated":
       return errors.CONFLICT({ data: { errors: [m.studio_error_undated()], fields: {} } });
     case "unconfigured":

@@ -40,7 +40,14 @@ nothing private in it. And the Docker socket is root on the host, so the app get
   server's disk once. A box now takes about 270 MB of its own (the code and its history 130 MB, Vite's cache 35 MB, and
   105 MB of package metadata the dev server's devtools fetch at start).
 - **The code goes in as a git bundle** of `main`, copied into the created box before it starts. The box never sees the
-  repository's remote, a token or the host's files.
+  repository's remote, a token or the host's files. The commit it holds is the box's base, kept as a label
+  (`hut.studio.base`).
+- **A request's code is read here, never taken from the box's word** (`changes.go`): the box packs its branch as a
+  bundle, the supervisor fetches it into its own bare repository (`STATE_DIR/code.git`, borrowing `REPO_DIR`'s
+  objects, as `refs/studio/<id>`) and diffs it against the base with its own git config. **Why:** the agent can change
+  the clone's config, hooks and refs, `main` included, and can commit by itself; the base and the diff are out of its
+  reach. The diff is scored by `score.go`, the gate between one commit and a PR (cms-plan → How a Submitted Change
+  Goes Live); it's under `tools/`, which always makes a PR, so the agent can't change its own gate.
 - **The model key stays in the gateway.** A box holds a dummy key; the gateway adds the real one and lets through only
   the model and search calls. **The leak tripwire is here too** (`tripwire.go`): the app sends each event it reads
   from a box to `POST /tripwire` before storing it, and blocks the chat on a hit. **Why:** the scan needs the key, and
@@ -112,21 +119,23 @@ Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 | `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS` | `4`, `6g`, `1024` | Each box's limits                                                                        |
 | `BOX_IDLE_MINUTES`                   | `30`              | Idle time after which a box stops itself                                                 |
 | `DELETE_AFTER_HOURS`                 | `24`              | How long a stopped box is kept                                                           |
+| `STATE_DIR`                          | `state`           | The supervisor's own files: the bare repository requests' branches are fetched into      |
 
 ## The API
 
 Every route but `GET /healthz` and `GET /preview-hosts` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
 
-| Call                       | Does                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `POST /boxes`              | Copies the database, makes the box, puts the code in, starts it (25–35 s); 409 at the cap                                 |
-| `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                                                            |
-| `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                                                           |
-| `POST /boxes/:id/stop`     | Stops it                                                                                                                  |
-| `DELETE /boxes/:id`        | Removes the box, its database and its login                                                                               |
-| `GET /boxes/:id/pages`     | `{"pages": [{pageId, updatedAt, content}]}`: every page document in the box's database (stopped or running), for a submit |
-| `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key                                   |
-| `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`                                   |
+| Call                       | Does                                                                                                                                               |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /boxes`              | Copies the database, makes the box, puts the code in, starts it (25–35 s); 409 at the cap                                                          |
+| `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                                                                                     |
+| `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                                                                                    |
+| `POST /boxes/:id/stop`     | Stops it                                                                                                                                           |
+| `DELETE /boxes/:id`        | Removes the box, its database and its login                                                                                                        |
+| `GET /boxes/:id/changes`   | The branch's files against the box's base (`{base, head, files, score: {points, pr, sharedCode, reasons}}`); starts a stopped box (409 at the cap) |
+| `GET /boxes/:id/pages`     | `{"pages": [{pageId, updatedAt, content}]}`: every page document in the box's database (stopped or running), for a submit                          |
+| `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key                                                            |
+| `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`                                                            |
 
 A box's turns go to its bridge through the gateway, with `x-bridge-secret`: `GET <bridgeUrl>/health` (the agent's
 state and the preview's: wait for `"preview":"ready"` after making a box), `POST <bridgeUrl>/prompt`
@@ -151,8 +160,8 @@ The bridge commits each turn on the branch `studio/<id>`.
 
 - **HTTPS for the previews on the server:** rehearsed locally only (`checks/https/`); it needs the university's
   wildcard name (cms-plan → On the Server).
-- **Pushing the chat's branch, and the GitHub token:** with submit, in the studio page. Until then a box's commits stay
-  in the box.
+- **Pushing the chat's branch, and the GitHub token:** slice 5. The branch is already fetched out of the box
+  (`refs/studio/<id>` in `STATE_DIR/code.git`) and scored; the checks in the box and the push aren't built.
 - **Photos the agent adds:** a per-chat bucket in the studio's SeaweedFS, when the studio takes attachments.
 - **Only the `media` rows pages use:** the whole table is copied for now (no files and nothing private in it).
 - **A read-only login for the copy** on the live database, on the server.

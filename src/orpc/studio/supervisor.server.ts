@@ -159,6 +159,32 @@ export async function listBoxPages(id: string): Promise<BoxPage[]> {
   return parsed.data.pages;
 }
 
+/**
+ * The code a box's branch changed against the commit it was made from, and what the gate decided
+ * (`tools/agent-supervisor/score.go`): `pr` when it must wait for our review, `sharedCode` when other pages use it.
+ */
+const boxChangesSchema = z.object({
+  base: z.string(),
+  head: z.string(),
+  files: z.array(z.object({ path: z.string(), added: z.number(), deleted: z.number() })),
+  score: z.object({ points: z.number(), pr: z.boolean(), sharedCode: z.boolean() }),
+});
+
+export type BoxChanges = z.infer<typeof boxChangesSchema>;
+
+/**
+ * Brings the box's branch out and compares it with its base, starting a stopped box first.
+ *
+ * @throws {SupervisorError} `busy` when the box would have to start and as many run as allowed.
+ */
+export async function getBoxChanges(id: string): Promise<BoxChanges> {
+  const parsed = boxChangesSchema.safeParse(
+    await call({ method: "GET", path: `/boxes/${encodeURIComponent(id)}/changes`, timeoutMs: 3 * 60_000 }),
+  );
+  if (!parsed.success) throw new SupervisorError("unreachable", "the supervisor's answer didn't parse");
+  return parsed.data;
+}
+
 /*------ Leak Tripwire ------*/
 
 /**

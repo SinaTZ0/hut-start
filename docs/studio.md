@@ -87,9 +87,12 @@ A request whose agent changed only page documents goes live at once (cms-plan.md
 - **What changed** is read from the box's database through the supervisor (`GET /boxes/:id/pages`): a document whose
   date isn't the one the live page had when the box was made (`studio_chat.page_dates`, read just before the copy) and
   which differs from the live one now. Documents of pages the site doesn't have are left out.
-- **Code:** any file a turn committed (`turn.committed` events), the admin's attachments in `public/uploads/` left out,
-  makes the request code. The dialog lists the files and can't submit it yet (slice 5). Counted over every turn, so a
-  file changed and changed back still counts.
+- **Code:** the supervisor's diff of the box's branch against the commit the box was made from
+  (`GET /boxes/:id/changes`): the branch is packed in the box, fetched into the supervisor's own repository and compared
+  there, so neither the agent's own commits nor a moved `main` hide anything. Any file in it, the admin's attachments in
+  `public/uploads/` left out, makes the request code. The dialog lists the files, says what the gate decided (one commit
+  after the checks, or our review) and whether other pages share the code, and can't submit it yet (slice 5). A stopped
+  box is started to read it.
 - **A page edited on the site meanwhile** (its live date isn't the recorded one) is shown with its date, and the admin
   chooses whose version stays. The write checks again with the row locked; a page changed after the review sends the
   admin back to choose.
@@ -189,6 +192,6 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
   the page's modules for the first time; the agent then uses its own `look`. Warm it takes about a minute.
 - **Submit's copies have no undo yet:** `studio_page_copy` keeps each replaced document, but nothing puts one back
   except a script.
-- **Right after a box is made** the submit dialog can say the workspaces didn't answer, while its bridge starts (a few
-  seconds); opening it again works.
+- **Right after a box is made** the submit dialog says the workspace is still starting until its bridge answers (up to
+  a minute or two while it checks the code out and starts the dev server).
 - **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 )
 
 /*===== API =====*/
@@ -27,6 +28,7 @@ func (s *supervisor) routes() http.Handler {
 	mux.Handle("POST /boxes/{id}/stop", s.authorized(s.withBox(s.stopBox)))
 	mux.Handle("DELETE /boxes/{id}", s.authorized(s.handleDelete))
 	mux.Handle("GET /boxes/{id}/pages", s.authorized(s.handlePages))
+	mux.Handle("GET /boxes/{id}/changes", s.authorized(s.handleChanges))
 	mux.Handle("POST /tripwire", s.authorized(s.handleTripwire))
 	return mux
 }
@@ -96,6 +98,25 @@ func (s *supervisor) handlePages(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte(`{"pages":` + pages + "}"))
+}
+
+// handleChanges answers with the code the box's branch changed against its base, scored (changes.go, score.go). A
+// stopped box is started for it: 409 when as many run as allowed.
+func (s *supervisor) handleChanges(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !validID(id) {
+		writeError(w, http.StatusNotFound, errNotFound.Error())
+		return
+	}
+	// The agent's git config runs in the box while it packs the branch: a hang there mustn't hold the call forever.
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Minute)
+	defer cancel()
+	result, err := s.boxChanges(ctx, id)
+	if err != nil {
+		writeFailure(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, result)
 }
 
 // handlePreviewHost answers `GET /preview-hosts?domain=<host name>`: 200 for a live box's preview name, 404 otherwise.

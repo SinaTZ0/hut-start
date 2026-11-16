@@ -121,6 +121,12 @@ builds on it, and each is committed once its checks pass.
 
 ### 1. Submit With Code (Slice 5)
 
+**Built so far** (cms-history.md → Submit With Code, First Part): the box's branch fetched out into the supervisor's
+own repository and diffed against the box's base; the scoring script (`tools/agent-supervisor/score.go`); the submit
+dialog naming the files, the gate's outcome and shared code. **Left:** the checks in the box (lint, typecheck, build),
+the push and the commit to `main` or the PR, which wait for the GitHub account and the throwaway repository (Open
+Questions 2).
+
 The checks in the box (lint, typecheck, build), the scoring script, then the supervisor pushes the request's branch and
 makes the commit to `main` or the PR (it holds the GitHub token; the agent never sees it). The page says when a change
 touches code other pages share (round 5 found the agent doesn't say so itself), and uploads the request didn't use are

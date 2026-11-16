@@ -260,25 +260,6 @@ export async function findAttachment({
 
 /*===== Submit =====*/
 
-/**
- * The files each turn's commit changed (`turn.committed` events), every turn's, so a file changed and changed back
- * still counts.
- */
-export async function findCommittedFiles({ db, chatId }: { db: Database; chatId: string }): Promise<string[]> {
-  const rows = await db
-    .select({ data: studioEvent.data })
-    .from(studioEvent)
-    .where(
-      and(eq(studioEvent.chatId, chatId), eq(studioEvent.type, "turn.committed"), eq(studioEvent.source, "bridge")),
-    );
-  const files = new Set<string>();
-  for (const { data } of rows) {
-    const listed = (data as { files?: { path?: unknown }[] } | null)?.files ?? [];
-    for (const file of listed) if (typeof file.path === "string" && file.path) files.add(file.path);
-  }
-  return [...files].toSorted();
-}
-
 /** Reads a request and locks it until the transaction ends, so two submits of it can't both write. */
 export async function lockChat({ db, id }: { db: Database; id: string }): Promise<StudioChatRecord | undefined> {
   const [row] = await db.select().from(studioChat).where(eq(studioChat.id, id)).for("update");

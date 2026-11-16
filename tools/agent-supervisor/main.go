@@ -29,6 +29,8 @@ type config struct {
 	Token string
 	// The repository whose `main` a box's code is.
 	RepoDir string
+	// The supervisor's own files: the bare repository requests' branches are fetched into (changes.go).
+	StateDir string
 	// The model key, for the gateway only: it never enters a box.
 	DeepSeekKey string
 	// The live database, read once per box, and the Docker network its host is reached on.
@@ -89,6 +91,7 @@ func loadConfig() (config, error) {
 		ListenAddr:        optional("LISTEN_ADDR", "127.0.0.1:7420"),
 		Token:             required("SUPERVISOR_TOKEN", 32),
 		RepoDir:           required("REPO_DIR", 1),
+		StateDir:          optional("STATE_DIR", "state"),
 		DeepSeekKey:       required("DEEPSEEK_API_KEY", 1),
 		SourceDatabaseURL: required("SOURCE_DATABASE_URL", 1),
 		SourceNetwork:     os.Getenv("SOURCE_NETWORK"),
@@ -124,6 +127,11 @@ func loadConfig() (config, error) {
 			problems = append(problems, fmt.Errorf("REPO_DIR: %w", err))
 		}
 		cfg.RepoDir = abs
+	}
+	if abs, err := filepath.Abs(cfg.StateDir); err != nil {
+		problems = append(problems, fmt.Errorf("STATE_DIR: %w", err))
+	} else {
+		cfg.StateDir = abs
 	}
 	return cfg, errors.Join(problems...)
 }

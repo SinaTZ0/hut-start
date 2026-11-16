@@ -1,3 +1,4 @@
-# `go build` output and the local settings (README.md).
+# `go build` output, the local settings and the supervisor's own files (README.md).
 /agent-supervisor
 /.env
+/state/

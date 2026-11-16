@@ -217,3 +217,40 @@ func TestTripwireFindsAnyPartOfTheKey(t *testing.T) {
 		}
 	}
 }
+
+/*===== The Gate =====*/
+
+// What decides a direct commit or a PR: the agent can't get past it by what it touches or how it's spread.
+func TestScoreDecidesThePR(t *testing.T) {
+	lines := func(path string, n int) fileChange { return fileChange{Path: path, Added: n} }
+	cases := []struct {
+		name  string
+		files []fileChange
+		pr    bool
+	}{
+		{"one page's own files", []fileChange{lines("src/routes/about/about.tsx", 20), lines("src/content/about.ts", 10)}, false},
+		{"a page and its messages", []fileChange{lines("src/routes/about/about.tsx", 20), lines("messages/fa.json", 2)}, false},
+		{"shared code and messages", []fileChange{lines("src/components/shared/link-row/link-row.tsx", 5), lines("messages/en.json", 1)}, true},
+		{"a new page in the registry", []fileChange{lines("src/routes/labs/labs.tsx", 40), lines("src/lib/pages.ts", 8)}, true},
+		{"one page, but large", []fileChange{lines("src/routes/about/about.tsx", 250)}, true},
+		{"the schema, however small", []fileChange{lines("src/db/schema.ts", 1)}, true},
+		{"the gate itself", []fileChange{lines("tools/agent-supervisor/score.go", 1)}, true},
+		{"the lockfile", []fileChange{lines("pnpm-lock.yaml", 1)}, true},
+		{"an attachment only", []fileChange{lines("public/uploads/photo.png", 0)}, false},
+	}
+	for _, c := range cases {
+		if got := scoreChanges(c.files); got.PR != c.pr {
+			t.Errorf("%s: PR %v, want %v (%d points, %v)", c.name, got.PR, c.pr, got.Points, got.Reasons)
+		}
+	}
+	if !scoreChanges([]fileChange{lines("src/styles.css", 1)}).SharedCode {
+		t.Error("the stylesheet is code other pages share")
+	}
+}
+
+func TestParseNumstat(t *testing.T) {
+	got := parseNumstat("3\t1\tsrc/a b.ts\x00-\t-\tpublic/x.png\x00")
+	if len(got) != 2 || got[0] != (fileChange{Path: "src/a b.ts", Added: 3, Deleted: 1}) || got[1].Path != "public/x.png" {
+		t.Errorf("parsed %+v", got)
+	}
+}

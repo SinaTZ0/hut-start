@@ -112,6 +112,10 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
         ) : review.data?.kind === "code" ? (
           <div className="grid gap-3">
             <p>{m.studio_submit_code()}</p>
+            <p className="text-body-sm text-muted-foreground">
+              {review.data.pr ? m.studio_submit_route_pr() : m.studio_submit_route_commit()}
+            </p>
+            {review.data.sharedCode && <p className="text-body-sm text-warning">{m.studio_submit_shared_code()}</p>}
             <div className="grid gap-1.5">
               <p className="text-caption font-medium text-muted-foreground">{m.studio_submit_code_files()}</p>
               <ul className="grid max-h-48 gap-1 overflow-y-auto rounded-md border p-3 text-caption" dir="ltr">

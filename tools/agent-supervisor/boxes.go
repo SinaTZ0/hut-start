@@ -87,6 +87,8 @@ type box struct {
 	BridgeURL  string `json:"bridgeUrl"`
 	// Sent as `x-bridge-secret` with every call to the bridge.
 	BridgeSecret string `json:"bridgeSecret"`
+	// The commit of `main` the box was made from (baseLabel); never sent.
+	base string
 }
 
 // errNotFound is a box that doesn't exist; errTooMany is one more running box than MAX_RUNNING allows.
@@ -166,6 +168,7 @@ func (s *supervisor) boxFrom(c inspected) (box, bool) {
 		PreviewURL:   s.previewURL(c.Config.Labels[previewLabel]),
 		BridgeURL:    fmt.Sprintf("http://127.0.0.1:%d/bridge/%s", s.cfg.GatewayPort, id),
 		BridgeSecret: envValue(c.Config.Env, "BRIDGE_SECRET"),
+		base:         c.Config.Labels[baseLabel],
 	}
 	switch {
 	case c.State.Running:
@@ -261,6 +264,18 @@ func (s *supervisor) createBox(ctx context.Context) (box, error) {
 		return fail("database", err)
 	}
 
+	/*------ Code ------*/
+	// Packed before the container is made: the commit it holds is the box's base, kept as a label.
+	codeDir, err := os.MkdirTemp("", "hut-box-")
+	if err != nil {
+		return fail("code", err)
+	}
+	defer os.RemoveAll(codeDir)
+	bundle, base, err := s.bundleMain(ctx, codeDir)
+	if err != nil {
+		return fail("code", err)
+	}
+
 	/*------ Container ------*/
 	secrets := map[string]string{
 		"BRIDGE_SECRET": randomHex(24),
@@ -270,12 +285,10 @@ func (s *supervisor) createBox(ctx context.Context) (box, error) {
 		"BETTER_AUTH_SECRET": randomHex(32),
 		"ALTCHA_HMAC_KEY":    randomHex(32),
 	}
-	if _, err := dockerWith(ctx, dockerRun{Args: s.boxCreateArgs(id, token), Env: secrets}); err != nil {
+	if _, err := dockerWith(ctx, dockerRun{Args: s.boxCreateArgs(id, token, base), Env: secrets}); err != nil {
 		return fail("container", err)
 	}
-
-	/*------ Code ------*/
-	if err := s.copyCode(ctx, id); err != nil {
+	if _, err := docker(ctx, "cp", bundle, boxName(id)+":/work/code.bundle"); err != nil {
 		return fail("code", err)
 	}
 
@@ -288,10 +301,11 @@ func (s *supervisor) createBox(ctx context.Context) (box, error) {
 
 // boxCreateArgs is `docker create` for a box (README.md → The Rules; the prototype's container settings). The
 // secrets' values come from the CLI's environment.
-func (s *supervisor) boxCreateArgs(id, token string) []string {
+func (s *supervisor) boxCreateArgs(id, token, base string) []string {
 	args := []string{
 		"create", "--name", boxName(id), "--hostname", "box",
 		"--label", boxLabel, "--label", boxIDLabel + "=" + id, "--label", previewLabel + "=" + token,
+		"--label", baseLabel + "=" + base,
 		// The gateway reaches the preview by this name only: a host name without a box's token resolves to nothing.
 		"--network", boxesNetwork, "--network-alias", previewAlias(token),
 		"--restart", "no",
@@ -332,21 +346,23 @@ func (s *supervisor) boxCreateArgs(id, token string) []string {
 	return append(args, s.cfg.BoxImage)
 }
 
-// copyCode copies `main` into the created box as a git bundle (`/work/code.bundle`), which the bridge checks out on
-// first boot. The box never sees the repository's remote.
-func (s *supervisor) copyCode(ctx context.Context, id string) error {
-	dir, err := os.MkdirTemp("", "hut-box-")
+// bundleMain packs `main` as a git bundle in dir, which the box checks out on first boot (it never sees the
+// repository's remote), and returns the commit it holds: read from the bundle, so a `main` that moves meanwhile
+// can't make the two differ.
+func (s *supervisor) bundleMain(ctx context.Context, dir string) (bundle, base string, err error) {
+	bundle = filepath.Join(dir, "code.bundle")
+	if out, err := exec.CommandContext(ctx, "git", "-C", s.cfg.RepoDir, "bundle", "create", "-q", bundle, "main").CombinedOutput(); err != nil {
+		return "", "", fmt.Errorf("git bundle: %s", strings.TrimSpace(string(out)))
+	}
+	heads, err := exec.CommandContext(ctx, "git", "-C", s.cfg.RepoDir, "bundle", "list-heads", bundle, "refs/heads/main").Output()
 	if err != nil {
-		return err
+		return "", "", fmt.Errorf("git bundle list-heads: %w", err)
 	}
-	defer os.RemoveAll(dir)
-	bundle := filepath.Join(dir, "code.bundle")
-	cmd := exec.CommandContext(ctx, "git", "-C", s.cfg.RepoDir, "bundle", "create", "-q", bundle, "main")
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("git bundle: %s", strings.TrimSpace(string(out)))
+	base, _, _ = strings.Cut(strings.TrimSpace(string(heads)), " ")
+	if !shaPattern.MatchString(base) {
+		return "", "", fmt.Errorf("the bundle's main is %q", base)
 	}
-	_, err = docker(ctx, "cp", bundle, boxName(id)+":/work/code.bundle")
-	return err
+	return bundle, base, nil
 }
 
 /*------ Starting and Stopping ------*/
