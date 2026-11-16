@@ -380,6 +380,21 @@ browser with a real turn, so a wrong turn shows before the next slice builds on 
    over it; the page answers the agent's `look --person` with the admin's own browser (the gap round 5 left).
    **Done when** a change shows as the agent writes it, and `look --person` returns a shot from the admin's tab. How
    the server routes a preview without a domain of its own is decided here, from the token above.
+   **Built locally 2026-11-16** (`admin_studio_chatId/components/preview-panel.tsx`, `person-look.ts`, the gateway's
+   preview route, `vite-plugins/person-look.ts`): the box's site runs in a frame sandboxed without
+   `allow-same-origin` (its origin is `null`), on a phone or a desktop, in Persian and, through the site's own
+   switch, English. A content request (the central lab's first sentence, saved by the agent with `page-doc set`)
+   showed in the preview as it was saved, on the page the frame was on; a broken file showed its compile error over
+   the preview and cleared once put back; Select area attached a part of the preview to the message; the divider
+   drags the right way in RTL. **Changed from the prototype:** no `allow-same-origin` and no Open in a new tab (it
+   would run the agent's code unsandboxed); the gateway answers CORS for the frame and drops cookies both ways; the
+   preview reloads after each content save, which HMR doesn't see, and keeps its page (the page's script reports
+   it); the drawing library's helper frame can't be read in such a page, so it gets the browser's default styles
+   from a shadow root (twice as fast as its own frame: 39 s against 79 s for a phone's six slices of the central
+   lab); look's limits are raised for this site's long pages (120 s to draw, 160 s in all); the bridge no longer
+   takes the browser console lines Vite and the devtools print, or Vite's reload right after an error, for a build
+   error or a fix. **How the server routes a preview is open question 9:** the token can't travel the way the plan
+   expected.
 4. **Submit, content only.** When a chat starts, the app records each page document's `updated_at`, read before the
    supervisor copies the database, so an edit made during the copy is offered rather than lost; submit compares
    them with the live ones, shows the admin any page changed on the site meanwhile to choose, then writes the chat's
@@ -416,6 +431,22 @@ browser with a real turn, so a wrong turn shows before the next slice builds on 
 7. The scoring table's points and threshold (Decisions) are a first guess, to tune on real requests.
 8. The agents' instructions (Build Order 6): what each tool's prompt says, how agentic editing decides a request
    needs code, and how much of the docs each reads. Decided after the first working version, not before.
+9. **How the server routes a preview** (slice 3, 2026-11-16; the user decides). The sandboxed frame works: the site
+   runs in it once the gateway answers CORS (`tools/agent-supervisor/gateway/Caddyfile`). But a frame with no origin
+   of its own sends no cookie with any request, and a module script carries nothing but its URL, so a per-chat token
+   can only gate a preview through the URL's host or its path. **A path doesn't work for this site:** under
+   `vite dev --base /p/<token>/` the router moves with it, but the site's pictures, its `/rpc` calls and the links in
+   stored content leave the prefix (21 different paths on two pages, tried locally), so the preview would no longer be
+   the site. What's left:
+   - **(a) A host for previews (recommended):** `<token>.<preview domain>`, one wildcard DNS name pointing at the
+     server, with certificates Caddy gets per host on demand (or one wildcard certificate by DNS challenge). The token
+     is in every request's host, and the sandbox stays. Needs the university's DNS. It brings back the dropped idea
+     "a preview domain of its own" for a reason found here (routing, not isolation).
+   - **(b) A port on new.hut.ac.ir** (one per running box) with `allow-same-origin`, gated by a cookie the token sets.
+     No DNS, but the university's firewall must open the ports, and the agent's code then shares the site's cookies
+     (it can read those scripts can, and set new ones): the API's origin check becomes the only wall.
+   - **(c) The path,** with the app changed to work under it: no DNS or ports, the most code, and a preview that
+     differs from the site.
 
 ## Risks
 

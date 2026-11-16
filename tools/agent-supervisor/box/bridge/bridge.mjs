@@ -62,8 +62,12 @@ const MAX_BODY_BYTES = 200_000;
 
 /** `look --person`'s screenshots as the app sends them back, base64: up to 9 PNGs from the person's browser. */
 const MAX_LOOK_BYTES = 60_000_000;
-/** How long `look --person` waits for the person's browser: loading the page, scrolling through it, drawing it. */
-const LOOK_TIMEOUT_MS = 75_000;
+/**
+ * How long `look --person` waits for the person's browser: loading the page, scrolling through it, drawing it. The
+ * site's pages are long (a phone's six slices of /offices/central-lab took 39 s to draw, warm), and the first look
+ * loads a cold page.
+ */
+const LOOK_TIMEOUT_MS = 160_000;
 const LOOK_DEVICES = new Set(["desktop", "tablet", "phone"]);
 
 /**
@@ -262,6 +266,15 @@ const VITE_READY = /ready in \d+/;
 const VITE_ERROR =
   /(Internal server error|Pre-transform error|Transform failed|Failed to (?:load|resolve)|error when starting dev server|\[plugin:[^\]]+\])/i;
 const VITE_RECOVERED = /(hmr update|page reload|hmr invalidate)/i;
+/** How long after an error a reload or update can mean it was fixed (`startVite`). */
+const RECOVERY_AFTER_MS = 1000;
+/**
+ * A message from a page in a browser, which the dev server prints too: Vite's (`server.forwardConsole`,
+ * `(client) [console.error] …`) and the TanStack devtools' (`[Client] …`). The page's own problem, not a build error,
+ * so it never starts one. The studio's sandboxed preview logs one on every load (the devtools can't read
+ * `localStorage` there), which read as "Failed to load" and showed as a build error.
+ */
+const VITE_BROWSER_LINE = /^\[Client\] |\(client\) \[(?:console\.|unhandled)/i;
 
 /** The running dev server, which `restartVite` stops for the exit handler to start again. */
 let vite = /** @type {import("node:child_process").ChildProcess | null} */ (null);
@@ -282,6 +295,11 @@ function startVite() {
   vite = child;
   /** Lines of the current error, collected until output goes quiet. */
   let errorLines = /** @type {string[]} */ ([]);
+  /**
+   * When the last error was reported. Vite reloads the page for the same broken change a moment after reporting it
+   * ("page reload"), which isn't a fix: a recovery line counts only after `RECOVERY_AFTER_MS`.
+   */
+  let errorAt = 0;
   /** @type {NodeJS.Timeout | undefined} */
   let errorTimer;
 
@@ -292,15 +310,16 @@ function startVite() {
       if (!line) continue;
       if (VITE_READY.test(line)) {
         setPreview({ status: "ready" });
-      } else if (VITE_ERROR.test(line) || errorLines.length > 0) {
+      } else if ((VITE_ERROR.test(line) && !VITE_BROWSER_LINE.test(line)) || errorLines.length > 0) {
         // An error is several lines (message, file, code frame): gathered briefly, then reported as one.
         if (errorLines.length < 40) errorLines.push(line);
         clearTimeout(errorTimer);
         errorTimer = setTimeout(() => {
           setPreview({ status: "error", error: errorLines.join("\n").slice(0, 4000) });
           errorLines = [];
+          errorAt = Date.now();
         }, 150);
-      } else if (VITE_RECOVERED.test(line) && preview?.status === "error") {
+      } else if (VITE_RECOVERED.test(line) && preview?.status === "error" && Date.now() - errorAt > RECOVERY_AFTER_MS) {
         setPreview({ status: "ready" });
       }
     }

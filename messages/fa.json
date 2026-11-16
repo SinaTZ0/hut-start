@@ -2352,5 +2352,97 @@
         "": "فایل‌های یک پیام روی هم حداکثر {maxText} مگابایت‌اند."
       }
     }
-  ]
+  ],
+  "studio_device_phone": "تلفن همراه",
+  "studio_device_tablet": "تبلت",
+  "studio_device_desktop": "رایانه",
+  "studio_device_phones": "تلفن‌های همراه",
+  "studio_device_tablets": "تبلت‌ها",
+  "studio_device_desktops": "رایانه‌ها",
+  "studio_device_pressed": [
+    {
+      "declarations": ["input label"],
+      "match": {
+        "": "{label}: انتخاب شده؛ دوباره بزنید تا پیش‌نمایش همهٔ پنل را بگیرد"
+      }
+    }
+  ],
+  "studio_device_rotate": "چرخاندن",
+  "studio_device_rotate_none": "برای چرخاندن، اول دستگاهی را انتخاب کنید",
+  "studio_device_swap": "جابه‌جایی پهنا و ارتفاع",
+  "studio_device_upright": "ایستاده",
+  "studio_device_sideways": "افقی",
+  "studio_device_responsive": "اندازهٔ پنل",
+  "studio_device_responsive_detail": "همهٔ پنل را می‌گیرد",
+  "studio_device_custom": "اندازهٔ دلخواه",
+  "studio_device_custom_detail": "پهنا و ارتفاع را بنویسید",
+  "studio_device_menu": [
+    {
+      "declarations": ["input name"],
+      "match": {
+        "": "دستگاه: {name}"
+      }
+    }
+  ],
+  "studio_device_width": "پهنا",
+  "studio_device_height": "ارتفاع",
+  "studio_device_size_range": [
+    {
+      "declarations": [
+        "input label",
+        "input min",
+        "local minText = min: number",
+        "input max",
+        "local maxText = max: number"
+      ],
+      "match": {
+        "": "{label}، از {minText} تا {maxText} پیکسل"
+      }
+    }
+  ],
+  "studio_device_size": [
+    {
+      "declarations": [
+        "input width",
+        "local widthText = width: number",
+        "input height",
+        "local heightText = height: number"
+      ],
+      "match": {
+        "": "{widthText} × {heightText}"
+      }
+    }
+  ],
+  "studio_device_zoom": [
+    {
+      "declarations": ["input zoom", "local zoomText = zoom: number"],
+      "match": {
+        "": "{zoomText}٪"
+      }
+    }
+  ],
+  "studio_capture_label": "انتخاب بخشی از پیش‌نمایش",
+  "studio_capture_hint": "بکشید تا بخشی را انتخاب کنید · کلیک یا Enter برای همهٔ آن · Esc برای لغو",
+  "studio_capture_start_failed": "ضبط این زبانه شروع نشد. دوباره امتحان کنید.",
+  "studio_capture_share_this_tab": "برای گرفتن تصویر پیش‌نمایش، همین زبانه را به اشتراک بگذارید. این کار در Chrome و Edge ممکن است.",
+  "studio_capture_mismatch": "زبانهٔ ضبط‌شده با این صفحه جور نیست. همین زبانه را به اشتراک بگذارید.",
+  "studio_preview": "پیش‌نمایش",
+  "studio_preview_frame": "پیش‌نمایش صفحه",
+  "studio_preview_select": "انتخاب بخشی از صفحه برای پیوست",
+  "studio_preview_select_none": "هنوز صفحه‌ای برای انتخاب نیست",
+  "studio_preview_select_unsupported": "گرفتن تصویر از پیش‌نمایش در Chrome و Edge کار می‌کند.",
+  "studio_preview_capture_failed": "تصویر پیش‌نمایش گرفته نشد. دوباره امتحان کنید.",
+  "studio_preview_reload": "بارگذاری دوبارهٔ پیش‌نمایش",
+  "studio_preview_expand": "پیش‌نمایش در کل پنجره",
+  "studio_preview_collapse": "خروج از کل پنجره",
+  "studio_preview_collapse_hint": "خروج از کل پنجره (Esc)",
+  "studio_preview_starting": "در حال راه‌اندازی",
+  "studio_preview_live": "زنده",
+  "studio_preview_build_error": "خطای ساخت",
+  "studio_preview_build_error_title": "صفحه الان ساخته نمی‌شود",
+  "studio_preview_waiting": "فضای کار راه می‌افتد…",
+  "studio_preview_stopped": "فضای کار متوقف است. پیام بعدی آن را دوباره راه می‌اندازد.",
+  "studio_preview_none": "پیش‌نمایش در دسترس نیست.",
+  "studio_screenshot": "تصویر پیش‌نمایش",
+  "studio_chat": "گفت‌وگو"
 }

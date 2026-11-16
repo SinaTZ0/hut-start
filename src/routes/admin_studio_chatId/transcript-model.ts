@@ -23,6 +23,8 @@ export type Step = {
   status: StepStatus;
   /** The tool's output, cut short; shown when the step is opened. */
   output?: string;
+  /** A `page-doc set`: it saves a page's content in the box's database, which the preview shows once reloaded. */
+  savesContent?: true;
 };
 
 export type AnswerItem =
@@ -70,6 +72,11 @@ export type Transcript = {
   blocked: boolean;
   /** The last stored event's `n`: where a reconnect resumes. */
   lastN: number;
+  /**
+   * How many content saves have succeeded (`Step.savesContent`). A file the agent changes reaches the preview by
+   * itself (HMR); a page's content doesn't, so the preview reloads when this goes up.
+   */
+  contentSaves: number;
 };
 
 /*===== Building =====*/
@@ -88,7 +95,14 @@ export function buildTranscript({
   sessionId: string | null;
   events: readonly BoxEvent[];
 }): Transcript {
-  const transcript: Transcript = { turns: [], running: false, preview: null, blocked: false, lastN: 0 };
+  const transcript: Transcript = {
+    turns: [],
+    running: false,
+    preview: null,
+    blocked: false,
+    lastN: 0,
+    contentSaves: 0,
+  };
   const steps = new Map<string, Step>();
   const current = () => transcript.turns.at(-1);
   // Listed by the bridge just before the message they came with reaches dsh.
@@ -186,13 +200,15 @@ export function buildTranscript({
         const tool = asString(payload.name) ?? "tool";
         // The todo list shows as its own checklist.
         if (!turn || !callId || tool === "todo_write") break;
+        const args = parseJson(payload.arguments);
         const step: Step = {
           kind: "step",
           id: callId,
           tool,
-          summary: summarize({ tool, args: parseJson(payload.arguments) }),
+          summary: summarize({ tool, args }),
           status: "running",
         };
+        if (tool === "bash" && /\bpage-doc\s+set\b/.test(asString(args.command) ?? "")) step.savesContent = true;
         steps.set(callId, step);
         turn.items.push(step);
         break;
@@ -235,6 +251,7 @@ export function buildTranscript({
       }
     }
   }
+  for (const step of steps.values()) if (step.savesContent && step.status === "done") transcript.contentSaves += 1;
   return transcript;
 }
 

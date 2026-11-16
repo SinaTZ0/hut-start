@@ -201,6 +201,12 @@
   --color-info: var(--info);
   --color-info-surface: var(--info-surface);
 
+  /*------ Studio Preview ------*/
+  /* The bezel a phone or tablet is drawn in, its edge, and the device bar and panel behind a device */
+  --color-device: var(--device);
+  --color-device-edge: var(--device-edge);
+  --color-device-stage: var(--device-stage);
+
   /*------ Band ------*/
   /* The pine bands (utility bar, hero, glance, incubator, welcome, footer) and what sits on them */
   --color-band: var(--band);
@@ -300,6 +306,11 @@
   --warning-surface: #fbeedb;
   --info: #1f5a8a;
   --info-surface: #e3edf5;
+
+  /* A device on the studio's preview stage: a dark bezel on the muted panel */
+  --device: #1c2a2b;
+  --device-edge: var(--border-strong);
+  --device-stage: var(--muted);
 
   /* Cyan belongs to editing a page and appears nowhere else, so the admin can tell the tools from the page. `edit-edge`
      keeps 3:1 on both paper and the pine bands, which `edit`, dark enough for white text, doesn't. */
@@ -424,6 +435,11 @@
   --warning-surface: #2d2310;
   --info: #8cc3ec;
   --info-surface: #10233a;
+
+  /* Plain dark tones, like a device on a desk: the bezel a step lighter than the panel, so it stands out */
+  --device: #223234;
+  --device-edge: var(--border-strong);
+  --device-stage: #0a1516;
 
   --edit: #22d3ee;
   --edit-hover: #67e8f9;
@@ -754,6 +770,63 @@
 /* A whole tool whose focus rings are cyan, as its buttons are. */
 @utility edit-ring {
   --ring: var(--edit-edge);
+}
+
+/*------ Studio Preview ------*/
+/* The preview's glows while the agent writes the page (`admin_studio_chatId/components/page-glow.tsx`), ported from the
+   prototype: a conic ring whose angle turns. The angle is a registered property, so the browser can animate it. */
+@property --glow-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* A band of turning colour around a box's edge: a conic gradient masked to the box's padding. */
+@utility glow-ring {
+  background: conic-gradient(
+    from var(--glow-angle),
+    var(--color-primary),
+    var(--color-chart-2),
+    var(--color-highlight),
+    var(--color-primary)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+@theme {
+  --animate-glow-spin: glow-spin 3s linear infinite;
+  /* Eases in as the first page starts being written */
+  --animate-glow-in: glow-in 1.6s ease-in-out both;
+  /* Flares as the page lands, then fades */
+  --animate-glow-out: glow-out 900ms ease-out both;
+  /* The edit border fading as the change ends */
+  --animate-ring-out: fade-away 600ms ease-out both;
+
+  @keyframes glow-spin {
+    to {
+      --glow-angle: 360deg;
+    }
+  }
+  @keyframes glow-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes glow-out {
+    from {
+      filter: brightness(1.6);
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-away {
+    to {
+      opacity: 0;
+    }
+  }
 }
 
 /* The body as it's being written. Tiptap draws plain elements, so this sets on them what `ArticleBody` sets with classes. The

@@ -34,7 +34,7 @@ const MAX_ERRORS = 8;
 const MAX_SECTIONS = 20;
 /** The bridge, which passes `--person` on to the person's browser. Waits a little longer than it does. */
 const BRIDGE_LOOK = "http://127.0.0.1:7070/look";
-const PERSON_TIMEOUT_MS = 90_000;
+const PERSON_TIMEOUT_MS = 175_000;
 
 /**
  * Reads the command line.

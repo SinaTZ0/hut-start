@@ -5,11 +5,13 @@ import { useState } from "react";
 import { z } from "zod";
 
 import { Button } from "#/components/primitive/button/button";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#/components/primitive/resizable/resizable";
 import { SidebarTrigger } from "#/components/primitive/sidebar/sidebar";
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { toast } from "#/components/primitive/toast/toast";
 import { ConfirmAction } from "#/components/shared/confirm-action/confirm-action";
 import { isBoxChanging, StudioBoxStateBadge } from "#/components/shared/studio-box-state/studio-box-state";
+import { useIsMobile } from "#/hooks/use-mobile";
 import { describeApiFailure } from "#/lib/api-error";
 import { pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
@@ -19,8 +21,11 @@ import { m } from "#/paraglide/messages";
 
 import { useDraftFiles } from "./components/attachments";
 import { Composer, type OutgoingMessage, useSendMessage } from "./components/composer";
+import { pageChange } from "./components/page-glow";
+import { PreviewPanel } from "./components/preview-panel";
 import { TranscriptView } from "./components/transcript";
 import { useChatStream } from "./hooks/use-chat-stream";
+import { answerLookRequest, readLookRequest } from "./person-look";
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_admin-layout/_admin-studio-layout/admin/studio/$chatId")({
@@ -104,8 +109,9 @@ function disabledReason(request: StudioRequest): string | null {
 }
 
 /**
- * One request: its chat with the agent, ported from the prototype's chat view, under a bar with its workspace's state,
- * Stop and Delete. A workspace that isn't ready says why above the chat, with Start or Try again.
+ * One request: its chat with the agent beside the preview, ported from the prototype's chat view, under a bar with its
+ * workspace's state, Stop and Delete. A workspace that isn't ready says why above them, with Start or Try again. On a
+ * phone the preview goes under the chat.
  */
 function RequestView({ request }: { request: StudioRequest }) {
   const navigate = useNavigate();
@@ -125,7 +131,16 @@ function RequestView({ request }: { request: StudioRequest }) {
   const pending = start.isPending || stop.isPending || remove.isPending;
 
   /*------ The Chat ------*/
-  const { transcript, connected, loaded } = useChatStream({ chatId: request.id, sessionId: request.boxId });
+  const { transcript, connected, loaded } = useChatStream({
+    chatId: request.id,
+    sessionId: request.boxId,
+    // The agent's `look --person`: this tab draws the page and sends it back.
+    onLookRequest: (data) => {
+      const look = readLookRequest(data);
+      if (look) void answerLookRequest({ chatId: request.id, previewUrl: request.previewUrl, request: look });
+    },
+  });
+  const isMobile = useIsMobile();
   const send = useSendMessage(request.id);
   const stopTurn = useMutation(orpc.studio.stopTurn.mutationOptions({ onError }));
   const draft = useDraftFiles();
@@ -211,29 +226,49 @@ function RequestView({ request }: { request: StudioRequest }) {
         )
       )}
 
-      {/*------ Transcript and Input ------*/}
-      {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
-      {loaded ? (
-        <TranscriptView
-          chatId={request.id}
-          transcript={transcript}
-          pending={outgoing}
-          onRetry={(text) => sendMessage({ text, files: [] })}
-        />
-      ) : (
-        <div className="grid flex-1 place-items-center">
-          <Spinner />
-        </div>
-      )}
-      <Composer
-        running={running}
-        disabledReason={blocked ? m.studio_composer_blocked() : disabledReason(request)}
-        send={send}
-        onSend={sendMessage}
-        onStop={() => stopTurn.mutate({ id: request.id })}
-        stopping={stopTurn.isPending}
-        draft={draft}
-      />
+      {/*------ Chat and Preview ------*/}
+      <div className="min-h-0 flex-1">
+        <ResizablePanelGroup orientation={isMobile ? "vertical" : "horizontal"}>
+          <ResizablePanel id="chat" defaultSize="38%" minSize={isMobile ? 240 : 320} maxSize="65%">
+            <section aria-label={m.studio_chat()} className="flex h-full flex-col">
+              {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
+              {loaded ? (
+                <TranscriptView
+                  chatId={request.id}
+                  transcript={transcript}
+                  pending={outgoing}
+                  onRetry={(text) => sendMessage({ text, files: [] })}
+                />
+              ) : (
+                <div className="grid flex-1 place-items-center">
+                  <Spinner />
+                </div>
+              )}
+              <Composer
+                running={running}
+                disabledReason={blocked ? m.studio_composer_blocked() : disabledReason(request)}
+                send={send}
+                onSend={sendMessage}
+                onStop={() => stopTurn.mutate({ id: request.id })}
+                stopping={stopTurn.isPending}
+                draft={draft}
+              />
+            </section>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel id="preview" minSize="30%">
+            <PreviewPanel
+              url={request.previewUrl}
+              state={request.state}
+              blocked={blocked}
+              preview={transcript.preview}
+              change={pageChange({ transcript, running, pending: outgoing !== null })}
+              contentSaves={loaded ? transcript.contentSaves : null}
+              onCapture={(file) => draft.add([file], { screenshot: true })}
+            />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
     </>
   );
 }

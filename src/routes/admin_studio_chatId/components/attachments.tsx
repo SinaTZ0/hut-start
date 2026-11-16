@@ -91,8 +91,11 @@ export async function scaleForModel(file: File): Promise<File | undefined> {
 
 /*===== Draft Attachments =====*/
 
-/** A file waiting in the composer. Images carry an object URL for their preview, revoked when the file goes. */
-export type DraftFile = { id: string; file: File; preview?: string };
+/**
+ * A file waiting in the composer. Images carry an object URL for their preview, revoked when the file goes.
+ * `screenshot`: a part of the preview the admin selected, which goes to the model only (the bridge doesn't save it).
+ */
+export type DraftFile = { id: string; file: File; screenshot?: boolean; preview?: string };
 
 /**
  * The files waiting to be sent with the next message. Previews of files removed, or left unsent when the chat closes,
@@ -114,7 +117,7 @@ export function useDraftFiles() {
     error,
     setError,
     /** Adds what can be attached of `list`; the rest is named in `error`. */
-    add: (list: FileList | File[]) => {
+    add: (list: FileList | File[], { screenshot }: { screenshot?: boolean } = {}) => {
       const added: DraftFile[] = [];
       const errors: string[] = [];
       for (const file of list) {
@@ -127,7 +130,7 @@ export function useDraftFiles() {
           continue;
         }
         const preview = attachmentKind(file) === "image" ? URL.createObjectURL(file) : undefined;
-        added.push({ id: crypto.randomUUID(), file, preview });
+        added.push({ id: crypto.randomUUID(), file, screenshot, preview });
       }
       setFiles((current) => [...current, ...added]);
       setError(errors.length > 0 ? errors.join(" ") : undefined);
@@ -149,12 +152,12 @@ export type DraftFiles = ReturnType<typeof useDraftFiles>;
 export function DraftAttachments({ files, onRemove }: { files: DraftFile[]; onRemove: (id: string) => void }) {
   return (
     <ul aria-label={m.studio_attached_files()} className="flex min-w-0 flex-wrap gap-2">
-      {files.map(({ id, file, preview }) => (
+      {files.map(({ id, file, screenshot, preview }) => (
         <li key={id} className="min-w-0">
           <FileChip
             media={preview ? <img src={preview} alt="" /> : <FileTextIcon />}
             name={file.name}
-            meta={fileSizeLabel(file.size)}
+            meta={screenshot ? m.studio_screenshot() : fileSizeLabel(file.size)}
             action={
               <Button
                 variant="ghost"

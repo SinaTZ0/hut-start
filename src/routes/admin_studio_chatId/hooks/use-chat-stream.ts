@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { client } from "#/orpc/client";
 import type { BoxEvent } from "#/orpc/studio/contract";
@@ -51,12 +51,26 @@ function waitToReconnect({ failures, signal }: { failures: number; signal: Abort
  * A tab hidden for `HIDDEN_PAUSE_MS` with no turn running closes its stream, so the box can stop as idle; showing the
  * tab again reopens it. While a turn runs it stays open.
  *
- * `sessionId` is the agent's own session (its box's id), which tells its events from its helpers'.
+ * `sessionId` is the agent's own session (its box's id), which tells its events from its helpers'. A live
+ * `look.request` (the agent's `look --person`) goes to `onLookRequest` rather than into the transcript.
  */
-export function useChatStream({ chatId, sessionId }: { chatId: string; sessionId: string | null }): ChatStream {
+export function useChatStream({
+  chatId,
+  sessionId,
+  onLookRequest,
+}: {
+  chatId: string;
+  sessionId: string | null;
+  onLookRequest: (data: unknown) => void;
+}): ChatStream {
   const [events, setEvents] = useState<BoxEvent[]>([]);
   const [connected, setConnected] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  // The newest handler, read when a request comes: a new one each render mustn't reopen the stream.
+  const lookHandler = useRef(onLookRequest);
+  useEffect(() => {
+    lookHandler.current = onLookRequest;
+  }, [onLookRequest]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,7 +127,9 @@ export function useChatStream({ chatId, sessionId }: { chatId: string; sessionId
           // The stored history comes as a burst: held back and added at once when it ends, so the chat renders once.
           let backlog: BoxEvent[] | null = [];
           for await (const event of stream) {
-            if (event.type === "history.end") {
+            if (event.type === "look.request") {
+              lookHandler.current(event.data);
+            } else if (event.type === "history.end") {
               const arrived = backlog ?? [];
               backlog = null;
               show(arrived);

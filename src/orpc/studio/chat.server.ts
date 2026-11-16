@@ -4,7 +4,7 @@ import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
 import { ATTACHMENTS, attachmentKind } from "#/orpc/studio/attachments";
 import { TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
-import type { AttachmentInput, BoxEvent } from "#/orpc/studio/contract";
+import type { AttachmentInput, BoxEvent, LookResult } from "#/orpc/studio/contract";
 import {
   type AttachmentCopy,
   deleteAttachments,
@@ -16,6 +16,7 @@ import {
   touchChat,
 } from "#/orpc/studio/repository";
 import {
+  answerLook,
   BridgeError,
   ensureEventStream,
   type PromptFile,
@@ -72,13 +73,14 @@ async function prepareFiles(
   const copies: AttachmentCopy[] = [];
   let total = 0;
 
-  for (const { file, scaled } of inputs) {
+  for (const { file, scaled, screenshot } of inputs) {
     const name = file.name.slice(0, 200) || "file";
     const invalid = (problem: AttachmentProblem): Invalid => ({ kind: "invalid", name, problem });
     total += file.size + (scaled?.size ?? 0);
     if (total > ATTACHMENTS.maxMessageBytes) return invalid("message-too-large");
     const kind = attachmentKind(file);
     if (kind === undefined) return invalid("type");
+    if (screenshot && kind !== "image") return invalid("not-image");
     const bytes = Buffer.from(await file.arrayBuffer());
     const id = newAttachmentId();
 
@@ -91,14 +93,13 @@ async function prepareFiles(
       const modelType = scaled ? imageTypeOf(modelBytes) : mimeType;
       if (!modelType) return invalid("not-image");
       if (modelBytes.length > ATTACHMENTS.modelImageMaxBytes) return invalid("too-large");
-      files.push({
-        id,
-        name,
-        kind: "upload",
-        mimeType,
-        data: bytes.toString("base64"),
-        image: { data: modelBytes.toString("base64"), mimeType: modelType },
-      });
+      const image = { data: modelBytes.toString("base64"), mimeType: modelType };
+      // A part of the preview is for the model only: the bridge doesn't save it in the clone.
+      files.push(
+        screenshot
+          ? { id, name, kind: "screenshot", mimeType, image }
+          : { id, name, kind: "upload", mimeType, data: bytes.toString("base64"), image },
+      );
       copies.push({ id, name, mimeType, bytes });
       continue;
     }
@@ -279,4 +280,45 @@ export async function streamChatEvents({
       signal.removeEventListener("abort", onAbort);
     }
   })();
+}
+
+/*===== look --person =====*/
+
+/**
+ * Passes the page as the admin's browser drew it to the box's waiting `look --person`, as the bridge takes it (base64
+ * PNGs). `refused` when the box can't be reached.
+ */
+export async function sendLookResult({
+  db,
+  id,
+  lookId,
+  result,
+}: {
+  db: Database;
+  id: string;
+  lookId: string;
+  result: LookResult;
+}): Promise<Done | NotFound | Refused> {
+  const chat = await findChat({ db, id });
+  if (!chat?.boxId) return { kind: "not-found" };
+  const answer =
+    "error" in result
+      ? result
+      : {
+          report: result.report,
+          shots: await Promise.all(
+            result.shots.map(async ({ label, file }) => ({
+              label,
+              data: Buffer.from(await file.arrayBuffer()).toString("base64"),
+            })),
+          ),
+        };
+  try {
+    await answerLook({ boxId: chat.boxId, id: lookId, result: answer });
+    return { kind: "success" };
+  } catch (error) {
+    if (!(error instanceof BridgeError)) throw error;
+    log.warn({ err: error, chatId: id }, "couldn't pass a look result to the box");
+    return { kind: "refused", failure: "unreachable" };
+  }
 }

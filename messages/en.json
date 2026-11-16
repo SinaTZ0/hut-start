@@ -2383,5 +2383,97 @@
         "": "A message's files can be {maxText} MB together at most."
       }
     }
-  ]
+  ],
+  "studio_device_phone": "Phone",
+  "studio_device_tablet": "Tablet",
+  "studio_device_desktop": "Desktop",
+  "studio_device_phones": "Phones",
+  "studio_device_tablets": "Tablets",
+  "studio_device_desktops": "Desktops",
+  "studio_device_pressed": [
+    {
+      "declarations": ["input label"],
+      "match": {
+        "": "{label}: pressed, click to fill the panel"
+      }
+    }
+  ],
+  "studio_device_rotate": "Rotate",
+  "studio_device_rotate_none": "Pick a device to rotate it",
+  "studio_device_swap": "Swap width and height",
+  "studio_device_upright": "Turn upright",
+  "studio_device_sideways": "Turn on its side",
+  "studio_device_responsive": "Responsive",
+  "studio_device_responsive_detail": "Fills the panel",
+  "studio_device_custom": "Custom",
+  "studio_device_custom_detail": "Type a width and height",
+  "studio_device_menu": [
+    {
+      "declarations": ["input name"],
+      "match": {
+        "": "Device: {name}"
+      }
+    }
+  ],
+  "studio_device_width": "Width",
+  "studio_device_height": "Height",
+  "studio_device_size_range": [
+    {
+      "declarations": [
+        "input label",
+        "input min",
+        "local minText = min: number",
+        "input max",
+        "local maxText = max: number"
+      ],
+      "match": {
+        "": "{label}, {minText} to {maxText} pixels"
+      }
+    }
+  ],
+  "studio_device_size": [
+    {
+      "declarations": [
+        "input width",
+        "local widthText = width: number",
+        "input height",
+        "local heightText = height: number"
+      ],
+      "match": {
+        "": "{widthText} × {heightText}"
+      }
+    }
+  ],
+  "studio_device_zoom": [
+    {
+      "declarations": ["input zoom", "local zoomText = zoom: number"],
+      "match": {
+        "": "{zoomText}%"
+      }
+    }
+  ],
+  "studio_capture_label": "Select an area of the preview",
+  "studio_capture_hint": "Drag to select an area · Click or Enter for all of it · Esc cancels",
+  "studio_capture_start_failed": "Couldn't start capturing the tab. Try again.",
+  "studio_capture_share_this_tab": "Share this tab to capture the preview. It works in Chrome and Edge.",
+  "studio_capture_mismatch": "The captured tab doesn't match this page. Share this tab to capture the preview.",
+  "studio_preview": "Preview",
+  "studio_preview_frame": "Page preview",
+  "studio_preview_select": "Select an area to attach",
+  "studio_preview_select_none": "Nothing to capture yet",
+  "studio_preview_select_unsupported": "Capturing the preview works in Chrome and Edge.",
+  "studio_preview_capture_failed": "Couldn't capture the preview. Try again.",
+  "studio_preview_reload": "Reload preview",
+  "studio_preview_expand": "Fill the window",
+  "studio_preview_collapse": "Exit full window",
+  "studio_preview_collapse_hint": "Exit full window (Esc)",
+  "studio_preview_starting": "Starting",
+  "studio_preview_live": "Live",
+  "studio_preview_build_error": "Build error",
+  "studio_preview_build_error_title": "The page doesn't build right now",
+  "studio_preview_waiting": "Starting the workspace…",
+  "studio_preview_stopped": "The workspace is stopped. Your next message starts it again.",
+  "studio_preview_none": "The preview isn't available.",
+  "studio_screenshot": "Screenshot",
+  "studio_chat": "Chat"
 }

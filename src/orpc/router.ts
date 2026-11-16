@@ -89,6 +89,7 @@ import {
   attachmentProcedure,
   createRequestProcedure,
   listRequestsProcedure,
+  lookResultProcedure,
   removeRequestProcedure,
   renameRequestProcedure,
   sendMessageProcedure,
@@ -236,5 +237,6 @@ export const router = implementer.router({
     stopTurn: stopTurnProcedure,
     attachment: attachmentProcedure,
     watch: watchChatProcedure,
+    lookResult: lookResultProcedure,
   },
 });

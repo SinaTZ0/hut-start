@@ -53,7 +53,7 @@ node /opt/box/skills/look/look.mjs --person [--device desktop|tablet|phone] [--a
 ```
 
 It draws the page in the person's open chat tab, on their network, and reports which images and files didn't load for
-them. If they loaded there, the person sees them: keep them, and say in your answer that this sandbox couldn't load
+them. A long page takes a minute or two to draw: give the command a timeout of at least 200 seconds. If they loaded there, the person sees them: keep them, and say in your answer that this sandbox couldn't load
 them. If they failed there too, they're really broken: fix them.
 
 It confirms; it doesn't replace `look`. The screenshots are drawn from the page, not taken by a camera: embedded maps

@@ -1,6 +1,6 @@
 import { db } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
-import type { BoxEvent } from "#/orpc/studio/contract";
+import type { BoxEvent, LookReport } from "#/orpc/studio/contract";
 import { blockChat, findChat, storeEvent } from "#/orpc/studio/repository";
 import { getBox, scanForLeak, stopBox, SupervisorError } from "#/orpc/studio/supervisor.server";
 
@@ -118,7 +118,8 @@ async function callBridge({
 export type PromptFile = {
   id: string;
   name: string;
-  kind: "upload";
+  /** `upload`: the admin's file, saved in the clone. `screenshot`: a part of the preview, for the model only. */
+  kind: "upload" | "screenshot";
   mimeType: string;
   data?: string;
   image?: { data: string; mimeType: string };
@@ -158,21 +159,19 @@ async function bridgeHealth(boxId: string): Promise<{ agent: string; lastN: numb
   };
 }
 
+/** The page as the admin's browser drew it for `look --person` (base64 PNGs), or why there's none. */
+export type LookAnswer = { shots: { label: string; data: string }[]; report: LookReport } | { error: string };
+
 /**
- * Answers the box's waiting `look --person`. The studio page can't draw the page in the admin's browser until it has
- * the preview (slice 3), so every request is answered at once with why, rather than left to time out.
+ * Answers the box's waiting `look --person`. One it no longer waits for (another tab answered first, or it gave up) is
+ * dropped.
+ *
+ * @throws {BridgeError} when the box can't be reached.
  */
-async function refuseLook({ boxId, id }: { boxId: string; id: string }) {
+export async function answerLook({ boxId, id, result }: { boxId: string; id: string; result: LookAnswer }) {
   try {
-    await callBridge({
-      boxId,
-      method: "POST",
-      path: `/look/${id}`,
-      body: { error: "The admin's browser can't draw the page yet: use look without --person." },
-      waitMs: 2000,
-    });
+    await callBridge({ boxId, method: "POST", path: `/look/${id}`, body: result, waitMs: 2000, timeoutMs: 30_000 });
   } catch (error) {
-    // One the box no longer waits for.
     if (!(error instanceof BridgeError) || error.status !== 404) throw error;
   }
 }
@@ -364,10 +363,17 @@ async function handleEvent({
   }
 
   /*------ look --person ------*/
+  // Live only: every open tab of the request gets it, and the first to draw the page answers (`lookResult`). Only an
+  // open tab can draw it: with none, the agent hears so now rather than when the box gives up.
   if (event.type === "look.request") {
+    if (watchers.get(chatId)?.size) {
+      broadcast({ chatId, event: { ...event, live: true } });
+      return true;
+    }
     const { id } = (event.data ?? {}) as { id?: unknown };
     if (typeof id === "string") {
-      void refuseLook({ boxId: consumer.boxId, id }).catch((err: unknown) =>
+      const result = { error: "The person doesn't have this request open in the studio." };
+      void answerLook({ boxId: consumer.boxId, id, result }).catch((err: unknown) =>
         log.warn({ err, chatId }, "couldn't answer a look request"),
       );
     }

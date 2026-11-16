@@ -26,7 +26,8 @@ const MAX_LENGTH = 20_000;
  * Send. `send` is shared with the transcript's Retry. `disabledReason` says why the request can't take a message (its
  * workspace is being made, or is gone; it was blocked), in place of the placeholder.
  *
- * Files come from the attach button, a paste or a drop, and show above the text until sent.
+ * Files come from the attach button, a paste or a drop (or the preview's Select area, through `draft`), and show above
+ * the text until sent.
  */
 export function Composer({
   running,
@@ -201,9 +202,10 @@ export function useSendMessage(chatId: string) {
   return useMutation({
     mutationFn: async ({ text, files }: OutgoingMessage) => {
       const prepared = await Promise.all(
-        files.map(async ({ file }) => ({
+        files.map(async ({ file, screenshot }) => ({
           file,
           scaled: attachmentKind(file) === "image" ? await scaleForModel(file) : undefined,
+          screenshot,
         })),
       );
       await client.studio.send({ id: chatId, text, files: prepared });

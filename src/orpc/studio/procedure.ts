@@ -7,6 +7,7 @@ import {
   type ChatRefusal,
   readAttachment,
   sendMessage,
+  sendLookResult,
   stopChatTurn,
   streamChatEvents,
 } from "#/orpc/studio/chat.server";
@@ -134,6 +135,17 @@ export const stopTurnProcedure = base.studio.stopTurn
   .use(provideDbMiddleware)
   .handler(async ({ context, input, errors }) => {
     const result = await stopChatTurn({ db: context.db, id: input.id });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "refused") {
+      throw errors.SERVICE_UNAVAILABLE({ data: { errors: [m.studio_error_unreachable()], fields: {} } });
+    }
+  });
+
+export const lookResultProcedure = base.studio.lookResult
+  .use(admin())
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await sendLookResult({ db: context.db, ...input });
     if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
     if (result.kind === "refused") {
       throw errors.SERVICE_UNAVAILABLE({ data: { errors: [m.studio_error_unreachable()], fields: {} } });

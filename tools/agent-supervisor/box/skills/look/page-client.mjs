@@ -1,8 +1,9 @@
 // @ts-check
 /*===== look --person: the Page's Half =====*/
-// Served into every preview page by the template's Vite config (`personLook`), but it acts only in the frame the app
-// opens for `look --person` (named `spb-look`, out of sight in the person's chat tab): everywhere else it returns at
-// once. There it records what fails to load, and when the app asks, it scrolls through the page like `look` does and
+// Served into every preview page by the site's Vite config (`vite-plugins/person-look.ts`), but it acts only in the
+// frame the app opens for `look --person` (named `spb-look`, out of sight in the person's chat tab), and in the studio's
+// preview, where it only says which page is shown (`spb-preview:location`, so the studio's Reload keeps it): everywhere
+// else it returns at once. There it records what fails to load, and when the app asks, it scrolls through the page like `look` does and
 // draws screenshots with modern-screenshot, in the person's own browser, on their network. They're drawn from the
 // page's elements, not real pixels: no page can read its own pixels without asking.
 //
@@ -10,6 +11,8 @@
 //   → { type: "spb-look:ready" }                               once the page has loaded
 //   ← { type: "spb-look:capture", id, at?, viewportHeight, scale }
 //   → { type: "spb-look:result", id, shots: { label, blob }[], report }  or  { type: "spb-look:result", id, error }
+//   → { type: "spb-preview:location", path }                     in the preview, as the page moves (any origin: the
+//                                                                  page's own address isn't a secret)
 
 const FRAME_NAME = "spb-look";
 /** Whole-page slices at most, and slices of one tall `at` element: as `look.mjs`. */
@@ -20,7 +23,31 @@ const MAX_ENTRIES = 50;
 /** How long images may keep loading before the screenshots are taken anyway. */
 const IMAGES_WAIT_MS = 10_000;
 
-if (window.name === FRAME_NAME && window.parent !== window) start();
+if (window.parent !== window) {
+  if (window.name === FRAME_NAME) start();
+  else reportLocation();
+}
+
+/*===== Location =====*/
+
+/**
+ * Tells the studio which page its preview shows: the studio can't read a sandboxed frame's address. The site moves
+ * between pages without loading (client-side navigation), which the Navigation API sees; a browser without it is
+ * checked once a second.
+ */
+function reportLocation() {
+  let last = "";
+  const report = () => {
+    const path = location.pathname + location.search + location.hash;
+    if (path === last) return;
+    last = path;
+    window.parent.postMessage({ type: "spb-preview:location", path }, "*");
+  };
+  report();
+  const navigation = /** @type {EventTarget | undefined} */ (Reflect.get(window, "navigation"));
+  if (navigation) navigation.addEventListener("currententrychange", report);
+  else setInterval(report, 1000);
+}
 
 /*===== Recording =====*/
 
@@ -112,7 +139,8 @@ async function capture({ at, viewportHeight, scale, consoleErrors, failedLoads }
   await imagesLoaded();
 
   // Loaded only when asked: every preview page carries this file, and few are ever drawn.
-  const { domToCanvas } = await import("virtual:spb-modern-screenshot");
+  const library = await import("virtual:spb-modern-screenshot");
+  const domToCanvas = drawWith(library);
   const font = await fontOptions();
   const pageHeight = document.documentElement.scrollHeight;
   /** @type {{ label: string, blob: Blob }[]} */
@@ -179,6 +207,51 @@ async function capture({ at, viewportHeight, scale, consoleErrors, failedLoads }
       consoleErrors,
       notes,
     },
+  };
+}
+
+/*===== Drawing =====*/
+
+/**
+ * modern-screenshot's `domToCanvas`, made to work in a page with no origin of its own (the studio frames the preview
+ * sandboxed without `allow-same-origin`). The library reads the browser's default style of each kind of element from a
+ * frame it adds to the page, to leave those styles out of the drawing; in such a page that frame gets an origin of its
+ * own and can't be read ("Blocked a frame with origin null"). Without defaults it inlines every style, which made a
+ * phone-sized page take longer than the 45 s a drawing may.
+ *
+ * So it gets a stand-in: a shadow root with no stylesheets, under a host that `all: initial` cuts off from the page's
+ * inherited styles. An element in it has the browser's default style, as in the library's own frame.
+ * @param {{ createContext: Function, domToCanvas: Function }} library
+ * @returns {(node: Node, options: Record<string, unknown>) => Promise<HTMLCanvasElement>}
+ */
+function drawWith({ createContext, domToCanvas }) {
+  if (window.origin !== "null") return (node, options) => domToCanvas(node, options);
+  return async (node, options) => {
+    const context = await createContext(node, { ...options, autoDestruct: true });
+    context.sandbox = defaultStyleSandbox();
+    return domToCanvas(context);
+  };
+}
+
+/** What modern-screenshot uses of its helper frame (`getDefaultStyle`), over a shadow root in this page. */
+function defaultStyleSandbox() {
+  const host = document.createElement("div");
+  host.style.cssText = "all: initial; position: fixed; top: 0; left: 0; width: 0; height: 0; overflow: hidden;";
+  const shadow = host.attachShadow({ mode: "closed" });
+  document.documentElement.append(host);
+  return {
+    contentWindow: {
+      document: {
+        createElement: (/** @type {string} */ name) => document.createElement(name),
+        createElementNS: (/** @type {string} */ namespace, /** @type {string} */ name) =>
+          document.createElementNS(namespace, name),
+        // `appendChild` and `removeChild`, as on a body.
+        body: shadow,
+      },
+      getComputedStyle: (/** @type {Element} */ element, /** @type {string | null} */ pseudo) =>
+        window.getComputedStyle(element, pseudo),
+    },
+    remove: () => host.remove(),
   };
 }
 

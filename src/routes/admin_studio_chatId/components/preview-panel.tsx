@@ -1,0 +1,346 @@
+import {
+  Maximize2Icon,
+  Minimize2Icon,
+  RotateCwIcon,
+  SquareDashedMousePointerIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
+import { type RefObject, useEffect, useRef, useState } from "react";
+
+import { Badge } from "#/components/primitive/badge/badge";
+import { Button } from "#/components/primitive/button/button";
+import { Spinner } from "#/components/primitive/spinner/spinner";
+import { cn } from "#/lib/utils";
+import type { BoxState } from "#/orpc/studio/constants";
+import { m } from "#/paraglide/messages";
+
+import { useDeviceChoice } from "../devices";
+import { TabCaptureError, useTabCapture } from "../hooks/use-tab-capture";
+import type { PreviewState } from "../transcript-model";
+import { CaptureOverlay } from "./capture-overlay";
+import { DeviceBar, DeviceStage, fitDevice, useElementSize } from "./device-frame";
+import { EditBorder, FirstPageGlow, usePageGlow } from "./page-glow";
+
+/*===== Preview Panel =====*/
+
+/**
+ * The site as it is in the request's box: its dev server, framed so it updates itself as the agent saves files (HMR).
+ * Above it: the dev server's state, Select area, Reload and Fill the window; the device bar shows it at a phone's,
+ * tablet's or desktop's size. A compile error the dev server reports is shown over the page.
+ *
+ * Ported from the prototype (`../sdk-page-builder/src/routes/home/preview-panel.tsx`). Changed: the frame is sandboxed
+ * without `allow-same-origin` (docs/future-plan/cms/cms-plan.md → Sandbox), so the agent's code runs with no origin of
+ * its own and can't act with the admin's session; and there is no Open in a new tab, which would run that code
+ * unsandboxed. The page's own language switch, in its header, shows it in English.
+ *
+ * While the request's first change is made, a ring of moving colour glows around the preview's edge and flares as the
+ * turn ends; later turns that change files show a thin border of the same colours (`page-glow.tsx`).
+ *
+ * Select area captures the tab, lets the admin drag over a still of the screen, and hands the PNG to `onCapture` (the
+ * message being written).
+ *
+ * A page's content the agent saves (`page-doc set`) is in the box's database, which HMR doesn't see: the preview
+ * reloads after each save. A reload keeps the page the frame was on, which the page's script reports
+ * (`spb-preview:location`, from the box's `skills/look/page-client.mjs`).
+ */
+export function PreviewPanel({
+  url,
+  state,
+  blocked,
+  preview,
+  change,
+  contentSaves,
+  onCapture,
+}: {
+  /** The box's dev server through the gateway; null while the box isn't there. */
+  url: string | null;
+  state: BoxState;
+  blocked: boolean;
+  /** The dev server's state, from the box's events. */
+  preview: PreviewState | null;
+  /** What the newest turn is doing to the page (`pageChange`). */
+  change: "creating" | "editing" | null;
+  /** The content saves so far (`Transcript.contentSaves`); null until the history is in, so it doesn't reload then. */
+  contentSaves: number | null;
+  onCapture: (file: File) => void;
+}) {
+  // Bumped by Reload: a new `key` mounts a fresh frame.
+  const [reloads, setReloads] = useState(0);
+  const choice = useDeviceChoice();
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
+  const stageSize = useElementSize(stage);
+  const layout = fitDevice({ device: choice.device, landscape: choice.landscape, stage: stageSize });
+  const expanded = useExpanded();
+  const glow = usePageGlow(change);
+  const ready = url !== null && !blocked && state === "running" && preview !== null && preview.status !== "starting";
+  // The frame is loaded once the dev server is up; until then it would show the gateway's error page.
+  const [loaded, setLoaded] = useState(ready);
+  if (ready && !loaded) setLoaded(true);
+  // Stopped, gone or blocked while open: its dev server is gone until the box runs again.
+  const gone = url === null || blocked || (state !== "running" && state !== "starting");
+  if (gone && loaded) setLoaded(false);
+  // The dev server came back (the box restarted): a fresh frame, since the old one may hold the gateway's error page
+  // from while it was down.
+  const [wasReady, setWasReady] = useState(ready);
+  if (ready !== wasReady) {
+    setWasReady(ready);
+    if (ready && loaded) setReloads((count) => count + 1);
+  }
+  // The agent saved a page's content: a fresh frame shows it.
+  const [seenSaves, setSeenSaves] = useState(contentSaves);
+  if (contentSaves !== seenSaves) {
+    setSeenSaves(contentSaves);
+    if (seenSaves !== null && loaded) setReloads((count) => count + 1);
+  }
+  const frame = useRef<HTMLIFrameElement>(null);
+  const path = useFramePath(frame);
+  // The screen as it appears: what a capture is cropped to, and the overlay covers.
+  const screen = useRef<HTMLDivElement>(null);
+  const capture = usePreviewCapture({ loaded, screen, onCapture });
+
+  return (
+    <section
+      aria-label={m.studio_preview()}
+      data-expanded={expanded.on || undefined}
+      className={cn("flex h-full flex-col", expanded.on && "fixed inset-0 z-50 bg-background")}
+    >
+      {/*------ Toolbar ------*/}
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <h2 className="text-body-sm font-semibold">{m.studio_preview()}</h2>
+          {state === "running" && !blocked && <DevServerBadge preview={preview} />}
+        </div>
+        <div className="flex gap-1">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={m.studio_preview_select()}
+            title={capture.unavailable ?? m.studio_preview_select()}
+            aria-pressed={capture.still !== null}
+            disabled={capture.unavailable !== undefined}
+            // Pressed again, it cancels.
+            onClick={capture.still === null ? capture.begin : capture.cancel}
+          >
+            <SquareDashedMousePointerIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={m.studio_preview_reload()}
+            title={m.studio_preview_reload()}
+            disabled={!loaded}
+            onClick={() => setReloads((count) => count + 1)}
+          >
+            <RotateCwIcon />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={expanded.on ? m.studio_preview_collapse() : m.studio_preview_expand()}
+            title={expanded.on ? m.studio_preview_collapse_hint() : m.studio_preview_expand()}
+            aria-pressed={expanded.on}
+            onClick={expanded.toggle}
+          >
+            {expanded.on ? <Minimize2Icon /> : <Maximize2Icon />}
+          </Button>
+        </div>
+      </div>
+
+      {/*------ Capture Error ------*/}
+      {capture.error && (
+        <p role="alert" className="shrink-0 border-b px-3 py-2 text-body-sm text-destructive">
+          {capture.error}
+        </p>
+      )}
+
+      {/*------ Page ------*/}
+      {loaded && url !== null ? (
+        <>
+          <DeviceBar choice={choice} layout={layout} stage={stageSize} />
+          <DeviceStage
+            layout={layout}
+            stageRef={setStage}
+            screenRef={screen}
+            overlay={
+              <>
+                <FirstPageGlow phase={glow.first} />
+                <EditBorder phase={glow.edit} />
+                {preview?.status === "error" && preview.error && <BuildError error={preview.error} />}
+                {capture.still && (
+                  <CaptureOverlay still={capture.still} onCapture={capture.attach} onCancel={capture.cancel} />
+                )}
+              </>
+            }
+          >
+            <iframe
+              ref={frame}
+              key={reloads}
+              title={m.studio_preview_frame()}
+              src={new URL(path, url).href}
+              // Scripts, forms and dialogs run, with no origin of their own: no cookies, no storage, and the API's
+              // origin check refuses their calls to the site. No `allow-same-origin`, `allow-popups` or
+              // `allow-top-navigation`: the agent's code can't act as the admin, open windows or move this tab.
+              sandbox="allow-scripts allow-forms allow-modals"
+              referrerPolicy="no-referrer"
+              className="min-h-0 w-full flex-1 bg-white"
+            />
+          </DeviceStage>
+        </>
+      ) : (
+        <div className="relative isolate flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+          {/* The first message may start the box: the glow starts here, behind the words, and carries on over the page. */}
+          <FirstPageGlow phase={glow.first} className="-z-10" />
+          {blocked || state === "failed" || state === "gone" || state === "unknown" ? (
+            <p className="text-body-sm text-muted-foreground">{m.studio_preview_none()}</p>
+          ) : state === "stopped" ? (
+            <p className="text-body-sm text-muted-foreground">{m.studio_preview_stopped()}</p>
+          ) : (
+            <>
+              <Spinner />
+              <p className="text-body-sm text-muted-foreground">{m.studio_preview_waiting()}</p>
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/*===== Frame Path =====*/
+
+/**
+ * The page the preview frame shows, as its script reports it (`spb-preview:location`): what a reload opens again. `/`
+ * until it says. Only a path is taken, so a report can't point the frame at another site.
+ */
+function useFramePath(frame: RefObject<HTMLIFrameElement | null>): string {
+  const [path, setPath] = useState("/");
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.source === null || event.source !== frame.current?.contentWindow) return;
+      const data = (event.data ?? {}) as { type?: unknown; path?: unknown };
+      if (data.type !== "spb-preview:location" || typeof data.path !== "string") return;
+      if (data.path.startsWith("/") && !data.path.startsWith("//")) setPath(data.path);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, [frame]);
+  return path;
+}
+
+/*===== Preview Capture =====*/
+
+/**
+ * Select area: captures the tab (`useTabCapture`), crops the frame to the `screen`, and shows that still in the overlay
+ * to select from; the selection goes to `onCapture`.
+ *
+ * `unavailable` says why the button is off: nothing to capture yet, or a browser that can't capture the tab.
+ */
+function usePreviewCapture({
+  loaded,
+  screen,
+  onCapture,
+}: {
+  loaded: boolean;
+  screen: RefObject<HTMLDivElement | null>;
+  onCapture: (file: File) => void;
+}) {
+  const tab = useTabCapture();
+  const [still, setStill] = useState<ImageBitmap | null>(null);
+  const [error, setError] = useState<string>();
+
+  const unavailable = !loaded
+    ? m.studio_preview_select_none()
+    : !tab.supported
+      ? m.studio_preview_select_unsupported()
+      : undefined;
+  // Gone with the page (the box stopped): there is nothing left to select from.
+  if (still !== null && !loaded) setStill(null);
+
+  // A still's pixels are freed when it is replaced or closed, and with the panel.
+  useEffect(() => () => still?.close(), [still]);
+  const close = () => setStill(null);
+
+  /** Called from the button's click: `grab()` may need to ask to share the tab, which needs the click. */
+  const begin = () => {
+    setError(undefined);
+    void tab
+      .grab()
+      .then(async (grabbed) => {
+        if (grabbed === null || screen.current === null) return grabbed?.frame.close();
+        const { frame, scale } = grabbed;
+        // The screen in the frame's pixels, kept inside it.
+        const rect = screen.current.getBoundingClientRect();
+        const x = Math.max(0, Math.round(rect.left * scale));
+        const y = Math.max(0, Math.round(rect.top * scale));
+        const width = Math.min(Math.round(rect.width * scale), frame.width - x);
+        const height = Math.min(Math.round(rect.height * scale), frame.height - y);
+        const cropped = await createImageBitmap(frame, x, y, width, height);
+        frame.close();
+        setStill(cropped);
+      })
+      .catch((caught: unknown) => {
+        setError(caught instanceof TabCaptureError ? caught.message : m.studio_preview_capture_failed());
+      });
+  };
+
+  const attach = (file: File) => {
+    close();
+    onCapture(file);
+  };
+
+  return { still, error, unavailable, begin, cancel: close, attach };
+}
+
+/*===== Dev Server Badge =====*/
+
+/** The box's dev server in a word, while the box runs. */
+function DevServerBadge({ preview }: { preview: PreviewState | null }) {
+  if (preview === null || preview.status === "starting") {
+    return (
+      <Badge variant="info">
+        <Spinner />
+        {m.studio_preview_starting()}
+      </Badge>
+    );
+  }
+  if (preview.status === "error") return <Badge variant="destructive">{m.studio_preview_build_error()}</Badge>;
+  return <Badge variant="success">{m.studio_preview_live()}</Badge>;
+}
+
+/*===== Build Error =====*/
+
+/** The dev server's compile error over the page; it goes away once the file is fixed. */
+function BuildError({ error }: { error: string }) {
+  return (
+    <div
+      role="alert"
+      className="pointer-events-auto absolute inset-x-0 bottom-0 max-h-1/2 overflow-auto border-t bg-background p-4"
+    >
+      <p className="mb-2 flex items-center gap-2 text-body-sm font-semibold text-destructive">
+        <TriangleAlertIcon aria-hidden className="size-4" />
+        {m.studio_preview_build_error_title()}
+      </p>
+      <pre dir="ltr" className="text-start font-mono text-caption whitespace-pre-wrap">
+        {error}
+      </pre>
+    </div>
+  );
+}
+
+/*===== Expanded =====*/
+
+/** Whether the panel fills the browser window; Escape leaves it. Only a class changes, so the frame doesn't reload. */
+function useExpanded() {
+  const [on, setOn] = useState(false);
+
+  useEffect(() => {
+    if (!on) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setOn(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [on]);
+
+  return { on, toggle: () => setOn((value) => !value) };
+}

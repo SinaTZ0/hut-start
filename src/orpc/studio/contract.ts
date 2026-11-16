@@ -26,6 +26,11 @@ export const studioRequestSchema = z.object({
   boxId: z.string().nullable(),
   /** The leak tripwire stopped it: it takes no more messages. */
   blocked: z.boolean(),
+  /**
+   * The box's dev server as the admin's browser reaches it, framed sandboxed by the studio page; null while the box
+   * isn't there or the supervisor didn't answer.
+   */
+  previewUrl: z.string().nullable(),
 });
 
 export type StudioRequest = z.infer<typeof studioRequestSchema>;
@@ -91,9 +96,61 @@ const attachmentInputSchema = z.strictObject({
   file: z.file().max(ATTACHMENTS.maxBytes),
   /** The copy of an image the model sees, scaled down by the browser when `file` is larger than the model takes. */
   scaled: z.file().max(ATTACHMENTS.modelImageMaxBytes).optional(),
+  /**
+   * A part of the preview the admin selected: shown to the model with the message, not saved in the request's code
+   * the way an attached file is (the page can't use it).
+   */
+  screenshot: z.boolean().optional(),
 });
 
 export type AttachmentInput = z.infer<typeof attachmentInputSchema>;
+
+/*------ look --person ------*/
+// The agent's `look --person` asks for the page as the admin's browser draws it (the box's `skills/look`); the studio
+// page draws it and sends it back through `lookResult`.
+
+/** A `look.request` event's id: the bridge's, matched when the answer comes back. */
+export const LOOK_ID_PATTERN = /^[a-f0-9]{12}$/;
+
+/**
+ * Limits on one answer: six slices of the page or three of one element, with room to spare; all of them under the
+ * site's body limit (22 MB in `deploy/Caddyfile`). The page leaves out the slices past it, and says so.
+ */
+export const LOOK_LIMITS = { maxShots: 9, maxShotBytes: 8_000_000, maxBytes: 20_000_000 };
+
+const textList = z.array(z.string().max(600)).max(50);
+
+/** What the admin's browser saw while drawing the page (the box's `skills/look/page-client.mjs`). */
+const lookReportSchema = z.strictObject({
+  title: z.string().max(300),
+  width: z.number().nonnegative(),
+  height: z.number().nonnegative(),
+  userAgent: z.string().max(500),
+  brokenImages: textList,
+  failedLoads: textList,
+  consoleErrors: textList,
+  notes: textList,
+});
+
+export type LookReport = z.infer<typeof lookReportSchema>;
+
+/** The page as the admin's browser drew it, or why it couldn't. */
+const lookResultSchema = z.union([
+  z.strictObject({
+    shots: z
+      .array(
+        z.strictObject({
+          label: z.string().max(200),
+          file: z.file().max(LOOK_LIMITS.maxShotBytes).mime("image/png"),
+        }),
+      )
+      .max(LOOK_LIMITS.maxShots),
+    report: lookReportSchema,
+  }),
+  z.strictObject({ error: z.string().max(500) }),
+]);
+
+export type LookResult = z.infer<typeof lookResultSchema>;
 
 /*===== Procedures =====*/
 // Admin only, like every CMS tool.
@@ -162,6 +219,14 @@ export const watchChatContract = oc
   .input(z.strictObject({ id: z.uuid(), after: z.number().int().nonnegative().default(0) }))
   .output(asyncIteratorObject(boxEventSchema));
 
+/**
+ * The answer to a live `look.request` event: the page drawn in this browser for the agent's `look --person`, passed on
+ * to the box. One the box no longer waits for (another tab answered first, or it gave up) is dropped.
+ */
+export const lookResultContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...unavailableErrors })
+  .input(z.strictObject({ id: z.uuid(), lookId: z.string().regex(LOOK_ID_PATTERN), result: lookResultSchema }));
+
 export const studioContract = {
   requests: listRequestsContract,
   create: createRequestContract,
@@ -173,4 +238,5 @@ export const studioContract = {
   stopTurn: stopTurnContract,
   attachment: attachmentContract,
   watch: watchChatContract,
+  lookResult: lookResultContract,
 };
