@@ -1,12 +1,16 @@
 import type { Database } from "#/db/client.server";
 import { BOX_FAILURES, type BoxFailure, type BoxState, MAKE_GIVE_UP_MS } from "#/orpc/studio/constants";
 import type { StudioOverview, StudioRequest } from "#/orpc/studio/contract";
+import { closeEventStream, ensureEventStream, forgetBridge } from "#/orpc/studio/bridge.server";
 import { makeBoxJob } from "#/orpc/studio/jobs.server";
 import {
   deleteChat,
   findChat,
   findChats,
+  findChatsWithBoxes,
+  findUnusedChat,
   insertChat,
+  renameChat,
   setBoxError,
   type StudioChatRecord,
 } from "#/orpc/studio/repository";
@@ -63,7 +67,14 @@ function toRequest({
   boxes: Map<string, SupervisorBox> | null;
   now: number;
 }): StudioRequest {
-  return { id: chat.id, title: chat.title, createdAt: chat.createdAt, ...boxStateOf({ chat, boxes, now }) };
+  return {
+    id: chat.id,
+    title: chat.title,
+    createdAt: chat.createdAt,
+    boxId: chat.boxId,
+    blocked: chat.blockedAt !== null,
+    ...boxStateOf({ chat, boxes, now }),
+  };
 }
 
 /** The supervisor's boxes by id; null when it isn't set up or didn't answer. */
@@ -100,7 +111,11 @@ function refusal(error: unknown): Refused | NotFound {
   return { kind: "refused", failure: error.failure };
 }
 
-/** A new request, its box made in the background (`studio.make-box`). */
+/**
+ * A new request, its box made in the background (`studio.make-box`). The newest one never written in is opened again
+ * instead, as the prototype does, so New request clicked twice doesn't pile up empty requests and boxes; unless its
+ * box is gone.
+ */
 export async function createRequest({
   db,
   userId,
@@ -109,6 +124,10 @@ export async function createRequest({
   userId: string;
 }): Promise<{ kind: "success"; id: string } | Refused> {
   if (!supervisorConfigured()) return { kind: "refused", failure: "unconfigured" };
+  const unused = await findUnusedChat({ db });
+  if (unused && boxStateOf({ chat: unused, boxes: await readBoxes(), now: Date.now() }).state !== "gone") {
+    return { kind: "success", id: unused.id };
+  }
   // The job exists the moment the row does: a crash between the two can't leave a request no box will come for.
   const chat = await db.transaction(async (tx) => {
     const inserted = await insertChat({ db: tx, userId });
@@ -137,10 +156,12 @@ export async function startRequest({ db, id }: { db: Database; id: string }): Pr
 
   try {
     await startBox(chat.boxId);
-    return { kind: "success" };
   } catch (error) {
     return refusal(error);
   }
+  // The page watching it reads the box's events again; with nobody watching, the stream lets go once it's idle.
+  if (!chat.blockedAt) ensureEventStream({ chatId: id, boxId: chat.boxId });
+  return { kind: "success" };
 }
 
 export async function stopRequest({ db, id }: { db: Database; id: string }): Promise<Done | Refused | NotFound> {
@@ -150,10 +171,11 @@ export async function stopRequest({ db, id }: { db: Database; id: string }): Pro
 
   try {
     await stopBox(chat.boxId);
-    return { kind: "success" };
   } catch (error) {
     return refusal(error);
   }
+  closeEventStream(id);
+  return { kind: "success" };
 }
 
 /**
@@ -164,13 +186,43 @@ export async function removeRequest({ db, id }: { db: Database; id: string }): P
   const chat = await findChat({ db, id });
   if (!chat) return { kind: "not-found" };
 
+  closeEventStream(id);
   if (chat.boxId) {
     try {
       await deleteBox(chat.boxId);
     } catch (error) {
       return refusal(error);
     }
+    forgetBridge(chat.boxId);
   }
   await deleteChat({ db, id });
   return { kind: "success" };
+}
+
+export async function renameRequest({
+  db,
+  id,
+  title,
+}: {
+  db: Database;
+  id: string;
+  title: string;
+}): Promise<Done | NotFound> {
+  return (await renameChat({ db, id, title })) ? { kind: "success" } : { kind: "not-found" };
+}
+
+/*===== After a Restart =====*/
+
+/**
+ * Reads the events of every box that runs, once, when the app starts: a turn that ran on while the app was down is
+ * stored before its box stops and is deleted. Each stream lets go once its agent is idle and nobody watches.
+ */
+export async function resumeEventStreams({ db }: { db: Database }): Promise<void> {
+  const boxes = await readBoxes();
+  if (!boxes) return;
+  for (const chat of await findChatsWithBoxes({ db })) {
+    if (chat.boxId && boxes.get(chat.boxId)?.state === "running") {
+      ensureEventStream({ chatId: chat.id, boxId: chat.boxId });
+    }
+  }
 }

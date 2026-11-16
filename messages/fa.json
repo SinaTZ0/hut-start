@@ -9,6 +9,9 @@
   "common_error_signed_out": "از حساب خارج شده‌اید. صفحه را تازه کنید و دوباره وارد شوید.",
   "common_error_with_reference": "{message} کد پیگیری: {errorId}",
   "common_rate_limited": "تعداد درخواست‌ها زیاد بود. کمی صبر کنید و دوباره امتحان کنید.",
+  "common_messages": "پیام‌ها",
+  "common_scroll_to_end": "رفتن به آخر",
+  "common_scroll_to_start": "رفتن به اول",
   "site_name": "دانشگاه صنعتی همدان",
   "site_description": "پایگاه رسمی دانشگاه صنعتی همدان؛ اخبار، آموزش، پژوهش و خدمات جامعه دانشگاهی.",
   "site_image_alt": "ساختمان مرکزی دانشگاه صنعتی همدان با کوه‌های الوند، و نام دانشگاه",
@@ -2201,8 +2204,7 @@
   "studio_state_unknown": "نامعلوم",
   "studio_detail_making": "فضای کار این درخواست آماده می‌شود: نسخه‌ای از سایت، با محتوای امروزش. نیم دقیقه‌ای طول می‌کشد.",
   "studio_detail_starting": "فضای کار راه می‌افتد.",
-  "studio_detail_running": "فضای کار آماده است.",
-  "studio_detail_stopped": "فضای کار پس از مدتی بی‌کاری متوقف شده است. راه‌اندازی دوباره، کار را از همان‌جا که مانده بود ادامه می‌دهد.",
+  "studio_detail_stopped": "فضای کار پس از مدتی بی‌کاری متوقف شده است. راه‌اندازی دوباره، یا پیام بعدی‌تان، کار را از همان‌جا که مانده بود ادامه می‌دهد.",
   "studio_detail_gone": "فضای کار این درخواست یک روز پس از توقف پاک شده است. خود درخواست می‌ماند.",
   "studio_detail_unknown": "سرویس فضاهای کار پاسخ نمی‌دهد، پس وضعیت این درخواست معلوم نیست.",
   "studio_failure_busy": "هم‌اکنون به اندازه‌ی ظرفیت سرور فضای کار روشن است. یکی را متوقف کنید و دوباره امتحان کنید.",
@@ -2222,5 +2224,133 @@
   "studio_error_wrong_state": "فضای کار این درخواست اکنون این کار را نمی‌پذیرد.",
   "studio_error_unconfigured": "استودیو روی این سرور راه‌اندازی نشده است.",
   "studio_error_unreachable": "سرویس فضاهای کار پاسخ نداد. کمی بعد دوباره امتحان کنید.",
-  "studio_error_failed": "سرویس فضاهای کار نتوانست این کار را انجام دهد."
+  "studio_error_failed": "سرویس فضاهای کار نتوانست این کار را انجام دهد.",
+  "studio_error_turn_running": "دستیار هنوز مشغول پاسخ است. صبر کنید تا تمام شود، یا آن را متوقف کنید.",
+  "studio_error_blocked": "این درخواست برای حفاظت متوقف شد و پیام تازه نمی‌پذیرد. درخواست تازه‌ای بسازید.",
+  "studio_rename": "تغییر نام",
+  "studio_title_label": "نام درخواست",
+  "studio_rename_failed": "نام تغییر نکرد. دوباره امتحان کنید.",
+  "studio_chat_intro": "بنویسید چه می‌خواهید: صفحه‌ای تازه، بخشی تازه در یک صفحه، یا تغییری در متن‌ها و فهرست‌ها. دستیار روی نسخه‌ای از سایت در فضای کار همین درخواست کار می‌کند و هر قدمش را اینجا می‌بینید. سایت اصلی تا تأیید شما تغییری نمی‌کند.",
+  "studio_connecting": "در حال اتصال…",
+  "studio_working": "در حال کار…",
+  "studio_retry": "دوباره بفرستید",
+  "studio_thought": "فکر کرد",
+  "studio_steps": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} قدم"
+      }
+    }
+  ],
+  "studio_steps_failed": [
+    {
+      "declarations": [
+        "input count",
+        "local countText = count: number",
+        "input failed",
+        "local failedText = failed: number"
+      ],
+      "match": {
+        "": "{countText} قدم · {failedText} ناموفق"
+      }
+    }
+  ],
+  "studio_plan": "برنامه‌ی دستیار",
+  "studio_todo_pending": "مانده",
+  "studio_todo_in_progress": "در حال انجام",
+  "studio_todo_completed": "انجام شد",
+  "studio_changed_files": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} فایل کد تغییر کرد"
+      }
+    }
+  ],
+  "studio_file_added": "تازه",
+  "studio_file_changed": "تغییر",
+  "studio_file_deleted": "حذف",
+  "studio_file_renamed": "تغییر نام",
+  "studio_model_retrying": [
+    {
+      "declarations": [
+        "input attempt",
+        "local attemptText = attempt: number",
+        "input max",
+        "local maxText = max: number"
+      ],
+      "match": {
+        "": "دیپ‌سیک پاسخ نمی‌دهد. تلاش دوباره، {attemptText} از {maxText}…"
+      }
+    }
+  ],
+  "studio_turn_stopped": "متوقف شد.",
+  "studio_turn_box_stopped": "فضای کار پیش از پایان پاسخ متوقف شد. پیام را دوباره بفرستید تا ادامه دهد.",
+  "studio_turn_too_long": "پاسخ بیش از اندازه بلند شد و نیمه‌کاره ماند. دوباره بخواهید، شاید در بخش‌های کوچک‌تر.",
+  "studio_turn_failed": "پاسخ ناموفق بود.",
+  "studio_turn_failed_with": "پاسخ ناموفق بود: {message}",
+  "studio_blocked_notice": "این درخواست برای حفاظت متوقف شد: فضای کار چیزی بیرون داد که به کلید محرمانه‌ی سرویس هوش مصنوعی شبیه بود. برای ادامه، درخواست تازه‌ای بسازید.",
+  "studio_step_read": "خواندن {file}",
+  "studio_step_read_any": "خواندن یک فایل",
+  "studio_step_write": "نوشتن {file}",
+  "studio_step_write_any": "نوشتن یک فایل",
+  "studio_step_edit": "ویرایش {file}",
+  "studio_step_edit_any": "ویرایش یک فایل",
+  "studio_step_look": "نگاه به صفحه",
+  "studio_step_look_phone": "نگاه به صفحه در تلفن همراه",
+  "studio_step_look_tablet": "نگاه به صفحه در تبلت",
+  "studio_step_run": "اجرای {command}",
+  "studio_step_run_any": "اجرای یک فرمان",
+  "studio_step_view_image": "دیدن یک تصویر",
+  "studio_step_skill": "باز کردن راهنمای {name}",
+  "studio_step_search_web": "جست‌وجو در وب: {queries}",
+  "studio_step_search_web_any": "جست‌وجو در وب",
+  "studio_step_fetch": "خواندن {url}",
+  "studio_step_fetch_any": "خواندن یک صفحه‌ی وب",
+  "studio_step_find": "یافتن {pattern}",
+  "studio_step_search": "جست‌وجوی {pattern}",
+  "studio_step_helper": "به کار گرفتن دستیاری کمکی",
+  "studio_message": "پیام",
+  "studio_message_placeholder": "صفحه یا تغییری را که می‌خواهید بنویسید…",
+  "studio_composer_blocked": "این درخواست پیام تازه نمی‌پذیرد.",
+  "studio_composer_making": "وقتی فضای کار آماده شد، پیامتان را بنویسید.",
+  "studio_composer_failed": "فضای کار آماده نشد؛ دوباره امتحان کنید.",
+  "studio_composer_gone": "فضای کار این درخواست پاک شده و پیام تازه نمی‌پذیرد.",
+  "studio_composer_unknown": "سرویس فضاهای کار پاسخ نمی‌دهد.",
+  "studio_attach": "پیوست عکس یا فایل",
+  "studio_send": "فرستادن",
+  "studio_stop_turn": "توقف پاسخ",
+  "studio_send_failed": "پیام فرستاده نشد. دوباره امتحان کنید.",
+  "studio_attached_files": "فایل‌های پیوست",
+  "studio_remove_file": "برداشتن {name}",
+  "studio_attachment_sending": "در حال فرستادن…",
+  "studio_attachment_load_failed": "عکس بار نشد",
+  "studio_attachment_type": "{name}: فقط عکس (PNG، JPEG، WebP، GIF) یا فایل متنی (TXT، MD، HTML، CSS، JSON، CSV، XML، YAML، SVG) پیوست کنید.",
+  "studio_attachment_not_image": "{name}: عکس PNG، JPEG، WebP یا GIF نیست.",
+  "studio_attachment_too_large": "{name}: این عکس برای مدل بزرگ است.",
+  "studio_attachment_file_too_large": [
+    {
+      "declarations": ["input name", "input max", "local maxText = max: number"],
+      "match": {
+        "": "{name}: حجم هر فایل حداکثر {maxText} مگابایت است."
+      }
+    }
+  ],
+  "studio_attachment_too_many": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "هر پیام حداکثر {maxText} فایل پیوست دارد."
+      }
+    }
+  ],
+  "studio_attachment_message_too_large": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "فایل‌های یک پیام روی هم حداکثر {maxText} مگابایت‌اند."
+      }
+    }
+  ]
 }

@@ -1,5 +1,6 @@
 import { createServerEntry, createStartHandler, defaultStreamHandler } from "@tanstack/react-start/server";
 
+import { db } from "#/db/client.server";
 import { jobs } from "#/jobs.server";
 import { readClientId } from "#/lib/client-id";
 import { startJobs } from "#/lib/jobs.server";
@@ -7,6 +8,8 @@ import { defineLocaleHeaderStrategy } from "#/lib/locale.server";
 import { createLogger } from "#/lib/logger.server";
 import { logRequest } from "#/lib/request-log.server";
 import { runWithTrace } from "#/lib/trace.server";
+import { resumeEventStreams } from "#/orpc/studio/service.server";
+import { supervisorConfigured } from "#/orpc/studio/supervisor.server";
 import { deLocalizeHref } from "#/paraglide/runtime";
 import { paraglideMiddleware } from "#/paraglide/server";
 
@@ -18,6 +21,13 @@ const log = createLogger("http");
 // The server entry is loaded once when the server starts, which makes it the place to start the workers that run the
 // queued and scheduled jobs in this process (docs/backend/jobs.md).
 startJobs({ jobs });
+
+/*===== Studio =====*/
+// A turn that ran on in a studio box while the app was down is read and stored now, before its box stops and is
+// deleted (src/orpc/studio/bridge.server.ts).
+if (supervisorConfigured()) {
+  void resumeEventStreams({ db }).catch((err: unknown) => log.error({ err }, "couldn't resume the studio's boxes"));
+}
 
 /*===== Locale =====*/
 // The strategy `/rpc` requests resolve their locale with (`project.inlang/paraglide.config.ts`).

@@ -148,6 +148,13 @@
       "when": 1794784945947,
       "tag": "0020_studio-chat",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794786349247,
+      "tag": "0021_studio-events",
+      "breakpoints": true
     }
   ]
 }

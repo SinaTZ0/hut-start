@@ -9,6 +9,9 @@
   "common_error_signed_out": "You've been signed out. Refresh the page and sign in again.",
   "common_error_with_reference": "{message} Reference: {errorId}",
   "common_rate_limited": "Too many requests. Wait a moment and try again.",
+  "common_messages": "Messages",
+  "common_scroll_to_end": "Go to the end",
+  "common_scroll_to_start": "Go to the start",
   "site_name": "Hamedan University of Technology",
   "site_description": "The official website of Hamedan University of Technology: news, teaching, research and services for the university community.",
   "site_image_alt": "The main building of Hamedan University of Technology with the Alvand mountains, and the university's name",
@@ -2225,8 +2228,7 @@
   "studio_state_unknown": "Unknown",
   "studio_detail_making": "This request's workspace is getting ready: a copy of the site, with today's content. It takes about half a minute.",
   "studio_detail_starting": "The workspace is starting.",
-  "studio_detail_running": "The workspace is ready.",
-  "studio_detail_stopped": "The workspace stopped after a while unused. Starting it again carries on where it left off.",
+  "studio_detail_stopped": "The workspace stopped after a while unused. Starting it again, or your next message, carries on where it left off.",
   "studio_detail_gone": "This request's workspace was cleared a day after it stopped. The request itself stays.",
   "studio_detail_unknown": "The workspace service isn't answering, so this request's state isn't known.",
   "studio_failure_busy": "As many workspaces are running as the server allows. Stop one and try again.",
@@ -2246,5 +2248,140 @@
   "studio_error_wrong_state": "This request's workspace can't do that now.",
   "studio_error_unconfigured": "The studio isn't set up on this server.",
   "studio_error_unreachable": "The workspace service didn't answer. Try again in a little while.",
-  "studio_error_failed": "The workspace service couldn't do that."
+  "studio_error_failed": "The workspace service couldn't do that.",
+  "studio_error_turn_running": "The agent is still answering. Wait for it to finish, or stop it.",
+  "studio_error_blocked": "This request was stopped for safety and takes no more messages. Start a new request.",
+  "studio_rename": "Rename",
+  "studio_title_label": "Request name",
+  "studio_rename_failed": "Couldn't rename it. Try again.",
+  "studio_chat_intro": "Write what you want: a new page, a new section on a page, or a change to its texts and lists. The agent works on a copy of the site in this request's workspace, and you see each step here. The live site doesn't change until you approve.",
+  "studio_connecting": "Connecting…",
+  "studio_working": "Working…",
+  "studio_retry": "Send again",
+  "studio_thought": "Thought",
+  "studio_steps": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} step",
+        "countPlural=other": "{countText} steps"
+      }
+    }
+  ],
+  "studio_steps_failed": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural",
+        "local countText = count: number",
+        "input failed",
+        "local failedText = failed: number"
+      ],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{countText} step · {failedText} didn't work",
+        "countPlural=other": "{countText} steps · {failedText} didn't work"
+      }
+    }
+  ],
+  "studio_plan": "The agent's plan",
+  "studio_todo_pending": "to do",
+  "studio_todo_in_progress": "in progress",
+  "studio_todo_completed": "done",
+  "studio_changed_files": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural", "local countText = count: number"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Changed {countText} code file",
+        "countPlural=other": "Changed {countText} code files"
+      }
+    }
+  ],
+  "studio_file_added": "added",
+  "studio_file_changed": "changed",
+  "studio_file_deleted": "deleted",
+  "studio_file_renamed": "renamed",
+  "studio_model_retrying": [
+    {
+      "declarations": [
+        "input attempt",
+        "local attemptText = attempt: number",
+        "input max",
+        "local maxText = max: number"
+      ],
+      "match": {
+        "": "DeepSeek isn't answering. Trying again, {attemptText} of {maxText}…"
+      }
+    }
+  ],
+  "studio_turn_stopped": "Stopped.",
+  "studio_turn_box_stopped": "The workspace stopped before the answer finished. Send the message again to carry on.",
+  "studio_turn_too_long": "The answer got too long and was cut off. Ask again, perhaps in smaller parts.",
+  "studio_turn_failed": "The answer failed.",
+  "studio_turn_failed_with": "The answer failed: {message}",
+  "studio_blocked_notice": "This request was stopped for safety: the workspace gave out something that looked like the AI service's secret key. Start a new request to carry on.",
+  "studio_step_read": "Read {file}",
+  "studio_step_read_any": "Read a file",
+  "studio_step_write": "Wrote {file}",
+  "studio_step_write_any": "Wrote a file",
+  "studio_step_edit": "Edited {file}",
+  "studio_step_edit_any": "Edited a file",
+  "studio_step_look": "Looked at the page",
+  "studio_step_look_phone": "Looked at the page on a phone",
+  "studio_step_look_tablet": "Looked at the page on a tablet",
+  "studio_step_run": "Ran {command}",
+  "studio_step_run_any": "Ran a command",
+  "studio_step_view_image": "Viewed an image",
+  "studio_step_skill": "Opened the {name} guide",
+  "studio_step_search_web": "Searched the web for {queries}",
+  "studio_step_search_web_any": "Searched the web",
+  "studio_step_fetch": "Read {url}",
+  "studio_step_fetch_any": "Read a web page",
+  "studio_step_find": "Looked for {pattern}",
+  "studio_step_search": "Searched for {pattern}",
+  "studio_step_helper": "Started a helper agent",
+  "studio_message": "Message",
+  "studio_message_placeholder": "Describe the page or the change you want…",
+  "studio_composer_blocked": "This request takes no more messages.",
+  "studio_composer_making": "Write your message once the workspace is ready.",
+  "studio_composer_failed": "The workspace wasn't made; try again.",
+  "studio_composer_gone": "This request's workspace was deleted; it takes no more messages.",
+  "studio_composer_unknown": "The workspaces' service isn't answering.",
+  "studio_attach": "Attach a photo or file",
+  "studio_send": "Send",
+  "studio_stop_turn": "Stop the answer",
+  "studio_send_failed": "The message wasn't sent. Try again.",
+  "studio_attached_files": "Attached files",
+  "studio_remove_file": "Remove {name}",
+  "studio_attachment_sending": "Sending…",
+  "studio_attachment_load_failed": "Couldn't load the image",
+  "studio_attachment_type": "{name}: attach photos (PNG, JPEG, WebP, GIF) or text files (TXT, MD, HTML, CSS, JSON, CSV, XML, YAML, SVG).",
+  "studio_attachment_not_image": "{name}: isn't a PNG, JPEG, WebP or GIF image.",
+  "studio_attachment_too_large": "{name}: the image is too large for the model.",
+  "studio_attachment_file_too_large": [
+    {
+      "declarations": ["input name", "input max", "local maxText = max: number"],
+      "match": {
+        "": "{name}: a file can be {maxText} MB at most."
+      }
+    }
+  ],
+  "studio_attachment_too_many": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "A message can carry {maxText} files at most."
+      }
+    }
+  ],
+  "studio_attachment_message_too_large": [
+    {
+      "declarations": ["input max", "local maxText = max: number"],
+      "match": {
+        "": "A message's files can be {maxText} MB together at most."
+      }
+    }
+  ]
 }

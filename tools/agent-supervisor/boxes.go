@@ -25,10 +25,12 @@ type supervisor struct {
 	mu sync.Mutex
 	// Boxes being made: the reaper leaves their database alone until their container exists.
 	making sync.Map
+	// The model key's runs the tripwire looks for (tripwire.go).
+	keyWindows []string
 }
 
 func newSupervisor(cfg config) *supervisor {
-	return &supervisor{cfg: cfg}
+	return &supervisor{cfg: cfg, keyWindows: keyWindows(cfg.DeepSeekKey)}
 }
 
 /*===== Boxes =====*/

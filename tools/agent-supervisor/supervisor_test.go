@@ -14,7 +14,7 @@ import (
 // drafts, or the server's own state. `user` only ever in its blanked form (TestUsersAreBlanked).
 var privateTables = []string{
 	"user", "session", "account", "verification", "note", "article_draft", "article_draft_asset", "feedback_message",
-	"consultation_request", "form_submission", "deploy_step", "studio_chat",
+	"consultation_request", "form_submission", "deploy_step", "studio_chat", "studio_event", "studio_attachment",
 }
 
 func TestPrivateTablesAreNotCopied(t *testing.T) {
@@ -99,6 +99,7 @@ func TestEveryRouteButHealthNeedsTheToken(t *testing.T) {
 		{"POST", "/boxes/abcdefghij/start"},
 		{"POST", "/boxes/abcdefghij/stop"},
 		{"DELETE", "/boxes/abcdefghij"},
+		{"POST", "/tripwire"},
 	}
 	for _, header := range []string{"", "Bearer wrong", "Bearer " + strings.Repeat("t", 39), strings.Repeat("t", 40)} {
 		for _, c := range cases {
@@ -129,6 +130,42 @@ func TestOnlyBoxIDsReachDocker(t *testing.T) {
 	for range 100 {
 		if id := randomID(); !validID(id) {
 			t.Fatalf("randomID made %q", id)
+		}
+	}
+}
+
+/*===== Tripwire =====*/
+
+func TestTripwireFindsAnyPartOfTheKey(t *testing.T) {
+	key := "sk-0123456789abcdef0123456789abcdef"
+	s := newSupervisor(config{Token: strings.Repeat("t", 40), DeepSeekKey: key})
+	handler := s.routes()
+	// A part split across the scanner's chunks is still found.
+	long := strings.Repeat("x", 64<<10-5) + "789abcdef0123" + "y"
+	cases := []struct {
+		body string
+		leak bool
+	}{
+		{`{"text":"the key is ` + key + `"}`, true},
+		{`{"text":"` + key[10:22] + `"}`, true},
+		{long, true},
+		{`{"text":"sk-and some other key sk-ffffffffffffffff"}`, false},
+		{`{"text":"` + key[10:21] + `"}`, false},
+	}
+	for _, c := range cases {
+		request := httptest.NewRequest("POST", "/tripwire", strings.NewReader(c.body))
+		request.Header.Set("Authorization", "Bearer "+strings.Repeat("t", 40))
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		want := `{"leak":false}`
+		if c.leak {
+			want = `{"leak":true}`
+		}
+		if got := strings.TrimSpace(response.Body.String()); got != want {
+			t.Errorf("body of %d bytes: got %s, want %s", len(c.body), got, want)
+		}
+		if strings.Contains(response.Body.String(), key[3:15]) {
+			t.Errorf("the answer carries part of the key")
 		}
 	}
 }

@@ -24,6 +24,7 @@ func (s *supervisor) routes() http.Handler {
 	mux.Handle("POST /boxes/{id}/start", s.authorized(s.withBox(s.startBox)))
 	mux.Handle("POST /boxes/{id}/stop", s.authorized(s.withBox(s.stopBox)))
 	mux.Handle("DELETE /boxes/{id}", s.authorized(s.handleDelete))
+	mux.Handle("POST /tripwire", s.authorized(s.handleTripwire))
 	return mux
 }
 

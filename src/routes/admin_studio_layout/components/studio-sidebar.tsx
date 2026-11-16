@@ -1,7 +1,24 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { ArrowRightIcon, SquarePenIcon } from "lucide-react";
+import { ArrowRightIcon, EllipsisIcon, PencilIcon, SquarePenIcon, Trash2Icon } from "lucide-react";
+import { useState } from "react";
 
+import { Button } from "#/components/primitive/button/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "#/components/primitive/dialog/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "#/components/primitive/dropdown-menu/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -10,7 +27,9 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
+  SidebarInput,
   SidebarMenu,
+  SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
@@ -23,6 +42,7 @@ import { BOX_STATE_LABELS, isBoxChanging } from "#/components/shared/studio-box-
 import { describeApiFailure } from "#/lib/api-error";
 import { formatDate } from "#/lib/locale";
 import { orpc } from "#/orpc/client";
+import { TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
 import type { StudioOverview, StudioRequest } from "#/orpc/studio/contract";
 import { m } from "#/paraglide/messages";
 
@@ -154,14 +174,67 @@ export function StudioSidebar() {
 /*===== Request Row =====*/
 
 /**
- * A request in the list: its title, or before it has one, when it was made; and its workspace's state unless it's
- * ready.
+ * A request in the list: its title, or before it has one, when it was made; its workspace's state unless it's ready;
+ * and a menu, ported from the prototype's, with Rename (in place: Enter saves, Escape cancels) and Delete (after a
+ * confirmation). Deleting the open request goes back to the studio's start.
  */
 function RequestRow({ request, current, onOpen }: { request: StudioRequest; current: boolean; onOpen: () => void }) {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [renaming, setRenaming] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const title = request.title || formatDate(request.createdAt, { dateStyle: "medium", timeStyle: "short" });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.studio.requests.key() });
+  const rename = useMutation(
+    orpc.studio.rename.mutationOptions({
+      onError: () => toast.add({ title: m.studio_rename_failed(), type: "error" }),
+      onSettled: refresh,
+    }),
+  );
+  const remove = useMutation(
+    orpc.studio.remove.mutationOptions({
+      onSuccess: () => {
+        setConfirming(false);
+        if (current) void navigate({ to: "/admin/studio" });
+      },
+      onError: (error) => {
+        const { message } = describeApiFailure({ error, fallback: m.studio_action_failed() });
+        toast.add({ title: message ?? m.studio_action_failed(), type: "error" });
+      },
+      onSettled: refresh,
+    }),
+  );
+
+  /*------ Rename ------*/
+  if (renaming) {
+    const save = (value: string) => {
+      const next = value.trim();
+      setRenaming(false);
+      if (next !== "" && next !== request.title) rename.mutate({ id: request.id, title: next });
+    };
+    return (
+      <SidebarMenuItem>
+        <SidebarInput
+          aria-label={m.studio_title_label()}
+          defaultValue={request.title}
+          maxLength={TITLE_MAX_LENGTH}
+          // Opened by the admin's own pick of Rename: focus follows it.
+          // oxlint-disable-next-line jsx-a11y/no-autofocus
+          autoFocus
+          onFocus={(event) => event.currentTarget.select()}
+          onBlur={(event) => save(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") save(event.currentTarget.value);
+            if (event.key === "Escape") setRenaming(false);
+          }}
+        />
+      </SidebarMenuItem>
+    );
+  }
 
   return (
     <SidebarMenuItem>
+      {/*------ Link ------*/}
       <SidebarMenuButton
         isActive={current}
         render={
@@ -173,7 +246,7 @@ function RequestRow({ request, current, onOpen }: { request: StudioRequest; curr
           />
         }
       >
-        {/* Truncated itself: the button truncates only its last child, which the badge can be. */}
+        {/* Truncated itself: the button truncates only its last child, which the state can be. */}
         <span title={title} className="min-w-0 flex-1 truncate">
           {title}
         </span>
@@ -185,6 +258,40 @@ function RequestRow({ request, current, onOpen }: { request: StudioRequest; curr
           </span>
         )}
       </SidebarMenuButton>
+
+      {/*------ Menu ------*/}
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<SidebarMenuAction showOnHover aria-label={m.studio_more_for({ title })} />}>
+          <EllipsisIcon />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="inline-end" align="start">
+          <DropdownMenuItem onClick={() => setRenaming(true)}>
+            <PencilIcon />
+            {m.studio_rename()}
+          </DropdownMenuItem>
+          <DropdownMenuItem variant="destructive" onClick={() => setConfirming(true)}>
+            <Trash2Icon />
+            {m.studio_remove()}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {/*------ Delete ------*/}
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{m.studio_remove_question({ title })}</DialogTitle>
+            <DialogDescription>{m.studio_remove_detail()}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate({ id: request.id })}>
+              {remove.isPending && <Spinner data-icon="inline-start" />}
+              {m.studio_remove()}
+            </Button>
+            <DialogClose render={<Button variant="edit-quiet" />}>{m.article_action_cancel()}</DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </SidebarMenuItem>
   );
 }

@@ -42,7 +42,9 @@ nothing private in it. And the Docker socket is root on the host, so the app get
 - **The code goes in as a git bundle** of `main`, copied into the created box before it starts. The box never sees the
   repository's remote, a token or the host's files.
 - **The model key stays in the gateway.** A box holds a dummy key; the gateway adds the real one and lets through only
-  the model and search calls.
+  the model and search calls. **The leak tripwire is here too** (`tripwire.go`): the app sends each event it reads
+  from a box to `POST /tripwire` before storing it, and blocks the chat on a hit. **Why:** the scan needs the key, and
+  here it stays in the supervisor; the app never holds it.
 - **A box reaches the internet, but no private address** except, on its own network, the gateway's model port and the
   studio's Postgres (`box/start.sh`, the prototype's firewall). **Why:** the agent reads reference sites (the first
   test read enai.hut.ac.ir). The plan's allow-list proxy would block that; where the plan and the prototype differ,
@@ -111,6 +113,7 @@ Every route but `GET /healthz` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
 | `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                           |
 | `POST /boxes/:id/stop`     | Stops it                                                                                  |
 | `DELETE /boxes/:id`        | Removes the box, its database and its login                                               |
+| `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key   |
 
 A box's turns go to its bridge through the gateway, with `x-bridge-secret`: `GET <bridgeUrl>/health` (the agent's
 state and the preview's: wait for `"preview":"ready"` after making a box), `POST <bridgeUrl>/prompt`

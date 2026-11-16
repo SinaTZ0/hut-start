@@ -10,6 +10,10 @@
 /* Tailwind skips gitignored files, and design studies are gitignored (the `design-study` skill). */
 @source "./routes/design_study";
 
+/* Streamdown (the studio's markdown, `src/routes/admin_studio_chatId/components/markdown.tsx`) styles its lists, tables
+   and headings with Tailwind classes inside its own code, which Tailwind doesn't scan in node_modules on its own. */
+@source "../node_modules/streamdown/dist/*.js";
+
 @custom-variant dark (&:is(.dark *));
 
 /*===== Type =====*/

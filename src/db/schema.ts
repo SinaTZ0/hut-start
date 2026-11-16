@@ -1,4 +1,17 @@
-import { boolean, date, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  customType,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 
@@ -683,12 +696,59 @@ export const studioChat = pgTable("studio_chat", {
   boxError: text("box_error"),
   /** Who asked: the admin's id. */
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  /** The last event stored from its box (`studio_event.n`): where reading the box's events resumes. */
+  lastN: integer("last_n").notNull().default(0),
+  /** When the leak tripwire stopped it: the box gave out part of the model key. It takes no messages after. */
+  blockedAt: timestamptz("blocked_at"),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
   updatedAt: timestamptz("updated_at")
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
 });
+
+/**
+ * A request's history: each event its box's bridge logged (the agent's messages, its steps, the turn's end), as the
+ * bridge numbered them, plus the app's own (`chat.blocked`). Kept here because the box is deleted a day after it stops.
+ */
+export const studioEvent = pgTable(
+  "studio_event",
+  {
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => studioChat.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    at: timestamptz("at").notNull(),
+    /** `dsh` (the agent's runtime) or `bridge`. */
+    source: text("source").notNull(),
+    type: text("type").notNull(),
+    data: jsonb("data"),
+  },
+  (table) => [primaryKey({ columns: [table.chatId, table.n] })],
+);
+
+/** Bytes, which drizzle has no column for in Postgres. */
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * The app's copy of each file the admin sent with a message, so the chat shows it whatever the box's state. The box
+ * gets its own copy with the message. At most 5 files of 10 MB per message, from one admin.
+ */
+export const studioAttachment = pgTable(
+  "studio_attachment",
+  {
+    chatId: uuid("chat_id")
+      .notNull()
+      .references(() => studioChat.id, { onDelete: "cascade" }),
+    /** The id the bridge's `turn.attachments` event names it by: 12 lowercase letters and digits. */
+    id: text("id").notNull(),
+    name: text("name").notNull(),
+    mimeType: text("mime_type").notNull(),
+    bytes: bytea("bytes").notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.chatId, table.id] })],
+);
 
 /*===== Deploy Steps =====*/
 // The server's record of the deploy steps it ran (`deploy/steps/`, docs/deployment.md → Deploy Steps). Only the deploy

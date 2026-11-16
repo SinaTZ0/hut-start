@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
 import { PlayIcon, RotateCwIcon, SquareIcon, Trash2Icon } from "lucide-react";
+import { useState } from "react";
 import { z } from "zod";
 
 import { Button } from "#/components/primitive/button/button";
@@ -8,13 +9,18 @@ import { SidebarTrigger } from "#/components/primitive/sidebar/sidebar";
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { toast } from "#/components/primitive/toast/toast";
 import { ConfirmAction } from "#/components/shared/confirm-action/confirm-action";
-import { StudioBoxStateBadge } from "#/components/shared/studio-box-state/studio-box-state";
+import { isBoxChanging, StudioBoxStateBadge } from "#/components/shared/studio-box-state/studio-box-state";
 import { describeApiFailure } from "#/lib/api-error";
 import { pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
 import type { BoxFailure, BoxState } from "#/orpc/studio/constants";
 import type { StudioRequest } from "#/orpc/studio/contract";
 import { m } from "#/paraglide/messages";
+
+import { useDraftFiles } from "./components/attachments";
+import { Composer, type OutgoingMessage, useSendMessage } from "./components/composer";
+import { TranscriptView } from "./components/transcript";
+import { useChatStream } from "./hooks/use-chat-stream";
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_admin-layout/_admin-studio-layout/admin/studio/$chatId")({
@@ -31,10 +37,9 @@ export const Route = createFileRoute("/_admin-layout/_admin-studio-layout/admin/
 
 /*===== Texts =====*/
 
-const DETAILS: Record<Exclude<BoxState, "failed">, () => string> = {
+const DETAILS: Record<Exclude<BoxState, "failed" | "running">, () => string> = {
   making: m.studio_detail_making,
   starting: m.studio_detail_starting,
-  running: m.studio_detail_running,
   stopped: m.studio_detail_stopped,
   gone: m.studio_detail_gone,
   unknown: m.studio_detail_unknown,
@@ -54,8 +59,8 @@ function onError(error: unknown) {
 /*===== Request Page =====*/
 
 /**
- * One request: its workspace's state, and starting, stopping or deleting it. The list's query is the one the sidebar
- * reads again, so the state here follows it.
+ * One request: its chat, and its workspace's state with starting, stopping or deleting it. The list's query is the one
+ * the sidebar reads again, so the state here follows it.
  */
 function RequestPage() {
   const { chatId } = Route.useParams();
@@ -63,7 +68,8 @@ function RequestPage() {
   const request = data.requests.find((listed) => listed.id === chatId);
 
   return (
-    <div className="flex min-h-svh flex-col">
+    // The page's own height, so the transcript scrolls inside it and the composer stays at its foot.
+    <div className="flex h-svh flex-col">
       {request ? (
         <RequestView key={request.id} request={request} />
       ) : (
@@ -80,6 +86,27 @@ function RequestPage() {
 
 /*===== Request View =====*/
 
+/** Why the request takes no message now, said in the composer; `null` when it takes one (a stopped box starts). */
+function disabledReason(request: StudioRequest): string | null {
+  if (request.blocked) return m.studio_composer_blocked();
+  switch (request.state) {
+    case "making":
+      return m.studio_composer_making();
+    case "failed":
+      return m.studio_composer_failed();
+    case "gone":
+      return m.studio_composer_gone();
+    case "unknown":
+      return m.studio_composer_unknown();
+    default:
+      return null;
+  }
+}
+
+/**
+ * One request: its chat with the agent, ported from the prototype's chat view, under a bar with its workspace's state,
+ * Stop and Delete. A workspace that isn't ready says why above the chat, with Start or Try again.
+ */
 function RequestView({ request }: { request: StudioRequest }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -97,13 +124,43 @@ function RequestView({ request }: { request: StudioRequest }) {
   );
   const pending = start.isPending || stop.isPending || remove.isPending;
 
+  /*------ The Chat ------*/
+  const { transcript, connected, loaded } = useChatStream({ chatId: request.id, sessionId: request.boxId });
+  const send = useSendMessage(request.id);
+  const stopTurn = useMutation(orpc.studio.stopTurn.mutationOptions({ onError }));
+  const draft = useDraftFiles();
+  // A message accepted by the box but not yet in its events, with the number of turns there were when it was sent.
+  const [awaiting, setAwaiting] = useState<{ message: OutgoingMessage; turns: number } | null>(null);
+  if (awaiting && (transcript.turns.length > awaiting.turns || transcript.turns.at(-1)?.end?.reason === "error")) {
+    setAwaiting(null);
+  }
+  const outgoing = send.isPending ? (send.variables ?? null) : (awaiting?.message ?? null);
+  const running = transcript.running || outgoing !== null;
+  const blocked = request.blocked || transcript.blocked;
+
+  const sendMessage = (message: OutgoingMessage, options?: { onSuccess: () => void }) =>
+    send.mutate(message, {
+      onSuccess: () => {
+        setAwaiting({ message, turns: transcript.turns.length });
+        options?.onSuccess();
+      },
+      // The first message names the request, and a stopped box was started.
+      onSettled: refresh,
+    });
+
   return (
     <>
       {/*------ Bar ------*/}
-      <header className="flex h-admin-bar items-center gap-3 border-b bg-card px-gutter">
+      <header className="flex h-admin-bar shrink-0 items-center gap-3 border-b bg-card px-gutter">
         <SidebarTrigger />
         <h1 className="min-w-0 truncate text-title text-heading">{title}</h1>
         <StudioBoxStateBadge state={request.state} />
+        {loaded && !connected && (
+          <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
+            <Spinner />
+            {m.studio_connecting()}
+          </span>
+        )}
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
           {(request.state === "running" || request.state === "starting") && (
             <Button variant="secondary" size="xs" disabled={pending} onClick={() => stop.mutate({ id: request.id })}>
@@ -123,26 +180,60 @@ function RequestView({ request }: { request: StudioRequest }) {
         </div>
       </header>
 
-      {/*------ State ------*/}
-      <div className="grid flex-1 place-items-center p-8">
-        <div className="grid max-w-120 justify-items-center gap-4 text-center">
-          <p className="text-muted-foreground">
-            {request.state === "failed" ? FAILURES[request.failure ?? "failed"]() : DETAILS[request.state]()}
-          </p>
-          {request.state === "stopped" && (
-            <Button variant="edit" disabled={pending} onClick={() => start.mutate({ id: request.id })}>
-              {start.isPending ? <Spinner /> : <PlayIcon data-icon="inline-start" />}
-              {m.studio_start()}
-            </Button>
-          )}
-          {request.state === "failed" && (
-            <Button variant="edit" disabled={pending} onClick={() => start.mutate({ id: request.id })}>
-              {start.isPending ? <Spinner /> : <RotateCwIcon data-icon="inline-start" />}
-              {m.studio_try_again()}
-            </Button>
-          )}
+      {/*------ Notices ------*/}
+      {blocked ? (
+        <p
+          role="alert"
+          className="shrink-0 border-b bg-destructive-surface px-gutter py-2 text-body-sm text-destructive"
+        >
+          {m.studio_blocked_notice()}
+        </p>
+      ) : (
+        request.state !== "running" && (
+          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-gutter py-2 text-body-sm text-muted-foreground">
+            {isBoxChanging(request.state) && <Spinner />}
+            <p className="min-w-0 flex-1">
+              {request.state === "failed" ? FAILURES[request.failure ?? "failed"]() : DETAILS[request.state]()}
+            </p>
+            {request.state === "stopped" && (
+              <Button variant="edit" size="xs" disabled={pending} onClick={() => start.mutate({ id: request.id })}>
+                {start.isPending ? <Spinner /> : <PlayIcon data-icon="inline-start" />}
+                {m.studio_start()}
+              </Button>
+            )}
+            {request.state === "failed" && (
+              <Button variant="edit" size="xs" disabled={pending} onClick={() => start.mutate({ id: request.id })}>
+                {start.isPending ? <Spinner /> : <RotateCwIcon data-icon="inline-start" />}
+                {m.studio_try_again()}
+              </Button>
+            )}
+          </div>
+        )
+      )}
+
+      {/*------ Transcript and Input ------*/}
+      {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
+      {loaded ? (
+        <TranscriptView
+          chatId={request.id}
+          transcript={transcript}
+          pending={outgoing}
+          onRetry={(text) => sendMessage({ text, files: [] })}
+        />
+      ) : (
+        <div className="grid flex-1 place-items-center">
+          <Spinner />
         </div>
-      </div>
+      )}
+      <Composer
+        running={running}
+        disabledReason={blocked ? m.studio_composer_blocked() : disabledReason(request)}
+        send={send}
+        onSend={sendMessage}
+        onStop={() => stopTurn.mutate({ id: request.id })}
+        stopping={stopTurn.isPending}
+        draft={draft}
+      />
     </>
   );
 }

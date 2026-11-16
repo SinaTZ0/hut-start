@@ -1,9 +1,10 @@
-import { oc } from "@orpc/contract";
+import { asyncIteratorObject, oc } from "@orpc/contract";
 import { z } from "zod";
 
 import { commonErrors, errorDataSchema } from "#/orpc/errors";
 import { authErrors, roleErrors } from "#/orpc/middleware/auth/auth.errors";
-import { BOX_FAILURES, BOX_STATES } from "#/orpc/studio/constants";
+import { ATTACHMENT_ID_PATTERN, ATTACHMENTS } from "#/orpc/studio/attachments";
+import { BOX_FAILURES, BOX_STATES, TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
 
 /*===== Schemas =====*/
 // The studio: the admin's requests to the page builder's agent, each working in a box of its own
@@ -18,6 +19,13 @@ export const studioRequestSchema = z.object({
   state: z.enum(BOX_STATES),
   /** Why making the box failed, with `state: "failed"`. */
   failure: z.enum(BOX_FAILURES).optional(),
+  /**
+   * The supervisor's id for its box, null until it's made. Not a secret (the bridge's secret is): it names the
+   * agent's own session in the events, which the transcript tells from its helpers' by it.
+   */
+  boxId: z.string().nullable(),
+  /** The leak tripwire stopped it: it takes no more messages. */
+  blocked: z.boolean(),
 });
 
 export type StudioRequest = z.infer<typeof studioRequestSchema>;
@@ -32,6 +40,29 @@ export const studioOverviewSchema = z.object({
 });
 
 export type StudioOverview = z.infer<typeof studioOverviewSchema>;
+
+/**
+ * One event of a request's chat, as its box's bridge logged it, or one the app added (`chat.blocked`, `box.stopped`,
+ * `history.end`).
+ *
+ * - `source: "dsh"`: the agent runtime's notification; `type` is its method (`session.event`, `session.status`, …),
+ *   `data` its params.
+ * - `source: "bridge"`: `preview.status`, `turn.attachments`, `turn.committed`, `turn.stopped`, `bridge.error`,
+ *   `bridge.notice`.
+ * - `live`: not stored; it repeats the last stored `n`.
+ *
+ * `data` is passed through as it is; the transcript reads it loosely (`admin_studio_chatId/transcript-model.ts`).
+ */
+export const boxEventSchema = z.object({
+  n: z.number().int().nonnegative(),
+  at: z.number(),
+  source: z.enum(["dsh", "bridge"]),
+  type: z.string(),
+  data: z.unknown(),
+  live: z.literal(true).optional(),
+});
+
+export type BoxEvent = z.infer<typeof boxEventSchema>;
 
 /*===== Errors =====*/
 const accessErrors = { ...commonErrors, ...authErrors, ...roleErrors };
@@ -51,6 +82,18 @@ const unavailableErrors = {
 };
 
 const idInput = z.strictObject({ id: z.uuid() });
+
+/**
+ * A file sent with a message (`#/orpc/studio/attachments`), as a multipart body. Checked again on the server, an image
+ * by its bytes.
+ */
+const attachmentInputSchema = z.strictObject({
+  file: z.file().max(ATTACHMENTS.maxBytes),
+  /** The copy of an image the model sees, scaled down by the browser when `file` is larger than the model takes. */
+  scaled: z.file().max(ATTACHMENTS.modelImageMaxBytes).optional(),
+});
+
+export type AttachmentInput = z.infer<typeof attachmentInputSchema>;
 
 /*===== Procedures =====*/
 // Admin only, like every CMS tool.
@@ -77,10 +120,57 @@ export const removeRequestContract = oc
   .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
   .input(idInput);
 
+/** Names a request; an empty title is refused. */
+export const renameRequestContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors })
+  .input(z.strictObject({ id: z.uuid(), title: z.string().trim().min(1).max(TITLE_MAX_LENGTH) }));
+
+/*------ The Chat ------*/
+
+/**
+ * Sends a message to the request's agent, starting its stopped box first. One turn at a time: a message while one
+ * runs is refused (`CONFLICT`), as is one to a blocked request or one whose box is gone. A file that can't be sent is
+ * refused as `INVALID_INPUT`, naming it.
+ */
+export const sendMessageContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
+  .input(
+    z
+      .strictObject({
+        id: z.uuid(),
+        text: z.string().trim().max(20_000),
+        files: z.array(attachmentInputSchema).max(ATTACHMENTS.maxFiles).default([]),
+      })
+      .refine((input) => input.text !== "" || input.files.length > 0, { path: ["text"] }),
+  );
+
+/** Stops the turn in progress. The next message carries on the same conversation. */
+export const stopTurnContract = oc.errors({ ...accessErrors, ...notFoundErrors, ...unavailableErrors }).input(idInput);
+
+/** The app's copy of a file sent with one of the request's messages. */
+export const attachmentContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors })
+  .input(z.strictObject({ id: z.uuid(), attachmentId: z.string().regex(ATTACHMENT_ID_PATTERN) }))
+  .output(z.file());
+
+/**
+ * Server-sent events: the request's stored events after `after`, a `history.end`, then the live ones. While one is
+ * open the app reads the box's events, which keeps the box from stopping as idle.
+ */
+export const watchChatContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors })
+  .input(z.strictObject({ id: z.uuid(), after: z.number().int().nonnegative().default(0) }))
+  .output(asyncIteratorObject(boxEventSchema));
+
 export const studioContract = {
   requests: listRequestsContract,
   create: createRequestContract,
   start: startRequestContract,
   stop: stopRequestContract,
   remove: removeRequestContract,
+  rename: renameRequestContract,
+  send: sendMessageContract,
+  stopTurn: stopTurnContract,
+  attachment: attachmentContract,
+  watch: watchChatContract,
 };

@@ -62,10 +62,12 @@ const CALL_TIMEOUT_MS = 30_000;
 async function call({
   method,
   path,
+  body,
   timeoutMs = CALL_TIMEOUT_MS,
 }: {
   method: "GET" | "POST" | "DELETE";
   path: string;
+  body?: string;
   timeoutMs?: number;
 }): Promise<unknown> {
   if (!env.SUPERVISOR_URL || !env.SUPERVISOR_TOKEN) {
@@ -77,6 +79,7 @@ async function call({
     response = await fetch(new URL(path, env.SUPERVISOR_URL), {
       method,
       headers: { authorization: `Bearer ${env.SUPERVISOR_TOKEN}` },
+      body,
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err) {
@@ -114,6 +117,11 @@ export async function listBoxes(): Promise<SupervisorBox[]> {
   return parsed.data.boxes.map(readBox);
 }
 
+/** One box, running or stopped. @throws {SupervisorError} `not-found` once it's deleted. */
+export async function getBox(id: string): Promise<SupervisorBox> {
+  return readBox(await call({ method: "GET", path: `/boxes/${encodeURIComponent(id)}` }));
+}
+
 /** Makes a box: a copy of the site's public content, a clone of `main`, the dev server and the agent. */
 export async function createBox(): Promise<SupervisorBox> {
   return readBox(await call({ method: "POST", path: "/boxes", timeoutMs: CREATE_TIMEOUT_MS }));
@@ -135,4 +143,20 @@ export async function deleteBox(id: string): Promise<void> {
   } catch (error) {
     if (!(error instanceof SupervisorError && error.failure === "not-found")) throw error;
   }
+}
+
+/*------ Leak Tripwire ------*/
+
+/**
+ * Whether `text` (an event read from a box) holds any part of the model key. The supervisor scans it
+ * (`tools/agent-supervisor/tripwire.go`), so the key never reaches the app.
+ *
+ * @throws {SupervisorError} when it can't say: the event must wait, never pass unscanned.
+ */
+export async function scanForLeak(text: string): Promise<boolean> {
+  const parsed = z
+    .object({ leak: z.boolean() })
+    .safeParse(await call({ method: "POST", path: "/tripwire", body: text }));
+  if (!parsed.success) throw new SupervisorError("unreachable", "the supervisor's answer didn't parse");
+  return parsed.data.leak;
 }

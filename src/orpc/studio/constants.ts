@@ -26,3 +26,8 @@ export type BoxFailure = (typeof BOX_FAILURES)[number];
  * mid-way) and nothing will record its end. Making one takes 25–35 s; the supervisor's call gives up after 3 minutes.
  */
 export const MAKE_GIVE_UP_MS = 5 * 60_000;
+
+/*===== Titles =====*/
+
+/** A request's title at most: the first message's start names it, and the admin can rename it. */
+export const TITLE_MAX_LENGTH = 60;

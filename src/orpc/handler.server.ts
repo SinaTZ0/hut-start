@@ -11,6 +11,7 @@ import { API_RATE_LIMIT } from "#/orpc/implementer.server";
 import { MEDIA_MAX_BYTES } from "#/orpc/media/constants";
 import { UPLOAD_RATE_LIMIT } from "#/orpc/media/procedure";
 import { assertWithinRateLimit } from "#/orpc/middleware/rate-limit/rate-limit.middleware";
+import { ATTACHMENTS } from "#/orpc/studio/attachments";
 import { router } from "#/orpc/router";
 
 const log = createLogger("orpc");
@@ -67,6 +68,8 @@ const UPLOAD_LIMITS: Record<string, Limits> = {
     rateLimit: atHandler(FILE_UPLOAD_RATE_LIMIT),
   },
   "/page/file": { maxBodySize: FILE_MAX_BYTES + MULTIPART_ROOM, rateLimit: atHandler(FILE_UPLOAD_RATE_LIMIT) },
+  // The studio's messages carry the admin's files; one admin, so the API's own limit is enough.
+  "/studio/send": { maxBodySize: ATTACHMENTS.maxMessageBytes + MULTIPART_ROOM, rateLimit: atHandler(API_RATE_LIMIT) },
 };
 
 /*===== RPC Handler =====*/

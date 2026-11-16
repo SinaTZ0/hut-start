@@ -86,11 +86,16 @@ import { createNoteProcedure, deleteNoteProcedure, listNotesProcedure } from "#/
 import { viewerProcedure } from "#/orpc/session/procedure";
 import { siteOriginProcedure } from "#/orpc/site/procedure";
 import {
+  attachmentProcedure,
   createRequestProcedure,
   listRequestsProcedure,
   removeRequestProcedure,
+  renameRequestProcedure,
+  sendMessageProcedure,
   startRequestProcedure,
   stopRequestProcedure,
+  stopTurnProcedure,
+  watchChatProcedure,
 } from "#/orpc/studio/procedure";
 import {
   getPageProcedure,
@@ -226,5 +231,10 @@ export const router = implementer.router({
     start: startRequestProcedure,
     stop: stopRequestProcedure,
     remove: removeRequestProcedure,
+    rename: renameRequestProcedure,
+    send: sendMessageProcedure,
+    stopTurn: stopTurnProcedure,
+    attachment: attachmentProcedure,
+    watch: watchChatProcedure,
   },
 });

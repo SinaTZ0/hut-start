@@ -1,10 +1,14 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
-import { studioChat } from "#/db/schema";
+import { studioAttachment, studioChat, studioEvent } from "#/db/schema";
+import type { BoxEvent } from "#/orpc/studio/contract";
 
 /*===== Types =====*/
 export type StudioChatRecord = typeof studioChat.$inferSelect;
+
+/** An event as it's stored: a box's own, never a live-only one. */
+export type StoredEvent = Omit<BoxEvent, "live">;
 
 /*===== Reads =====*/
 
@@ -16,6 +20,25 @@ export function findChats({ db }: { db: Database }): Promise<StudioChatRecord[]>
 export async function findChat({ db, id }: { db: Database; id: string }): Promise<StudioChatRecord | undefined> {
   const [row] = await db.select().from(studioChat).where(eq(studioChat.id, id));
   return row;
+}
+
+/** The newest request never written in (no title, no event) and not blocked: what New request opens again. */
+export async function findUnusedChat({ db }: { db: Database }): Promise<StudioChatRecord | undefined> {
+  const [row] = await db
+    .select()
+    .from(studioChat)
+    .where(and(eq(studioChat.title, ""), eq(studioChat.lastN, 0), isNull(studioChat.blockedAt)))
+    .orderBy(desc(studioChat.createdAt))
+    .limit(1);
+  return row;
+}
+
+/** The requests that have a box and aren't blocked: whose box may hold events not stored yet. */
+export function findChatsWithBoxes({ db }: { db: Database }): Promise<StudioChatRecord[]> {
+  return db
+    .select()
+    .from(studioChat)
+    .where(and(isNotNull(studioChat.boxId), isNull(studioChat.blockedAt)));
 }
 
 /*===== Writes =====*/
@@ -47,4 +70,179 @@ export async function setBoxError({ db, id, boxError }: { db: Database; id: stri
 
 export async function deleteChat({ db, id }: { db: Database; id: string }): Promise<void> {
   await db.delete(studioChat).where(eq(studioChat.id, id));
+}
+
+/** Names a request; `false` when there is no such request. */
+export async function renameChat({ db, id, title }: { db: Database; id: string; title: string }): Promise<boolean> {
+  const rows = await db.update(studioChat).set({ title }).where(eq(studioChat.id, id)).returning({ id: studioChat.id });
+  return rows.length > 0;
+}
+
+/** Names a request after its first message, unless the admin named it first. */
+export async function nameUntitledChat({ db, id, title }: { db: Database; id: string; title: string }) {
+  await db
+    .update(studioChat)
+    .set({ title })
+    .where(and(eq(studioChat.id, id), eq(studioChat.title, "")));
+}
+
+/** Marks the request as used now, so the list's order and the reuse of empty ones follow it. */
+export async function touchChat({ db, id }: { db: Database; id: string }) {
+  await db.update(studioChat).set({ updatedAt: new Date() }).where(eq(studioChat.id, id));
+}
+
+/*===== Events =====*/
+
+/** The request's stored events after `after`, oldest first. */
+export async function findEvents({
+  db,
+  chatId,
+  after,
+}: {
+  db: Database;
+  chatId: string;
+  after: number;
+}): Promise<StoredEvent[]> {
+  const rows = await db
+    .select()
+    .from(studioEvent)
+    .where(and(eq(studioEvent.chatId, chatId), gt(studioEvent.n, after)))
+    .orderBy(asc(studioEvent.n));
+  return rows.map((row) => ({
+    n: row.n,
+    at: row.at.getTime(),
+    source: row.source === "dsh" ? "dsh" : "bridge",
+    type: row.type,
+    data: row.data,
+  }));
+}
+
+/**
+ * Postgres's `jsonb` refuses the NUL character, which a tool's output can hold (a binary file read as text): it's
+ * dropped, as the transcript would never show it.
+ */
+function storableData(data: unknown): unknown {
+  if (typeof data === "string") return data.includes("\0") ? data.replaceAll("\0", "") : data;
+  if (Array.isArray(data)) return data.map(storableData);
+  if (typeof data === "object" && data !== null) {
+    return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, storableData(value)]));
+  }
+  return data ?? null;
+}
+
+/**
+ * Stores one event and moves the request's `last_n` to it. An event stored before (a stream read again after a
+ * drop) is skipped. `false` when the request is gone or blocked, so the event belongs to nothing.
+ */
+export async function storeEvent({
+  db,
+  chatId,
+  event,
+}: {
+  db: Database;
+  chatId: string;
+  event: StoredEvent;
+}): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [chat] = await tx
+      .select({ blockedAt: studioChat.blockedAt })
+      .from(studioChat)
+      .where(eq(studioChat.id, chatId))
+      .for("update");
+    if (!chat || chat.blockedAt) return false;
+    await tx
+      .insert(studioEvent)
+      .values({
+        chatId,
+        n: event.n,
+        at: new Date(event.at),
+        source: event.source,
+        type: event.type,
+        data: storableData(event.data),
+      })
+      .onConflictDoNothing();
+    await tx
+      .update(studioChat)
+      .set({ lastN: event.n })
+      .where(and(eq(studioChat.id, chatId), lt(studioChat.lastN, event.n)));
+    return true;
+  });
+}
+
+/**
+ * Blocks a request and stores `notice` as its next event, so the chat shows why after a reload too. The box's stream
+ * ends with the leak, so no later event of the box takes its number.
+ *
+ * @returns The stored notice, or `undefined` when the request is gone.
+ */
+export async function blockChat({
+  db,
+  chatId,
+  notice,
+}: {
+  db: Database;
+  chatId: string;
+  notice: Pick<StoredEvent, "source" | "type" | "data">;
+}): Promise<StoredEvent | undefined> {
+  return db.transaction(async (tx) => {
+    const [chat] = await tx
+      .update(studioChat)
+      .set({ blockedAt: new Date(), lastN: sql`${studioChat.lastN} + 1` })
+      .where(eq(studioChat.id, chatId))
+      .returning({ lastN: studioChat.lastN });
+    if (!chat) return undefined;
+    const event: StoredEvent = { n: chat.lastN, at: Date.now(), ...notice };
+    await tx.insert(studioEvent).values({
+      chatId,
+      n: event.n,
+      at: new Date(event.at),
+      source: event.source,
+      type: event.type,
+      data: event.data,
+    });
+    return event;
+  });
+}
+
+/*===== Attachments =====*/
+
+export type AttachmentCopy = { id: string; name: string; mimeType: string; bytes: Buffer };
+
+export async function insertAttachments({
+  db,
+  chatId,
+  copies,
+}: {
+  db: Database;
+  chatId: string;
+  copies: AttachmentCopy[];
+}) {
+  if (copies.length === 0) return;
+  await db.insert(studioAttachment).values(copies.map((copy) => ({ chatId, ...copy })));
+}
+
+export async function deleteAttachments({ db, chatId, ids }: { db: Database; chatId: string; ids: string[] }) {
+  if (ids.length === 0) return;
+  await db.delete(studioAttachment).where(and(eq(studioAttachment.chatId, chatId), inArray(studioAttachment.id, ids)));
+}
+
+export async function findAttachment({
+  db,
+  chatId,
+  id,
+}: {
+  db: Database;
+  chatId: string;
+  id: string;
+}): Promise<AttachmentCopy | undefined> {
+  const [row] = await db
+    .select({
+      id: studioAttachment.id,
+      name: studioAttachment.name,
+      mimeType: studioAttachment.mimeType,
+      bytes: studioAttachment.bytes,
+    })
+    .from(studioAttachment)
+    .where(and(eq(studioAttachment.chatId, chatId), eq(studioAttachment.id, id)));
+  return row;
 }
