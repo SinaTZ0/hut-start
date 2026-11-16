@@ -145,6 +145,20 @@ export async function deleteBox(id: string): Promise<void> {
   }
 }
 
+/** A page document in a box's database, as the agent left it. */
+const boxPageSchema = z.object({ pageId: z.string(), updatedAt: z.coerce.date(), content: z.unknown() });
+
+export type BoxPage = z.infer<typeof boxPageSchema>;
+
+/** Every page document in a box's database, stopped or running. @throws {SupervisorError} `not-found` once it's deleted. */
+export async function listBoxPages(id: string): Promise<BoxPage[]> {
+  const parsed = z
+    .object({ pages: z.array(boxPageSchema) })
+    .safeParse(await call({ method: "GET", path: `/boxes/${encodeURIComponent(id)}/pages` }));
+  if (!parsed.success) throw new SupervisorError("unreachable", "the supervisor's answer didn't parse");
+  return parsed.data.pages;
+}
+
 /*------ Leak Tripwire ------*/
 
 /**

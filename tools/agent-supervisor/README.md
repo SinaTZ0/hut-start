@@ -117,15 +117,16 @@ Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 
 Every route but `GET /healthz` and `GET /preview-hosts` needs `Authorization: Bearer <SUPERVISOR_TOKEN>`.
 
-| Call                       | Does                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------- |
-| `POST /boxes`              | Copies the database, makes the box, puts the code in, starts it (25–35 s); 409 at the cap |
-| `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                            |
-| `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                           |
-| `POST /boxes/:id/stop`     | Stops it                                                                                  |
-| `DELETE /boxes/:id`        | Removes the box, its database and its login                                               |
-| `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key   |
-| `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`   |
+| Call                       | Does                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `POST /boxes`              | Copies the database, makes the box, puts the code in, starts it (25–35 s); 409 at the cap                                 |
+| `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                                                            |
+| `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                                                           |
+| `POST /boxes/:id/stop`     | Stops it                                                                                                                  |
+| `DELETE /boxes/:id`        | Removes the box, its database and its login                                                                               |
+| `GET /boxes/:id/pages`     | `{"pages": [{pageId, updatedAt, content}]}`: every page document in the box's database (stopped or running), for a submit |
+| `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key                                   |
+| `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`                                   |
 
 A box's turns go to its bridge through the gateway, with `x-bridge-secret`: `GET <bridgeUrl>/health` (the agent's
 state and the preview's: wait for `"preview":"ready"` after making a box), `POST <bridgeUrl>/prompt`

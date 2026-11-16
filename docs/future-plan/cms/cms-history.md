@@ -29,8 +29,8 @@ without private addresses.
    3. **The supervisor** (2026-11-15, `11e4b7a`): `tools/agent-supervisor/`, boxes with a clone, a database copy and
       limits. A box is made in 25–35 s and takes about 270 MB of its own; a first turn through it took 68 s.
    4. **Test rounds** in its boxes until the agent's work was good enough (2026-11-15 and 16, below).
-   5. **The studio page,** in seven slices (2026-11-16 on): slices 1–3 and the preview's token below; the rest is
-      in the plan.
+   5. **The studio page,** in seven slices (2026-11-16 on): slices 1–3, the preview's token and slice 4 (submit,
+      content only) below; the rest is in the plan.
 
 ## Test Run
 
@@ -134,6 +134,21 @@ again, so a check that wants two requests names the first; the box's Vite answer
 supervisor gives it the server's preview name (`__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS`); locally the previews'
 photos are mixed content over HTTPS (`MEDIA_PUBLIC_URL` is `http://localhost:8333`). Left for the server (slice 7):
 the wildcard DNS name and real certificates.
+
+## Submit, Content Only (Slice 4)
+
+Built locally 2026-11-16. Making a box records each live page's `updated_at` first (`studio_chat.page_dates`); the
+supervisor hands the app a box's page documents (`GET /boxes/:id/pages`); «ثبت در سایت» reviews what changed, offers
+any page edited on the site meanwhile to choose, writes the rest through the page store (`replacePage`, the page's
+schema checking the whole document) with the replaced document kept in `studio_page_copy`, then makes the request read
+only and stops its box (docs/studio.md → Submitting). `checks/submit.mjs` with one real turn passed: before the turn
+the dialog said there was nothing to submit; the agent added «آزمایشگاه نانوفناوری» with its two pieces of equipment
+to the chemistry labs page in about 2 minutes (21 steps) with `page-doc`, no code; the page's lede then changed through
+edit mode's own save; the dialog listed the one page with its edit date and kept Submit off until a version was
+chosen; choosing the request's put the lab on the local site, the copy held the edit-mode text, the composer and
+Submit were gone. The page was put back after each run. **Found:** right after a box is made the review can answer that
+the workspaces didn't respond, while the bridge is still starting (a few seconds; the check asks again); the dates
+compare equal across the copy, so only pages the agent wrote count as changed (all 43 equal before the turn).
 
 ## Answered Questions
 

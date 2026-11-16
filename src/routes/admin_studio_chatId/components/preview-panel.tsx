@@ -47,6 +47,7 @@ export function PreviewPanel({
   url,
   state,
   blocked,
+  submitted,
   preview,
   change,
   contentSaves,
@@ -56,6 +57,8 @@ export function PreviewPanel({
   url: string | null;
   state: BoxState;
   blocked: boolean;
+  /** Submitted to the site: its box was stopped, and no message starts it again. */
+  submitted: boolean;
   /** The dev server's state, from the box's events. */
   preview: PreviewState | null;
   /** What the newest turn is doing to the page (`pageChange`). */
@@ -193,7 +196,9 @@ export function PreviewPanel({
           {blocked || state === "failed" || state === "gone" || state === "unknown" ? (
             <p className="text-body-sm text-muted-foreground">{m.studio_preview_none()}</p>
           ) : state === "stopped" ? (
-            <p className="text-body-sm text-muted-foreground">{m.studio_preview_stopped()}</p>
+            <p className="text-body-sm text-muted-foreground">
+              {submitted ? m.studio_preview_submitted() : m.studio_preview_stopped()}
+            </p>
           ) : (
             <>
               <Spinner />

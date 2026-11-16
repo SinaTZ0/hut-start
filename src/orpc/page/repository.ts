@@ -10,11 +10,15 @@ export type PageContentRecord = typeof pageContent.$inferSelect;
 export async function findPageContent({
   db,
   pageId,
+  lock = false,
 }: {
   db: Database;
   pageId: string;
+  /** Locks the row until the transaction ends, when there is one. */
+  lock?: boolean;
 }): Promise<PageContentRecord | undefined> {
-  const [row] = await db.select().from(pageContent).where(eq(pageContent.pageId, pageId)).limit(1);
+  const query = db.select().from(pageContent).where(eq(pageContent.pageId, pageId)).limit(1);
+  const [row] = lock ? await query.for("update") : await query;
   return row;
 }
 

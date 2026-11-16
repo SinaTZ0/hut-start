@@ -9,7 +9,7 @@ import { db } from "#/db/client.server";
 import { pageContent } from "#/db/schema";
 import { phone, rows, text, textList } from "#/lib/content/field";
 import { setPageValueProcedure } from "#/orpc/page/procedure";
-import { getPage, setPageValue } from "#/orpc/page/service";
+import { getPage, replacePage, setPageValue } from "#/orpc/page/service";
 
 // The role check is what's under test here, so the session comes from the request's own test header.
 vi.mock("#/lib/auth.server", () => ({
@@ -171,5 +171,36 @@ describe("edits", () => {
     expect((await stored())?.duties).toEqual([{ fa: "یکم", en: "First" }]);
     await set({ path: "duties[0]", value: "", locale: "en" });
     expect((await stored())?.duties).toEqual([{ fa: "یکم" }]);
+  });
+});
+
+/*===== A Whole Document (a Studio Submit) =====*/
+describe("replacing the whole document", () => {
+  it("writes a document with a row added, handing the hook the one it replaces", async () => {
+    const before = (await stored()) ?? initial;
+    const next = structuredClone(before) as typeof initial;
+    next.sections.push({ id: "s2", title: { fa: "بخش تازه" } });
+    let replaced: unknown;
+    const result = await replacePage({
+      db,
+      userId: "test-user",
+      pageId,
+      content: next,
+      beforeSave: ({ current }) => {
+        replaced = current;
+        return Promise.resolve();
+      },
+    });
+    expect(result).toEqual({ kind: "success" });
+    expect((replaced as typeof initial).sections).toHaveLength(1);
+    expect((await stored())?.sections.map((one) => one.id)).toEqual(["s1", "s2"]);
+  });
+
+  it("refuses a document the page's schema doesn't accept, and keeps the stored one", async () => {
+    const kept = await stored();
+    const result = await replacePage({ db, userId: "test-user", pageId, content: { ...kept, headId: "nobody" } });
+    expect(result.kind).toBe("invalid");
+    expect(await stored()).toEqual(kept);
+    expect((await replacePage({ db, userId: "u", pageId: "user", content: {} })).kind).toBe("not-found");
   });
 });

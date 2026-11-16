@@ -4,6 +4,7 @@ import { PlayIcon, RotateCwIcon, SquareIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
+import { Badge } from "#/components/primitive/badge/badge";
 import { Button } from "#/components/primitive/button/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#/components/primitive/resizable/resizable";
 import { SidebarTrigger } from "#/components/primitive/sidebar/sidebar";
@@ -13,6 +14,7 @@ import { ConfirmAction } from "#/components/shared/confirm-action/confirm-action
 import { isBoxChanging, StudioBoxStateBadge } from "#/components/shared/studio-box-state/studio-box-state";
 import { useIsMobile } from "#/hooks/use-mobile";
 import { describeApiFailure } from "#/lib/api-error";
+import { formatDate } from "#/lib/locale";
 import { pageMeta } from "#/lib/seo";
 import { orpc } from "#/orpc/client";
 import type { BoxFailure, BoxState } from "#/orpc/studio/constants";
@@ -23,6 +25,7 @@ import { useDraftFiles } from "./components/attachments";
 import { Composer, type OutgoingMessage, useSendMessage } from "./components/composer";
 import { pageChange } from "./components/page-glow";
 import { PreviewPanel } from "./components/preview-panel";
+import { SubmitDialog } from "./components/submit-dialog";
 import { TranscriptView } from "./components/transcript";
 import { useChatStream } from "./hooks/use-chat-stream";
 import { answerLookRequest, readLookRequest } from "./person-look";
@@ -94,6 +97,7 @@ function RequestPage() {
 /** Why the request takes no message now, said in the composer; `null` when it takes one (a stopped box starts). */
 function disabledReason(request: StudioRequest): string | null {
   if (request.blocked) return m.studio_composer_blocked();
+  if (request.submittedAt) return m.studio_composer_submitted();
   switch (request.state) {
     case "making":
       return m.studio_composer_making();
@@ -169,7 +173,11 @@ function RequestView({ request }: { request: StudioRequest }) {
       <header className="flex h-admin-bar shrink-0 items-center gap-3 border-b bg-card px-gutter">
         <SidebarTrigger />
         <h1 className="min-w-0 truncate text-title text-heading">{title}</h1>
-        <StudioBoxStateBadge state={request.state} />
+        {request.submittedAt ? (
+          <Badge variant="success">{m.studio_state_submitted()}</Badge>
+        ) : (
+          <StudioBoxStateBadge state={request.state} />
+        )}
         {loaded && !connected && (
           <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
             <Spinner />
@@ -177,6 +185,9 @@ function RequestView({ request }: { request: StudioRequest }) {
           </span>
         )}
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
+          {!request.submittedAt && !blocked && (request.state === "running" || request.state === "stopped") && (
+            <SubmitDialog request={request} disabled={pending || running} />
+          )}
           {(request.state === "running" || request.state === "starting") && (
             <Button variant="secondary" size="xs" disabled={pending} onClick={() => stop.mutate({ id: request.id })}>
               {stop.isPending ? <Spinner /> : <SquareIcon data-icon="inline-start" />}
@@ -196,7 +207,13 @@ function RequestView({ request }: { request: StudioRequest }) {
       </header>
 
       {/*------ Notices ------*/}
-      {blocked ? (
+      {request.submittedAt ? (
+        <p className="shrink-0 border-b bg-success-surface px-gutter py-2 text-body-sm text-success">
+          {m.studio_submitted_notice({
+            date: formatDate(request.submittedAt, { dateStyle: "medium", timeStyle: "short" }),
+          })}
+        </p>
+      ) : blocked ? (
         <p
           role="alert"
           className="shrink-0 border-b bg-destructive-surface px-gutter py-2 text-body-sm text-destructive"
@@ -261,6 +278,7 @@ function RequestView({ request }: { request: StudioRequest }) {
               url={request.previewUrl}
               state={request.state}
               blocked={blocked}
+              submitted={request.submittedAt !== null}
               preview={transcript.preview}
               change={pageChange({ transcript, running, pending: outgoing !== null })}
               contentSaves={loaded ? transcript.contentSaves : null}

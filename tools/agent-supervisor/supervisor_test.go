@@ -16,6 +16,7 @@ import (
 var privateTables = []string{
 	"user", "session", "account", "verification", "note", "article_draft", "article_draft_asset", "feedback_message",
 	"consultation_request", "form_submission", "deploy_step", "studio_chat", "studio_event", "studio_attachment",
+	"studio_page_copy",
 }
 
 func TestPrivateTablesAreNotCopied(t *testing.T) {

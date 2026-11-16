@@ -74,6 +74,7 @@ function toRequest({
     boxId: chat.boxId,
     blocked: chat.blockedAt !== null,
     previewUrl: (chat.boxId && boxes?.get(chat.boxId)?.previewUrl) || null,
+    submittedAt: chat.submittedAt,
     ...boxStateOf({ chat, boxes, now }),
   };
 }

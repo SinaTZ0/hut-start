@@ -26,6 +26,7 @@ func (s *supervisor) routes() http.Handler {
 	mux.Handle("POST /boxes/{id}/start", s.authorized(s.withBox(s.startBox)))
 	mux.Handle("POST /boxes/{id}/stop", s.authorized(s.withBox(s.stopBox)))
 	mux.Handle("DELETE /boxes/{id}", s.authorized(s.handleDelete))
+	mux.Handle("GET /boxes/{id}/pages", s.authorized(s.handlePages))
 	mux.Handle("POST /tripwire", s.authorized(s.handleTripwire))
 	return mux
 }
@@ -73,6 +74,28 @@ func (s *supervisor) handleDelete(w http.ResponseWriter, r *http.Request) {
 	}
 	s.removeBox(r.Context(), id)
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// handlePages answers with the page documents in a box's database, as the agent left them: what a submit writes to
+// the site. Read from the studio's Postgres, so a stopped box answers too.
+func (s *supervisor) handlePages(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !validID(id) {
+		writeError(w, http.StatusNotFound, errNotFound.Error())
+		return
+	}
+	if _, err := s.getBox(r.Context(), id); err != nil {
+		writeFailure(w, err)
+		return
+	}
+	pages, err := s.boxPages(r.Context(), id)
+	if err != nil {
+		writeFailure(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write([]byte(`{"pages":` + pages + "}"))
 }
 
 // handlePreviewHost answers `GET /preview-hosts?domain=<host name>`: 200 for a live box's preview name, 404 otherwise.

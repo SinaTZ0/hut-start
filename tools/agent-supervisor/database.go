@@ -204,6 +204,16 @@ func (s *supervisor) dropDatabase(ctx context.Context, id string) error {
 	return err
 }
 
+// boxPages reads every page document in the box's database as one JSON array of `{pageId, updatedAt, content}`
+// (a few hundred kB for the whole site), built by Postgres so the documents pass through untouched.
+func (s *supervisor) boxPages(ctx context.Context, id string) (string, error) {
+	return dockerWith(ctx, dockerRun{
+		Args: []string{"exec", "-i", dbContainer, "psql", "-U", "postgres", "-d", boxDatabase(id), "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"},
+		Stdin: strings.NewReader(`SELECT coalesce(json_agg(json_build_object('pageId', page_id, 'updatedAt', updated_at, 'content', content)), '[]')
+FROM page_content;`),
+	})
+}
+
 // boxDatabaseIDs lists the boxes that have a database or a login (either of the two) in the studio's Postgres.
 func (s *supervisor) boxDatabaseIDs(ctx context.Context) ([]string, error) {
 	out, err := s.studioSQL(ctx, `SELECT datname FROM pg_database WHERE datname LIKE 'box\_%'

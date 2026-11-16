@@ -1,8 +1,8 @@
 # CMS Plan
 
 Status, 2026-11-16: everything but the studio is built ([../../cms.md](../../cms.md) lists every tool). The studio is
-half built and runs locally only: requests and boxes, the chat, the preview and `look --person` work
-([../../studio.md](../../studio.md)); submit and the server don't exist yet. Nothing since `ee64a58` is pushed
+half built and runs locally only: requests and boxes, the chat, the preview, `look --person` and a content-only
+submit work ([../../studio.md](../../studio.md)); submitting code and the server don't exist yet. Nothing since `ee64a58` is pushed
 ([../README.md](../README.md) → Push and deploy). How it got here: [cms-history.md](cms-history.md).
 
 ## Why
@@ -105,7 +105,9 @@ port-based preview (cms-history.md → How the Server Routes a Preview).
 - **Built and committed, not pushed:** the Small CMS, edit mode, page metadata ([../../cms.md](../../cms.md)); the
   supervisor, its box image and gateway; the studio page's slices 1–3: requests and boxes, the chat, the preview and
   `look --person` ([../../studio.md](../../studio.md)); the preview reached by a secret token in its host name,
-  rehearsed over HTTPS with Caddy's own CA (cms-history.md → The Preview's Token).
+  rehearsed over HTTPS with Caddy's own CA (cms-history.md → The Preview's Token); slice 4, submit of a request that
+  changed page content only, with a page edited on the site meanwhile offered to choose (cms-history.md → Submit,
+  Content Only).
 - **Checked locally only**, with the browser checks in `tools/agent-supervisor/checks/`. Nothing of the studio runs on
   the server.
 - **Waiting on the user:** pushing and deploying `main` (its order is in [../README.md](../README.md) → Push and
@@ -117,16 +119,7 @@ port-based preview (cms-history.md → How the Server Routes a Preview).
 In this order. Each ends in something checked in a browser with a real turn, so a wrong step shows before the next
 builds on it, and each is committed once its checks pass.
 
-### 1. Submit, Content Only (Slice 4)
-
-When a request starts, the app records each page document's `updated_at`, read before the supervisor copies the
-database, so an edit made during the copy is offered rather than lost. Submit compares them with the live ones, shows
-the admin any page changed on the site meanwhile to choose, then writes the request's changed documents through the
-page store with edit mode's schema check, keeping a copy of each from before. After submit the request is read only.
-**Done when** a lab added in a request is on the local site after submit, and a page edited in edit mode meanwhile is
-offered to choose.
-
-### 2. Submit With Code (Slice 5)
+### 1. Submit With Code (Slice 5)
 
 The checks in the box (lint, typecheck, build), the scoring script, then the supervisor pushes the request's branch and
 makes the commit to `main` or the PR (it holds the GitHub token; the agent never sees it). The page says when a change
@@ -136,7 +129,7 @@ scoring script. **Pushing is tried on a throwaway repository first; the real one
 GitHub account the agent commits as is the user's to give. **Done when** a small code request ends as one commit, and
 one scored 3 or more as a PR.
 
-### 3. Photos, and the Button Beside Edit (Slice 6)
+### 2. Photos, and the Button Beside Edit (Slice 6)
 
 The request's bucket in the studio's SeaweedFS (The Request's Data, below): a photo attached in a request becomes
 media at submit when a submitted document uses it, and the agent may then set a photo field (round 5's stopgap,
@@ -144,7 +137,7 @@ choosing the photo in «ویرایش صفحه», comes out of the box's rules). 
 studio on that page with content-only instructions; a new page starts from the request list. **Done when** a request
 "put this photo on the about page" ends with the photo live after submit.
 
-### 4. On the Server (Slice 7)
+### 3. On the Server (Slice 7)
 
 Only when the user asks, after `main` is pushed and deployed in its order and the server resized. The supervisor, its
 Postgres and the gateway in Compose; the previews' HTTPS (below); the deploy tool's menu actions for
@@ -161,7 +154,7 @@ supervisor. Certificates: on demand per name, which Let's Encrypt allows about 5
 (shared with the rest of the university), so a few requests a week; or one wildcard certificate by a DNS challenge if
 the university's DNS has an API (a Caddy build with that DNS provider's module).
 
-### 5. The Agents' Instructions
+### 4. The Agents' Instructions
 
 What each tool's prompt says, the tools each may use, how agentic editing decides a request needs code, and how much of
 the docs each reads; also known small gaps: step descriptions in Persian, saying when shared code changed. Decided
@@ -227,7 +220,7 @@ touch `routes.ts` and the messages).
 
 ## Open Questions
 
-1. **The preview domain and the university's DNS** (task 4): a wildcard name such as `*.preview.new.hut.ac.ir`
+1. **The preview domain and the university's DNS** (task 3): a wildcard name such as `*.preview.new.hut.ac.ir`
    pointing at the server, and whether the DNS has an API. The user asks the university.
 2. **Which GitHub account the agent commits as,** and the throwaway repository to try pushing on (slice 5). The user.
 3. **The review time in the agreement.** The user and the university.

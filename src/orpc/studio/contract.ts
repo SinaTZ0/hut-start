@@ -31,6 +31,8 @@ export const studioRequestSchema = z.object({
    * isn't there or the supervisor didn't answer.
    */
   previewUrl: z.string().nullable(),
+  /** When the admin submitted it; from then on it's read only. */
+  submittedAt: z.date().nullable(),
 });
 
 export type StudioRequest = z.infer<typeof studioRequestSchema>;
@@ -227,6 +229,65 @@ export const lookResultContract = oc
   .errors({ ...accessErrors, ...notFoundErrors, ...unavailableErrors })
   .input(z.strictObject({ id: z.uuid(), lookId: z.string().regex(LOOK_ID_PATTERN), result: lookResultSchema }));
 
+/*------ Submit ------*/
+// Content only for now (cms-plan.md → Next Tasks): the request's changed page documents go to the site at once.
+
+/** For a page changed on the site since the request started: whose version the site keeps. */
+export const SUBMIT_CHOICES = ["request", "site"] as const;
+export type SubmitChoice = (typeof SUBMIT_CHOICES)[number];
+
+const submitPageSchema = z.object({
+  pageId: z.string(),
+  /** What the site calls it, in the request's language. */
+  name: z.string(),
+  path: z.string(),
+  /** Changed on the site after the request started: the admin chooses whose version stays. */
+  changedOnSite: z.boolean(),
+  siteUpdatedAt: z.date().nullable(),
+});
+
+const codeChangeSchema = z.object({
+  kind: z.literal("code"),
+  /** The files the agent changed, the admin's attachments left out. */
+  files: z.array(z.string()),
+});
+
+export const submitReviewSchema = z.discriminatedUnion("kind", [
+  /** `pages` empty: nothing on the site's pages changed. */
+  z.object({ kind: z.literal("ready"), pages: z.array(submitPageSchema) }),
+  codeChangeSchema,
+]);
+
+export type SubmitReview = z.infer<typeof submitReviewSchema>;
+
+/** What a submit would write: the pages the request changed, or the code it changed, which can't be submitted yet. */
+export const reviewSubmitContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
+  .input(idInput)
+  .output(submitReviewSchema);
+
+/**
+ * Writes the request's changed pages to the site, all or none, and makes it read only. `choices` answers each page
+ * changed on the site meanwhile; a page that changed after the review comes back as `conflict`, to review again.
+ */
+export const submitRequestContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
+  .input(
+    z.strictObject({
+      id: z.uuid(),
+      choices: z.record(z.string().max(100), z.enum(SUBMIT_CHOICES)).default({}),
+    }),
+  )
+  .output(
+    z.discriminatedUnion("kind", [
+      z.object({ kind: z.literal("success"), written: z.array(z.string()) }),
+      codeChangeSchema,
+      z.object({ kind: z.literal("conflict") }),
+      /** The page's schema refused the request's document for `name`; nothing was written. */
+      z.object({ kind: z.literal("invalid"), name: z.string(), message: z.string() }),
+    ]),
+  );
+
 export const studioContract = {
   requests: listRequestsContract,
   create: createRequestContract,
@@ -239,4 +300,6 @@ export const studioContract = {
   attachment: attachmentContract,
   watch: watchChatContract,
   lookResult: lookResultContract,
+  review: reviewSubmitContract,
+  submit: submitRequestContract,
 };

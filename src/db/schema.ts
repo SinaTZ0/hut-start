@@ -700,6 +700,14 @@ export const studioChat = pgTable("studio_chat", {
   lastN: integer("last_n").notNull().default(0),
   /** When the leak tripwire stopped it: the box gave out part of the model key. It takes no messages after. */
   blockedAt: timestamptz("blocked_at"),
+  /**
+   * Each stored page's `updated_at` on the live site, by page id, read just before its box's database was copied: a
+   * page whose live date differs at submit was changed on the site meanwhile, and the admin chooses. Null until the
+   * box is made.
+   */
+  pageDates: jsonb("page_dates").$type<Record<string, string>>(),
+  /** When the admin submitted it: from then on it's read only. */
+  submittedAt: timestamptz("submitted_at"),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
   updatedAt: timestamptz("updated_at")
     .notNull()
@@ -748,6 +756,25 @@ export const studioAttachment = pgTable(
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.chatId, table.id] })],
+);
+
+/**
+ * A page's document as it was on the site just before a request's submit wrote over it, so one bad request can be
+ * undone. Kept when the request is deleted.
+ */
+export const studioPageCopy = pgTable(
+  "studio_page_copy",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    chatId: uuid("chat_id").references(() => studioChat.id, { onDelete: "set null" }),
+    pageId: text("page_id").notNull(),
+    /** The document the site showed: the page's starting one when it had none stored. */
+    content: jsonb("content").notNull(),
+    /** Its `updated_at`; null when it had none stored. */
+    updatedAt: timestamptz("updated_at"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("studio_page_copy_chat_id_idx").on(table.chatId)],
 );
 
 /*===== Deploy Steps =====*/

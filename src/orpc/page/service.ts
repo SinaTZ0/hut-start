@@ -88,7 +88,8 @@ export async function listPageDates({ db }: { db: Database }): Promise<{ pageId:
 
 export type PageEditResult = { kind: "success" } | { kind: "not-found" } | { kind: "invalid"; message: string };
 
-type Change = { kind: "ok" } | { kind: "not-found" } | { kind: "invalid"; message: string };
+/** `document` in place of the one changed in place: a whole new document (`replacePage`). */
+type Change = { kind: "ok"; document?: unknown } | { kind: "not-found" } | { kind: "invalid"; message: string };
 
 const OK: Change = { kind: "ok" };
 
@@ -120,6 +121,7 @@ async function writePage({
   page,
   change,
   what,
+  beforeSave,
 }: {
   db: Database;
   userId: string;
@@ -128,16 +130,18 @@ async function writePage({
   change: (document: unknown) => Change;
   /** For the log: what was asked. */
   what: Record<string, unknown>;
+  /** Runs in the write's transaction once the document is checked, with the one it replaces. */
+  beforeSave?: (options: { db: Database; current: unknown }) => Promise<void>;
 }): Promise<PageEditResult> {
   return db
     .transaction(async (tx): Promise<PageEditResult> => {
       const stored = await lockPageContent({ db: tx, pageId, initial: page.initial });
       // A document stored before the page added a defaulted value gains it here too, so that value can be edited.
       const current: unknown = page.schema.parse(stored);
-      const document = structuredClone(current);
-
-      const changed = change(document);
+      const copy = structuredClone(current);
+      const changed = change(copy);
       if (changed.kind !== "ok") throw new NoWrite(changed);
+      const document = "document" in changed ? changed.document : copy;
       if (JSON.stringify(document) === JSON.stringify(current)) throw new NoWrite({ kind: "success" });
 
       const checked = page.schema.safeParse(document);
@@ -160,6 +164,7 @@ async function writePage({
         if (!after.files.has(file)) await releaseFile({ db: tx, file });
       }
 
+      await beforeSave?.({ db: tx, current });
       await savePageContent({ db: tx, pageId, content: checked.data });
       log.info({ userId, pageId, ...what }, "page edited");
       return { kind: "success" };
@@ -186,6 +191,42 @@ function findTarget({
   const segments = parsePath(path);
   const found = segments && describePath({ schema: page.schema, segments });
   return segments && found ? { kind: "ok", page, segments, ...found } : refused();
+}
+
+/*------ Replace a Document ------*/
+
+/**
+ * Writes a whole document in place of the page's: a studio request's submit, where the agent changed the page's
+ * shape (a row added, a section) in its own copy of the site. Checked against the page's schema like any edit; photos
+ * and files are taken on and let go of the same way.
+ *
+ * @param beforeSave Runs in the write's transaction with the document it replaces, before it's saved.
+ * @returns `not-found` for a page that isn't stored, `invalid` when the schema refuses the document.
+ */
+export async function replacePage({
+  db,
+  userId,
+  pageId,
+  content,
+  beforeSave,
+}: {
+  db: Database;
+  userId: string;
+  pageId: string;
+  content: unknown;
+  beforeSave?: (options: { db: Database; current: unknown }) => Promise<void>;
+}): Promise<PageEditResult> {
+  const page = storedPage(pageId);
+  if (!page) return { kind: "not-found" };
+  return writePage({
+    db,
+    userId,
+    pageId,
+    page,
+    what: { replaced: true },
+    change: () => ({ kind: "ok", document: structuredClone(content) }),
+    beforeSave,
+  });
 }
 
 /*------ Set a Value ------*/

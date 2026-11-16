@@ -1,6 +1,7 @@
 import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
 import type { BoxFailure } from "#/orpc/studio/constants";
+import { findPageDates } from "#/orpc/page/repository";
 import { attachBox, findChat, setBoxError } from "#/orpc/studio/repository";
 import { createBox, deleteBox, SupervisorError } from "#/orpc/studio/supervisor.server";
 
@@ -17,6 +18,11 @@ export async function makeBox({ db, chatId }: { db: Database; chatId: string }):
   const chat = await findChat({ db, id: chatId });
   if (!chat || chat.boxId) return;
 
+  // Read before the copy, so a page edited while it runs counts as changed on the site and is offered at submit
+  // rather than written over.
+  const dates = await findPageDates({ db });
+  const pageDates = Object.fromEntries(dates.map(({ pageId, updatedAt }) => [pageId, updatedAt.toISOString()]));
+
   let boxId: string;
   try {
     boxId = (await createBox()).id;
@@ -30,7 +36,7 @@ export async function makeBox({ db, chatId }: { db: Database; chatId: string }):
     return;
   }
 
-  if (!(await attachBox({ db, id: chatId, boxId }))) {
+  if (!(await attachBox({ db, id: chatId, boxId, pageDates }))) {
     log.info({ chatId, boxId }, "the request went while its box was made; removing the box");
     await deleteBox(boxId);
     return;

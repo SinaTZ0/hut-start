@@ -33,9 +33,11 @@ type NotFound = { kind: "not-found" };
 type Done = { kind: "success" };
 /**
  * Why a message wasn't sent: what the supervisor couldn't do; `wrong-state`, the box is being made, failed or gone;
- * `turn-running`, the agent is still answering; `blocked`, the tripwire stopped the request.
+ * `turn-running`, the agent is still answering; `blocked`, the tripwire stopped the request; `submitted`, it's read
+ * only.
  */
-export type ChatRefusal = Exclude<SupervisorFailure, "not-found"> | "wrong-state" | "turn-running" | "blocked";
+export type ChatRefusal =
+  Exclude<SupervisorFailure, "not-found"> | "wrong-state" | "turn-running" | "blocked" | "submitted";
 type Refused = { kind: "refused"; failure: ChatRefusal };
 /** A file that can't be sent: `name` and why (`ATTACHMENT_PROBLEMS`). */
 type Invalid = { kind: "invalid"; name: string; problem: AttachmentProblem };
@@ -171,6 +173,7 @@ export async function sendMessage({
   const chat = await findChat({ db, id });
   if (!chat) return { kind: "not-found" };
   if (chat.blockedAt) return { kind: "refused", failure: "blocked" };
+  if (chat.submittedAt) return { kind: "refused", failure: "submitted" };
   if (!chat.boxId) return { kind: "refused", failure: "wrong-state" };
   const prepared = await prepareFiles(inputs);
   if ("kind" in prepared) return prepared;

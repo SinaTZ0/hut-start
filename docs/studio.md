@@ -24,7 +24,8 @@ Each holds for any change to the studio. The reason follows each one.
   request is blocked and its box stopped. The agent reads outside web pages, which may carry instructions to leak it.
 - **Private tables never reach a box.** The supervisor copies the live database through an allow list
   (`tools/agent-supervisor/database.go`); a new table stays empty in every box until it's listed. The studio's own
-  tables (`studio_chat`, `studio_event`, `studio_attachment`) hold the admin's messages: never list them.
+  tables (`studio_chat`, `studio_event`, `studio_attachment`, `studio_page_copy`) hold the admin's messages and the
+  site's past documents: never list them.
 - **The agent writes page documents only.** Its database login in the box may write `page_content` and nothing else;
   the phone book, the calendar, articles and forms have their own managers, and a submit carries page documents only.
 - **The preview runs sandboxed, with no origin of its own** (`sandbox` without `allow-same-origin`). It runs code the
@@ -49,15 +50,15 @@ Each holds for any change to the studio. The reason follows each one.
                                                                     └──────────────┘
 ```
 
-| Part                 | Where                                                                     | What it does                                                                                                            |
-| -------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Studio page          | `src/routes/admin_studio*/`                                               | The list of requests (sidebar), the chat, the preview                                                                   |
-| Studio API           | `src/orpc/studio/`                                                        | Requests and boxes (`service.server.ts`), the chat (`chat.server.ts`), the bridge relay (`bridge.server.ts`)            |
-| Tables               | `src/db/schema.ts` → `studio_chat`, `studio_event`, `studio_attachment`   | A request, every event its box logged, the admin's attached files                                                       |
-| Supervisor           | `tools/agent-supervisor/` ([README](../tools/agent-supervisor/README.md)) | Makes, starts, stops and deletes boxes; copies the database; the tripwire; deletes stopped boxes after a day            |
-| Gateway              | `tools/agent-supervisor/gateway/Caddyfile`                                | The only way in or out of the boxes' network: previews and bridges in, model calls out with the key                     |
-| Box image            | `tools/agent-supervisor/box/`                                             | `hut-box:dev`: the bridge, dsh, Playwright, `page-doc`, the `look` skill, the studio's agent rules (`agents/AGENTS.md`) |
-| The page's look hook | `vite-plugins/person-look.ts`                                             | In a box only: adds `look --person`'s script to the site's pages                                                        |
+| Part                 | Where                                                                                       | What it does                                                                                                                              |
+| -------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Studio page          | `src/routes/admin_studio*/`                                                                 | The list of requests (sidebar), the chat, the preview                                                                                     |
+| Studio API           | `src/orpc/studio/`                                                                          | Requests and boxes (`service.server.ts`), the chat (`chat.server.ts`), the bridge relay (`bridge.server.ts`), submit (`submit.server.ts`) |
+| Tables               | `src/db/schema.ts` → `studio_chat`, `studio_event`, `studio_attachment`, `studio_page_copy` | A request, every event its box logged, the admin's attached files, the documents a submit replaced                                        |
+| Supervisor           | `tools/agent-supervisor/` ([README](../tools/agent-supervisor/README.md))                   | Makes, starts, stops and deletes boxes; copies the database; the tripwire; deletes stopped boxes after a day                              |
+| Gateway              | `tools/agent-supervisor/gateway/Caddyfile`                                                  | The only way in or out of the boxes' network: previews and bridges in, model calls out with the key                                       |
+| Box image            | `tools/agent-supervisor/box/`                                                               | `hut-box:dev`: the bridge, dsh, Playwright, `page-doc`, the `look` skill, the studio's agent rules (`agents/AGENTS.md`)                   |
+| The page's look hook | `vite-plugins/person-look.ts`                                                               | In a box only: adds `look --person`'s script to the site's pages                                                                          |
 
 ### A Request
 
@@ -75,7 +76,29 @@ Each holds for any change to the studio. The reason follows each one.
 4. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
    (`box/agents/AGENTS.md`, loaded beside it). It changes a stored page's content with `page-doc` (the live document,
    checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>`.
-5. **Submit** isn't built yet (cms-plan → Next Tasks).
+5. **Submit** (content only so far; code is cms-plan → Next Tasks): «ثبت در سایت» asks the server what it would write
+   (`studio.review`, `src/orpc/studio/submit.server.ts`), then writes it (`studio.submit`) and stops the box. See
+   Submitting below.
+
+### Submitting
+
+A request whose agent changed only page documents goes live at once (cms-plan.md → How a Submitted Change Goes Live, 1):
+
+- **What changed** is read from the box's database through the supervisor (`GET /boxes/:id/pages`): a document whose
+  date isn't the one the live page had when the box was made (`studio_chat.page_dates`, read just before the copy) and
+  which differs from the live one now. Documents of pages the site doesn't have are left out.
+- **Code:** any file a turn committed (`turn.committed` events), the admin's attachments in `public/uploads/` left out,
+  makes the request code. The dialog lists the files and can't submit it yet (slice 5). Counted over every turn, so a
+  file changed and changed back still counts.
+- **A page edited on the site meanwhile** (its live date isn't the recorded one) is shown with its date, and the admin
+  chooses whose version stays. The write checks again with the row locked; a page changed after the review sends the
+  admin back to choose.
+- **The write** goes through the page store (`replacePage`): the page's schema checks the whole document, photos and
+  files are taken on and let go as in edit mode, and the document it replaces is kept in `studio_page_copy` (which
+  outlives the request) so a bad request can be undone. All pages or none; a refused document names its page.
+- **After it** the request is read only (`studio_chat.submitted_at`): it takes no message, and its box is stopped.
+- The agent must be idle with all its events stored; a request made before submit existed (no page dates) can't be
+  submitted.
 
 ### The Preview
 
@@ -150,7 +173,8 @@ Stop both by their PIDs when done, never with `pkill -f`. The gateway and the st
 ## Checking It
 
 The browser checks are in [tools/agent-supervisor/checks/](../tools/agent-supervisor/checks/README.md): `boxes.mjs`
-(slice 1), `studio.mjs` (slices 2 and 3, two model turns), `tokens.mjs` (the preview's token), `look.mjs`,
+(slice 1), `studio.mjs` (slices 2 and 3, two model turns), `tokens.mjs` (the preview's token), `submit.mjs` (slice 4,
+one model turn; it writes a page on the local site and puts it back), `look.mjs`,
 `cleanup.mjs`, and `report.mjs` for a local HTML report; any of them over HTTPS with the rehearsal there. A test round of the agent's work (many requests, compared) ends with that kind of report, with before and
 after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
 `tools/agent-supervisor/`.
@@ -163,4 +187,8 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
 - **An attached file is committed in the clone** as a code change; slice 6 leaves out the uploads nothing uses.
 - **The first `look --person` on a fresh box** can pass the tab's 120 s drawing limit while the dev server compiles
   the page's modules for the first time; the agent then uses its own `look`. Warm it takes about a minute.
+- **Submit's copies have no undo yet:** `studio_page_copy` keeps each replaced document, but nothing puts one back
+  except a script.
+- **Right after a box is made** the submit dialog can say the workspaces didn't answer, while its bridge starts (a few
+  seconds); opening it again works.
 - **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.

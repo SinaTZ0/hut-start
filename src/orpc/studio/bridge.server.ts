@@ -148,7 +148,7 @@ export async function stopTurn(boxId: string) {
 }
 
 /** The agent's state (`idle`, `starting`, `running`) and the last event the bridge logged. */
-async function bridgeHealth(boxId: string): Promise<{ agent: string; lastN: number }> {
+export async function bridgeHealth(boxId: string): Promise<{ agent: string; lastN: number }> {
   const health = (await callBridge({ boxId, method: "GET", path: "/health", waitMs: 0 })) as {
     agent?: unknown;
     lastN?: unknown;

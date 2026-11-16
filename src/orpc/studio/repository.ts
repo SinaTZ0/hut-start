@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
-import { studioAttachment, studioChat, studioEvent } from "#/db/schema";
+import { studioAttachment, studioChat, studioEvent, studioPageCopy } from "#/db/schema";
 import type { BoxEvent } from "#/orpc/studio/contract";
 
 /*===== Types =====*/
@@ -54,10 +54,21 @@ export async function insertChat({ db, userId }: { db: Database; userId: string 
  *
  * @returns Whether it was recorded; `false` means the box belongs to nothing and should be removed.
  */
-export async function attachBox({ db, id, boxId }: { db: Database; id: string; boxId: string }): Promise<boolean> {
+export async function attachBox({
+  db,
+  id,
+  boxId,
+  pageDates,
+}: {
+  db: Database;
+  id: string;
+  boxId: string;
+  /** The live pages' dates read before the box's database was copied (`studio_chat.page_dates`). */
+  pageDates: Record<string, string>;
+}): Promise<boolean> {
   const rows = await db
     .update(studioChat)
-    .set({ boxId, boxError: null })
+    .set({ boxId, boxError: null, pageDates })
     .where(and(eq(studioChat.id, id), isNull(studioChat.boxId)))
     .returning({ id: studioChat.id });
   return rows.length > 0;
@@ -245,4 +256,52 @@ export async function findAttachment({
     .from(studioAttachment)
     .where(and(eq(studioAttachment.chatId, chatId), eq(studioAttachment.id, id)));
   return row;
+}
+
+/*===== Submit =====*/
+
+/**
+ * The files each turn's commit changed (`turn.committed` events), every turn's, so a file changed and changed back
+ * still counts.
+ */
+export async function findCommittedFiles({ db, chatId }: { db: Database; chatId: string }): Promise<string[]> {
+  const rows = await db
+    .select({ data: studioEvent.data })
+    .from(studioEvent)
+    .where(
+      and(eq(studioEvent.chatId, chatId), eq(studioEvent.type, "turn.committed"), eq(studioEvent.source, "bridge")),
+    );
+  const files = new Set<string>();
+  for (const { data } of rows) {
+    const listed = (data as { files?: { path?: unknown }[] } | null)?.files ?? [];
+    for (const file of listed) if (typeof file.path === "string" && file.path) files.add(file.path);
+  }
+  return [...files].toSorted();
+}
+
+/** Reads a request and locks it until the transaction ends, so two submits of it can't both write. */
+export async function lockChat({ db, id }: { db: Database; id: string }): Promise<StudioChatRecord | undefined> {
+  const [row] = await db.select().from(studioChat).where(eq(studioChat.id, id)).for("update");
+  return row;
+}
+
+export async function markSubmitted({ db, id }: { db: Database; id: string }): Promise<void> {
+  await db.update(studioChat).set({ submittedAt: new Date() }).where(eq(studioChat.id, id));
+}
+
+/** Keeps a page's document as it was before a submit wrote over it. */
+export async function insertPageCopy({
+  db,
+  chatId,
+  pageId,
+  content,
+  updatedAt,
+}: {
+  db: Database;
+  chatId: string;
+  pageId: string;
+  content: unknown;
+  updatedAt: Date | null;
+}): Promise<void> {
+  await db.insert(studioPageCopy).values({ chatId, pageId, content, updatedAt });
 }

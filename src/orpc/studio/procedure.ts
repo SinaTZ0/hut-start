@@ -19,6 +19,7 @@ import {
   startRequest,
   stopRequest,
 } from "#/orpc/studio/service.server";
+import { reviewSubmit, submitRequest, type SubmitRefusal } from "#/orpc/studio/submit.server";
 import { m } from "#/paraglide/messages";
 
 /*===== Errors =====*/
@@ -26,7 +27,7 @@ const NO_FIELDS = { errors: [], fields: {} };
 
 const admin = () => requireRoleMiddleware("admin");
 
-type Refusal = ChatRefusal;
+type Refusal = ChatRefusal | SubmitRefusal;
 
 /** The contract error for what the supervisor or the box's state refused, with a line for the admin. */
 function refusalError({
@@ -48,6 +49,10 @@ function refusalError({
       return errors.CONFLICT({ data: { errors: [m.studio_error_turn_running()], fields: {} } });
     case "blocked":
       return errors.CONFLICT({ data: { errors: [m.studio_error_blocked()], fields: {} } });
+    case "submitted":
+      return errors.CONFLICT({ data: { errors: [m.studio_error_submitted()], fields: {} } });
+    case "undated":
+      return errors.CONFLICT({ data: { errors: [m.studio_error_undated()], fields: {} } });
     case "unconfigured":
       return errors.SERVICE_UNAVAILABLE({ data: { errors: [m.studio_error_unconfigured()], fields: {} } });
     case "unreachable":
@@ -175,4 +180,26 @@ export const watchChatProcedure = base.studio.watch
     } finally {
       controller.abort();
     }
+  });
+
+/*===== Submit =====*/
+
+export const reviewSubmitProcedure = base.studio.review
+  .use(admin())
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await reviewSubmit({ db: context.db, id: input.id });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "refused") throw refusalError({ failure: result.failure, errors });
+    return result;
+  });
+
+export const submitRequestProcedure = base.studio.submit
+  .use(admin())
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await submitRequest({ db: context.db, userId: context.user.id, ...input });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "refused") throw refusalError({ failure: result.failure, errors });
+    return result;
   });

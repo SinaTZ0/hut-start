@@ -10,6 +10,7 @@ the supervisor and the model key.
 | `boxes.mjs`   | Slice 1: New request makes a box; Stop, Start and Delete match the supervisor's `GET /boxes`                                                                                                                       | none        | 1 min |
 | `studio.mjs`  | Slices 2 and 3: the sandboxed preview, phone and English, a content change showing as saved, history after a reload, `look --person` from this tab, a compile error, the divider in RTL, Select area, rename       | two         | 6 min |
 | `tokens.mjs`  | Task 1: two requests' previews each answer as their own box by their token's host name; HMR's socket connects; a wrong token, a box id and a deleted box get no page; the `ask` says yes only to a live box's name | none        | 3 min |
+| `submit.mjs`  | Slice 4: nothing to submit before a turn; a lab added in a request, the same page edited in edit mode meanwhile, offered to choose; the lab live after submit; a copy kept; the request read only                  | one         | 4 min |
 | `look.mjs`    | `look --person` alone, with how long each answer took                                                                                                                                                              | one         | 3 min |
 | `cleanup.mjs` | Deletes every request in the local studio, with its box and database                                                                                                                                               | none        | 10 s  |
 
@@ -32,7 +33,8 @@ HTML page with its screenshots.
 - **Select area** needs Chromium's new headless mode with `--auto-accept-this-tab-capture` (`lib.mjs` does that); the
   old headless shell can't share a tab.
 - The checks only read the local database, except that the agent's content change lands in its box's copy, never in
-  the local site.
+  the local site; and `submit.mjs`, which writes the chemistry labs page on the local site: it saves that page's
+  document first and puts it back at the end, whatever happens.
 
 ## HTTPS
 

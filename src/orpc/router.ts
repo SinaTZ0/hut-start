@@ -92,10 +92,12 @@ import {
   lookResultProcedure,
   removeRequestProcedure,
   renameRequestProcedure,
+  reviewSubmitProcedure,
   sendMessageProcedure,
   startRequestProcedure,
   stopRequestProcedure,
   stopTurnProcedure,
+  submitRequestProcedure,
   watchChatProcedure,
 } from "#/orpc/studio/procedure";
 import {
@@ -238,5 +240,7 @@ export const router = implementer.router({
     attachment: attachmentProcedure,
     watch: watchChatProcedure,
     lookResult: lookResultProcedure,
+    review: reviewSubmitProcedure,
+    submit: submitRequestProcedure,
   },
 });
