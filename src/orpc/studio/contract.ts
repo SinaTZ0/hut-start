@@ -39,6 +39,8 @@ export const studioRequestSchema = z.object({
   code: z.object({ route: z.enum(["commit", "pr"]), url: z.string() }).nullable(),
   /** The pages it changed wait for its code to go live, to be written then. */
   pagesWaiting: z.boolean(),
+  /** The path of the page it was opened on (the button beside Edit), where its preview starts; null otherwise. */
+  pagePath: z.string().nullable(),
 });
 
 export type StudioRequest = z.infer<typeof studioRequestSchema>;
@@ -166,9 +168,11 @@ export type LookResult = z.infer<typeof lookResultSchema>;
 /** Every request with its box's state. Read again while a box is being made, since nothing tells the page. */
 export const listRequestsContract = oc.errors(accessErrors).output(studioOverviewSchema);
 
-/** A new request; its box is made in the background (25–35 s). */
+/** A new request, or the newest one with no message yet; its box is made in the background (25–35 s). */
 export const createRequestContract = oc
   .errors({ ...accessErrors, ...conflictErrors, ...unavailableErrors })
+  /** `pageId`: a stored page the request is opened on, for its content only; any other id opens a plain request. */
+  .input(z.object({ pageId: z.string().max(100).optional() }).optional())
   .output(z.object({ id: z.string() }));
 
 /** Starts a stopped box, or makes a new one when making it failed. */

@@ -13,6 +13,7 @@ the supervisor and the model key.
 | `submit.mjs`  | Slice 4: nothing to submit before a turn; a lab added in a request, the same page edited in edit mode meanwhile, offered to choose; the lab live after submit; a copy kept; the request read only                                                                          | one         | 4 min |
 | `code.mjs`    | Slice 5's first part: code committed in a box by hand (as an agent committing by itself, `main` moved to hide it) is still listed; one page's code would be one commit, the stylesheet a PR with the shared-code warning; a stopped box is started to read it              | none        | 3 min |
 | `push.mjs`    | Slice 5: code committed in a box by hand; one page's code checked in the box and pushed to `main` as one commit on the base, its waiting page then written; a page plus the stylesheet pushed as a PR, its page (a field the live schema doesn't know) refused as not live | none        | 8 min |
+| `photos.mjs`  | Slice 6: «تغییر در استودیو» beside Edit opens a request on that page, its preview there; a photo attached is put on the page by the agent, served in the preview from the request's store (the site's redirected), and in the live store and on the page after submit      | one         | 5 min |
 | `look.mjs`    | `look --person` alone, with how long each answer took                                                                                                                                                                                                                      | one         | 3 min |
 | `cleanup.mjs` | Deletes every request in the local studio, with its box and database                                                                                                                                                                                                       | none        | 10 s  |
 
@@ -35,8 +36,10 @@ HTML page with its screenshots.
 - **Select area** needs Chromium's new headless mode with `--auto-accept-this-tab-capture` (`lib.mjs` does that); the
   old headless shell can't share a tab.
 - The checks only read the local database, except that the agent's content change lands in its box's copy, never in
-  the local site; and `submit.mjs` and `push.mjs`, which write the chemistry labs page on the local site: each saves
-  that page's document first and puts it back at the end, whatever happens.
+  the local site; and `submit.mjs` and `push.mjs`, which write the chemistry labs page on the local site, and
+  `photos.mjs` the discipline office's (its one photo empty, so no photo of the site's is let go of): each saves that
+  page's document first and puts it back at the end, whatever happens; `photos.mjs` also deletes the photo it brought
+  to the local store.
 - **`push.mjs` pushes** to the supervisor's remote: a local bare repository (`git init --bare
 .tmp-claude/studio-remote.git`, `main` pushed to it, `CODE_REMOTE` set to its path) or a throwaway GitHub repository,
   never the real one. With `CHECK_REMOTE=<that path>` it also reads the commit and the PR branch back; on GitHub it

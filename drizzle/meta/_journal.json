@@ -169,6 +169,13 @@
       "when": 1794816243998,
       "tag": "0023_studio-code",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794819494809,
+      "tag": "0024_studio-photos",
+      "breakpoints": true
     }
   ]
 }

@@ -91,6 +91,8 @@ type box struct {
 	BridgeSecret string `json:"bridgeSecret"`
 	// The commit of `main` the box was made from (baseLabel); never sent.
 	base string
+	// The preview's token (previewLabel), which names its photos' folder (media.go); never sent but in PreviewURL.
+	token string
 }
 
 // errNotFound is a box that doesn't exist; errTooMany is one more running box than MAX_RUNNING allows.
@@ -171,6 +173,7 @@ func (s *supervisor) boxFrom(c inspected) (box, bool) {
 		BridgeURL:    fmt.Sprintf("http://127.0.0.1:%d/bridge/%s", s.cfg.GatewayPort, id),
 		BridgeSecret: envValue(c.Config.Env, "BRIDGE_SECRET"),
 		base:         c.Config.Labels[baseLabel],
+		token:        c.Config.Labels[previewLabel],
 	}
 	switch {
 	case c.State.Running:
@@ -333,12 +336,13 @@ func (s *supervisor) boxCreateArgs(id, token, base string) []string {
 		"BETTER_AUTH_URL=" + s.previewURL(token),
 		// Vite answers only host names it knows; `*.localhost` it does already, the server's preview domain it doesn't.
 		"__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS=" + previewAlias(token) + "." + s.cfg.PreviewBase.Hostname(),
-		// No image store yet: uploads fail, and the live site's photos load from where it serves them.
+		// No image store the box can write: its own uploads fail. Photos load from the preview's own `/media`, where
+		// the gateway serves the request's photos (media.go) and sends the rest on to the live store.
 		"S3_ENDPOINT=http://127.0.0.1:9",
 		"S3_BUCKET_NAME=studio",
 		"S3_ACCESS_KEY=none",
 		"S3_SECRET_KEY=none",
-		"MEDIA_PUBLIC_URL=" + s.cfg.MediaPublicURL,
+		"MEDIA_PUBLIC_URL=" + s.previewURL(token) + "/media",
 		// The home feed's crawler stays off: the box's articles are the copy's.
 		"HOME_FEED_SYNC_MINUTES=0",
 	}
@@ -405,6 +409,9 @@ func (s *supervisor) stopBox(ctx context.Context, id string) (box, error) {
 
 // removeBox deletes the box's container and its database. What's already gone is skipped.
 func (s *supervisor) removeBox(ctx context.Context, id string) {
+	if b, err := s.getBox(ctx, id); err == nil {
+		defer s.removeMedia(b.token)
+	}
 	if _, err := docker(ctx, "rm", "-f", boxName(id)); err != nil && !strings.Contains(err.Error(), "No such container") {
 		slog.Error("couldn't remove a box's container", "id", id, "err", err)
 	}

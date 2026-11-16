@@ -2,6 +2,10 @@ import type { Database } from "#/db/client.server";
 import { storedPage } from "#/content/pages";
 import { createLogger } from "#/lib/logger.server";
 import { PAGES, pageName } from "#/lib/pages";
+import { processImage } from "#/orpc/media/processing.server";
+import { findMediaByIds } from "#/orpc/media/repository";
+import { storeImage } from "#/orpc/media/service";
+import { contentAssets } from "#/orpc/page/mapper";
 import { findPageContent } from "#/orpc/page/repository";
 import { replacePage } from "#/orpc/page/service";
 import { listPageMeta } from "#/orpc/page-meta/service";
@@ -10,6 +14,7 @@ import type { ChatRefusal } from "#/orpc/studio/chat.server";
 import type { SubmitChoice, SubmitReview } from "#/orpc/studio/contract";
 import {
   clearWaitingPages,
+  findAttachmentPhotos,
   findChat,
   insertPageCopy,
   lockChat,
@@ -68,7 +73,7 @@ export type SubmitResult =
   /** A waiting document needs code the site doesn't run yet; nothing was written. */
   | { kind: "not-live"; name: string };
 
-/** Files the admin attached, which the bridge saves in the clone: not code (slice 6 makes them media). */
+/** Files the admin attached, which the bridge saves in the clone: not code (a photo for a page is media). */
 const UPLOADS = "public/uploads/";
 
 /** The request changed code: the files, uploads left out, what the gate decided, and the pages that would wait. */
@@ -267,6 +272,8 @@ export async function submitRequest({
   if (read.kind === "refused") return read;
   if (read.kind === "code") return sendCode({ db, chat, changes: read.changes });
   const dates = chat.pageDates ?? {};
+  // Before the transaction: the bucket is slow, and nothing is locked meanwhile.
+  await bringPhotos({ db, chatId: id, userId, changes: read.changes });
 
   const result = await db
     .transaction(async (tx): Promise<SubmitResult> => {
@@ -327,6 +334,47 @@ export async function submitRequest({
   log.info({ chatId: id, userId, pages: result.written, waiting: read.waiting }, "studio request submitted");
   if (!read.waiting) await endBox(chat);
   return result;
+}
+
+/*------ Photos ------*/
+
+/**
+ * Brings the photos the request's documents use to the site: each a `media` row with its variants in the site's store,
+ * made again from the app's copy of the attachment (never from the box's files), under the id it had in the box, so the
+ * documents need no change. Left unattached: the write attaches each to its page, and one a refused or cancelled write
+ * leaves is the hourly cleanup's (docs/backend/media.md → Cleanup). A photo the site has already, the page's own or
+ * one an earlier try brought, isn't made again; an id that's neither the site's nor the request's is the write's to
+ * refuse.
+ */
+async function bringPhotos({
+  db,
+  chatId,
+  userId,
+  changes,
+}: {
+  db: Database;
+  chatId: string;
+  userId: string;
+  changes: Change[];
+}): Promise<void> {
+  const used = new Set<string>();
+  for (const change of changes) {
+    const page = storedPage(change.pageId);
+    const parsed = page?.schema.safeParse(change.content);
+    if (!page || !parsed?.success) continue;
+    for (const mediaId of contentAssets({ schema: page.schema, content: parsed.data }).mediaIds) used.add(mediaId);
+  }
+  if (used.size === 0) return;
+  const onSite = new Set((await findMediaByIds({ db, ids: [...used] })).map((record) => record.id));
+  const photos = await findAttachmentPhotos({ db, chatId, mediaIds: [...used].filter((one) => !onSite.has(one)) });
+  for (const photo of photos) {
+    const file = new File([new Uint8Array(photo.bytes)], photo.name);
+    const processed = await processImage({ file, kind: "portrait" });
+    // It was made once already, when it was sent; the write refuses the photo if it ever isn't.
+    if (processed.kind === "invalid") continue;
+    await storeImage({ db, kind: "portrait", mediaId: photo.mediaId, image: processed.image, userId });
+    log.info({ chatId, mediaId: photo.mediaId }, "a request's photo brought to the site");
+  }
 }
 
 /** Nothing more happens in a submitted request's box: its event stream ends and it stops. */

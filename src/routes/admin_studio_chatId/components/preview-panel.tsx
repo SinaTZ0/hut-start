@@ -51,6 +51,7 @@ export function PreviewPanel({
   preview,
   change,
   contentSaves,
+  startPath,
   onCapture,
 }: {
   /** The box's dev server through the gateway; null while the box isn't there. */
@@ -65,6 +66,8 @@ export function PreviewPanel({
   change: "creating" | "editing" | null;
   /** The content saves so far (`Transcript.contentSaves`); null until the history is in, so it doesn't reload then. */
   contentSaves: number | null;
+  /** Where the frame starts: the page the request was opened on, or the home page. */
+  startPath: string;
   onCapture: (file: File) => void;
 }) {
   // Bumped by Reload: a new `key` mounts a fresh frame.
@@ -96,7 +99,7 @@ export function PreviewPanel({
     if (seenSaves !== null && loaded) setReloads((count) => count + 1);
   }
   const frame = useRef<HTMLIFrameElement>(null);
-  const path = useFramePath(frame);
+  const path = useFramePath({ frame, startPath });
   // The screen as it appears: what a capture is cropped to, and the overlay covers.
   const screen = useRef<HTMLDivElement>(null);
   const capture = usePreviewCapture({ loaded, screen, onCapture });
@@ -214,11 +217,11 @@ export function PreviewPanel({
 /*===== Frame Path =====*/
 
 /**
- * The page the preview frame shows, as its script reports it (`spb-preview:location`): what a reload opens again. `/`
- * until it says. Only a path is taken, so a report can't point the frame at another site.
+ * The page the preview frame shows, as its script reports it (`spb-preview:location`): what a reload opens again.
+ * `startPath` until it says. Only a path is taken, so a report can't point the frame at another site.
  */
-function useFramePath(frame: RefObject<HTMLIFrameElement | null>): string {
-  const [path, setPath] = useState("/");
+function useFramePath({ frame, startPath }: { frame: RefObject<HTMLIFrameElement | null>; startPath: string }): string {
+  const [path, setPath] = useState(startPath);
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source === null || event.source !== frame.current?.contentWindow) return;

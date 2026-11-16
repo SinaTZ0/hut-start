@@ -123,6 +123,8 @@ export type PromptFile = {
   mimeType: string;
   data?: string;
   image?: { data: string; mimeType: string };
+  /** The id a photo has in the box's database, for a page's photo field (`putBoxMedia`). */
+  mediaId?: string;
 };
 
 /**
@@ -130,13 +132,24 @@ export type PromptFile = {
  *
  * @throws {BridgeError} 409 while a turn runs.
  */
-export async function sendPrompt({ boxId, text, files }: { boxId: string; text: string; files: PromptFile[] }) {
+export async function sendPrompt({
+  boxId,
+  text,
+  files,
+  context,
+}: {
+  boxId: string;
+  text: string;
+  files: PromptFile[];
+  /** What the agent is told about the request beside the admin's text, which the chat doesn't show. */
+  context?: string;
+}) {
   // No model or thinking level: the bridge's own, DeepSeek Flash on high (the user, 2026-11-15: Flash only for now).
   await callBridge({
     boxId,
     method: "POST",
     path: "/prompt",
-    body: { text, files },
+    body: { text, files, context },
     waitMs: 90_000,
     timeoutMs: 120_000,
   });

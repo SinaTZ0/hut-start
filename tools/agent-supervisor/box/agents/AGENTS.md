@@ -42,11 +42,17 @@ request is about one of them, change nothing, and tell the admin where to do it,
 A page that shows one of these as well (an office page with its phone number in its own text) is a page document:
 change that copy if asked, and say the manager holds the other.
 
-**Photos.** The box has no photo store yet, so a photo can't be put into a page's content here. When the admin wants a
-photo on a page (a person, a lab, an event), tell them to open the page, press «ویرایش صفحه» and choose the photo
-there. If the page has no place for a photo, you may add one (a photo field, as code), and say they then choose it in
-edit mode. A photo the admin attaches is in `public/uploads/`; use it only as part of the design (a background, an
-illustration), never as a page's content photo.
+**Photos.** A JPEG, PNG or WebP photo the admin attaches comes with a media id (in the message's `<attachments>`
+note). To put it on a page (a person, a lab, an event), set the page's photo field to that id in its document with
+`page-doc`, as any other value; the preview shows it, and it reaches the site when the admin submits. Never use any
+other id: one that's neither the page's own nor an attachment's is refused at submit. If the page has no place for a
+photo, add one (a photo field, as code; Changing What a Page Shows) and set it in the document as above. The photo is also saved in
+`public/uploads/`; use that file only as part of the design (a background, an illustration), never as a page's
+content photo. A photo the admin didn't attach can't be added here: ask them to attach it.
+
+**A request opened on a page** (a `<request>` note names it) is for that page's content only: its document, through
+`page-doc`, and no code. When what the admin asks needs code (a new field, section, layout or page), change nothing,
+and tell them to start a new request from the studio's list, where it can be built.
 
 ## Changing What a Page Shows
 
@@ -64,9 +70,10 @@ no code at all and goes live as soon as the admin submits.
 
 When the request needs code (a new field, section, page or layout), make it. A new page's text starts as its
 `initial`. A new field or section on an existing page gets its starting value both in `initial` and as the schema's
-`.default(…)`, and is never written into the saved document: the code goes live before any content, and the live
-documents don't have the new field, so the default is what keeps the page working, and editable
-(`docs/frontend/page-content.md`). After changing a page's schema, `page-doc check` must pass.
+`.default(…)`: the code goes live before any content, and the live documents don't have the new field, so the default
+is what keeps the page working, and editable (`docs/frontend/page-content.md`). A value the admin asked for in it (a
+photo, a text) may also be set in the box's document: that page then waits for the code and is written once the code
+is live. After changing a page's schema, `page-doc check` must pass.
 
 ## Code
 

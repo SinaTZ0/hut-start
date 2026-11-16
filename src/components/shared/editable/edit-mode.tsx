@@ -1,10 +1,14 @@
-import { type QueryKey, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
-import { CheckIcon, PencilIcon } from "lucide-react";
+import { type QueryKey, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
+import { CheckIcon, PencilIcon, SparklesIcon } from "lucide-react";
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { z } from "zod";
 
 import { Button } from "#/components/primitive/button/button";
+import { Spinner } from "#/components/primitive/spinner/spinner";
+import { toast } from "#/components/primitive/toast/toast";
+import { describeApiFailure } from "#/lib/api-error";
+import { PAGES } from "#/lib/pages";
 import { orpc } from "#/orpc/client";
 import { m } from "#/paraglide/messages";
 
@@ -68,7 +72,8 @@ export function EditablePage({ reloads, children }: { reloads: QueryKey[]; child
 
 /**
  * Turns edit mode on and off, for admins and from `md` up: editing is computer work. It floats so that leaving is always
- * in reach, above the tab bar where that still shows.
+ * in reach, above the tab bar where that still shows. Beside it, out of edit mode, the way to change the page with the
+ * studio's agent.
  */
 function EditButton() {
   const canEdit = useCanEdit();
@@ -77,20 +82,48 @@ function EditButton() {
   if (!canEdit) return null;
 
   return (
-    <Button
-      variant="edit"
-      className="fixed end-6 bottom-20 z-30 hidden md:inline-flex xl:bottom-6"
-      onClick={() =>
-        void navigate({
-          to: ".",
-          search: (prev) => ({ ...prev, edit: editing ? undefined : 1 }),
-          replace: true,
-          resetScroll: false,
-        })
-      }
-    >
-      {editing ? <CheckIcon data-icon="inline-start" /> : <PencilIcon data-icon="inline-start" />}
-      {editing ? m.edit_leave() : m.edit_enter()}
+    <div className="fixed end-6 bottom-20 z-30 hidden gap-2 md:flex xl:bottom-6">
+      {!editing && <StudioButton />}
+      <Button
+        variant="edit"
+        onClick={() =>
+          void navigate({
+            to: ".",
+            search: (prev) => ({ ...prev, edit: editing ? undefined : 1 }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
+      >
+        {editing ? <CheckIcon data-icon="inline-start" /> : <PencilIcon data-icon="inline-start" />}
+        {editing ? m.edit_leave() : m.edit_enter()}
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * Opens a studio request on this page, for its content only (docs/studio.md → A Page's Request): what edit mode can't
+ * do in place, a row added or a photo put in, the agent does in its own copy of the site. Only on a page of the registry.
+ */
+function StudioButton() {
+  const navigate = useNavigate();
+  const pageId = useLocation({ select: (location) => PAGES.find((entry) => entry.path === location.pathname)?.id });
+  const create = useMutation(
+    orpc.studio.create.mutationOptions({
+      onSuccess: ({ id }) => void navigate({ to: "/admin/studio/$chatId", params: { chatId: id } }),
+      onError: (error) => {
+        const { message } = describeApiFailure({ error, fallback: m.studio_action_failed() });
+        toast.add({ title: message ?? m.studio_action_failed(), type: "error" });
+      },
+    }),
+  );
+  if (!pageId) return null;
+
+  return (
+    <Button variant="edit" disabled={create.isPending} onClick={() => create.mutate({ pageId })}>
+      {create.isPending ? <Spinner data-icon="inline-start" /> : <SparklesIcon data-icon="inline-start" />}
+      {m.edit_open_studio()}
     </Button>
   );
 }

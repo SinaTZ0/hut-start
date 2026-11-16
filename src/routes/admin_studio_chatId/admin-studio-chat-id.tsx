@@ -316,6 +316,7 @@ function RequestView({ request }: { request: StudioRequest }) {
               preview={transcript.preview}
               change={pageChange({ transcript, running, pending: outgoing !== null })}
               contentSaves={loaded ? transcript.contentSaves : null}
+              startPath={request.pagePath ?? "/"}
               onCapture={(file) => draft.add([file], { screenshot: true })}
             />
           </ResizablePanel>

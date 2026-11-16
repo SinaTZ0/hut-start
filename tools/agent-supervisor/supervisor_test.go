@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -101,6 +102,7 @@ func TestEveryRouteButHealthNeedsTheToken(t *testing.T) {
 		{"POST", "/boxes/abcdefghij/start"},
 		{"POST", "/boxes/abcdefghij/stop"},
 		{"DELETE", "/boxes/abcdefghij"},
+		{"PUT", "/boxes/abcdefghij/media/00000000-0000-4000-8000-000000000000"},
 		{"POST", "/tripwire"},
 	}
 	for _, header := range []string{"", "Bearer wrong", "Bearer " + strings.Repeat("t", 39), strings.Repeat("t", 40)} {
@@ -132,6 +134,39 @@ func TestOnlyBoxIDsReachDocker(t *testing.T) {
 	for range 100 {
 		if id := randomID(); !validID(id) {
 			t.Fatalf("randomID made %q", id)
+		}
+	}
+}
+
+/*===== A Request's Photos =====*/
+
+// The folder the gateway serves holds only WebP files under names the supervisor chose: whatever a caller sends.
+func TestOnlyWebPVariantsAreStored(t *testing.T) {
+	webp := base64.StdEncoding.EncodeToString([]byte("RIFF\x00\x00\x00\x00WEBPVP8 "))
+	good := func() mediaInput {
+		return mediaInput{Width: 10, Height: 10, Placeholder: "data:image/webp;base64,AA", Variants: map[string]string{"md": webp}}
+	}
+	if _, err := readVariants(good()); err != nil {
+		t.Fatalf("a WebP variant was refused: %v", err)
+	}
+	bad := map[string]func(*mediaInput){
+		"html":        func(m *mediaInput) { m.Variants["md"] = base64.StdEncoding.EncodeToString([]byte("<html><script>")) },
+		"path name":   func(m *mediaInput) { m.Variants["../md"] = webp },
+		"no variants": func(m *mediaInput) { m.Variants = map[string]string{} },
+		"placeholder": func(m *mediaInput) { m.Placeholder = "javascript:alert(1)" },
+		"no size":     func(m *mediaInput) { m.Width = 0 },
+		"not base64":  func(m *mediaInput) { m.Variants["md"] = "%%%" },
+	}
+	for name, change := range bad {
+		input := good()
+		change(&input)
+		if _, err := readVariants(input); err == nil {
+			t.Errorf("%s: stored", name)
+		}
+	}
+	for _, id := range []string{"", "../x", "00000000-0000-4000-8000-00000000000G", "00000000000040008000000000000000"} {
+		if mediaIDPattern.MatchString(id) {
+			t.Errorf("%q passed as a photo id", id)
 		}
 	}
 }

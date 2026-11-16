@@ -93,7 +93,12 @@ nothing private in it. And the Docker socket is root on the host, so the app get
   **Why:** the route tree's plugin reads `src/routes.ts` once, so a new page never showed, and the agent ended up
   killing the dev server itself.
 - **What the box's app runs on:** `NODE_ENV=development`, the home feed's crawler off, a fresh auth secret, and no
-  image store: uploads fail, and existing photos load from `MEDIA_PUBLIC_URL`, the live site's.
+  image store it can write: its own uploads fail. Its `MEDIA_PUBLIC_URL` is the preview's own `/media`, where the
+  gateway serves the request's photos (`media.go`) and redirects the rest to the live site's `MEDIA_PUBLIC_URL`.
+- **A request's photos are only ever WebP files under names the supervisor chose,** in `STATE_DIR/media/p-<token>/`,
+  which the gateway mounts read only. **Why:** the gateway serves that folder to the admin's browser; whatever the app
+  sends, nothing else can be put there to serve. The app makes the live site's copy itself at submit, so these files
+  never reach the live store.
 
 ## Running It
 
@@ -126,7 +131,7 @@ Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 | `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS`  | `4`, `6g`, `1024`                | Each box's limits                                                                        |
 | `BOX_IDLE_MINUTES`                    | `30`                             | Idle time after which a box stops itself                                                 |
 | `DELETE_AFTER_HOURS`                  | `24`                             | How long a stopped box is kept                                                           |
-| `STATE_DIR`                           | `state`                          | The supervisor's own files: the bare repository requests' branches are fetched into      |
+| `STATE_DIR`                           | `state`                          | The supervisor's own files: the bare repository branches are fetched into, the photos    |
 | `GITHUB_REPO`, `GITHUB_TOKEN`         | (none)                           | `owner/name` code is pushed to and PRs opened on, and the agent account's token          |
 | `CODE_REMOTE`                         | GitHub's URL                     | Where to push instead (a local bare repository for checks); no PR is opened off GitHub   |
 | `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL` | `HUT Studio`, `studio@hut.ac.ir` | The name the studio's commits are made under: the agent's GitHub account                 |
@@ -142,16 +147,17 @@ Every route but `GET /healthz` and `GET /preview-hosts` needs `Authorization: Be
 | `GET /boxes`, `/boxes/:id` | Each box's state, `previewUrl`, `bridgeUrl` and `bridgeSecret`                                                                                                      |
 | `POST /boxes/:id/start`    | Starts a stopped box, its files as it left them                                                                                                                     |
 | `POST /boxes/:id/stop`     | Stops it                                                                                                                                                            |
-| `DELETE /boxes/:id`        | Removes the box, its database and its login                                                                                                                         |
+| `DELETE /boxes/:id`        | Removes the box, its database, login and photos                                                                                                                     |
 | `GET /boxes/:id/changes`   | The branch's files against the box's base (`{base, head, files, score: {points, pr, sharedCode, reasons}}`); starts a stopped box (409 at the cap)                  |
 | `POST /boxes/:id/submit`   | `{title, request}`: checks the code in the box and pushes it (minutes); `{route: "commit"\|"pr", sha, branch, url, checks, changes, reasons}`; 422 without a remote |
+| `PUT /boxes/:id/media/:id` | `{width, height, placeholder, variants: {name: base64 WebP}}`: a photo the admin attached, for the box's pages; 400 if not WebP                                     |
 | `GET /boxes/:id/pages`     | `{"pages": [{pageId, updatedAt, content}]}`: every page document in the box's database (stopped or running), for a submit                                           |
 | `POST /tripwire`           | `{"leak": bool}`: whether the body (an event read from a box) holds any part of the key                                                                             |
 | `GET /preview-hosts`       | `?domain=<host name>`: 200 for a box's exact preview name, 404 otherwise; Caddy's `ask`                                                                             |
 
 A box's turns go to its bridge through the gateway, with `x-bridge-secret`: `GET <bridgeUrl>/health` (the agent's
 state and the preview's: wait for `"preview":"ready"` after making a box), `POST <bridgeUrl>/prompt`
-(`{ "text", "model"?, "effort"? }`), `GET <bridgeUrl>/events?after=<n>` (a live stream), `POST <bridgeUrl>/stop`.
+(`{ "text", "files"?, "context"?, "model"?, "effort"? }`; a file's `mediaId` and the `context` note are told to the agent), `GET <bridgeUrl>/events?after=<n>` (a live stream), `POST <bridgeUrl>/stop`.
 The bridge commits each turn on the branch `studio/<id>`.
 
 ## The Box
@@ -174,6 +180,7 @@ The bridge commits each turn on the branch `studio/<id>`.
   wildcard name (cms-plan → On the Server).
 - **A rebase when `main` moved:** such a request goes as a PR for now. **The ruleset on `main`** (the agent's account
   may push, nobody else without a PR) and a daily digest of its commits: on GitHub, with the real repository.
-- **Photos the agent adds:** a per-chat bucket in the studio's SeaweedFS, when the studio takes attachments.
+- **Photos in SeaweedFS:** the requests' photos are files in `STATE_DIR` for now, served by the gateway; the plan's
+  bucket in the studio's own SeaweedFS if they outgrow a disk folder.
 - **Only the `media` rows pages use:** the whole table is copied for now (no files and nothing private in it).
 - **A read-only login for the copy** on the live database, on the server.

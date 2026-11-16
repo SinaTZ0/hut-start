@@ -11,7 +11,7 @@ import { MEDIA_UPLOAD_KINDS_BY_ROLE, MEDIA_VARIANTS } from "#/orpc/media/constan
 import type { MediaKind } from "#/orpc/media/constants";
 import type { Media } from "#/orpc/media/contract";
 import { isMediaKind, toPublicMedia } from "#/orpc/media/mapper";
-import { processImage } from "#/orpc/media/processing.server";
+import { processImage, type ProcessedImage } from "#/orpc/media/processing.server";
 import { m } from "#/paraglide/messages";
 import {
   claimMedia,
@@ -20,6 +20,7 @@ import {
   findMediaById,
   findOrphanedMediaIds,
   insertMedia,
+  type MediaRecord,
 } from "#/orpc/media/repository";
 
 const log = createLogger("media");
@@ -86,7 +87,30 @@ export async function uploadMedia({
   if (processed.kind === "invalid") return { kind: "invalid", fields: { file: processed.message } };
   const { image } = processed;
 
-  const mediaId = randomUUID();
+  const record = await storeImage({ db, kind, mediaId: randomUUID(), image, userId: user.id });
+  return { kind: "success", media: toPublicMedia(record) };
+}
+
+/**
+ * Puts a processed image's variants in the bucket, then inserts its row, unattached: a row only exists when all its
+ * variants do. Used by an upload and by a studio submit, which brings a request's photo to the site under the id it had
+ * in the request's box.
+ *
+ * @throws When the bucket or the database fails. Variants already written are deleted first.
+ */
+export async function storeImage({
+  db,
+  kind,
+  mediaId,
+  image,
+  userId,
+}: {
+  db: Database;
+  kind: MediaKind;
+  mediaId: string;
+  image: ProcessedImage;
+  userId: string;
+}): Promise<MediaRecord> {
   const keys = variantKeys({ kind, mediaId });
 
   try {
@@ -105,19 +129,17 @@ export async function uploadMedia({
     if (failed) throw failed.reason;
 
     /*------ Row ------*/
-    const record = await insertMedia({
+    return await insertMedia({
       db,
       values: {
         id: mediaId,
         kind,
-        uploadedBy: user.id,
+        uploadedBy: userId,
         width: image.width,
         height: image.height,
         placeholder: image.placeholder,
       },
     });
-
-    return { kind: "success", media: toPublicMedia(record) };
   } catch (error) {
     // Deleting a key that was never written is fine, so all of them are removed. A failing cleanup must not hide the
     // original error.

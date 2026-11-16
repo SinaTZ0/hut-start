@@ -349,11 +349,13 @@ function previewStatus(value: unknown): PreviewState["status"] {
 }
 
 /**
- * A user message's text as the person wrote it: without the bridge's `<attachments>` note, which tells the model where
- * the files were saved.
+ * A user message's text as the person wrote it: without the bridge's notes for the model, `<attachments>` (where the
+ * files were saved) and `<request>` (the page a request was opened on).
  */
 function promptOf(content: unknown): string {
-  return textOf(asArray(content).filter((part) => !asString(asRecord(part).text)?.startsWith("<attachments>")));
+  return textOf(
+    asArray(content).filter((part) => !/^<(attachments|request)>/.test(asString(asRecord(part).text) ?? "")),
+  );
 }
 
 /** One entry of a `turn.attachments` event, or `undefined` when it isn't one. */

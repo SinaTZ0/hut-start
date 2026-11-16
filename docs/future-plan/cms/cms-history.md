@@ -178,6 +178,25 @@ page, carrying a field the live schema doesn't know, was refused and the site le
 change alone scores 2, under the threshold (the first run's check expected a PR); and the box's preview sometimes
 loops a carousel context error after code is changed in it by hand (a hot update, not the change itself).
 
+## Photos, and the Button Beside Edit (Slice 6)
+
+Built 2026-11-16 ("start step 6", after I proposed a store per request copied to the site at submit). An attached
+JPEG, PNG or WebP is made the site's `portrait` variants by the app on send and given to the supervisor
+(`PUT /boxes/:id/media/:id`, `media.go`), which keeps it in a folder per box and adds its row to the box's database; the
+agent is told its id and sets a photo field with `page-doc`. The box's photos come from the preview's own `/media`,
+where the gateway serves the request's and redirects the rest to the live store. At submit the app makes again, from
+its own copy of the attachment, each of the request's photos a written page uses, under the same id, and the write
+attaches it. «تغییر در استودیو» beside «ویرایش صفحه» opens a request on that page (`studio_chat.page_id`), its
+preview there, the agent told in a hidden `<request>` note to change only that page's content. At push the
+attachments no other file names are dropped from the commit. **Simplified from the plan:** a folder in the
+supervisor's state in place of a bucket in the studio's own SeaweedFS (nothing else needed one). `checks/photos.mjs`,
+one Flash turn, on the discipline office page (its one photo empty): the button opened a request on the page, the
+agent put the attached photo on the page's only staff card (the page has no head of its own) and said a landscape
+photo is cropped to the card's portrait frame, the preview showed it from the request's store, the site's photos were
+redirected to the live store, and after submit the photo was in the live store and on the visitor's page; the page
+and the photo were then put back and deleted. **Found:** the check's first run read the photos before the page's lazy
+loading fetched them (the check, not the studio; fixed).
+
 ## Answered Questions
 
 - Can the server reach DeepSeek, OpenAI and GitHub? Yes (the user, 2026-11-15).

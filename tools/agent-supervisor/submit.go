@@ -185,8 +185,8 @@ func (s *supervisor) submitCode(ctx context.Context, id string, input submitInpu
 	return result, nil
 }
 
-// runChecks formats the files the request changed (the hooks' Prettier, committed in the box as one more commit) and
-// runs each check. A check's own failure is its result; the agent's code can't stop the submit.
+// runChecks drops the attachments nothing uses and formats the files the request changed (the hooks' Prettier,
+// committed in the box as one more commit), then runs each check. A check's own failure is its result; the agent's code can't stop the submit.
 func (s *supervisor) runChecks(ctx context.Context, id, base string) []checkResult {
 	inBox := func(script string, args ...string) (string, error) {
 		full := append([]string{"exec", "-u", "box", "-e", "HOME=/home/box", "-e", "CI=1", "-w", "/work/repo",
@@ -196,8 +196,13 @@ func (s *supervisor) runChecks(ctx context.Context, id, base string) []checkResu
 		return string(out), err
 	}
 	results := []checkResult{}
-	// The base is passed as an argument, never spliced into the script.
-	format := `git diff --name-only -z --diff-filter=d "$1" HEAD | xargs -0 -r pnpm exec prettier --write --ignore-unknown -- \
+	// The base is passed as an argument, never spliced into the script. First the admin's attachments no other file
+	// names are taken out (the bridge saves every one in `public/uploads/`; a photo for a page is media, not code), then
+	// the rest is formatted.
+	format := `git diff --name-only --diff-filter=A "$1" HEAD -- public/uploads | while IFS= read -r f; do
+			git grep -qF "uploads/${f#public/uploads/}" HEAD -- . ':(exclude)public/uploads' || git rm -q -- "$f" || exit 1
+		done \
+		&& git diff --name-only -z --diff-filter=d "$1" HEAD | xargs -0 -r pnpm exec prettier --write --ignore-unknown -- \
 		&& git add -A && { git diff --cached --quiet || git -c core.hooksPath=/dev/null commit -qm "format"; }`
 	out, err := inBox(format, base)
 	results = append(results, checkOutcome("format", out, err))

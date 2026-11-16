@@ -728,6 +728,11 @@ export const studioChat = pgTable("studio_chat", {
    * submit is (conflicts offered against `pageDates`), and cleared. Null when none wait.
    */
   waitingPages: jsonb("waiting_pages").$type<Record<string, unknown>>(),
+  /**
+   * The stored page it was opened on (the button beside Edit), by page id: the agent is told to change only that
+   * page's content. Null for a request started from the studio's list.
+   */
+  pageId: text("page_id"),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
   updatedAt: timestamptz("updated_at")
     .notNull()
@@ -773,6 +778,12 @@ export const studioAttachment = pgTable(
     name: text("name").notNull(),
     mimeType: text("mime_type").notNull(),
     bytes: bytea("bytes").notNull(),
+    /**
+     * The id the photo has in the request's box, for a JPEG, PNG or WebP that became a page photo there
+     * (docs/studio.md → Photos). Not a `media` row of the site's: at submit, a written page that uses it gets one under
+     * this id, made again from `bytes`.
+     */
+    mediaId: uuid("media_id"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.chatId, table.id] })],

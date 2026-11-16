@@ -1,4 +1,6 @@
+import { storedPage } from "#/content/pages";
 import type { Database } from "#/db/client.server";
+import { PAGES } from "#/lib/pages";
 import { BOX_FAILURES, type BoxFailure, type BoxState, MAKE_GIVE_UP_MS } from "#/orpc/studio/constants";
 import type { StudioOverview, StudioRequest } from "#/orpc/studio/contract";
 import { closeEventStream, ensureEventStream, forgetBridge } from "#/orpc/studio/bridge.server";
@@ -12,6 +14,7 @@ import {
   insertChat,
   renameChat,
   setBoxError,
+  setChatPage,
   type StudioChatRecord,
 } from "#/orpc/studio/repository";
 import {
@@ -78,6 +81,7 @@ function toRequest({
     sending: chat.sendingAt !== null,
     code: chat.code ? { route: chat.code.route, url: chat.code.url } : null,
     pagesWaiting: chat.waitingPages !== null,
+    pagePath: (chat.pageId && PAGES.find((entry) => entry.id === chat.pageId)?.path) || null,
     ...boxStateOf({ chat, boxes, now }),
   };
 }
@@ -124,18 +128,23 @@ function refusal(error: unknown): Refused | NotFound {
 export async function createRequest({
   db,
   userId,
+  pageId: asked,
 }: {
   db: Database;
   userId: string;
+  /** A stored page to open it on, for that page's content only; any other id opens a plain request. */
+  pageId?: string;
 }): Promise<{ kind: "success"; id: string } | Refused> {
   if (!supervisorConfigured()) return { kind: "refused", failure: "unconfigured" };
+  const pageId = asked && storedPage(asked) ? asked : null;
   const unused = await findUnusedChat({ db });
   if (unused && boxStateOf({ chat: unused, boxes: await readBoxes(), now: Date.now() }).state !== "gone") {
+    if (unused.pageId !== pageId) await setChatPage({ db, id: unused.id, pageId });
     return { kind: "success", id: unused.id };
   }
   // The job exists the moment the row does: a crash between the two can't leave a request no box will come for.
   const chat = await db.transaction(async (tx) => {
-    const inserted = await insertChat({ db: tx, userId });
+    const inserted = await insertChat({ db: tx, userId, pageId });
     await makeBoxJob.enqueue({ data: { chatId: inserted.id }, db: tx });
     return inserted;
   });

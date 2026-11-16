@@ -43,10 +43,23 @@ export function findChatsWithBoxes({ db }: { db: Database }): Promise<StudioChat
 
 /*===== Writes =====*/
 
-export async function insertChat({ db, userId }: { db: Database; userId: string }): Promise<StudioChatRecord> {
-  const [row] = await db.insert(studioChat).values({ createdBy: userId }).returning();
+export async function insertChat({
+  db,
+  userId,
+  pageId,
+}: {
+  db: Database;
+  userId: string;
+  pageId: string | null;
+}): Promise<StudioChatRecord> {
+  const [row] = await db.insert(studioChat).values({ createdBy: userId, pageId }).returning();
   if (!row) throw new Error("inserting a studio chat returned no row");
   return row;
+}
+
+/** Opens a request with no message yet on a page, or on none. */
+export async function setChatPage({ db, id, pageId }: { db: Database; id: string; pageId: string | null }) {
+  await db.update(studioChat).set({ pageId }).where(eq(studioChat.id, id));
 }
 
 /**
@@ -217,7 +230,7 @@ export async function blockChat({
 
 /*===== Attachments =====*/
 
-export type AttachmentCopy = { id: string; name: string; mimeType: string; bytes: Buffer };
+export type AttachmentCopy = { id: string; name: string; mimeType: string; bytes: Buffer; mediaId?: string | null };
 
 export async function insertAttachments({
   db,
@@ -256,6 +269,24 @@ export async function findAttachment({
     .from(studioAttachment)
     .where(and(eq(studioAttachment.chatId, chatId), eq(studioAttachment.id, id)));
   return row;
+}
+
+/** The request's attachments that became photos in its box, by those photos' ids. */
+export async function findAttachmentPhotos({
+  db,
+  chatId,
+  mediaIds,
+}: {
+  db: Database;
+  chatId: string;
+  mediaIds: string[];
+}): Promise<{ name: string; bytes: Buffer; mediaId: string }[]> {
+  if (mediaIds.length === 0) return [];
+  const rows = await db
+    .select({ name: studioAttachment.name, bytes: studioAttachment.bytes, mediaId: studioAttachment.mediaId })
+    .from(studioAttachment)
+    .where(and(eq(studioAttachment.chatId, chatId), inArray(studioAttachment.mediaId, mediaIds)));
+  return rows.flatMap((row) => (row.mediaId ? [{ ...row, mediaId: row.mediaId }] : []));
 }
 
 /*===== Submit =====*/

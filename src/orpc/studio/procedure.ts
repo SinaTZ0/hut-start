@@ -78,8 +78,8 @@ export const listRequestsProcedure = base.studio.requests
 export const createRequestProcedure = base.studio.create
   .use(admin())
   .use(provideDbMiddleware)
-  .handler(async ({ context, errors }) => {
-    const result = await createRequest({ db: context.db, userId: context.user.id });
+  .handler(async ({ context, input, errors }) => {
+    const result = await createRequest({ db: context.db, userId: context.user.id, pageId: input?.pageId });
     if (result.kind === "refused") throw refusalError({ failure: result.failure, errors });
     return { id: result.id };
   });

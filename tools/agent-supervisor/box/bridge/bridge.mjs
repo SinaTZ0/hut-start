@@ -49,6 +49,12 @@ const PACKAGES_SUM = "/work/packages.sha256";
 /** The chat's branch: its turns' commits, pushed by the supervisor once it pushes (5.4). */
 const BRANCH = `studio/${CHAT_ID}`;
 
+/** A photo's media id (`PromptFile.mediaId`). */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** How long the note about the request (`/prompt`'s `context`) may be. */
+const MAX_CONTEXT_CHARS = 2000;
+
 /** Where the person's attached files are saved in the repo: served by the page at `/uploads/<name>`. */
 const UPLOADS = "public/uploads";
 /** The images the model reads (DeepSeek's), by MIME type. */
@@ -477,6 +483,7 @@ async function forwardNotifications(instance) {
 /**
  * A file sent with a prompt. `upload`: the person's file, saved to `UPLOADS` (`data`) so the page can use it.
  * `screenshot`: a picture of the preview, for the model only. `image` is the copy the model sees, when it is one.
+ * `mediaId`: the id the photo has in the box's database, for a page's photo field (the app gave it to the box).
  * @typedef {{
  *   id: string,
  *   name: string,
@@ -484,6 +491,7 @@ async function forwardNotifications(instance) {
  *   mimeType: string,
  *   data?: string,
  *   image?: { data: string, mimeType: string },
+ *   mediaId?: string,
  * }} PromptFile
  */
 
@@ -496,7 +504,7 @@ function readFiles(value) {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > MAX_FILES) throw new Error("files must be a short list");
   return value.map((item) => {
-    const { id, name, kind, mimeType, data, image } = item ?? {};
+    const { id, name, kind, mimeType, data, image, mediaId } = item ?? {};
     const ok =
       typeof id === "string" &&
       /^[a-z0-9]{1,32}$/.test(id) &&
@@ -506,9 +514,10 @@ function readFiles(value) {
       typeof mimeType === "string" &&
       (kind === "upload" ? typeof data === "string" : data === undefined) &&
       (image === undefined ||
-        (typeof image?.data === "string" && typeof image?.mimeType === "string" && IMAGE_TYPES.has(image.mimeType)));
+        (typeof image?.data === "string" && typeof image?.mimeType === "string" && IMAGE_TYPES.has(image.mimeType))) &&
+      (mediaId === undefined || (typeof mediaId === "string" && UUID.test(mediaId)));
     if (!ok) throw new Error("a file is malformed");
-    return { id, name, kind, mimeType, data, image };
+    return { id, name, kind, mimeType, data, image, mediaId };
   });
 }
 
@@ -559,17 +568,23 @@ function freeName(name) {
 }
 
 /**
- * What the model gets: the person's text, a note listing the saved files (in an `<attachments>` tag, which the app's
- * transcript leaves out of the bubble), then the images.
- * @param {{ text: string, files: PromptFile[], saved: Map<string, string> }} prompt
+ * What the model gets: the person's text, a note about the request (`context`, in a `<request>` tag), a note listing
+ * the saved files (in an `<attachments>` tag; the app's transcript leaves both out of the bubble), then the images.
+ * @param {{ text: string, files: PromptFile[], saved: Map<string, string>, context?: string }} prompt
  * @returns {string | import("@deepseek-ai/dsh-sdk-client").SdkPromptContentBlock[]}
  */
-function promptContent({ text, files, saved }) {
-  if (files.length === 0) return text;
+function promptContent({ text, files, saved, context }) {
+  if (files.length === 0 && !context) return text;
+  /** @type {import("@deepseek-ai/dsh-sdk-client").SdkPromptContentBlock[]} */
+  const blocks = [];
+  if (text.trim()) blocks.push({ type: "text", text });
+  if (context) blocks.push({ type: "text", text: `<request>\n${context}\n</request>` });
+  if (files.length === 0) return blocks;
   const lines = files.map((file) => {
     const path = saved.get(file.id);
+    const photo = file.mediaId ? `; as a page's content photo: media id ${file.mediaId}` : "";
     if (path)
-      return `- ${path} (the page uses it as /${path.slice("public/".length)})${file.image ? ", shown below" : ""}`;
+      return `- ${path} (the page uses it as /${path.slice("public/".length)})${file.image ? ", shown below" : ""}${photo}`;
     // The person selected it in the preview: it points at what the message is about.
     return `- a screenshot of the part of the page the person means, as the preview shows it now, shown below`;
   });
@@ -579,9 +594,6 @@ function promptContent({ text, files, saved }) {
     ...lines,
     "</attachments>",
   ].join("\n");
-  /** @type {import("@deepseek-ai/dsh-sdk-client").SdkPromptContentBlock[]} */
-  const blocks = [];
-  if (text.trim()) blocks.push({ type: "text", text });
   blocks.push({ type: "text", text: note });
   for (const file of files) {
     if (file.image) blocks.push({ type: "image", data: file.image.data, mimeType: file.image.mimeType });
@@ -594,9 +606,9 @@ function promptContent({ text, files, saved }) {
 /**
  * Runs one prompt to the end, then commits what changed. Never throws: failures become events. Its files are saved and
  * listed (`turn.attachments`) before the agent starts, so the chat can show them on the message.
- * @param {{ text: string, files: PromptFile[], config: AgentConfig }} prompt
+ * @param {{ text: string, files: PromptFile[], context?: string, config: AgentConfig }} prompt
  */
-async function runTurn({ text, files, config }) {
+async function runTurn({ text, files, context, config }) {
   agent = "starting";
   stopping = false;
   noteActivity();
@@ -622,7 +634,7 @@ async function runTurn({ text, files, config }) {
     // stays for the next prompt.
     if (stopping) throw new Error("stopped before the turn started");
     agent = "running";
-    const result = await current.run(promptContent({ text, files, saved }));
+    const result = await current.run(promptContent({ text, files, saved, context }));
     log("turn finished", result.finishReason);
   } catch (error) {
     if (stopping) {
@@ -847,7 +859,7 @@ const server = createServer(async (request, response) => {
 
     /*------ Prompt ------*/
     if (request.method === "POST" && url.pathname === "/prompt") {
-      const { text, model, effort, files: rawFiles } = await readJson(request, MAX_PROMPT_BYTES);
+      const { text, model, effort, files: rawFiles, context } = await readJson(request, MAX_PROMPT_BYTES);
       const files = readFiles(rawFiles);
       if (typeof text !== "string" || (!text.trim() && files.length === 0)) {
         return sendJson(response, 400, { error: "text or files are required" });
@@ -858,8 +870,11 @@ const server = createServer(async (request, response) => {
       if (effort !== undefined && (typeof effort !== "string" || !EFFORTS.has(effort))) {
         return sendJson(response, 400, { error: "effort is not a thinking level" });
       }
+      if (context !== undefined && (typeof context !== "string" || context.length > MAX_CONTEXT_CHARS)) {
+        return sendJson(response, 400, { error: "context is not a short text" });
+      }
       if (agent !== "idle") return sendJson(response, 409, { error: "a turn is running" });
-      void runTurn({ text, files, config: { model: model ?? MODEL, effort } });
+      void runTurn({ text, files, context: context || undefined, config: { model: model ?? MODEL, effort } });
       return sendJson(response, 202, { accepted: true });
     }
 

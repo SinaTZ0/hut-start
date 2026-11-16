@@ -31,6 +31,7 @@ func (s *supervisor) routes() http.Handler {
 	mux.Handle("GET /boxes/{id}/pages", s.authorized(s.handlePages))
 	mux.Handle("GET /boxes/{id}/changes", s.authorized(s.handleChanges))
 	mux.Handle("POST /boxes/{id}/submit", s.authorized(s.handleSubmit))
+	mux.Handle("PUT /boxes/{id}/media/{mediaId}", s.authorized(s.handlePutMedia))
 	mux.Handle("POST /tripwire", s.authorized(s.handleTripwire))
 	return mux
 }
@@ -146,6 +147,25 @@ func (s *supervisor) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, result)
 }
 
+// handlePutMedia stores a photo the admin attached, for the box's pages (media.go).
+func (s *supervisor) handlePutMedia(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if !validID(id) {
+		writeError(w, http.StatusNotFound, errNotFound.Error())
+		return
+	}
+	var input mediaInput
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxVariants*maxVariantBytes*4/3+64<<10)).Decode(&input); err != nil {
+		writeError(w, http.StatusBadRequest, "the body must be JSON: {width, height, placeholder, variants}")
+		return
+	}
+	if err := s.putMedia(r.Context(), id, r.PathValue("mediaId"), input); err != nil {
+		writeFailure(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (s *supervisor) handlePreviewHost(w http.ResponseWriter, r *http.Request) {
 	live, err := s.previewHostIsLive(r.Context(), r.URL.Query().Get("domain"))
 	if err != nil {
@@ -183,6 +203,8 @@ func writeFailure(w http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, errNotFound):
 		writeError(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, errBadMedia):
+		writeError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, errTooMany):
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, errNoRemote), errors.Is(err, errNothingToSubmit), errors.Is(err, errNoBase):

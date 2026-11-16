@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { env } from "#/env.server";
 import { createLogger } from "#/lib/logger.server";
+import type { ProcessedImage } from "#/orpc/media/processing.server";
 
 const log = createLogger("studio-supervisor");
 
@@ -66,7 +67,7 @@ async function call({
   body,
   timeoutMs = CALL_TIMEOUT_MS,
 }: {
-  method: "GET" | "POST" | "DELETE";
+  method: "GET" | "POST" | "PUT" | "DELETE";
   path: string;
   body?: string;
   timeoutMs?: number;
@@ -230,6 +231,34 @@ export async function submitBoxCode({
   );
   if (!parsed.success) throw new SupervisorError("unreachable", "the supervisor's answer didn't parse");
   return parsed.data;
+}
+
+/*------ Photos ------*/
+
+/**
+ * Gives a box a photo the admin attached, made into the site's photo variants: the supervisor keeps it for the box's
+ * preview and adds its row to the box's database, so a page's photo field can use `mediaId` there
+ * (`tools/agent-supervisor/media.go`).
+ */
+export async function putBoxMedia({
+  id,
+  mediaId,
+  image,
+}: {
+  id: string;
+  mediaId: string;
+  image: ProcessedImage;
+}): Promise<void> {
+  await call({
+    method: "PUT",
+    path: `/boxes/${encodeURIComponent(id)}/media/${encodeURIComponent(mediaId)}`,
+    body: JSON.stringify({
+      width: image.width,
+      height: image.height,
+      placeholder: image.placeholder,
+      variants: Object.fromEntries(image.variants.map((variant) => [variant.name, variant.body.toString("base64")])),
+    }),
+  });
 }
 
 /*------ Leak Tripwire ------*/

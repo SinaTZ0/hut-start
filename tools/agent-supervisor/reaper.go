@@ -7,8 +7,8 @@ import (
 )
 
 /*===== Reaper =====*/
-// Every minute: a box stopped for DELETE_AFTER_HOURS is deleted with its database, and leftovers of a crash are removed
-// (a database or login with no box, a box with no database). Stopping an idle box is the bridge's own job.
+// Every minute: a box stopped for DELETE_AFTER_HOURS is deleted with its database and photos, and leftovers of a crash
+// are removed (a database, login or photo folder with no box, a box with no database). Stopping an idle box is the bridge's own job.
 
 const reapInterval = time.Minute
 
@@ -56,6 +56,12 @@ func (s *supervisor) reap(ctx context.Context) error {
 			slog.Info("removing a box stopped too long", "id", b.ID, "stoppedAt", b.StoppedAt)
 			s.removeBox(ctx, b.ID)
 		}
+	}
+
+	/*------ Photos with No Box ------*/
+	for _, token := range s.orphanMedia(boxes) {
+		slog.Info("removing photos with no box")
+		s.removeMedia(token)
 	}
 
 	/*------ Databases with No Box ------*/

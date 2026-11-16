@@ -28,6 +28,9 @@ Each holds for any change to the studio. The reason follows each one.
   site's past documents: never list them.
 - **The agent writes page documents only.** Its database login in the box may write `page_content` and nothing else;
   the phone book, the calendar, articles and forms have their own managers, and a submit carries page documents only.
+- **A request's photos never touch the live store until submit,** and then only the ones a written page uses, made
+  again from the app's own copy of the attachment (never the box's files). The agent's code and its box are untrusted;
+  a tried and dropped photo must not become the site's.
 - **The preview runs sandboxed, with no origin of its own** (`sandbox` without `allow-same-origin`). It runs code the
   agent wrote, and no review has seen it yet: it must not be able to act with the admin's session.
 - **Every studio procedure is admin only,** in the oRPC middleware.
@@ -67,6 +70,7 @@ Each holds for any change to the studio. The reason follows each one.
    A box's state is read from the supervisor each time, never stored: Docker is its record.
 2. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
    bridge saves every file in the clone's `public/uploads/`. The app keeps its own copy in `studio_attachment`. A
+   JPEG, PNG or WebP also becomes a photo a page can use (Photos, below). A
    stopped box is started first. One turn at a time.
 3. **Events:** the app reads the bridge's event stream while a page watches the request or a turn runs. Each event is
    scanned by the tripwire, stored in `studio_event` (resuming after `studio_chat.last_n`, so an app restart catches up
@@ -119,6 +123,35 @@ A request that changed code sends it, «ارسال کد» (cms-plan.md → How a
   would cut short (it drops a field the new code adds), is refused as not live yet, and nothing is written.
 - **Without a remote** (`CODE_REMOTE` or `GITHUB_REPO` unset on the supervisor) code can't be submitted; the dialog says
   sending code isn't set up.
+
+### Photos
+
+A photo the admin attaches can go on a page (cms-plan.md → The Request's Data):
+
+- **On send** the app makes it the site's `portrait` variants (the kind a page's photo field takes, as an upload in
+  edit mode would) under a new id, and gives them to the supervisor (`PUT /boxes/:id/media/:mediaId`), which keeps
+  them in `STATE_DIR/media/p-<token>/` and adds the photo's row to the box's database. The id is recorded on the
+  attachment (`studio_attachment.media_id`) and told to the agent in the message's `<attachments>` note; the agent
+  sets a page's photo field to it with `page-doc` (its rules, `box/agents/AGENTS.md` → Photos).
+- **In the preview** the box's `MEDIA_PUBLIC_URL` is the preview's own `/media`: the gateway serves the request's
+  photos from that folder and redirects any other to the live store, so its pages show both.
+- **At submit** (content, or waiting pages once their code is live) the app reads which photos the documents use;
+  each that's one of the request's and not on the site yet is made again from the attachment and stored in the live
+  bucket under the same id, unattached (`bringPhotos` in `submit.server.ts`, `storeImage` in `media/service.ts`). The
+  write attaches it to its page as edit mode would. A photo a write then refuses is the hourly cleanup's. An id that's
+  neither the site's nor the request's is refused by the write.
+- **Deleting the box** (or the reaper, for a folder with no box) deletes its photos. A GIF, a screenshot or any other
+  file is the agent's to read only; at push, an attachment in `public/uploads/` that no other file names is dropped
+  from the commit.
+
+### A Page's Request
+
+On a page made with `EditablePage`, an admin gets «تغییر در استودیو» beside «ویرایش صفحه»
+(`src/components/shared/editable/edit-mode.tsx`). It makes a request on that page (`studio.create` with `pageId`,
+stored in `studio_chat.page_id`) and opens it, the preview starting on the page. Each of its messages tells the agent,
+in a `<request>` note the chat doesn't show, that only this page's content changes; when the admin asks for code, the
+agent changes nothing and points them to a new request from the list. Not enforced at submit: a request whose agent
+changed code anyway goes the code's way.
 
 ### The Preview
 
@@ -195,7 +228,8 @@ Stop both by their PIDs when done, never with `pkill -f`. The gateway and the st
 The browser checks are in [tools/agent-supervisor/checks/](../tools/agent-supervisor/checks/README.md): `boxes.mjs`
 (slice 1), `studio.mjs` (slices 2 and 3, two model turns), `tokens.mjs` (the preview's token), `submit.mjs` (slice 4,
 one model turn; it writes a page on the local site and puts it back), `code.mjs` and `push.mjs` (slice 5, no model
-turns; `push.mjs` pushes to the supervisor's remote, so only ever a throwaway one), `look.mjs`,
+turns; `push.mjs` pushes to the supervisor's remote, so only ever a throwaway one), `photos.mjs` (slice 6, one model
+turn; it writes a page on the local site and a photo to the local store, and puts both back), `look.mjs`,
 `cleanup.mjs`, and `report.mjs` for a local HTML report; any of them over HTTPS with the rehearsal there. A test round of the agent's work (many requests, compared) ends with that kind of report, with before and
 after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
 `tools/agent-supervisor/`.
@@ -205,7 +239,11 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
 - **Step descriptions are the agent's own words,** often English. A prompt rule comes with the agents' instructions.
 - **Sending to a fresh box** waits up to 90 s for its bridge; the text stays in the composer meanwhile (prototype's).
 - **The first-change glow** shows on a request's first turn whatever it does (the prototype's "first page" glow).
-- **An attached file is committed in the clone** as a code change; slice 6 leaves out the uploads nothing uses.
+- **An attached photo is cropped as a portrait** (`portrait`'s variants, 192 × 240 and 480 × 600): the one kind
+  every page's photo field takes now, people's photos and the press's covers. A lab or event photo would want
+  another kind, which needs that field to say so first.
+- **The agent's own `look` doesn't show the request's photos,** as it didn't show the site's: the box can't reach the
+  preview's host name. `look --person` does.
 - **The first `look --person` on a fresh box** can pass the tab's 120 s drawing limit while the dev server compiles
   the page's modules for the first time; the agent then uses its own `look`. Warm it takes about a minute.
 - **Submit's copies have no undo yet:** `studio_page_copy` keeps each replaced document, but nothing puts one back

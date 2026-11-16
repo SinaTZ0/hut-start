@@ -1,7 +1,10 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
+import { PAGES, pageName } from "#/lib/pages";
+import { processImage } from "#/orpc/media/processing.server";
+import { listPageMeta } from "#/orpc/page-meta/service";
 import { ATTACHMENTS, attachmentKind } from "#/orpc/studio/attachments";
 import { TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
 import type { AttachmentInput, BoxEvent, LookResult } from "#/orpc/studio/contract";
@@ -24,7 +27,13 @@ import {
   stopTurn,
   watchEvents,
 } from "#/orpc/studio/bridge.server";
-import { getBox, startBox, SupervisorError, type SupervisorFailure } from "#/orpc/studio/supervisor.server";
+import {
+  getBox,
+  putBoxMedia,
+  startBox,
+  SupervisorError,
+  type SupervisorFailure,
+} from "#/orpc/studio/supervisor.server";
 
 const log = createLogger("studio-chat");
 
@@ -114,6 +123,54 @@ async function prepareFiles(
   return { files, copies };
 }
 
+/*------ Photos ------*/
+
+/**
+ * Makes each attached JPEG, PNG or WebP a photo the request's pages can use: the site's `portrait` variants (the kind a
+ * page's photo field takes), given to the box under a new id, which the agent is told (docs/studio.md → Photos). The
+ * site's store isn't touched: a submit brings over only the photos its pages use. Anything else (a GIF, a screenshot,
+ * another file) is only the agent's to read.
+ *
+ * @throws {SupervisorError} when the box can't take a photo.
+ */
+async function givePhotos({
+  boxId,
+  files,
+  copies,
+}: {
+  boxId: string;
+  files: PromptFile[];
+  copies: AttachmentCopy[];
+}): Promise<void> {
+  for (const file of files) {
+    const copy = copies.find((one) => one.id === file.id);
+    if (file.kind !== "upload" || !file.image || !copy) continue;
+    const processed = await processImage({ file: new File([new Uint8Array(copy.bytes)], copy.name), kind: "portrait" });
+    if (processed.kind === "invalid") continue;
+    const mediaId = randomUUID();
+    await putBoxMedia({ id: boxId, mediaId, image: processed.image });
+    file.mediaId = mediaId;
+    copy.mediaId = mediaId;
+  }
+}
+
+/*------ A Page's Request ------*/
+
+/**
+ * What the agent is told with each message of a request opened on a page (the button beside Edit): that page, and that
+ * only its content changes. In English, like the agent's rules (`box/agents/AGENTS.md` → A Page's Request).
+ */
+async function pageContext({ db, pageId }: { db: Database; pageId: string }): Promise<string | undefined> {
+  const entry = PAGES.find((one) => one.id === pageId);
+  if (!entry) return undefined;
+  const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
+  const name = pageName({ entry, overrides });
+  return [
+    `The admin opened this request on the page «${name}» (${entry.path}, page id \`${pageId}\`), with the button beside`,
+    `Edit: change what that page shows, its document, and nothing else. No code.`,
+  ].join(" ");
+}
+
 /** The app's copy of a file sent with one of the request's messages. */
 export async function readAttachment({
   db,
@@ -181,11 +238,19 @@ export async function sendMessage({
   const ready = await readyBox(chat.boxId);
   if (ready.kind === "refused") return ready;
   ensureEventStream({ chatId: id, boxId: chat.boxId });
+  try {
+    await givePhotos({ boxId: chat.boxId, files: prepared.files, copies: prepared.copies });
+  } catch (error) {
+    if (!(error instanceof SupervisorError)) throw error;
+    log.warn({ err: error, chatId: id }, "the box didn't take a photo");
+    return { kind: "refused", failure: error.failure === "not-found" ? "wrong-state" : error.failure };
+  }
+  const context = chat.pageId ? await pageContext({ db, pageId: chat.pageId }) : undefined;
 
   // Before the bridge has them: the chat shows them as soon as the box lists the files.
   await insertAttachments({ db, chatId: id, copies: prepared.copies });
   try {
-    await sendPrompt({ boxId: chat.boxId, text, files: prepared.files });
+    await sendPrompt({ boxId: chat.boxId, text, files: prepared.files, context });
   } catch (error) {
     await deleteAttachments({ db, chatId: id, ids: prepared.copies.map((copy) => copy.id) });
     if (!(error instanceof BridgeError)) throw error;

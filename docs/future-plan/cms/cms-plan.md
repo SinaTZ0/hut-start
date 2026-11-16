@@ -141,6 +141,12 @@ one scored 3 or more as a PR.
 
 ### 2. Photos, and the Button Beside Edit (Slice 6)
 
+**Built** (cms-history.md → Photos, and the Button Beside Edit; docs/studio.md → Photos, A Page's Request), with the
+request's photos in a folder of the supervisor's in place of a SeaweedFS bucket. Checked with a page that has a photo
+field (`checks/photos.mjs`); the about page has none, so "put this photo on the about page" is a code request whose
+page waits for its code (slice 5) and isn't checked yet. **Left:** photo kinds other than `portrait`, when a page's
+field needs one.
+
 The request's bucket in the studio's SeaweedFS (The Request's Data, below): a photo attached in a request becomes
 media at submit when a submitted document uses it, and the agent may then set a photo field (round 5's stopgap,
 choosing the photo in «ویرایش صفحه», comes out of the box's rules). Agentic editing's button beside Edit opens the
@@ -194,8 +200,8 @@ Postgres (never the live one): a few MB, seconds, as current as the site. Built 
 | Only the rows used | `media`                                                                                                                 | The photos stay in the live image store, read from there                |
 | Never              | Users (reduced to their id), sessions, accounts, drafts, form answers, messages, `deploy_step`, the studio's own tables | Private, and no page needs them                                         |
 
-**Its media** (slice 6) go in a bucket of its own, in the studio's SeaweedFS: one container all requests share, which
-never holds keys to the live store. Photos a page already has are read from the live store; a request stores only
+**Its media** (slice 6) go in a store of its own, never holding keys to the live store: built as a folder per box in
+the supervisor's state, served by the gateway (the plan was a bucket in the studio's SeaweedFS). Photos a page already has are read from the live store; a request stores only
 what it adds. At submit, the files the submitted documents still use are copied into the live store as media; a photo
 tried and dropped never reaches the site. A design image the agent generates isn't content: it stays in
 `public/images` on the branch and is reviewed with the code.

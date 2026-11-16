@@ -63,8 +63,8 @@ func (s *supervisor) ensureNetwork(ctx context.Context) error {
 func (s *supervisor) gatewayConfigHash(caddyfile []byte) string {
 	sum := sha256.New()
 	sum.Write(caddyfile)
-	fmt.Fprintf(sum, "\n%s\n%d\n%s\n%s\n%s", gatewayImage, s.cfg.GatewayPort, s.cfg.DeepSeekKey, boxesNetwork,
-		s.cfg.PreviewBase.Hostname())
+	fmt.Fprintf(sum, "\n%s\n%d\n%s\n%s\n%s\n%s\n%s", gatewayImage, s.cfg.GatewayPort, s.cfg.DeepSeekKey, boxesNetwork,
+		s.cfg.PreviewBase.Hostname(), s.mediaRoot(), s.cfg.MediaPublicURL)
 	return hex.EncodeToString(sum.Sum(nil))[:16]
 }
 
@@ -81,6 +81,10 @@ func (s *supervisor) ensureGateway(ctx context.Context) error {
 		return err
 	}
 	hash := s.gatewayConfigHash(content)
+	// Made here, by the supervisor's user: a folder Docker makes for a mount would be root's.
+	if err := os.MkdirAll(s.mediaRoot(), 0o755); err != nil {
+		return err
+	}
 	if exists(ctx, "container", gatewayContainer) {
 		state, err := docker(ctx, "container", "inspect", "--format",
 			`{{.State.Running}} {{index .Config.Labels "hut.studio.config"}}`, gatewayContainer)
@@ -108,7 +112,10 @@ func (s *supervisor) ensureGateway(ctx context.Context) error {
 			// The value comes from the CLI's environment, not the command line.
 			"-e", "DEEPSEEK_API_KEY",
 			"-e", "PREVIEW_DOMAIN=" + s.cfg.PreviewBase.Hostname(),
+			"-e", "LIVE_MEDIA_URL=" + strings.TrimRight(s.cfg.MediaPublicURL, "/"),
 			"-v", caddyfile + ":/etc/caddy/Caddyfile:ro",
+			// The requests' photos, for their previews (media.go).
+			"-v", s.mediaRoot() + ":/studio-media:ro",
 			gatewayImage,
 		},
 		Env: map[string]string{"DEEPSEEK_API_KEY": s.cfg.DeepSeekKey},

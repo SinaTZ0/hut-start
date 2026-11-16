@@ -44,11 +44,11 @@ Until the cutover, the home page's news also mirrors hut.ac.ir, read by a crawle
 
 Three ways a page changes, chosen by what the change is, not by who asks.
 
-| Tool            | For                                                                       | Code | Goes live                                | State                                        |
-| --------------- | ------------------------------------------------------------------------- | ---- | ---------------------------------------- | -------------------------------------------- |
-| Normal editing  | A typo, an old number, a moved link, a photo, a file                      | No   | When saved                               | Built                                        |
-| Agentic editing | What the page's schema allows: a row added or taken off, a list reordered | No   | When the admin submits                   | Studio half built ([studio.md](./studio.md)) |
-| Page builder    | A new page, a new section or field, a different layout                    | Yes  | A commit to `main` when small, else a PR | Studio half built ([studio.md](./studio.md)) |
+| Tool            | For                                                                       | Code | Goes live                                | State                                    |
+| --------------- | ------------------------------------------------------------------------- | ---- | ---------------------------------------- | ---------------------------------------- |
+| Normal editing  | A typo, an old number, a moved link, a photo, a file                      | No   | When saved                               | Built                                    |
+| Agentic editing | What the page's schema allows: a row added or taken off, a list reordered | No   | When the admin submits                   | Built locally ([studio.md](./studio.md)) |
+| Page builder    | A new page, a new section or field, a different layout                    | Yes  | A commit to `main` when small, else a PR | Built locally ([studio.md](./studio.md)) |
 
 ### Normal Editing
 
@@ -67,6 +67,10 @@ the faculty", "these three labs closed"). The agent first checks whether that ne
   be undone.
 - **It does:** the agent explains why, offers to carry the conversation to the page builder, and suggests the smaller
   change the page already allows, if there is one.
+
+As built (studio.md → A Page's Request): «تغییر در استودیو» beside «ویرایش صفحه» opens a studio request on the page,
+and the agent is told to change only its content; for code it points the admin to a new request from the studio's
+list, which is the page builder. Carrying the conversation over isn't built.
 
 It runs on the same agent and runtime as the page builder, with its own instructions. Plan:
 [cms-plan.md](./future-plan/cms/cms-plan.md) → Next Tasks.
