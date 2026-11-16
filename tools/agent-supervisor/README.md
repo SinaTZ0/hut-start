@@ -49,6 +49,10 @@ nothing private in it. And the Docker socket is root on the host, so the app get
   studio's Postgres (`box/start.sh`, the prototype's firewall). **Why:** the agent reads reference sites (the first
   test read enai.hut.ac.ir). The plan's allow-list proxy would block that; where the plan and the prototype differ,
   the prototype wins (cms-plan → The Prototype).
+- **A preview runs with no origin of its own.** The studio frames it sandboxed without `allow-same-origin`, so the
+  gateway's preview route answers CORS for any origin, gives the box's app the preview's own origin in place of
+  `null`, and drops cookies both ways (`gateway/Caddyfile`). **Why:** the page runs code the agent wrote; in the
+  admin's browser it must not act with their session (cms-plan → Sandbox).
 - **Limits per box:** 4 cores, 6 GB, 1024 processes; every capability is dropped once the firewall is set, and no new
   privileges. At most `MAX_RUNNING` boxes run at once; one more is refused (409). **A box peaks near 5 GB** (the dev
   server, a type check, Chromium), even for a content edit: set `MAX_RUNNING` so that many fit in the host's free

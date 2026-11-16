@@ -14,9 +14,37 @@
 
 :80 {
 	# A box's preview: `p-<chat id>.localhost:<port>` → its Vite dev server. Websockets (HMR) pass through.
+	#
+	# The studio frames it sandboxed without `allow-same-origin` (docs/future-plan/cms/cms-plan.md → Sandbox), so the
+	# page has no origin of its own: every module, picture and API call it makes is cross-origin, sent with
+	# `Origin: null` and no cookies. Hence:
+	# - CORS for any origin, preflights answered here. No credentials are allowed, and none are sent;
+	# - `Origin: null` becomes the preview's own origin, so the box's app accepts its own page's API calls (its
+	#   same-origin check, `src/orpc/handler.server.ts`);
+	# - cookies are dropped both ways: the box never sees the admin's, and its own never reach the browser (on the
+	#   server, the preview shares the site's host).
 	@preview header_regexp preview Host ^p-([a-z0-9]{10})\.localhost(?::\d+)?$
 	handle @preview {
-		reverse_proxy hut-box-{re.preview.1}:5173
+		@preflight {
+			method OPTIONS
+			header Access-Control-Request-Method *
+		}
+		handle @preflight {
+			header {
+				Access-Control-Allow-Origin *
+				Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE"
+				Access-Control-Allow-Headers {header.Access-Control-Request-Headers}
+				Access-Control-Max-Age 600
+			}
+			respond 204
+		}
+		reverse_proxy hut-box-{re.preview.1}:5173 {
+			header_up -Cookie
+			header_up Origin ^null$ http://{hostport}
+			header_down -Set-Cookie
+			header_down Access-Control-Allow-Origin *
+			header_down Access-Control-Expose-Headers *
+		}
 	}
 
 	# A box's bridge: `/bridge/<chat id>/<path>` → its bridge's `/<path>`. Path-based, since Node's fetch can't count on

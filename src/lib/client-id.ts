@@ -22,14 +22,21 @@ export function readClientId(cookieHeader: string | null | undefined): string | 
  * Returns this browser's client ID, creating the cookie on the first visit. Browser only.
  *
  * Uses `getRandomValues` rather than `randomUUID`, which only exists on HTTPS and localhost.
+ *
+ * A page with no cookies gets an ID for itself alone: one in a sandboxed frame (the studio's preview,
+ * `docs/future-plan/cms/cms-plan.md` → Sandbox) has no origin of its own, and `document.cookie` throws there. Left to
+ * throw, it would stop the page before it hydrates.
  */
 export function ensureClientId(): string {
-  const existing = readClientId(document.cookie);
-  if (existing) return existing;
-
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const id = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const secure = location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${CLIENT_ID_COOKIE}=${id}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax${secure}`;
+  try {
+    const existing = readClientId(document.cookie);
+    if (existing) return existing;
+    const secure = location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${CLIENT_ID_COOKIE}=${id}; Path=/; Max-Age=${ONE_YEAR_SECONDS}; SameSite=Lax${secure}`;
+  } catch {
+    // No cookies here (above): the ID lasts as long as the page.
+  }
   return id;
 }

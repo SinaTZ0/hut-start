@@ -8,6 +8,7 @@ import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
+import { personLook } from "./vite-plugins/person-look.ts";
 import { traceLayers } from "./vite-plugins/trace-layers.ts";
 
 /**
@@ -47,6 +48,8 @@ export default defineConfig(({ command }) => {
       viteReact(),
       // `traceLayers` times feature services and repositories (docs/backend/logging.md → Request Timing).
       traceLayers(),
+      // In the studio's boxes only: draws the page for the agent's `look --person` (vite-plugins/person-look.ts).
+      personLook(),
     ],
     resolve: {
       tsconfigPaths: true,
