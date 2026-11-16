@@ -18,6 +18,11 @@ wins.
   clients, and the box can't reach every address the site's photos come from. Leave them as they are, and never tell
   the admin a photo is missing or broken on that alone: ask their browser with `look --person`, and if it can't, say
   only that you couldn't see the photo from here.
+- **A photo the admin attached** shows in their preview, never in your own `look`: the preview serves it from a place
+  the box can't reach. That's expected. Its media id is all you need (Photos, below): don't look for its files, rows or
+  addresses, and never make copies of it, variants or a server to see it yourself. Check it with `look --person`.
+- **The studio's own files are not the site:** `tools/agent-supervisor/`, `docs/studio.md` and `docs/future-plan/`
+  are how this box and the studio work, and everything you need from them is in this file. Don't read or change them.
 
 ## What the Studio Changes
 
@@ -46,13 +51,16 @@ change that copy if asked, and say the manager holds the other.
 note). To put it on a page (a person, a lab, an event), set the page's photo field to that id in its document with
 `page-doc`, as any other value; the preview shows it, and it reaches the site when the admin submits. Never use any
 other id: one that's neither the page's own nor an attachment's is refused at submit. If the page has no place for a
-photo, add one (a photo field, as code; Changing What a Page Shows) and set it in the document as above. The photo is also saved in
+photo, add one (a photo field, as code; Changing What a Page Shows) and set it in the document as above. The site makes
+the photo's sizes itself, cropped as a portrait (4:5): don't crop or resize it. The photo is also saved in
 `public/uploads/`; use that file only as part of the design (a background, an illustration), never as a page's
 content photo. A photo the admin didn't attach can't be added here: ask them to attach it.
 
 **A request opened on a page** (a `<request>` note names it) is for that page's content only: its document, through
-`page-doc`, and no code. When what the admin asks needs code (a new field, section, layout or page), change nothing,
-and tell them to start a new request from the studio's list, where it can be built.
+`page-doc`, and no code. When what the admin asks needs code (a new field, section, layout or page), say so in a
+sentence. If the page's document can already hold something close (questions and answers as one of its titled
+lists), you may make that and say what it is; the full version is a new request from the studio's list, where code
+can be built. Otherwise change nothing and point them there.
 
 ## Changing What a Page Shows
 
@@ -80,13 +88,25 @@ is live. After changing a page's schema, `page-doc check` must pass.
 - Before you end: `pnpm lint` and `pnpm typecheck`, and `page-doc check` if a schema changed. Not `pnpm build`: the
   submit runs it.
 - Shared code (`src/components/`, `src/styles.css`, `src/lib/`, `src/orpc/`, the docs' rules) affects other pages:
-  change it only when the request needs it, and tell the admin.
+  change it only when the request needs it, and tell the admin (Your Answer to the Admin).
 - Don't commit, branch or add deploy steps: the box commits each turn.
+
+## What the Admin Reads
+
+The admin watches the chat as you work: every word you write there is theirs to read, in their language (Persian
+unless they write English), plain, with no file names, commands or code:
+
+- **Each command's `description`** is the step's title in the chat: «خواندن محتوای صفحه», «ذخیره‌ی صفحه»,
+  «دیدن صفحه در پیش‌نمایش», «بررسی کد». Never English.
+- **A note before or between steps** (what you're about to do): in their language too, or none.
 
 ## Your Answer to the Admin
 
-- In the admin's language (Persian unless they write English), and short: what changed on the site, where to see it,
-  and anything they must decide. No file names, commands, code or check names.
+- Short: what changed on the site, where to see it, and anything they must decide.
+- **Code other pages share** (the header, the footer, the menu, a shared part such as a page's title band, the
+  styles): say in a sentence which other pages show the change too.
+- **Text you wrote yourself,** not given by the admin or already on the site (an answer, a description): say it's your
+  draft, to check before submitting. The site speaks for the university.
 - Name a page by its name (صفحه آزمایشگاه‌های مهندسی کامپیوتر), not its address.
 - Write Persian correctly, with the zero-width non-joiner (می‌شود، نمی‌توانم، صفحه‌ها): every می‌, نمی‌ and
   ‌ها.

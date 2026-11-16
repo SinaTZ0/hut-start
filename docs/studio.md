@@ -150,8 +150,9 @@ On a page made with `EditablePage`, an admin gets «تغییر در استودی
 (`src/components/shared/editable/edit-mode.tsx`). It makes a request on that page (`studio.create` with `pageId`,
 stored in `studio_chat.page_id`) and opens it, the preview starting on the page. Each of its messages tells the agent,
 in a `<request>` note the chat doesn't show, that only this page's content changes; when the admin asks for code, the
-agent changes nothing and points them to a new request from the list. Not enforced at submit: a request whose agent
-changed code anyway goes the code's way.
+agent says so, makes the closest version the page's document already allows if there is one (questions and answers as
+one of an office page's titled lists), and points them to a new request from the list for the full version. Not
+enforced at submit: a request whose agent changed code anyway goes the code's way.
 
 ### The Preview
 
@@ -236,7 +237,6 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
 
 ## Known Gaps
 
-- **Step descriptions are the agent's own words,** often English. A prompt rule comes with the agents' instructions.
 - **Sending to a fresh box** waits up to 90 s for its bridge; the text stays in the composer meanwhile (prototype's).
 - **The first-change glow** shows on a request's first turn whatever it does (the prototype's "first page" glow).
 - **An attached photo is cropped as a portrait** (`portrait`'s variants, 192 × 240 and 480 × 600): the one kind

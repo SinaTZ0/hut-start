@@ -69,8 +69,9 @@ the faculty", "these three labs closed"). The agent first checks whether that ne
   change the page already allows, if there is one.
 
 As built (studio.md → A Page's Request): «تغییر در استودیو» beside «ویرایش صفحه» opens a studio request on the page,
-and the agent is told to change only its content; for code it points the admin to a new request from the studio's
-list, which is the page builder. Carrying the conversation over isn't built.
+and the agent is told to change only its content; for code it says so, makes the closest version the page's document
+allows if there is one, and points the admin to a new request from the studio's list, which is the page builder.
+Carrying the conversation over isn't built.
 
 It runs on the same agent and runtime as the page builder, with its own instructions. Plan:
 [cms-plan.md](./future-plan/cms/cms-plan.md) → Next Tasks.

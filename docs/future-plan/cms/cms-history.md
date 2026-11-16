@@ -197,6 +197,28 @@ redirected to the live store, and after submit the photo was in the live store a
 and the photo were then put back and deleted. **Found:** the check's first run read the photos before the page's lazy
 loading fetched them (the check, not the studio; fixed).
 
+## The Agents' Instructions (Rounds 6–8)
+
+2026-11-16, the four requests of `.tmp-claude/studio-rounds/r6/` (local) sent through the studio page itself, never
+submitted: a lab from the labs page's button, an FAQ from the research affairs page's button (needs code), a photo for
+the about page from the list (no photo field: code), a Bale link in the footer (shared code). **Round 6, the rules as
+of slice 6:** every result worked, and the chat around it didn't. None of 159 step titles was Persian (they are the
+agent's `description` of each command), two chats opened with an English line, two requests read the studio's own
+files (its docs, plans, `media.go`, the photo check) to understand the page note or the photo, the photo request spent
+11 minutes building its own server and variants because its own `look` can't show an attached photo, neither code
+request said its change was shared, and the FAQ's answers weren't called the agent's own. **Changed in
+`box/agents/AGENTS.md`:** What the Admin Reads (step titles and notes in the admin's language, with examples); an
+attached photo's id is all the agent needs, `look --person` shows it, no copies, servers or crops; the studio's own
+files are off limits; a page request may make the closest version the page's document allows (the FAQ as a titled
+list) and points to the list for the rest; the answer names the other pages a shared change shows on and calls the
+agent's own text a draft. **Round 7:** 110 of 110 step titles Persian, one English line left (between steps), no
+studio file read, both code requests said they were shared, the FAQ in 199 s and 15k tokens out (251 s, 45k), its
+answers called a draft. **Round 8** reran the photo request after the photo rule was tightened: 475 s and 78k out
+(round 6: 673 s, 128k), no fetching or cropping of the photo, and it asked about the portrait crop of a landscape
+photo. What's left of its time is learning how a photo field works. **Not changed:** the lab request, once, also
+updated the page's intro sentence unasked (and said so); the step titles stay the agent's words (the app doesn't
+translate them).
+
 ## Answered Questions
 
 - Can the server reach DeepSeek, OpenAI and GitHub? Yes (the user, 2026-11-15).

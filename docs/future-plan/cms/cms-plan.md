@@ -172,6 +172,12 @@ the university's DNS has an API (a Caddy build with that DNS provider's module).
 
 ### 4. The Agents' Instructions
 
+**First pass built** (cms-history.md → The Agents' Instructions): rounds 6–8 through the studio page, and the box's
+rules changed for what they showed (step titles and notes in the admin's language, attached photos, the studio's own
+files, a page request's closest version, shared code and the agent's own text named in the answer). **Left:** a long
+chat, two requests on the same page, deleting a page (none tried yet); the photo request's time (about 8 minutes,
+most of it learning the photo field), which a short note in the rules on how a photo field is added might cut.
+
 What each tool's prompt says, the tools each may use, how agentic editing decides a request needs code, and how much of
 the docs each reads; also known small gaps: step descriptions in Persian, saying when shared code changed. Decided
 after the studio runs end to end, from what the requests show.
