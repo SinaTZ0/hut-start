@@ -23,7 +23,9 @@ const twGroupStyles = defineStyles({
   // Inside a combobox popup the popup itself shows focus, so the group stays quiet.
   focusCombobox:
     "in-data-[slot=combobox-content]:focus-within:border-inherit in-data-[slot=combobox-content]:focus-within:outline-none",
-  disabled: "has-disabled:bg-muted has-disabled:opacity-45",
+  // Only the control's own state: a disabled button in an addon (Send with nothing typed) must not fade the field.
+  disabled:
+    "has-[[data-slot=input-group-control]:disabled]:bg-muted has-[[data-slot=input-group-control]:disabled]:opacity-45",
   invalid: "has-[[data-slot][aria-invalid=true]]:border-destructive",
 });
 

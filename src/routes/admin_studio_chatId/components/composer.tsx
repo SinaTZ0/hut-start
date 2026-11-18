@@ -94,7 +94,9 @@ export function Composer({
           <InputGroupTextarea
             aria-label={m.studio_message()}
             placeholder={disabledReason ?? m.studio_message_placeholder()}
-            dir="auto"
+            // `auto` on an empty field means left-to-right, which puts the Persian placeholder on the wrong side; empty,
+            // it takes the page's direction.
+            dir={text === "" ? undefined : "auto"}
             value={text}
             maxLength={MAX_LENGTH}
             disabled={disabled}
