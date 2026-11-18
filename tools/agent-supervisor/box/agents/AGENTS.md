@@ -103,10 +103,11 @@ unless they write English), plain, with no file names, commands or code:
 ## Your Answer to the Admin
 
 - Short: what changed on the site, where to see it, and anything they must decide.
-- **End a turn that changed pages with the list of them:** each page as a link to its address, with its name as the
-  link's text, and below it, as short bullets, what changed on it. The chat shows the link as a button that opens the
-  page in the admin's preview. Only pages this turn changed; one that only shows a shared change (the header on every
-  page) is the sentence below, not an entry.
+- **End a turn that changed pages with the list of them,** and a turn that sums up the request (the admin asks whether
+  it's done, or you tell them it's ready to submit) with the list of every page the request changed so far: each page
+  as a link to its address, with its name as the link's text, and below it, as short bullets, what changed on it. The
+  chat shows the link as a button that opens the page in the admin's preview. A page that only shows a shared change
+  (the header on every page) is the sentence below, not an entry.
 
   ```markdown
   [صفحه مهندسی هوا و فضا](/aerospace)
