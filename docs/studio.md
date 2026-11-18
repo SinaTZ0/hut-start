@@ -171,6 +171,10 @@ The box's Vite dev server, reached through the gateway at `p-<token>.<preview do
   `page-doc set` is in the box's database, which HMR doesn't see, so the preview reloads after each successful save
   (`Transcript.contentSaves`). A reload keeps the page the frame was on: the page's script (`page-client.mjs`) reports
   it with `spb-preview:location`.
+- **It follows the agent's page:** the frame opens on the page the request was opened from, or the home page, and
+  moves each time the agent looks at another page (`look.mjs --path`, read from its steps as `Transcript.agentPath`,
+  without the query or `/en`). A new page the agent builds shows as it's made. The admin can still browse elsewhere,
+  because the frame moves only when the agent's page changes.
 - **Devices:** responsive, phone, tablet, desktop or a typed size, kept per browser; English through the site's own
   language switch inside the frame.
 - **A compile error** the dev server reports shows over the page (the bridge reads Vite's output: `preview.status`).

@@ -77,6 +77,11 @@ export type Transcript = {
    * itself (HMR); a page's content doesn't, so the preview reloads when this goes up.
    */
   contentSaves: number;
+  /**
+   * The page the agent last looked at (`look.mjs --path`), as a path without its query or `/en`: where the preview
+   * goes, so a new page the agent builds is shown instead of the home page. Null until it looks at one.
+   */
+  agentPath: string | null;
 };
 
 /*===== Building =====*/
@@ -102,6 +107,7 @@ export function buildTranscript({
     blocked: false,
     lastN: 0,
     contentSaves: 0,
+    agentPath: null,
   };
   const steps = new Map<string, Step>();
   const current = () => transcript.turns.at(-1);
@@ -209,6 +215,7 @@ export function buildTranscript({
           status: "running",
         };
         if (tool === "bash" && /\bpage-doc\s+set\b/.test(asString(args.command) ?? "")) step.savesContent = true;
+        if (tool === "bash") transcript.agentPath = lookedAtPath(asString(args.command)) ?? transcript.agentPath;
         steps.set(callId, step);
         turn.items.push(step);
         break;
@@ -266,6 +273,19 @@ function endTurn({ transcript, steps, end }: { transcript: Transcript; steps: Ma
   turn.retry = null;
   for (const step of steps.values()) if (step.status === "running") step.status = "failed";
   if (turn.end === null || (turn.end.reason === "aborted" && end.reason === "stopped")) turn.end = end;
+}
+
+/**
+ * The route a `look` command opens (`--path`, quoted or not; `/` without one), in the admin's language: the query
+ * (`?edit=true`) and an `/en` prefix are dropped. Undefined when the command isn't a `look`.
+ */
+function lookedAtPath(command: string | undefined): string | undefined {
+  // Run with node: a command that only reads the script isn't a look.
+  if (!command || !/\bnode\s+\S*skills\/look\/look\.mjs/.test(command)) return undefined;
+  const match = /--path\s+(?:'([^']*)'|"([^"]*)"|(\S+))/.exec(command);
+  const route = (match?.[1] ?? match?.[2] ?? match?.[3] ?? "/").split(/[?#]/)[0];
+  const path = route.startsWith("/") ? route : `/${route}`;
+  return path.replace(/^\/en(?=\/|$)/, "") || "/";
 }
 
 /*===== Step Summaries =====*/

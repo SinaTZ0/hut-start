@@ -42,6 +42,9 @@ import { EditBorder, FirstPageGlow, usePageGlow } from "./page-glow";
  * A page's content the agent saves (`page-doc set`) is in the box's database, which HMR doesn't see: the preview
  * reloads after each save. A reload keeps the page the frame was on, which the page's script reports
  * (`spb-preview:location`, from the box's `skills/look/page-client.mjs`).
+ *
+ * The frame follows the agent: when it looks at another page (`agentPath`), the frame goes there, so a page it builds is
+ * shown as it's made rather than the page the request started on.
  */
 export function PreviewPanel({
   url,
@@ -52,6 +55,7 @@ export function PreviewPanel({
   change,
   contentSaves,
   startPath,
+  agentPath,
   onCapture,
 }: {
   /** The box's dev server through the gateway; null while the box isn't there. */
@@ -68,6 +72,8 @@ export function PreviewPanel({
   contentSaves: number | null;
   /** Where the frame starts: the page the request was opened on, or the home page. */
   startPath: string;
+  /** The page the agent last looked at (`Transcript.agentPath`); null until the history is in or it looks at one. */
+  agentPath: string | null;
   onCapture: (file: File) => void;
 }) {
   // Bumped by Reload: a new `key` mounts a fresh frame.
@@ -99,7 +105,7 @@ export function PreviewPanel({
     if (seenSaves !== null && loaded) setReloads((count) => count + 1);
   }
   const frame = useRef<HTMLIFrameElement>(null);
-  const path = useFramePath({ frame, startPath });
+  const path = useFramePath({ frame, startPath, agentPath });
   // The screen as it appears: what a capture is cropped to, and the overlay covers.
   const screen = useRef<HTMLDivElement>(null);
   const capture = usePreviewCapture({ loaded, screen, onCapture });
@@ -218,10 +224,25 @@ export function PreviewPanel({
 
 /**
  * The page the preview frame shows, as its script reports it (`spb-preview:location`): what a reload opens again.
- * `startPath` until it says. Only a path is taken, so a report can't point the frame at another site.
+ * `agentPath` or `startPath` until it says, and `agentPath` again each time the agent moves to another page. Only a
+ * path is taken, so a report can't point the frame at another site.
  */
-function useFramePath({ frame, startPath }: { frame: RefObject<HTMLIFrameElement | null>; startPath: string }): string {
-  const [path, setPath] = useState(startPath);
+function useFramePath({
+  frame,
+  startPath,
+  agentPath,
+}: {
+  frame: RefObject<HTMLIFrameElement | null>;
+  startPath: string;
+  agentPath: string | null;
+}): string {
+  const [path, setPath] = useState(agentPath ?? startPath);
+  // Only a change moves the frame, so the admin can browse elsewhere while the agent keeps to one page.
+  const [followed, setFollowed] = useState(agentPath);
+  if (agentPath !== followed) {
+    setFollowed(agentPath);
+    if (agentPath !== null) setPath(agentPath);
+  }
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source === null || event.source !== frame.current?.contentWindow) return;
