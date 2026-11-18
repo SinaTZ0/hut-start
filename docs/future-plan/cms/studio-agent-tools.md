@@ -114,6 +114,22 @@ the `python3` and heredoc edits of struggle 1.
   its own), ask 1–3 short questions first, each with a suggested answer, then build.
 - Say only what this turn checked: a claim in the answer names a check done after the last change.
 
+### 8. Folder Guides
+
+A short `AGENTS.md` in the folders the agent works in, saying how that folder works, the steps, and 2–3 real files to
+copy: `src/routes/` (adding a page), `src/content/` (a page's document), `messages/` (naming, both files),
+`src/components/primitive/` and `src/components/shared/` (what each is for and what not to do; the catalog of 4 can
+live here). Each stays short and points at real files rather than pasting code; the rules and their reasons stay in
+`docs/`, linked. A small test checks that every file a guide names exists, so they can't drift silently. Codex reads
+the same files, and a one-line `CLAUDE.md` beside each (`@AGENTS.md`) lets Claude Code read them too.
+
+dsh already loads them (`@deepseek-ai/dsh-agent-instructions`, checked in the box image on 2026-11-19): it reads
+`AGENTS.md` or `CLAUDE.md` below the repo's root and adds a folder's to the context when a tool touches a file there.
+But only its file tools count (read, write, edit), and the agent read nearly everything through `bash` (`sed`, `cat`,
+`grep`), so a guide would arrive at the first write, after the orientation it was meant to save. So the box's
+instructions also list the guides ("before working in `src/routes/`, read `src/routes/AGENTS.md`") and ask the agent to
+open files with the read tool.
+
 ## Open Questions
 
 - **A page with its own theme** (why HUT): should pages get one at all? If so, its colours and classes live in the
