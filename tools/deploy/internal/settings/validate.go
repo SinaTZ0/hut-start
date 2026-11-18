@@ -144,7 +144,23 @@ func (c Checker) Validate(key, value string, inExample bool) []Problem {
 			return p(Ask, Invalid, "isn't an http:// or https:// URL")
 		}
 
-	case kind == "optional":
+	case kind == "optional", kind == "checkout":
+
+	case kind == "studio:domain":
+		switch {
+		case value == "" && StudioOn(c.Values):
+			return p(Ask, Missing, "not set, and the studio is on")
+		case value == "":
+		case !DomainRE.MatchString(value) || IsPlaceholderDomain(value):
+			return p(Ask, Invalid, "isn't a lowercase domain name like preview.app.example.com")
+		case value == c.Values["DOMAIN"] || value == c.Values["ERRORS_DOMAIN"]:
+			return p(Ask, Invalid, "is the site's or the error viewer's domain: the previews need their own")
+		}
+
+	case kind == "studio:required":
+		if value == "" && StudioOn(c.Values) {
+			return p(Ask, Missing, "not set, and the studio is on")
+		}
 
 	case kind == "registry":
 		switch {

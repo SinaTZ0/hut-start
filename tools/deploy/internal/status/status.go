@@ -109,6 +109,12 @@ func Lines(p *project.Project, s *stack.Stack, env *envfile.Settings) []string {
 			}
 			return Pgweb(s)
 		},
+		func() *Line {
+			if !p.IsSetUp() {
+				return nil
+			}
+			return Studio(p, s)
+		},
 	}
 	results := make([]*Line, len(checks))
 	var wg sync.WaitGroup
@@ -518,6 +524,37 @@ func Pgweb(s *stack.Stack) *Line {
 		return nil
 	}
 	return &Line{Yellow, "pgweb", fmt.Sprintf("open until %s  (%s left)", b.ClosesAt.Format("15:04"), pgweb.Left(b.ClosesAt))}
+}
+
+// Studio says whether the studio is on, and while it is, its supervisor's health, the boxes running and whether the
+// box image is this version's.
+func Studio(p *project.Project, s *stack.Stack) *Line {
+	if !s.StudioOn() {
+		return &Line{Dim, "Studio", "off  (deploy/deploy.sh studio)"}
+	}
+	state := s.State(stack.StudioService)
+	color := Green
+	switch state {
+	case "healthy":
+	case "starting":
+		color = Yellow
+	default:
+		color = Red
+	}
+	boxes := len(stack.StudioContainers("hut.studio=box"))
+	text := fmt.Sprintf("on  supervisor %s  ·  %d of %s boxes running", state, boxes,
+		or(envfile.Get(p.EnvFile(), "STUDIO_MAX_RUNNING"), "1"))
+	switch s.BoxImage() {
+	case stack.BoxImageMissing:
+		text += "  ·  no box image (deploy/deploy.sh studio image)"
+		color = Red
+	case stack.BoxImageStale:
+		text += "  ·  box image out of date (the next update rebuilds it)"
+		if color == Green {
+			color = Yellow
+		}
+	}
+	return &Line{color, "Studio", text}
 }
 
 // Ago says how long ago t was: "5 min ago", "3 h ago", "1 day ago", "4 days ago".

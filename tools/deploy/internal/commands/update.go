@@ -1,6 +1,7 @@
 package commands
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -287,6 +288,17 @@ func (t *Tool) Apply(args []string) error {
 	}
 	if err := t.checkPendingSteps(); err != nil {
 		return err
+	}
+	// A new lockfile or a changed bridge needs a new box image. A failed build must not hold the site's deploy back:
+	// the boxes keep the image they had.
+	if t.S.StudioOn() && t.S.BoxImage() != stack.BoxImageFresh {
+		if err := t.buildBoxImage(false); err != nil {
+			if errors.Is(err, interrupt.ErrInterrupted) {
+				return err
+			}
+			ui.PrintError(err)
+			ui.Warn("The deploy goes on; rebuild the box image later (deploy/deploy.sh studio image).")
+		}
 	}
 	if err := t.S.Deploy(t.Env); err != nil {
 		return err

@@ -39,6 +39,10 @@ const (
 //	optional      anything, empty too
 //	registry      empty, or an http(s) URL without a trailing slash (an npm registry: the Dockerfile appends the `/`)
 //	derived       SENTRY_DSN, from ERROR_VIEWER_PUBLIC_KEY and ERRORS_DOMAIN
+//	checkout      CHECKOUT_DIR, the checkout's own path, which the check keeps up to date (envfile.syncCheckout)
+//	studio:domain asked for while the studio is on (COMPOSE_PROFILES=studio); a domain other than the site's
+//	studio:required
+//	              asked for while the studio is on; anything but empty
 type Setting struct {
 	Key   string
 	Kind  string
@@ -91,6 +95,19 @@ var Registry = []Setting{
 	// `default`, not `int`: 0 is allowed and turns the timer off.
 	{"HOME_FEED_SYNC_MINUTES", "default", Stack},
 	{"HOME_FEED_SYNC_SECRET", "secret:32:32", Stack},
+	// The studio (docs/studio.md → On the Server), set by `deploy/deploy.sh studio`. COMPOSE_PROFILES is its switch:
+	// `studio` while it's on, empty while it's off. The two secrets are made on every server, used or not.
+	{"COMPOSE_PROFILES", "enum:studio", Stack},
+	{"CHECKOUT_DIR", "checkout", Stack},
+	{"STUDIO_PREVIEW_DOMAIN", "studio:domain", Stack},
+	{"DEEPSEEK_API_KEY", "studio:required", Stack},
+	{"STUDIO_MAX_RUNNING", "int", Stack},
+	{"STUDIO_GITHUB_REPO", "optional", Stack},
+	{"STUDIO_GITHUB_TOKEN", "optional", Stack},
+	{"SUPERVISOR_TOKEN", "secret:24:32", Stack},
+	// Like POSTGRES_PASSWORD, read only when the studio's Postgres is first made: changing it later locks the
+	// supervisor out of its own database.
+	{"STUDIO_DB_PASSWORD", "secret:24:16", Stack},
 	// Overrides `compose.prod.yaml` reads but the example leaves out; Compose has a default for each.
 	{"LOG_SLOW_REQUEST_MS", "int", Stack},
 	{"LOG_SLOW_QUERY_MS", "int", Stack},
@@ -143,3 +160,6 @@ func Generate(key string, example map[string]string) string {
 	}
 	return example[key]
 }
+
+// StudioOn reports whether .env's values turn the studio on: COMPOSE_PROFILES holds `studio`.
+func StudioOn(values map[string]string) bool { return values["COMPOSE_PROFILES"] == "studio" }

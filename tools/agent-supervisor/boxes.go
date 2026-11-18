@@ -170,7 +170,7 @@ func (s *supervisor) boxFrom(c inspected) (box, bool) {
 		State:        "stopped",
 		CreatedAt:    c.Created,
 		PreviewURL:   s.previewURL(c.Config.Labels[previewLabel]),
-		BridgeURL:    fmt.Sprintf("http://127.0.0.1:%d/bridge/%s", s.cfg.GatewayPort, id),
+		BridgeURL:    s.bridgeBase() + "/bridge/" + id,
 		BridgeSecret: envValue(c.Config.Env, "BRIDGE_SECRET"),
 		base:         c.Config.Labels[baseLabel],
 		token:        c.Config.Labels[previewLabel],
@@ -185,6 +185,15 @@ func (s *supervisor) boxFrom(c inspected) (box, bool) {
 		b.StoppedAt = &finished
 	}
 	return b, true
+}
+
+// bridgeBase is where the app reaches the gateway's bridge routes: by the gateway's name on the app's network, or on
+// the host's 127.0.0.1.
+func (s *supervisor) bridgeBase() string {
+	if s.cfg.AppNetwork != "" {
+		return "http://" + gatewayContainer
+	}
+	return fmt.Sprintf("http://127.0.0.1:%d", s.cfg.GatewayPort)
 }
 
 // previewURL is the preview's address for a token: `PREVIEW_BASE_URL` with `p-<token>.` before its host. Empty for a

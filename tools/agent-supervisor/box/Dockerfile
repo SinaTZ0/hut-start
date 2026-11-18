@@ -32,8 +32,13 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends ca-certificates git ripgrep \
   && rm -rf /var/lib/apt/lists/*
 
+# The npm registry for every npm download from here on, when the machine can't reach npm's (docs/deployment.md →
+# Package Registries). npm swaps it in for the lockfile's registry.npmjs.org addresses itself. Declared here, after
+# the system packages, so their layers stay cached.
+ARG NPM_REGISTRY=""
+
 # The same pnpm as the template's lockfile. Installed with npm, not corepack, which would download it at run time.
-RUN npm install -g --no-audit --no-fund pnpm@12.16.1
+RUN npm_config_registry=${NPM_REGISTRY:-https://registry.npmjs.org}/ npm install -g --no-audit --no-fund pnpm@12.16.1
 
 #===== Firewall =====
 # start.sh keeps the box off the host, the local network and the other boxes.
@@ -48,7 +53,8 @@ ARG PLAYWRIGHT_VERSION=1.64.1
 ARG PLAYWRIGHT_SHELL=chromium_headless_shell-1248
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
 COPY --from=browsers / /opt/ms-playwright/${PLAYWRIGHT_SHELL}/
-RUN npx -y "playwright-core@${PLAYWRIGHT_VERSION}" install-deps chromium-headless-shell \
+RUN export npm_config_registry=${NPM_REGISTRY:-https://registry.npmjs.org}/ \
+  && npx -y "playwright-core@${PLAYWRIGHT_VERSION}" install-deps chromium-headless-shell \
   && if [ ! -e "/opt/ms-playwright/${PLAYWRIGHT_SHELL}/INSTALLATION_COMPLETE" ]; then \
     rm -rf "/opt/ms-playwright/${PLAYWRIGHT_SHELL}" \
     && npx -y "playwright-core@${PLAYWRIGHT_VERSION}" install chromium-headless-shell; \
@@ -61,7 +67,7 @@ COPY tools/package.json tools/package-lock.json ./
 # tools/package.json pins zod to the version dsh's packages pin: one of them asks for a newer one, and npm then gave
 # each of the others its own copy (67 of them, ~550 MB). Source maps and type declarations aren't needed to run, and
 # LibreOffice (dsh's office tools, turned off in studio.patch.yml) is loaded only when those tools are used.
-RUN npm ci --no-audit --no-fund && npm cache clean --force \
+RUN npm_config_registry=${NPM_REGISTRY:-https://registry.npmjs.org}/ npm ci --no-audit --no-fund && npm cache clean --force \
   && find node_modules -type f \( -name "*.map" -o -name "*.d.ts" -o -name "*.d.mts" -o -name "*.d.cts" \) -delete \
   && rm -rf node_modules/@deepseek-ai/libreoffice-kit-wasm
 
@@ -79,9 +85,7 @@ ENV pnpm_config_manage_package_manager_versions=false \
 #===== The Repository's Packages =====
 # Installed as `box`, so the dev server and the agent can write their caches beside them (Vite's `node_modules/.vite`);
 # what a box writes there lands in its own layer. `--ignore-scripts` skips `prepare` (git hooks: no repository yet);
-# esbuild and sharp ship prebuilt binaries, as in the app's Dockerfile. The registry is `NPM_REGISTRY` when the
-# machine can't reach npm's (docs/deployment.md → Package Registries).
-ARG NPM_REGISTRY=""
+# esbuild and sharp ship prebuilt binaries, as in the app's Dockerfile.
 WORKDIR /work/repo
 COPY --from=repo --chown=box:box / ./
 USER box

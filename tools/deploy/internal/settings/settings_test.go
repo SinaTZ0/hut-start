@@ -49,3 +49,33 @@ func TestGenerateMakesHexOfTheKindsLength(t *testing.T) {
 		t.Errorf("default kind gave %q", got)
 	}
 }
+
+// The studio's settings are asked for only while it's on: a server that never turns it on must deploy without them.
+func TestStudioSettingsAreNeededOnlyWhileItsOn(t *testing.T) {
+	off := Checker{Values: map[string]string{"DOMAIN": "app.test"}}
+	on := Checker{Values: map[string]string{"DOMAIN": "app.test", "COMPOSE_PROFILES": "studio"}}
+	cases := []struct {
+		c          Checker
+		key, value string
+		fix        Fix
+	}{
+		{off, "STUDIO_PREVIEW_DOMAIN", "", ""},
+		{off, "DEEPSEEK_API_KEY", "", ""},
+		{on, "STUDIO_PREVIEW_DOMAIN", "", Ask},
+		{on, "DEEPSEEK_API_KEY", "", Ask},
+		{on, "STUDIO_PREVIEW_DOMAIN", "app.test", Ask},
+		{on, "STUDIO_PREVIEW_DOMAIN", "preview.app.test", ""},
+		{on, "COMPOSE_PROFILES", "tools", Ask},
+	}
+	for _, tc := range cases {
+		problems := tc.c.Validate(tc.key, tc.value, true)
+		var got Fix
+		if len(problems) > 0 {
+			got = problems[0].Fix
+		}
+		if got != tc.fix {
+			t.Errorf("Validate(%s=%q) with COMPOSE_PROFILES=%q = %+v, want fix %q", tc.key, tc.value,
+				tc.c.Values["COMPOSE_PROFILES"], problems, tc.fix)
+		}
+	}
+}

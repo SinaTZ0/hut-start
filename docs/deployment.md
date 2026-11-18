@@ -13,15 +13,16 @@ internet ──80/443──▶ caddy ──┬── /media/<kind>/<id>/<variant
 one-time jobs, before the app starts:  migrate ──▶ db      storage-init ──▶ seaweedfs (admin identity)
 ```
 
-| Service        | What it does                                                                                                  |
-| -------------- | ------------------------------------------------------------------------------------------------------------- |
-| `caddy`        | HTTPS (automatic or your own certificate), compression, security headers, the `/media` path                   |
-| `app`          | The TanStack Start server (Nitro, `.output/server/index.mjs`) from `Dockerfile`, health-checked on `/healthz` |
-| `migrate`      | Applies pending migrations from `drizzle/` (`deploy/migrate.mjs`), then exits                                 |
-| `storage-init` | Creates the media bucket if it is missing (`deploy/init-storage.mjs`), then exits                             |
-| `db`           | Postgres 17                                                                                                   |
-| `seaweedfs`    | S3-compatible image storage with three identities: `anonymous`, `app` and `admin` (below)                     |
-| `error-viewer` | Receives and shows the app's server and browser errors and slow requests (Error Tracking below)               |
+| Service             | What it does                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `caddy`             | HTTPS (automatic or your own certificate), compression, security headers, the `/media` path                       |
+| `app`               | The TanStack Start server (Nitro, `.output/server/index.mjs`) from `Dockerfile`, health-checked on `/healthz`     |
+| `migrate`           | Applies pending migrations from `drizzle/` (`deploy/migrate.mjs`), then exits                                     |
+| `storage-init`      | Creates the media bucket if it is missing (`deploy/init-storage.mjs`), then exits                                 |
+| `db`                | Postgres 17                                                                                                       |
+| `seaweedfs`         | S3-compatible image storage with three identities: `anonymous`, `app` and `admin` (below)                         |
+| `error-viewer`      | Receives and shows the app's server and browser errors and slow requests (Error Tracking below)                   |
+| `studio-supervisor` | Only while the studio is on: makes the admin's page builder's boxes ([deploy-tool.md](./deploy-tool.md) → Studio) |
 
 Only Caddy publishes ports. Postgres and SeaweedFS are reachable from inside the stack only. Each container gets just
 the variables it needs, listed in `compose.prod.yaml`. The store's identities (`configs.seaweedfs-s3`) split its

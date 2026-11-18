@@ -81,7 +81,7 @@ func (s *Stack) Deploy(env *envfile.Settings) error {
 		/*------ Everything But the App ------*/
 		// `--no-deps`, so Compose leaves the app alone: only RolloutApp replaces it.
 		ui.Step("Updating the other services")
-		others := slices.DeleteFunc(slices.Clone(Services), func(s string) bool { return s == "app" })
+		others := slices.DeleteFunc(slices.Clone(s.Running()), func(s string) bool { return s == "app" })
 		if err := s.Run(append([]string{"up", "-d", "--no-deps", "--remove-orphans"}, others...)...); err != nil {
 			return failUnlessStopped(err, "Starting the other services failed (see above). The app that was running still runs.")
 		}
@@ -136,6 +136,18 @@ func (s *Stack) Deploy(env *envfile.Settings) error {
 		return err
 	} else {
 		ui.Warn("The error viewer didn't turn healthy. Its logs: deploy/deploy.sh logs error-viewer")
+	}
+
+	if s.StudioOn() {
+		if err := ui.Spin("Waiting for the studio's supervisor", func(io.Writer) error {
+			return s.WaitHealthy(StudioService, 90*time.Second)
+		}); err == nil {
+			ui.OK("The studio's supervisor is healthy")
+		} else if err == interrupt.ErrInterrupted {
+			return err
+		} else {
+			ui.Warn("The studio's supervisor didn't turn healthy. Its logs: deploy/deploy.sh logs %s", StudioService)
+		}
 	}
 
 	s.PruneVersions(image)

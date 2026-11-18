@@ -63,14 +63,14 @@ func (s *supervisor) ensureNetwork(ctx context.Context) error {
 func (s *supervisor) gatewayConfigHash(caddyfile []byte) string {
 	sum := sha256.New()
 	sum.Write(caddyfile)
-	fmt.Fprintf(sum, "\n%s\n%d\n%s\n%s\n%s\n%s\n%s", gatewayImage, s.cfg.GatewayPort, s.cfg.DeepSeekKey, boxesNetwork,
-		s.cfg.PreviewBase.Hostname(), s.mediaRoot(), s.cfg.MediaPublicURL)
+	fmt.Fprintf(sum, "\n%s\n%d\n%s\n%s\n%s\n%s\n%s\n%s", gatewayImage, s.cfg.GatewayPort, s.cfg.DeepSeekKey, boxesNetwork,
+		s.cfg.PreviewBase.Hostname(), s.mediaRoot(), s.cfg.MediaPublicURL, s.cfg.AppNetwork)
 	return hex.EncodeToString(sum.Sum(nil))[:16]
 }
 
 // ensureGateway starts the gateway (Caddy) on the boxes' network, published on 127.0.0.1:GATEWAY_PORT for the
-// previews and the bridges. It alone holds the model key. A running gateway with the same configuration is left as it
-// is.
+// previews and the bridges, and on APP_NETWORK too when it's set. It alone holds the model key. A running gateway with
+// the same configuration is left as it is.
 func (s *supervisor) ensureGateway(ctx context.Context) error {
 	caddyfile, err := filepath.Abs("gateway/Caddyfile")
 	if err != nil {
@@ -125,6 +125,14 @@ func (s *supervisor) ensureGateway(ctx context.Context) error {
 		// it's made again.
 		_, _ = docker(ctx, "rm", "-f", gatewayContainer)
 		return err
+	}
+	// Its model port (:8080) is reachable there too, but only the stack's own containers are on that network, and the
+	// key never leaves the gateway: the port adds it to model calls.
+	if s.cfg.AppNetwork != "" {
+		if _, err := docker(ctx, "network", "connect", s.cfg.AppNetwork, gatewayContainer); err != nil {
+			_, _ = docker(ctx, "rm", "-f", gatewayContainer)
+			return fmt.Errorf("joining %s: %w", s.cfg.AppNetwork, err)
+		}
 	}
 	slog.Info("gateway started", "port", s.cfg.GatewayPort)
 	return nil

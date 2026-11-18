@@ -38,6 +38,8 @@ services:
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:?set S3_BUCKET_NAME in .env}
       # `auto` (Let's Encrypt) or `files` (the certificate in `certs/`), see `deploy/Caddyfile`.
       TLS_MODE: ${TLS_MODE:-auto}
+      # The studio's previews (`*.` this name, `deploy/Caddyfile`). A name that never resolves while the studio is off.
+      STUDIO_PREVIEW_DOMAIN: ${STUDIO_PREVIEW_DOMAIN:-studio-off.invalid}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       # Your own certificate, put there by `deploy/deploy.sh`. Unused with `TLS_MODE=auto`.
@@ -86,6 +88,11 @@ services:
       # The mirror of hut.ac.ir's homepage (docs/backend/home-feed.md). Empty secret turns the manual trigger off.
       HOME_FEED_SYNC_MINUTES: ${HOME_FEED_SYNC_MINUTES:-30}
       HOME_FEED_SYNC_SECRET: ${HOME_FEED_SYNC_SECRET:-}
+      # The studio's supervisor (docs/studio.md → On the Server), set only while the studio is on: `COMPOSE_PROFILES`
+      # holds `studio` then and is empty otherwise (pgweb's `tools` profile is given on its own command line). Without
+      # the URL the studio says it isn't set up.
+      SUPERVISOR_URL: ${COMPOSE_PROFILES:+http://studio-supervisor:7420}
+      SUPERVISOR_TOKEN: ${SUPERVISOR_TOKEN:-}
       # Seconds the server gives open requests to finish after SIGTERM, before it closes them (srvx; 5 by default,
       # which cuts a slow upload off on every deploy). Kept under `stop_grace_period`, after which Docker kills it.
       SERVER_SHUTDOWN_TIMEOUT: 25
@@ -210,6 +217,49 @@ services:
       MAX_DB_MB: ${ERROR_VIEWER_MAX_DB_MB:-1024}
     volumes:
       - error-viewer-data:/data
+    logging: *logging
+
+  # ------ Studio ------
+  # The admin's page builder (docs/studio.md): the supervisor makes a Docker container, a box, per request, and runs the
+  # gateway and the studio's own Postgres beside them (tools/agent-supervisor/README.md). Those three it starts itself,
+  # through the host's Docker socket; this service is only the supervisor. In the `studio` profile, so it runs only
+  # while `.env` has COMPOSE_PROFILES=studio, which `deploy/deploy.sh studio` sets and clears.
+  #
+  # The checkout is mounted at its own path on the host (CHECKOUT_DIR, kept by the deploy tool): the supervisor
+  # bind-mounts the gateway's Caddyfile and the requests' photos from it, and Docker reads those paths on the host.
+  studio-supervisor:
+    build:
+      context: tools/agent-supervisor
+    image: template-studio-supervisor
+    profiles: [studio]
+    restart: unless-stopped
+    working_dir: ${CHECKOUT_DIR:-/checkout-dir-unset}/tools/agent-supervisor
+    environment:
+      LISTEN_ADDR: 0.0.0.0:7420
+      SUPERVISOR_TOKEN: ${SUPERVISOR_TOKEN:-}
+      # Boxes get this checkout's `main`: the version the site runs.
+      REPO_DIR: ${CHECKOUT_DIR:-/checkout-dir-unset}
+      STATE_DIR: ${CHECKOUT_DIR:-/checkout-dir-unset}/tools/agent-supervisor/state
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      STUDIO_DB_PASSWORD: ${STUDIO_DB_PASSWORD:-}
+      # A box's database is copied from the live one by a short-lived container on this stack's network, which is
+      # the project's name (`name:` above) and `_default`. The gateway joins it too, for the app and Caddy.
+      SOURCE_DATABASE_URL: postgresql://app:${POSTGRES_PASSWORD}@db:5432/app
+      SOURCE_NETWORK: template_default
+      APP_NETWORK: template_default
+      MEDIA_PUBLIC_URL: https://${DOMAIN}/media
+      PREVIEW_BASE_URL: https://${STUDIO_PREVIEW_DOMAIN:-studio-off.invalid}
+      # A box peaks near 5 GB: as many as fit in the memory the site leaves free.
+      MAX_RUNNING: ${STUDIO_MAX_RUNNING:-1}
+      # Optional: where a request's code is pushed, and the agent account's token. Without them, code isn't submitted.
+      GITHUB_REPO: ${STUDIO_GITHUB_REPO:-}
+      GITHUB_TOKEN: ${STUDIO_GITHUB_TOKEN:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${CHECKOUT_DIR:-/checkout-dir-unset}:${CHECKOUT_DIR:-/checkout-dir-unset}
+    depends_on:
+      db:
+        condition: service_healthy
     logging: *logging
 
   # ------ Database Browser ------

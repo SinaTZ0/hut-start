@@ -13,17 +13,24 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"deploy/internal/envfile"
 	"deploy/internal/interrupt"
 	"deploy/internal/project"
+	"deploy/internal/settings"
 	"deploy/internal/ui"
 )
 
-// Services are the long-running services, in the order `logs` offers them.
+// Services are the long-running services, in the order `logs` offers them; the studio's comes after them while it's
+// on (Running).
 var Services = []string{"app", "caddy", "error-viewer", "db", "seaweedfs"}
+
+// StudioService is the studio's supervisor (docs/studio.md → On the Server), in the `studio` profile.
+const StudioService = "studio-supervisor"
 
 const (
 	// MinCompose is the oldest Compose that reads the stack (inline `configs`).
@@ -98,6 +105,22 @@ func DockerQuiet(args ...string) error {
 	cmd := Docker(nil, args...)
 	cmd.Stderr = ui.Err
 	return interrupt.Check(cmd.Run())
+}
+
+/*===== Studio =====*/
+
+// StudioOn reports whether .env turns the studio on (COMPOSE_PROFILES=studio), which Compose reads from it too.
+func (s *Stack) StudioOn() bool {
+	return settings.StudioOn(envfile.Parse(envfile.Read(filepath.Join(s.Root, ".env"))))
+}
+
+// Running is the long-running services this .env runs. A service named on Compose's command line runs whatever its
+// profile, so the studio's is named only while it's on.
+func (s *Stack) Running() []string {
+	if s.StudioOn() {
+		return append(slices.Clone(Services), StudioService)
+	}
+	return Services
 }
 
 /*===== Tools =====*/

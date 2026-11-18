@@ -28,6 +28,7 @@ lines, the `.env` check, deploy steps and the database browser.
  17) Seed              the forms, phone book and news archive
  18) Deploy steps      list them, run the pending ones
  19) Database browser  browse and edit the database, for a set time
+ 20) Studio            the AI page builder: turn on or off, settings, box image
   0) Quit
 
   ● Project      up to date  (381286c)
@@ -42,6 +43,7 @@ lines, the `.env` check, deploy steps and the database browser.
   ● Schedule     nightly database, weekly media, hourly check
   ● Disk         41% used  (23G free)
   ● Alerts       by email to admin@example.com
+  ● Studio       on  supervisor healthy  ·  1 of 2 boxes running
 ```
 
 Green is fine, yellow needs attention (commits to pull, an edit to apply, a certificate under 30 days, a backup too old,
@@ -59,7 +61,8 @@ are set up: when a backup last reached the bucket, yellow by the same ages, red 
 below). **Disk** is the fullest of the disks holding the checkout, the backups and Docker's data: yellow from 80% used,
 red from 90%. **Alerts** says where alert mails go, yellow when they're off ([deployment.md](./deployment.md) → Alerts
 by Email). **pgweb** appears only while the database browser is open, with the time it has left (Database Browser
-below). Before setup, only Set up and Recover are available; after it, everything else.
+below). **Studio** is dim while the studio is off; while it's on, it shows its supervisor's health and the boxes
+running, red without a box image and yellow when the image isn't this version's (Studio below). Before setup, only Set up and Recover are available; after it, everything else.
 
 While the menu waits, its status is checked again and redrawn in place when you attach to its tmux window (Closing the
 SSH connection below), every 5 minutes, and when you press `r`; under the box is when it was last checked. In the
@@ -360,3 +363,41 @@ in its profile. It keeps its sign-in and closing time.
 
 The database's own login can't be made to expire for the browser alone: it's the app's login, and expiring it would
 lock the app out. That's why the time limit lives in the container instead.
+
+## Studio
+
+The studio, the admin's AI page builder ([studio.md](./studio.md)), is off on a new server. Choose Studio
+(`deploy/deploy.sh studio`) to set it up and turn it on. It asks for:
+
+1. **The preview domain.** Each request's preview is `p-<token>.<preview domain>`, so it needs a wildcard DNS record
+   pointing at this server. The tool prints the record (`*.preview.app.example.com → the site's address`), then looks
+   up a made-up name under it until it resolves to the site's address. You can go on without it, but previews don't
+   open until it resolves. Caddy gets a certificate per preview name the first time it's opened, from Let's Encrypt,
+   whatever `TLS_MODE` is.
+2. **The DeepSeek API key.** The tool checks it with DeepSeek, which also shows whether this server can reach
+   `api.deepseek.com`. The agent's calls go there.
+3. **How many boxes may run at once.** A box peaks near 5 GB, so the default is what fits beside the site in the
+   server's memory (8 GB for the site and the system).
+4. **Optionally, a GitHub repository and the agent account's token,** for requests that change code. Without them a
+   request can change page content only.
+
+Then it builds the **box image** (`hut-box:dev`, the container every request runs in), sets `COMPOSE_PROFILES=studio`
+in `.env` and applies. The build takes minutes the first time. Its Debian packages come from MEPhI's mirror, its npm
+packages from `NPM_REGISTRY`, and its Chromium from Playwright's CDN. When a download fails, the tool says how to get
+around it. For Chromium, copy `~/.cache/ms-playwright/chromium_headless_shell-*` from a machine that has it into the same
+folder here, then rebuild (`deploy/deploy.sh studio image`).
+
+**`COMPOSE_PROFILES=studio` is the switch.** Compose reads it from `.env`, so the `studio-supervisor` service runs only
+while it's there, and the app gets `SUPERVISOR_URL` only then. With the studio off, the admin's studio page says it
+isn't set up. The supervisor starts its gateway and its own Postgres itself, through the Docker socket, and starts them
+again after a reboot (`restart: unless-stopped` on the supervisor). `CHECKOUT_DIR`, the checkout's path, is kept by
+the `.env` check: the supervisor mounts the checkout at the same path as on the host.
+
+With the studio on, choosing Studio again offers **Change its settings** (then Apply), **Rebuild the box image** and
+**Turn it off**. Turning it off stops the supervisor, the gateway, the studio's Postgres and every box. Their files are
+kept for when it's on again. It also empties `COMPOSE_PROFILES` and applies, so the app stops offering the studio.
+`deploy/deploy.sh studio on` and `studio off` do the same without asking, with the settings already in `.env`.
+
+**Updates.** Update and Apply rebuild the box image when it isn't this version's: `build.sh` labels it with a
+fingerprint of `tools/agent-supervisor/box/` and the package files. A failed rebuild doesn't stop the deploy, and the
+boxes keep the image they had.

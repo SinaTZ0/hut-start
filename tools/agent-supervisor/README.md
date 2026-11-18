@@ -110,32 +110,37 @@ Locally (Go 1.26+, Docker), from this folder:
 3. `go build -o agent-supervisor . && ./agent-supervisor`. It starts the network, the gateway and the studio's
    Postgres, removes leftovers, and listens on `127.0.0.1:7420`.
 
-It doesn't run on the server yet: Compose, the deploy tool and Caddy's preview routes come with the studio page.
+Or all of it with the app: `pnpm studio` from the repository root (docs/studio.md → Running It Locally).
+
+On a server it runs in Compose instead, from this folder's `Dockerfile` (`studio-supervisor` in `compose.prod.yaml`),
+set up and turned on by `deploy/deploy.sh studio` (docs/studio.md → On the Server). It drives the host's Docker through
+the socket, with the checkout mounted at its own host path, since the gateway's bind mounts are host paths.
 
 Checks: `go vet ./...`, `gofmt -l .` and `go test ./...` in this folder.
 
-| Variable                              | Default                          | Meaning                                                                                  |
-| ------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| `SUPERVISOR_TOKEN`                    | (required)                       | The API's bearer token, at least 32 characters; `openssl rand -hex 24`                   |
-| `REPO_DIR`                            | (required)                       | The repository whose `main` boxes get; `../..` locally                                   |
-| `DEEPSEEK_API_KEY`                    | (required)                       | The model key, given to the gateway only                                                 |
-| `SOURCE_DATABASE_URL`                 | (required)                       | The live database, as the copier reaches it (`…@postgres_server:5432/hut-start` locally) |
-| `SOURCE_NETWORK`                      | (none)                           | The Docker network that host is on (`todo_network` locally)                              |
-| `STUDIO_DB_PASSWORD`                  | (required)                       | The studio Postgres's superuser, at least 16 characters                                  |
-| `MEDIA_PUBLIC_URL`                    | (required)                       | Where the live site's photos are served                                                  |
-| `LISTEN_ADDR`                         | `127.0.0.1:7420`                 |                                                                                          |
-| `BOX_IMAGE`                           | `hut-box:dev`                    |                                                                                          |
-| `GATEWAY_PORT`                        | `3421`                           | The gateway on the host's 127.0.0.1: previews and bridges                                |
-| `PREVIEW_BASE_URL`                    | gateway's address                | A preview is this with `p-<token>.` before the host: `http://localhost:3421` locally     |
-| `MAX_RUNNING`                         | `3`                              | Boxes running at once                                                                    |
-| `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS`  | `4`, `6g`, `1024`                | Each box's limits                                                                        |
-| `BOX_IDLE_MINUTES`                    | `30`                             | Idle time after which a box stops itself                                                 |
-| `DELETE_AFTER_HOURS`                  | `24`                             | How long a stopped box is kept                                                           |
-| `STATE_DIR`                           | `state`                          | The supervisor's own files: the bare repository branches are fetched into, the photos    |
-| `GITHUB_REPO`, `GITHUB_TOKEN`         | (none)                           | `owner/name` code is pushed to and PRs opened on, and the agent account's token          |
-| `CODE_REMOTE`                         | GitHub's URL                     | Where to push instead (a local bare repository for checks); no PR is opened off GitHub   |
-| `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL` | `HUT Studio`, `studio@hut.ac.ir` | The name the studio's commits are made under: the agent's GitHub account                 |
-| `GITHUB_API_URL`                      | GitHub's                         |                                                                                          |
+| Variable                              | Default                          | Meaning                                                                                                                           |
+| ------------------------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `SUPERVISOR_TOKEN`                    | (required)                       | The API's bearer token, at least 32 characters; `openssl rand -hex 24`                                                            |
+| `REPO_DIR`                            | (required)                       | The repository whose `main` boxes get; `../..` locally                                                                            |
+| `DEEPSEEK_API_KEY`                    | (required)                       | The model key, given to the gateway only                                                                                          |
+| `SOURCE_DATABASE_URL`                 | (required)                       | The live database, as the copier reaches it (`…@postgres_server:5432/hut-start` locally)                                          |
+| `SOURCE_NETWORK`                      | (none)                           | The Docker network that host is on (`todo_network` locally)                                                                       |
+| `APP_NETWORK`                         | (none)                           | The network the app and Caddy are on in containers: the gateway joins it, and bridges are `http://hut-studio-gateway/bridge/<id>` |
+| `STUDIO_DB_PASSWORD`                  | (required)                       | The studio Postgres's superuser, at least 16 characters                                                                           |
+| `MEDIA_PUBLIC_URL`                    | (required)                       | Where the live site's photos are served                                                                                           |
+| `LISTEN_ADDR`                         | `127.0.0.1:7420`                 |                                                                                                                                   |
+| `BOX_IMAGE`                           | `hut-box:dev`                    |                                                                                                                                   |
+| `GATEWAY_PORT`                        | `3421`                           | The gateway on the host's 127.0.0.1: previews and bridges                                                                         |
+| `PREVIEW_BASE_URL`                    | gateway's address                | A preview is this with `p-<token>.` before the host: `http://localhost:3421` locally                                              |
+| `MAX_RUNNING`                         | `3`                              | Boxes running at once                                                                                                             |
+| `BOX_CPUS`, `BOX_MEMORY`, `BOX_PIDS`  | `4`, `6g`, `1024`                | Each box's limits                                                                                                                 |
+| `BOX_IDLE_MINUTES`                    | `30`                             | Idle time after which a box stops itself                                                                                          |
+| `DELETE_AFTER_HOURS`                  | `24`                             | How long a stopped box is kept                                                                                                    |
+| `STATE_DIR`                           | `state`                          | The supervisor's own files: the bare repository branches are fetched into, the photos                                             |
+| `GITHUB_REPO`, `GITHUB_TOKEN`         | (none)                           | `owner/name` code is pushed to and PRs opened on, and the agent account's token                                                   |
+| `CODE_REMOTE`                         | GitHub's URL                     | Where to push instead (a local bare repository for checks); no PR is opened off GitHub                                            |
+| `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL` | `HUT Studio`, `studio@hut.ac.ir` | The name the studio's commits are made under: the agent's GitHub account                                                          |
+| `GITHUB_API_URL`                      | GitHub's                         |                                                                                                                                   |
 
 ## The API
 

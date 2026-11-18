@@ -203,19 +203,21 @@ phone's six slices of `/offices/central-lab` take about 40 s.
 
 ## Running It Locally
 
-1. **Docker** with the local Postgres and SeaweedFS the app uses already running.
-2. **The box image:** `tools/agent-supervisor/box/build.sh` → `hut-box:dev`. Build it again whenever anything under
-   `box/` or the lockfile changes. A box runs the image's bridge, skills and packages, never the working tree's.
-3. **The supervisor:** its `.env` in `tools/agent-supervisor/` (the variables in its README; it holds the DeepSeek key,
-   so never print or commit it), then `go build -o agent-supervisor . && ./agent-supervisor` from that folder, in the
-   background, PID noted. It starts the gateway and the studio's Postgres and listens on `127.0.0.1:7420`. A changed
-   Caddyfile recreates the gateway at start.
-4. **The app:** `.env` has `SUPERVISOR_URL=http://127.0.0.1:7420` and the supervisor's `SUPERVISOR_TOKEN` (optional
-   until the server step; without them the studio says it isn't set up). Start it with
-   `pnpm exec vite dev --port 3419` (port 3000 belongs to another project on this machine), PID noted.
-5. **Sign in** as the seed admin (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` from `.env`) and open `/admin/studio`.
+**`pnpm studio`** runs it all: it rebuilds the box image when `tools/agent-supervisor/box/` or the package files
+changed (the image carries a fingerprint of them, `build.sh --hash`), builds and starts the supervisor, waits for it,
+then starts the app on port 3419 (3000 belongs to another project on this machine). The supervisor's log lines are
+prefixed `supervisor │`. Ctrl+C stops both. The gateway and the studio's Postgres containers stay up. It needs:
 
-Stop both by their PIDs when done, never with `pkill -f`. The gateway and the studio's Postgres containers stay up.
+1. **Docker** with the local Postgres and SeaweedFS the app uses already running.
+2. **The supervisor's `.env`** in `tools/agent-supervisor/` (the variables in its README; it holds the DeepSeek key, so
+   never print or commit it). A changed gateway Caddyfile recreates the gateway at start.
+3. **The app's `.env`** with `SUPERVISOR_URL=http://127.0.0.1:7420` and the supervisor's `SUPERVISOR_TOKEN`. Without them
+   the studio says it isn't set up.
+
+Then sign in as the seed admin (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` from `.env`) and open `/admin/studio`. To run
+the parts by hand instead: `tools/agent-supervisor/box/build.sh` for the image, `go build -o agent-supervisor . &&
+./agent-supervisor` in `tools/agent-supervisor/`, and `pnpm exec vite dev --port 3419`. Stop them by their PIDs, never
+with `pkill -f`. A box runs the image's bridge, skills and packages, never the working tree's.
 
 - **A box gets the committed `main`:** an uncommitted change to the site doesn't reach a box. The studio page itself is
   the working tree's.
@@ -223,6 +225,26 @@ Stop both by their PIDs when done, never with `pkill -f`. The gateway and the st
   apply a new migration's SQL with a small script (`.tmp-claude/apply0021.mjs` is the pattern).
 - **Model use:** every turn calls DeepSeek on the user's key. Allowed for checks, but say what a round cost.
 - **Never use `it.hut.ac.ir` as a test request:** it's the user's live demo of the studio.
+
+## On the Server
+
+The deploy tool sets it up and turns it on or off: Studio in its menu (`deploy/deploy.sh studio`,
+[deploy-tool.md](deploy-tool.md) → Studio). What's different from a development machine:
+
+- **The supervisor runs in Compose** (`studio-supervisor` in `compose.prod.yaml`), in the `studio` profile, with
+  `restart: unless-stopped`. `COMPOSE_PROFILES=studio` in `.env` turns it on, and gives the app its `SUPERVISOR_URL`.
+  It reaches Docker through the host's socket, and starts the gateway and the studio's Postgres itself, as it does
+  locally. The checkout is mounted at its own host path (`CHECKOUT_DIR`), because the gateway's bind mounts are host
+  paths.
+- **The gateway joins the stack's network** (`APP_NETWORK`): the app reaches the bridges at
+  `http://hut-studio-gateway/bridge/<id>`, and Caddy passes the previews to it.
+- **Previews are HTTPS** on `p-<token>.<STUDIO_PREVIEW_DOMAIN>`, behind a wildcard DNS record pointing at the server.
+  Caddy makes each name's certificate the first time it's opened (`on_demand`), only after the supervisor's
+  `/preview-hosts` says it's a live box's (`deploy/Caddyfile` → Studio Previews). Let's Encrypt allows about 50 new
+  names a week for all of `hut.ac.ir`, so that's a few requests a week.
+- **Boxes get the server's checkout's `main`**: the version the site runs.
+- **A box's database is copied with the app's own login** (`SOURCE_DATABASE_URL`), through the allow list as locally.
+- **The box image is built on the server** through its mirrors, and again by Update when it isn't this version's.
 
 ## Checking It
 

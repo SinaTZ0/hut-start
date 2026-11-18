@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -37,6 +38,10 @@ type config struct {
 	// The live database, read once per box, and the Docker network its host is reached on.
 	SourceDatabaseURL string
 	SourceNetwork     string
+	// The Docker network the app and the public Caddy are on, when they run in containers (a server's Compose stack).
+	// The gateway joins it, so they reach the bridges and the previews by its name; empty when they run on the host,
+	// which reaches the gateway on 127.0.0.1:GATEWAY_PORT.
+	AppNetwork string
 	// The studio's own Postgres superuser.
 	StudioDBPassword string
 	// Where the live site's photos are served, which a box's pages read as they are.
@@ -107,6 +112,7 @@ func loadConfig() (config, error) {
 		DeepSeekKey:       required("DEEPSEEK_API_KEY", 1),
 		SourceDatabaseURL: required("SOURCE_DATABASE_URL", 1),
 		SourceNetwork:     os.Getenv("SOURCE_NETWORK"),
+		AppNetwork:        os.Getenv("APP_NETWORK"),
 		StudioDBPassword:  required("STUDIO_DB_PASSWORD", 16),
 		MediaPublicURL:    required("MEDIA_PUBLIC_URL", 1),
 		CodeRemote:        os.Getenv("CODE_REMOTE"),
@@ -189,6 +195,10 @@ func loadEnvFile(path string) error {
 /*===== Main =====*/
 
 func main() {
+	// The container's health check: the image may have no wget or curl.
+	if len(os.Args) == 2 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck())
+	}
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(logger)
 
@@ -231,4 +241,22 @@ func main() {
 		logger.Error("server stopped", "err", err)
 		os.Exit(1)
 	}
+}
+
+// healthcheck asks this process's own `/healthz` on LISTEN_ADDR's port and returns the exit code: 0 when it answers.
+func healthcheck() int {
+	_, port, err := net.SplitHostPort(os.Getenv("LISTEN_ADDR"))
+	if err != nil {
+		port = "7420"
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Get("http://127.0.0.1:" + port + "/healthz")
+	if err != nil {
+		return 1
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return 1
+	}
+	return 0
 }

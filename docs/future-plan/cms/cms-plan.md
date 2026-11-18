@@ -155,6 +155,14 @@ studio on that page with content-only instructions; a new page starts from the r
 
 ### 3. On the Server (Slice 7)
 
+**Built, not run on the server** (2026-11-18; docs/studio.md → On the Server, deploy-tool.md → Studio): the supervisor
+in Compose (`studio-supervisor`, `COMPOSE_PROFILES=studio` as the switch), the gateway on the stack's network, the
+previews' block in `deploy/Caddyfile`, and the deploy tool's Studio action (preview domain with a DNS check, the
+DeepSeek key checked with DeepSeek, boxes by memory, optional GitHub, the box image built there and rebuilt by Update).
+Locally, `pnpm studio` starts the supervisor and the app together. **Left:** running it on the server, when the user
+says, after the push and deploy; the read-only login for the database copy (the copy uses the app's login: the
+supervisor holds the Docker socket, root on the host, so a narrower login guards little).
+
 Only when the user asks, after `main` is pushed and deployed in its order and the server resized. The supervisor, its
 Postgres and the gateway in Compose; the previews' HTTPS (below); the deploy tool's menu actions for
 the supervisor's settings (its token, the DeepSeek key, the GitHub token), and the two app variables joining Compose,

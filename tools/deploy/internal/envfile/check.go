@@ -31,6 +31,9 @@ func (s *Settings) Check(note string) error {
 	if err := s.appendNewKeys(); err != nil {
 		return err
 	}
+	if err := s.syncCheckout(); err != nil {
+		return err
+	}
 
 	warned, keyGenerated := false, false
 	for {
@@ -233,6 +236,19 @@ func (s *Settings) syncDSN(keyGenerated bool) error {
 	return nil
 }
 
+// syncCheckout keeps CHECKOUT_DIR at this checkout's path: the studio's supervisor mounts the checkout there
+// (compose.prod.yaml → studio-supervisor), and a checkout that moved would mount the old one.
+func (s *Settings) syncCheckout() error {
+	if Get(s.Env, "CHECKOUT_DIR") == s.Dir {
+		return nil
+	}
+	if err := Set(s.Env, "CHECKOUT_DIR", s.Dir); err != nil {
+		return err
+	}
+	ui.OK("CHECKOUT_DIR is %s.", s.Dir)
+	return nil
+}
+
 // AskDomain asks until the answer is a domain name, and not the example's placeholder.
 func AskDomain(question, def string) (string, error) {
 	for {
@@ -270,6 +286,8 @@ func (s *Settings) answer(key string) error {
 			value, err = AskDomain("Error viewer domain (ERRORS_DOMAIN)", def)
 		case kind == "domain":
 			value, err = AskDomain(fmt.Sprintf("Site domain (%s, e.g. app.example.com)", key), "")
+		case kind == "studio:domain":
+			value, err = AskDomain("The studio's preview domain (STUDIO_PREVIEW_DOMAIN, e.g. preview.app.example.com)", "")
 		case strings.HasPrefix(kind, "enum:"):
 			options := strings.Split(kind[5:], ",")
 			var n int

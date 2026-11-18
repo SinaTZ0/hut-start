@@ -68,6 +68,9 @@ With no command, a menu with the stack's status under it.
                                 a database browser with full access, through an SSH tunnel, for 30m, 4h…
                                 (24h at most, the default); a database dump first, unless --no-backup
   pgweb close | pgweb status    close it now, or show until when it's open
+  studio [on|off|image]         the studio, the admin's AI page builder: on a terminal, set it up and turn
+                                it on, change its settings or turn it off; on and off do it with .env's
+                                settings, image rebuilds the box image; each but image ends in an apply
   help                          this text
 
 NO_COLOR=1 turns colours off; NO_TUI=1 keeps the prompts plain lines.

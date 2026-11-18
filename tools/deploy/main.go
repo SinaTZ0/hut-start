@@ -70,6 +70,7 @@ func main() {
 		"verify":     t.Verify,
 		"offsite":    t.Offsite,
 		"schedule":   t.Schedule,
+		"studio":     t.Studio,
 		"check":      t.Check,
 	}[command]
 	if run == nil {

@@ -57,6 +57,9 @@ var items = []item{
 	{"pgweb", "Database browser", "browse and edit the database, for a set time", func(t *commands.Tool) error {
 		return t.Pgweb(nil)
 	}},
+	{"studio", "Studio", "the AI page builder: turn on or off, settings, box image", func(t *commands.Tool) error {
+		return t.Studio(nil)
+	}},
 }
 
 // forNewServer are the two ways to start a server: from nothing, or from the off-site backups.

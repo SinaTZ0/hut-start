@@ -54,18 +54,18 @@ func (t *Tool) Logs(args []string) error {
 	if len(args) > 1 {
 		return ui.Usage("logs takes one service (see deploy/deploy.sh help)")
 	}
-	service := ""
+	service, services := "", t.S.Running()
 	if len(args) == 1 {
 		service = args[0]
 	} else {
-		n, err := ui.Choose("Which service?", stack.Services)
+		n, err := ui.Choose("Which service?", services)
 		if err != nil {
 			return err
 		}
-		service = stack.Services[n]
+		service = services[n]
 	}
-	if !slices.Contains(stack.Services, service) {
-		return ui.Fail("No service %q: one of %s.", service, join(stack.Services))
+	if !slices.Contains(services, service) {
+		return ui.Fail("No service %q: one of %s.", service, join(services))
 	}
 	ui.Info("%s", ui.Dim(fmt.Sprintf("Following %s; Ctrl-C to stop.", service)))
 	_ = t.S.Run("logs", "-f", "--tail", "200", service)
