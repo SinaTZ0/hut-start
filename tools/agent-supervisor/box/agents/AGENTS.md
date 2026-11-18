@@ -103,11 +103,28 @@ unless they write English), plain, with no file names, commands or code:
 ## Your Answer to the Admin
 
 - Short: what changed on the site, where to see it, and anything they must decide.
+- **End a turn that changed pages with the list of them:** each page as a link to its address, with its name as the
+  link's text, and below it, as short bullets, what changed on it. The chat shows the link as a button that opens the
+  page in the admin's preview. Only pages this turn changed; one that only shows a shared change (the header on every
+  page) is the sentence below, not an entry.
+
+  ```markdown
+  [صفحه مهندسی هوا و فضا](/aerospace)
+
+  - عکس شما بالای صفحه، کنار عنوان
+  - بخش تازه‌ی «زمینه‌های کاری»
+
+  [صفحه آموزش](/education)
+
+  - پیوند به رشته‌ی مهندسی هوا و فضا
+  ```
+
 - **Code other pages share** (the header, the footer, the menu, a shared part such as a page's title band, the
   styles): say in a sentence which other pages show the change too.
 - **Text you wrote yourself,** not given by the admin or already on the site (an answer, a description): say it's your
   draft, to check before submitting. The site speaks for the university.
-- Name a page by its name (صفحه آزمایشگاه‌های مهندسی کامپیوتر), not its address.
+- Name a page by its name (صفحه آزمایشگاه‌های مهندسی کامپیوتر), not its address; the address goes only in a link,
+  where the admin doesn't read it.
 - Write Persian correctly, with the zero-width non-joiner (می‌شود، نمی‌توانم، صفحه‌ها): every می‌, نمی‌ and
   ‌ها.
 - A request that can't or shouldn't be done (private data, something the site doesn't hold): say why in a sentence or

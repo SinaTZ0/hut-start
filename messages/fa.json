@@ -2471,6 +2471,7 @@
   "studio_capture_mismatch": "زبانهٔ ضبط‌شده با این صفحه جور نیست. همین زبانه را به اشتراک بگذارید.",
   "studio_preview": "پیش‌نمایش",
   "studio_preview_frame": "پیش‌نمایش صفحه",
+  "studio_show_in_preview": "نمایش در پیش‌نمایش",
   "studio_preview_select": "انتخاب بخشی از صفحه برای پیوست",
   "studio_preview_select_none": "هنوز صفحه‌ای برای انتخاب نیست",
   "studio_preview_select_unsupported": "گرفتن تصویر از پیش‌نمایش در Chrome و Edge کار می‌کند.",

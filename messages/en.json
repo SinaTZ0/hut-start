@@ -2502,6 +2502,7 @@
   "studio_capture_mismatch": "The captured tab doesn't match this page. Share this tab to capture the preview.",
   "studio_preview": "Preview",
   "studio_preview_frame": "Page preview",
+  "studio_show_in_preview": "Show in the preview",
   "studio_preview_select": "Select an area to attach",
   "studio_preview_select_none": "Nothing to capture yet",
   "studio_preview_select_unsupported": "Capturing the preview works in Chrome and Edge.",

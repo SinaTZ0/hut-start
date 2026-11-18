@@ -44,7 +44,7 @@ import { EditBorder, FirstPageGlow, usePageGlow } from "./page-glow";
  * (`spb-preview:location`, from the box's `skills/look/page-client.mjs`).
  *
  * The frame follows the agent: when it looks at another page (`agentPath`), the frame goes there, so a page it builds is
- * shown as it's made rather than the page the request started on.
+ * shown as it's made rather than the page the request started on. A page link in the chat moves it too (`shown`).
  */
 export function PreviewPanel({
   url,
@@ -56,6 +56,7 @@ export function PreviewPanel({
   contentSaves,
   startPath,
   agentPath,
+  shown,
   onCapture,
 }: {
   /** The box's dev server through the gateway; null while the box isn't there. */
@@ -74,10 +75,12 @@ export function PreviewPanel({
   startPath: string;
   /** The page the agent last looked at (`Transcript.agentPath`); null until the history is in or it looks at one. */
   agentPath: string | null;
+  /** A page a link in the chat asked for; a new object each click. */
+  shown: { path: string; n: number } | null;
   onCapture: (file: File) => void;
 }) {
-  // Bumped by Reload: a new `key` mounts a fresh frame.
-  const [reloads, setReloads] = useState(0);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const page = useFramePage({ frame, startPath, agentPath, shown });
   const choice = useDeviceChoice();
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const stageSize = useElementSize(stage);
@@ -96,16 +99,14 @@ export function PreviewPanel({
   const [wasReady, setWasReady] = useState(ready);
   if (ready !== wasReady) {
     setWasReady(ready);
-    if (ready && loaded) setReloads((count) => count + 1);
+    if (ready && loaded) page.reload();
   }
   // The agent saved a page's content: a fresh frame shows it.
   const [seenSaves, setSeenSaves] = useState(contentSaves);
   if (contentSaves !== seenSaves) {
     setSeenSaves(contentSaves);
-    if (seenSaves !== null && loaded) setReloads((count) => count + 1);
+    if (seenSaves !== null && loaded) page.reload();
   }
-  const frame = useRef<HTMLIFrameElement>(null);
-  const path = useFramePath({ frame, startPath, agentPath });
   // The screen as it appears: what a capture is cropped to, and the overlay covers.
   const screen = useRef<HTMLDivElement>(null);
   const capture = usePreviewCapture({ loaded, screen, onCapture });
@@ -141,7 +142,7 @@ export function PreviewPanel({
             aria-label={m.studio_preview_reload()}
             title={m.studio_preview_reload()}
             disabled={!loaded}
-            onClick={() => setReloads((count) => count + 1)}
+            onClick={page.reload}
           >
             <RotateCwIcon />
           </Button>
@@ -186,9 +187,9 @@ export function PreviewPanel({
           >
             <iframe
               ref={frame}
-              key={reloads}
+              key={page.key}
               title={m.studio_preview_frame()}
-              src={new URL(path, url).href}
+              src={new URL(page.path, url).href}
               // Scripts, forms and dialogs run, with no origin of their own: no cookies, no storage, and the API's
               // origin check refuses their calls to the site. No `allow-same-origin`, `allow-popups` or
               // `allow-top-navigation`: the agent's code can't act as the admin, open windows or move this tab.
@@ -220,40 +221,56 @@ export function PreviewPanel({
   );
 }
 
-/*===== Frame Path =====*/
+/*===== Frame Page =====*/
 
 /**
- * The page the preview frame shows, as its script reports it (`spb-preview:location`): what a reload opens again.
- * `agentPath` or `startPath` until it says, and `agentPath` again each time the agent moves to another page. Only a
- * path is taken, so a report can't point the frame at another site.
+ * The page the frame is sent to (`path`), and its `key`: each change mounts a fresh frame. The frame starts on
+ * `agentPath` or `startPath`, goes to `agentPath` each time the agent moves to another page, and to the page a link in
+ * the chat asks for (`shown`). Reload opens the page the frame last said it's on (`spb-preview:location`).
+ *
+ * Where the frame says it is never changes `path`: an address that follows the frame would reload it on each move,
+ * and a report from the page being left would send it back there. A fresh frame is a new window, so the page it
+ * replaced can't report into it. Only a path is taken, so a report can't point the frame at another site.
  */
-function useFramePath({
+function useFramePage({
   frame,
   startPath,
   agentPath,
+  shown,
 }: {
   frame: RefObject<HTMLIFrameElement | null>;
   startPath: string;
   agentPath: string | null;
-}): string {
-  const [path, setPath] = useState(agentPath ?? startPath);
+  shown: { path: string; n: number } | null;
+}) {
+  const [page, setPage] = useState({ path: agentPath ?? startPath, key: 0 });
+  const [location, setLocation] = useState<string | null>(null);
+  const go = (path: string) => {
+    setLocation(null);
+    setPage((last) => ({ path, key: last.key + 1 }));
+  };
   // Only a change moves the frame, so the admin can browse elsewhere while the agent keeps to one page.
   const [followed, setFollowed] = useState(agentPath);
   if (agentPath !== followed) {
     setFollowed(agentPath);
-    if (agentPath !== null) setPath(agentPath);
+    if (agentPath !== null) go(agentPath);
+  }
+  const [clicked, setClicked] = useState(shown);
+  if (shown !== clicked) {
+    setClicked(shown);
+    if (shown !== null) go(shown.path);
   }
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
       if (event.source === null || event.source !== frame.current?.contentWindow) return;
       const data = (event.data ?? {}) as { type?: unknown; path?: unknown };
       if (data.type !== "spb-preview:location" || typeof data.path !== "string") return;
-      if (data.path.startsWith("/") && !data.path.startsWith("//")) setPath(data.path);
+      if (data.path.startsWith("/") && !data.path.startsWith("//")) setLocation(data.path);
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [frame]);
-  return path;
+  return { ...page, reload: () => go(location ?? page.path) };
 }
 
 /*===== Preview Capture =====*/

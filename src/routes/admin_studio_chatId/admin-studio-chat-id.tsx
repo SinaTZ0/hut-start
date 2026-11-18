@@ -29,6 +29,7 @@ import { SubmitDialog } from "./components/submit-dialog";
 import { TranscriptView } from "./components/transcript";
 import { useChatStream } from "./hooks/use-chat-stream";
 import { answerLookRequest, readLookRequest } from "./person-look";
+import { ShowInPreviewContext } from "./show-in-preview";
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_admin-layout/_admin-studio-layout/admin/studio/$chatId")({
@@ -171,6 +172,9 @@ function RequestView({ request }: { request: StudioRequest }) {
   const send = useSendMessage(request.id);
   const stopTurn = useMutation(orpc.studio.stopTurn.mutationOptions({ onError }));
   const draft = useDraftFiles();
+  // A page a link in the chat asked the preview to show; `n` counts clicks, so the same link works again.
+  const [shown, setShown] = useState<{ path: string; n: number } | null>(null);
+  const [showInPreview] = useState(() => (path: string) => setShown((last) => ({ path, n: (last?.n ?? 0) + 1 })));
   // A message accepted by the box but not yet in its events, with the number of turns there were when it was sent.
   const [awaiting, setAwaiting] = useState<{ message: OutgoingMessage; turns: number } | null>(null);
   if (awaiting && (transcript.turns.length > awaiting.turns || transcript.turns.at(-1)?.end?.reason === "error")) {
@@ -279,49 +283,52 @@ function RequestView({ request }: { request: StudioRequest }) {
 
       {/*------ Chat and Preview ------*/}
       <div className="min-h-0 flex-1">
-        <ResizablePanelGroup orientation={isMobile ? "vertical" : "horizontal"}>
-          <ResizablePanel id="chat" defaultSize="38%" minSize={isMobile ? 240 : 320} maxSize="65%">
-            <section aria-label={m.studio_chat()} className="flex h-full flex-col">
-              {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
-              {loaded ? (
-                <TranscriptView
-                  chatId={request.id}
-                  transcript={transcript}
-                  pending={outgoing}
-                  onRetry={(text) => sendMessage({ text, files: [] })}
+        <ShowInPreviewContext value={showInPreview}>
+          <ResizablePanelGroup orientation={isMobile ? "vertical" : "horizontal"}>
+            <ResizablePanel id="chat" defaultSize="38%" minSize={isMobile ? 240 : 320} maxSize="65%">
+              <section aria-label={m.studio_chat()} className="flex h-full flex-col">
+                {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
+                {loaded ? (
+                  <TranscriptView
+                    chatId={request.id}
+                    transcript={transcript}
+                    pending={outgoing}
+                    onRetry={(text) => sendMessage({ text, files: [] })}
+                  />
+                ) : (
+                  <div className="grid flex-1 place-items-center">
+                    <Spinner />
+                  </div>
+                )}
+                <Composer
+                  running={running}
+                  disabledReason={blocked ? m.studio_composer_blocked() : disabledReason(request)}
+                  send={send}
+                  onSend={sendMessage}
+                  onStop={() => stopTurn.mutate({ id: request.id })}
+                  stopping={stopTurn.isPending}
+                  draft={draft}
                 />
-              ) : (
-                <div className="grid flex-1 place-items-center">
-                  <Spinner />
-                </div>
-              )}
-              <Composer
-                running={running}
-                disabledReason={blocked ? m.studio_composer_blocked() : disabledReason(request)}
-                send={send}
-                onSend={sendMessage}
-                onStop={() => stopTurn.mutate({ id: request.id })}
-                stopping={stopTurn.isPending}
-                draft={draft}
+              </section>
+            </ResizablePanel>
+            <ResizableHandle withHandle />
+            <ResizablePanel id="preview" minSize="30%">
+              <PreviewPanel
+                url={request.previewUrl}
+                state={request.state}
+                blocked={blocked}
+                submitted={request.submittedAt !== null}
+                preview={transcript.preview}
+                change={pageChange({ transcript, running, pending: outgoing !== null })}
+                contentSaves={loaded ? transcript.contentSaves : null}
+                startPath={request.pagePath ?? "/"}
+                agentPath={loaded ? transcript.agentPath : null}
+                shown={shown}
+                onCapture={(file) => draft.add([file], { screenshot: true })}
               />
-            </section>
-          </ResizablePanel>
-          <ResizableHandle withHandle />
-          <ResizablePanel id="preview" minSize="30%">
-            <PreviewPanel
-              url={request.previewUrl}
-              state={request.state}
-              blocked={blocked}
-              submitted={request.submittedAt !== null}
-              preview={transcript.preview}
-              change={pageChange({ transcript, running, pending: outgoing !== null })}
-              contentSaves={loaded ? transcript.contentSaves : null}
-              startPath={request.pagePath ?? "/"}
-              agentPath={loaded ? transcript.agentPath : null}
-              onCapture={(file) => draft.add([file], { screenshot: true })}
-            />
-          </ResizablePanel>
-        </ResizablePanelGroup>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </ShowInPreviewContext>
       </div>
     </>
   );

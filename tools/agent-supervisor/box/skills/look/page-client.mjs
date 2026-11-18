@@ -32,8 +32,8 @@ if (window.parent !== window) {
 
 /**
  * Tells the studio which page its preview shows: the studio can't read a sandboxed frame's address. The site moves
- * between pages without loading (client-side navigation), which the Navigation API sees; a browser without it is
- * checked once a second.
+ * between pages without loading (client-side navigation), so the address is checked once a second. Not with the
+ * Navigation API: the preview's frame has no origin of its own, and there the API has no entries and fires no events.
  */
 function reportLocation() {
   let last = "";
@@ -44,9 +44,7 @@ function reportLocation() {
     window.parent.postMessage({ type: "spb-preview:location", path }, "*");
   };
   report();
-  const navigation = /** @type {EventTarget | undefined} */ (Reflect.get(window, "navigation"));
-  if (navigation) navigation.addEventListener("currententrychange", report);
-  else setInterval(report, 1000);
+  setInterval(report, 1000);
 }
 
 /*===== Recording =====*/

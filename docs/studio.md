@@ -170,11 +170,16 @@ The box's Vite dev server, reached through the gateway at `p-<token>.<preview do
 - **Changes show as they're made:** a file the agent saves reaches the page by HMR; a page's content it saves with
   `page-doc set` is in the box's database, which HMR doesn't see, so the preview reloads after each successful save
   (`Transcript.contentSaves`). A reload keeps the page the frame was on: the page's script (`page-client.mjs`) reports
-  it with `spb-preview:location`.
+  it with `spb-preview:location`, checking its address once a second (the Navigation API fires nothing in a frame
+  with no origin). The report only feeds Reload; it never changes the frame's address, which would reload the frame
+  on each move.
 - **It follows the agent's page:** the frame opens on the page the request was opened from, or the home page, and
   moves each time the agent looks at another page (`look.mjs --path`, read from its steps as `Transcript.agentPath`,
   without the query or `/en`). A new page the agent builds shows as it's made. The admin can still browse elsewhere,
   because the frame moves only when the agent's page changes.
+- **Page links in the answer:** a turn that changed pages ends with them, each a markdown link to its path with what
+  changed below it (`AGENTS.md` → Your Answer to the Admin). The chat shows a link to a site path as a button that
+  opens the page in the preview (`show-in-preview.ts`), never in the studio's own tab.
 - **Devices:** responsive, phone, tablet, desktop or a typed size, kept per browser; English through the site's own
   language switch inside the frame.
 - **A compile error** the dev server reports shows over the page (the bridge reads Vite's output: `preview.status`).
