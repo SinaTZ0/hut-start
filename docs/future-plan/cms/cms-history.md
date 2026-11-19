@@ -84,6 +84,12 @@ per round.
   until the chat's media store (the agent adds a place for a photo, the admin picks the photo with «ویرایش صفحه»).
   7 of 8 right. Left for the studio page: saying when a change touches shared code, leaving out unused uploads, and
   answering `look --person`.
+- **Round 9 (2026-11-19), new pages, the baseline for the agent's tools** (`studio-agent-tools.md`): an office page
+  and a conference page linked from the research page, each twice, through the studio page at `31bfd27`. All four
+  right (text in the page's document, in the registry, linked where asked; one run added another office's notices
+  unasked). 9 to 16 minutes and 102 to 145 calls a page, 41 to 51 reads before the first edit: no faster than the
+  aerospace page on 11-18. One run wrote every step description in English; missing `python3`, `curl` and an
+  importable `playwright` cost calls again. Two New request clicks at once open the same request.
 - **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page.
 
 ## The Studio Page, Slices 1–3
