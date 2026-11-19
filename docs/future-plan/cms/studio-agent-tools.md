@@ -139,7 +139,15 @@ open files with the read tool.
   would pick and fill sections instead of writing 11–13 thousand characters of route per page. Faster and more
   consistent, but less free; why HUT asked for a page unlike the others. Worth a plan of its own after the tools above.
 - **Agent-browser** (vercel-labs): a browser CLI for agents that stays open between commands (snapshot with refs,
-  click, eval, screenshot). Worth a trial only if the agent still writes its own scripts after `look` grows.
+  click, eval, screenshot). Tried on 2026-11-19 in a box of its own, on round 9's conference page and on an edit
+  (folding the research page's link groups on a phone), two runs a side. The agent learned it in 2–3 calls and wrote
+  no browser scripts (baseline: 3 and 11 on the edit), but turns took as long (edit 10–14 min against 9.5–15; new
+  page 14.5–15 against 9–15.5) with as many calls, and on the new page `look` still did most of the looking. The time
+  is in the reading before the first edit, which a browser tool can't touch. So it stays the fallback if scripts
+  persist after `look` grows; setting it up takes the package, `AGENT_BROWSER_EXECUTABLE_PATH` on the box's headless
+  shell, `AGENT_BROWSER_SOCKET_DIR` inside the workspace (dsh's sandbox writes nowhere else) and
+  `AGENT_BROWSER_NO_VERSION_CHECK=1`. Two of the four edit runs folded the site footer too or instead, from "the
+  links at the bottom of the page": a case for asking first (7).
 
 ## Considered and Set Aside
 
