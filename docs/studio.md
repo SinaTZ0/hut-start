@@ -373,6 +373,6 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
   changed how it looks would be written early (harmless: the old code shows it).
 - **A send cut off by an app restart** leaves the request marked as sending; nothing clears it yet but a script.
 - **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.
-- **A copied page isn't on its section page's own lists:** the registry lists it in the menu, the footer, `/sitemap`
-  and `/departments`, but the education page keeps its department cards and its offices in its own content, so a new
-  department or office isn't there until someone adds it (cms-plan.md → The Agents' Instructions, from round 10).
+- **A copied page isn't on a page's hand-kept lists:** the registry lists it in the menu, the footer, `/sitemap` and
+  the department cards, but a section page's link lists are its own content (the education page's «امور آموزشی»), so
+  a new office isn't there until someone adds it (cms-plan.md → The Agents' Instructions, from round 10).

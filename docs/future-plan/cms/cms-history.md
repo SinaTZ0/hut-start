@@ -98,8 +98,8 @@ per round.
   calls: aerospace 378 s and 85 calls (745 s, 140 on 11-18), talents 292 s and 50 (566–630 s, 106–145), conference
   442 s and 92 (530–937 s, 102–138); 20–37 reads before the first edit instead of 41–53. Every rework part held with
   the model: no route flagged, the plan turn changed nothing and sent the dates to the calendar's manager, the page link
-  opened the hours section, the restore matched turn 1. Left: the education page lists its departments and offices in
-  its own content, so a new one isn't there (and the talents answer said it was); five English notes between steps;
+  opened the hours section, the restore matched turn 1. Left: the education page's office list is its own content, not
+  the registry's, so a new office isn't there (and the talents answer said it was); five English notes between steps;
   the free build changed shared code its plan didn't name. Report `.tmp-claude/studio-rounds/r10/report.html` (local).
 - **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page.
 

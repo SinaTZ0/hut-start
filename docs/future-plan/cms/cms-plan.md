@@ -192,8 +192,9 @@ most of it learning the photo field), which a short note in the rules on how a p
 
 **From round 10** (cms-history.md → Test Rounds, the reworked studio):
 
-- **A new page's other places:** the education section page lists its departments and offices in its own content, so
-  a copied department or office isn't on it, and the talents answer claimed a place it hadn't checked. Either
+- **A new page's other places:** the education section page's office list («امور آموزشی») is its own content (its
+  department cards are the registry's), so a copied office isn't on it, and the talents answer claimed a place it
+  hadn't checked. Either
   `new-page` reports the section page's list as still to do, or AGENTS.md → A Copied Page says to add the page there
   through that page's document and to check before saying where a page is listed.
 - **English notes between steps** (five in two requests): the rule is there; Flash slips on the short note before a
