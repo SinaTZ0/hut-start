@@ -126,6 +126,8 @@ export function ChatHeader({
       {request.pagesWaiting && !request.sending ? (
         <SubmitDialog request={request} disabled={pending} />
       ) : (
+        // A request that hasn't chosen what it's for has nothing to submit.
+        request.kind !== null &&
         !request.submittedAt &&
         !blocked &&
         (request.state === "running" || request.state === "stopped") && (

@@ -52,8 +52,8 @@ export async function signIn({ viewport = { width: 1600, height: 960 } } = {}) {
 }
 
 /**
- * Makes a request with New request and waits for its box; returns its id. The newest request nobody wrote in or named
- * is opened again instead (`createRequest`), so name it (`rename`) before making another.
+ * Makes a request with New request, waits for its box and chooses Something else; returns its id. The newest request
+ * nobody wrote in or named is opened again instead (`createRequest`), so name it (`rename`) before making another.
  */
 export async function newRequest(page, { timeout = 180_000 } = {}) {
   const from = page.url();
@@ -75,6 +75,9 @@ export async function newRequest(page, { timeout = 180_000 } = {}) {
     .locator("header", { has: page.getByRole("heading", { name: "درخواست تازه", exact: true }) })
     .getByText("آماده", { exact: true })
     .waitFor({ timeout });
+  // What it's for comes before the chat: Something else, the free request the checks write in.
+  await page.getByRole("button", { name: /^چیز دیگر/ }).click();
+  await page.getByRole("textbox", { name: "پیام" }).waitFor();
   // Settled before the next click: one made right away (another New request, Delete) can be lost.
   await page.waitForTimeout(2000);
   return id;
@@ -100,11 +103,20 @@ export async function supervisorBoxes() {
 
 /** Picks an item in the open request's ⋯ menu, in the chat's header: «تغییر نام», «توقف» or «حذف». */
 export async function requestAction(page, name) {
-  await page
-    .locator("header")
-    .getByRole("button", { name: /^گزینه‌های / })
-    .click();
-  await page.getByRole("menuitem", { name, exact: true }).click();
+  // Tried again: the preview's page loading can take the focus, which closes a menu that just opened.
+  for (let attempt = 1; ; attempt++) {
+    await page
+      .locator("header")
+      .getByRole("button", { name: /^گزینه‌های / })
+      .click();
+    try {
+      await page.getByRole("menuitem", { name, exact: true }).click({ timeout: 5000 });
+      return;
+    } catch (error) {
+      if (attempt === 3) throw error;
+      await page.keyboard.press("Escape");
+    }
+  }
 }
 
 /** Deletes the open request (with its box) through its menu and confirmation, and waits for the studio's start. */

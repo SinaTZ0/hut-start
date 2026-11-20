@@ -56,7 +56,7 @@ export function PreviewPanel({
   change,
   contentSaves,
   startPath,
-  ownPath,
+  ownPaths: requestPaths,
   agentPath,
   shown,
   onCapture,
@@ -73,10 +73,10 @@ export function PreviewPanel({
   change: "creating" | "editing" | null;
   /** The content saves so far (`Transcript.contentSaves`); null until the history is in, so it doesn't reload then. */
   contentSaves: number | null;
-  /** Where the frame starts: the page the request was opened on, or the home page. */
+  /** Where the frame starts: the page the request changes or copies, or the home page. */
   startPath: string;
-  /** The page the request was opened on; null for a request made from the list. */
-  ownPath: string | null;
+  /** The request's pages, first in the page picker: a copy's new page and the page it changes or copies, if any. */
+  ownPaths: (string | null | undefined)[];
   /** The page the agent last looked at (`Transcript.agentPath`); null until the history is in or it looks at one. */
   agentPath: string | null;
   /** A page a link in the chat asked for; a new object each click. */
@@ -86,7 +86,7 @@ export function PreviewPanel({
   const frame = useRef<HTMLIFrameElement>(null);
   const page = useFramePage({ frame, startPath, agentPath, shown });
   // The request's own pages, first in the picker: the one it was opened on and the one the agent last looked at.
-  const ownPaths = [...new Set([ownPath, agentPath].filter((path) => path !== null))];
+  const ownPaths = [...new Set([...requestPaths, agentPath].filter((path) => path != null))];
   const choice = useDeviceChoice();
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const stageSize = useElementSize(stage);

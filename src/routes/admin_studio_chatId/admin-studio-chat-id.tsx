@@ -21,6 +21,7 @@ import { m } from "#/paraglide/messages";
 
 import { useDraftFiles } from "./components/attachments";
 import { ChatHeader } from "./components/chat-header";
+import { NewRequestForm } from "./components/new-request-form";
 import { Composer, type OutgoingMessage, useSendMessage } from "./components/composer";
 import { pageChange } from "./components/page-glow";
 import { PreviewPanel } from "./components/preview-panel";
@@ -259,27 +260,46 @@ function RequestView({ request }: { request: StudioRequest }) {
       onSettled: refresh,
     });
 
+  const header = (
+    <ChatHeader
+      request={view}
+      title={title}
+      busy={start.isPending}
+      running={running}
+      blocked={blocked}
+      connecting={loaded && !connected}
+    />
+  );
+  const notice = (
+    <Notice
+      request={view}
+      blocked={blocked}
+      starting={start.isPending}
+      failure={startFailure}
+      onStart={() => start.mutate({ id: request.id })}
+    />
+  );
+
+  /*------ The Choice ------*/
+  // What it's for comes before the chat, across the whole page; its box is made meanwhile.
+  if (request.kind === null && !blocked && request.submittedAt === null) {
+    return (
+      <section aria-label={m.studio_chat()} className="flex min-h-0 flex-1 flex-col">
+        {header}
+        {notice}
+        <NewRequestForm id={request.id} />
+      </section>
+    );
+  }
+
   return (
     <div className="min-h-0 flex-1">
       <ShowInPreviewContext value={showInPreview}>
         <ResizablePanelGroup orientation="horizontal">
           <ResizablePanel id="chat" defaultSize="35%" minSize={320} maxSize="65%">
             <section aria-label={m.studio_chat()} className="flex h-full flex-col">
-              <ChatHeader
-                request={view}
-                title={title}
-                busy={start.isPending}
-                running={running}
-                blocked={blocked}
-                connecting={loaded && !connected}
-              />
-              <Notice
-                request={view}
-                blocked={blocked}
-                starting={start.isPending}
-                failure={startFailure}
-                onStart={() => start.mutate({ id: request.id })}
-              />
+              {header}
+              {notice}
               {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
               {loaded ? (
                 <TranscriptView
@@ -315,7 +335,7 @@ function RequestView({ request }: { request: StudioRequest }) {
               change={pageChange({ transcript, running, pending: outgoing !== null })}
               contentSaves={loaded ? transcript.contentSaves : null}
               startPath={request.pagePath ?? "/"}
-              ownPath={request.pagePath}
+              ownPaths={[request.newPage?.path, request.pagePath]}
               agentPath={loaded ? transcript.agentPath : null}
               shown={shown}
               onCapture={(file) => draft.add([file], { screenshot: true })}

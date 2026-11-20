@@ -4,7 +4,9 @@ import { z } from "zod";
 import { commonErrors, errorDataSchema } from "#/orpc/errors";
 import { authErrors, roleErrors } from "#/orpc/middleware/auth/auth.errors";
 import { ATTACHMENT_ID_PATTERN, ATTACHMENTS } from "#/orpc/studio/attachments";
-import { BOX_FAILURES, BOX_STATES, TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
+import { BOX_FAILURES, BOX_STATES, REQUEST_KINDS, TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
+import { NEW_PAGE_LIMITS, NEW_PAGE_PATH_PATTERN } from "#/orpc/studio/new-page";
+import { m } from "#/paraglide/messages";
 
 /*===== Schemas =====*/
 // The studio: the admin's requests to the page builder's agent, each working in a box of its own
@@ -39,8 +41,12 @@ export const studioRequestSchema = z.object({
   code: z.object({ route: z.enum(["commit", "pr"]), url: z.string() }).nullable(),
   /** The pages it changed wait for its code to go live, to be written then. */
   pagesWaiting: z.boolean(),
-  /** The path of the page it was opened on (the button beside Edit), where its preview starts; null otherwise. */
+  /** What it's for, chosen before the chat; null until chosen, while the studio shows the choice. */
+  kind: z.enum(REQUEST_KINDS).nullable(),
+  /** The path of the page it changes or copies, where its preview starts; null for something else. */
   pagePath: z.string().nullable(),
+  /** A copy's new page: its address and its names. */
+  newPage: z.object({ path: z.string(), name: z.object({ fa: z.string(), en: z.string() }) }).nullable(),
 });
 
 export type StudioRequest = z.infer<typeof studioRequestSchema>;
@@ -171,9 +177,44 @@ export const listRequestsContract = oc.errors(accessErrors).output(studioOvervie
 /** A new request, or the newest one with no message yet; its box is made in the background (25–35 s). */
 export const createRequestContract = oc
   .errors({ ...accessErrors, ...conflictErrors, ...unavailableErrors })
-  /** `pageId`: a stored page the request is opened on, for its content only; any other id opens a plain request. */
+  /**
+   * `pageId`: a registry page the request changes (the button beside Edit), a stored page's content only; with none, or
+   * any other id, the request has no choice yet and the studio asks what it's for.
+   */
   .input(z.object({ pageId: z.string().max(100).optional() }).optional())
   .output(z.object({ id: z.string() }));
+
+/** A copy's new page's name in one language: typed, never suggested. */
+const newPageNameSchema = z
+  .string()
+  .trim()
+  .min(1, { error: () => m.studio_new_error_required() })
+  .max(NEW_PAGE_LIMITS.name);
+
+/**
+ * What a new request is for, chosen before its first message (docs/future-plan/cms/studio-rework.md → 4): change a
+ * registry page, copy one to a new address with the names typed, or something else. Refused (`CONFLICT`) once it's
+ * chosen or written in; a copy's address that a page or another request has is refused as `INVALID_INPUT` on `path`.
+ */
+export const chooseRequestContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
+  .input(
+    z.discriminatedUnion("kind", [
+      z.strictObject({ id: z.uuid(), kind: z.literal("change"), pageId: z.string().max(100) }),
+      z.strictObject({
+        id: z.uuid(),
+        kind: z.literal("copy"),
+        pageId: z.string().max(100),
+        path: z
+          .string()
+          .trim()
+          .max(NEW_PAGE_LIMITS.path)
+          .regex(NEW_PAGE_PATH_PATTERN, { error: () => m.studio_new_error_path() }),
+        name: z.strictObject({ fa: newPageNameSchema, en: newPageNameSchema }),
+      }),
+      z.strictObject({ id: z.uuid(), kind: z.literal("free") }),
+    ]),
+  );
 
 /** Starts a stopped box, or makes a new one when making it failed. */
 export const startRequestContract = oc
@@ -316,6 +357,7 @@ export const submitRequestContract = oc
 export const studioContract = {
   requests: listRequestsContract,
   create: createRequestContract,
+  choose: chooseRequestContract,
   start: startRequestContract,
   stop: stopRequestContract,
   remove: removeRequestContract,

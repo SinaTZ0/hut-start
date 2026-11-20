@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
+import { storedPage } from "#/content/pages";
 import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
 import { PAGES, pageName } from "#/lib/pages";
@@ -16,6 +17,7 @@ import {
   findEvents,
   insertAttachments,
   nameUntitledChat,
+  type StudioChatRecord,
   touchChat,
 } from "#/orpc/studio/repository";
 import {
@@ -157,17 +159,34 @@ async function givePhotos({
 /*------ A Page's Request ------*/
 
 /**
- * What the agent is told with each message of a request opened on a page (the button beside Edit): that page, and that
- * only its content changes. In English, like the agent's rules (`box/agents/AGENTS.md` → A Page's Request).
+ * What the agent is told with each message of a request made for a page (docs/future-plan/cms/studio-rework.md → 4):
+ * the page to change, and for a stored page (the button beside Edit too) that only its content changes; or the new
+ * page to make as a copy of one, at the address and with the names the admin typed. Nothing for something else. In
+ * English, like the agent's rules (`box/agents/AGENTS.md` → A Page's Request).
  */
-async function pageContext({ db, pageId }: { db: Database; pageId: string }): Promise<string | undefined> {
-  const entry = PAGES.find((one) => one.id === pageId);
+async function requestContext({ db, chat }: { db: Database; chat: StudioChatRecord }): Promise<string | undefined> {
+  const entry = chat.pageId ? PAGES.find((one) => one.id === chat.pageId) : undefined;
   if (!entry) return undefined;
   const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
-  const name = pageName({ entry, overrides });
+  const page = `«${pageName({ entry, overrides })}» (${entry.path}, page id \`${entry.id}\`)`;
+
+  if (chat.kind === "copy" && chat.newPagePath && chat.newPageName) {
+    const { fa, en } = chat.newPageName;
+    return [
+      `The admin asked for a new page at ${chat.newPagePath}, named «${fa}» in Persian and «${en}» in English, as a copy`,
+      `of the page ${page}: make it from that page, as a new page in its group is made (docs/frontend/pages.md →`,
+      `Groups), with those names and that address, then change what the admin asks. Make no other new page.`,
+    ].join(" ");
+  }
+  if (storedPage(entry.id)) {
+    return [
+      `The admin opened this request on the page ${page}, with the button beside Edit or the studio's Change: change`,
+      `what that page shows, its document, and nothing else. No code.`,
+    ].join(" ");
+  }
   return [
-    `The admin opened this request on the page «${name}» (${entry.path}, page id \`${pageId}\`), with the button beside`,
-    `Edit: change what that page shows, its document, and nothing else. No code.`,
+    `The admin opened this request on the page ${page} with the studio's Change: change that page and nothing else.`,
+    `Its content isn't stored, so the change is in its code.`,
   ].join(" ");
 }
 
@@ -231,7 +250,8 @@ export async function sendMessage({
   if (!chat) return { kind: "not-found" };
   if (chat.blockedAt) return { kind: "refused", failure: "blocked" };
   if (chat.submittedAt) return { kind: "refused", failure: "submitted" };
-  if (!chat.boxId) return { kind: "refused", failure: "wrong-state" };
+  // What the request is for comes first: the studio shows the choice instead of the chat until then.
+  if (!chat.boxId || chat.kind === null) return { kind: "refused", failure: "wrong-state" };
   const prepared = await prepareFiles(inputs);
   if ("kind" in prepared) return prepared;
 
@@ -245,7 +265,7 @@ export async function sendMessage({
     log.warn({ err: error, chatId: id }, "the box didn't take a photo");
     return { kind: "refused", failure: error.failure === "not-found" ? "wrong-state" : error.failure };
   }
-  const context = chat.pageId ? await pageContext({ db, pageId: chat.pageId }) : undefined;
+  const context = await requestContext({ db, chat });
 
   // Before the bridge has them: the chat shows them as soon as the box lists the files.
   await insertAttachments({ db, chatId: id, copies: prepared.copies });

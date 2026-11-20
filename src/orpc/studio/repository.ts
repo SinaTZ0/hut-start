@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 
 import type { Database } from "#/db/client.server";
 import { studioAttachment, studioChat, studioEvent, studioPageCopy, type StudioCode } from "#/db/schema";
@@ -43,23 +43,72 @@ export function findChatsWithBoxes({ db }: { db: Database }): Promise<StudioChat
 
 /*===== Writes =====*/
 
+/** A request's choice, as `studio_chat` stores it (`kind` null: not chosen yet). */
+export type ChatChoice = Pick<StudioChatRecord, "kind" | "pageId" | "newPagePath" | "newPageName">;
+
+/** No choice yet: the studio shows the choice before the chat. */
+export const NO_CHOICE: ChatChoice = { kind: null, pageId: null, newPagePath: null, newPageName: null };
+
 export async function insertChat({
   db,
   userId,
-  pageId,
+  choice,
 }: {
   db: Database;
   userId: string;
-  pageId: string | null;
+  choice: ChatChoice;
 }): Promise<StudioChatRecord> {
-  const [row] = await db.insert(studioChat).values({ createdBy: userId, pageId }).returning();
+  const [row] = await db
+    .insert(studioChat)
+    .values({ createdBy: userId, ...choice })
+    .returning();
   if (!row) throw new Error("inserting a studio chat returned no row");
   return row;
 }
 
-/** Opens a request with no message yet on a page, or on none. */
-export async function setChatPage({ db, id, pageId }: { db: Database; id: string; pageId: string | null }) {
-  await db.update(studioChat).set({ pageId }).where(eq(studioChat.id, id));
+/** Sets a request's choice again, for a request with no message yet that New request opens again. */
+export async function resetChatChoice({ db, id, choice }: { db: Database; id: string; choice: ChatChoice }) {
+  await db.update(studioChat).set(choice).where(eq(studioChat.id, id));
+}
+
+/**
+ * Stores what a request is for, and the title it gives, unless it was chosen or written in meanwhile; `false` then.
+ */
+export async function chooseChat({
+  db,
+  id,
+  choice,
+  title,
+}: {
+  db: Database;
+  id: string;
+  choice: ChatChoice;
+  title: string;
+}): Promise<boolean> {
+  const rows = await db
+    .update(studioChat)
+    .set({ ...choice, title })
+    .where(and(eq(studioChat.id, id), isNull(studioChat.kind), eq(studioChat.title, ""), eq(studioChat.lastN, 0)))
+    .returning({ id: studioChat.id });
+  return rows.length > 0;
+}
+
+/** Another request whose copy makes a page at `path`, if one does. */
+export async function findChatMakingPage({
+  db,
+  path,
+  except,
+}: {
+  db: Database;
+  path: string;
+  except: string;
+}): Promise<StudioChatRecord | undefined> {
+  const [row] = await db
+    .select()
+    .from(studioChat)
+    .where(and(eq(studioChat.newPagePath, path), ne(studioChat.id, except)))
+    .limit(1);
+  return row;
 }
 
 /**

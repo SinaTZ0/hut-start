@@ -5,60 +5,26 @@ import { Button } from "#/components/primitive/button/button";
 import { Input } from "#/components/primitive/input/input";
 import { Popover, PopoverContent, PopoverTrigger } from "#/components/primitive/popover/popover";
 import { formatNumber } from "#/lib/locale";
-import { NO_OVERRIDES, type Page, PAGES, pageName, type SectionId } from "#/lib/pages";
+import { PAGES } from "#/lib/pages";
 import { cn } from "#/lib/utils";
 import { m } from "#/paraglide/messages";
 
+import { filterGroups, named, type PageGroup, siteGroups } from "../page-groups";
+
 /*===== Groups =====*/
-// The site's pages as its main menu sorts them, so the admin finds a page where the site puts it: the request's own
-// pages, then Home with the pages under no section, then the four sections, each led by its own page.
-
-type PickerPage = { path: string; name: string };
-type PickerGroup = { id: string; label: string; pages: PickerPage[] };
-
-const SECTIONS: { id: SectionId; label: () => string }[] = [
-  { id: "about", label: m.nav_about },
-  { id: "education", label: m.nav_education },
-  { id: "research", label: m.nav_research },
-  { id: "campus-life", label: m.nav_campus_life },
-];
+// The request's own pages, then the site's (`page-groups.ts`).
 
 /** Groups open before the admin opens any: the request's own pages and Home's. */
 const OPEN_FIRST = ["own", "general"];
 
-/** The section a page sits under: its own for a section's page, none for Home and the pages outside the menu. */
-function sectionOf(entry: Page): SectionId | undefined {
-  return entry.group === "section" ? (entry.id as SectionId) : entry.section;
-}
-
-/** A registry page as the picker lists it, under the name the site gives it; Home as the crumbs call it. */
-function named(entry: Page): PickerPage {
-  const name = entry.group === "home" ? m.nav_tab_home() : pageName({ entry, overrides: NO_OVERRIDES });
-  return { path: entry.path, name };
-}
-
 /** The request's pages (named from the registry, or as a new page), then the site's pages by section. */
-function pickerGroups(own: string[]): PickerGroup[] {
+function pickerGroups(own: string[]): PageGroup[] {
   const ownPages = own.map((path) => {
     const entry = PAGES.find((candidate) => candidate.path === path);
     return entry ? named(entry) : { path, name: m.studio_picker_new_page() };
   });
-  return [
-    { id: "own", label: m.studio_picker_group_request(), pages: ownPages },
-    {
-      id: "general",
-      label: m.studio_picker_group_general(),
-      pages: PAGES.filter((entry) => sectionOf(entry) === undefined).map(named),
-    },
-    ...SECTIONS.map(({ id, label }) => ({
-      id,
-      label: label(),
-      // The section's own page first, then its pages in the registry's order.
-      pages: PAGES.filter((entry) => sectionOf(entry) === id)
-        .toSorted((a, b) => Number(b.group === "section") - Number(a.group === "section"))
-        .map(named),
-    })),
-  ].filter((group) => group.pages.length > 0);
+  const ownGroup = { id: "own", label: m.studio_picker_group_request(), pages: ownPages };
+  return [ownGroup, ...siteGroups()].filter((group) => group.pages.length > 0);
 }
 
 /** `path` when it's a path on this site the frame can be sent to; `null` otherwise. */
@@ -115,16 +81,7 @@ export function PagePicker({
 
   /*------ Search ------*/
   const needle = query.trim().toLowerCase();
-  const shown = groups
-    .map((group) => ({
-      ...group,
-      pages: needle
-        ? group.pages.filter(
-            (entry) => entry.name.toLowerCase().includes(needle) || entry.path.toLowerCase().includes(needle),
-          )
-        : group.pages,
-    }))
-    .filter((group) => group.pages.length > 0);
+  const shown = filterGroups({ groups, needle });
   const typed = typedPath(query);
   const offerTyped = typed !== null && !shown.some((group) => group.pages.some((entry) => entry.path === typed));
 

@@ -1,22 +1,30 @@
-import { storedPage } from "#/content/pages";
 import type { Database } from "#/db/client.server";
-import { PAGES } from "#/lib/pages";
+import { PAGES, pageName } from "#/lib/pages";
+import { localize } from "#/lib/localized-text";
+import { listPageMeta } from "#/orpc/page-meta/service";
 import { BOX_FAILURES, type BoxFailure, type BoxState, MAKE_GIVE_UP_MS } from "#/orpc/studio/constants";
 import type { StudioOverview, StudioRequest } from "#/orpc/studio/contract";
 import { closeEventStream, ensureEventStream, forgetBridge } from "#/orpc/studio/bridge.server";
 import { makeBoxJob } from "#/orpc/studio/jobs.server";
+import { newPagePathProblem } from "#/orpc/studio/new-page";
 import {
+  type ChatChoice,
+  chooseChat,
   deleteChat,
   findChat,
+  findChatMakingPage,
   findChats,
   findChatsWithBoxes,
   findUnusedChat,
   insertChat,
+  NO_CHOICE,
   renameChat,
+  resetChatChoice,
   setBoxError,
-  setChatPage,
   type StudioChatRecord,
 } from "#/orpc/studio/repository";
+import { TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
+import { m } from "#/paraglide/messages";
 import {
   deleteBox,
   listBoxes,
@@ -33,6 +41,7 @@ type NotFound = { kind: "not-found" };
 /** The supervisor couldn't do it (`SupervisorFailure`), or the box's state doesn't allow it (`wrong-state`). */
 type Refused = { kind: "refused"; failure: Exclude<SupervisorFailure, "not-found"> | "wrong-state" };
 type Done = { kind: "success" };
+type Invalid = { kind: "invalid"; fields: Record<string, string> };
 
 /*===== Box State =====*/
 
@@ -81,7 +90,9 @@ function toRequest({
     sending: chat.sendingAt !== null,
     code: chat.code ? { route: chat.code.route, url: chat.code.url } : null,
     pagesWaiting: chat.waitingPages !== null,
+    kind: chat.kind,
     pagePath: (chat.pageId && PAGES.find((entry) => entry.id === chat.pageId)?.path) || null,
+    newPage: chat.newPagePath && chat.newPageName ? { path: chat.newPagePath, name: chat.newPageName } : null,
     ...boxStateOf({ chat, boxes, now }),
   };
 }
@@ -123,7 +134,8 @@ function refusal(error: unknown): Refused | NotFound {
 /**
  * A new request, its box made in the background (`studio.make-box`). The newest one never written in is opened again
  * instead, as the prototype does, so New request clicked twice doesn't pile up empty requests and boxes; unless its
- * box is gone.
+ * box is gone. From the list it has no choice yet, so the studio asks what it's for; opened on a page (the button
+ * beside Edit) it changes that page.
  */
 export async function createRequest({
   db,
@@ -132,23 +144,91 @@ export async function createRequest({
 }: {
   db: Database;
   userId: string;
-  /** A stored page to open it on, for that page's content only; any other id opens a plain request. */
+  /** A registry page to change; any other id opens a request with no choice yet. */
   pageId?: string;
 }): Promise<{ kind: "success"; id: string } | Refused> {
   if (!supervisorConfigured()) return { kind: "refused", failure: "unconfigured" };
-  const pageId = asked && storedPage(asked) ? asked : null;
+  const choice: ChatChoice =
+    asked && PAGES.some((entry) => entry.id === asked) ? { ...NO_CHOICE, kind: "change", pageId: asked } : NO_CHOICE;
   const unused = await findUnusedChat({ db });
   if (unused && boxStateOf({ chat: unused, boxes: await readBoxes(), now: Date.now() }).state !== "gone") {
-    if (unused.pageId !== pageId) await setChatPage({ db, id: unused.id, pageId });
+    await resetChatChoice({ db, id: unused.id, choice });
     return { kind: "success", id: unused.id };
   }
   // The job exists the moment the row does: a crash between the two can't leave a request no box will come for.
   const chat = await db.transaction(async (tx) => {
-    const inserted = await insertChat({ db: tx, userId, pageId });
+    const inserted = await insertChat({ db: tx, userId, choice });
     await makeBoxJob.enqueue({ data: { chatId: inserted.id }, db: tx });
     return inserted;
   });
   return { kind: "success", id: chat.id };
+}
+
+/** What a new request is for, as the admin chose it before the chat. */
+export type RequestChoice =
+  | { kind: "change"; pageId: string }
+  | { kind: "copy"; pageId: string; path: string; name: { fa: string; en: string } }
+  | { kind: "free" };
+
+/** A title at most `TITLE_MAX_LENGTH` long. */
+function clip(title: string): string {
+  return title.length > TITLE_MAX_LENGTH ? `${title.slice(0, TITLE_MAX_LENGTH - 1)}…` : title;
+}
+
+/**
+ * Stores what a new request is for (docs/future-plan/cms/studio-rework.md → 4), and names a change or a copy after its
+ * page. A copy's address that a registry page, the site's own routes or another request's copy has is refused on
+ * `path`. Refused once the request is chosen or written in.
+ */
+export async function chooseRequest({
+  db,
+  id,
+  choice,
+}: {
+  db: Database;
+  id: string;
+  choice: RequestChoice;
+}): Promise<Done | NotFound | Refused | Invalid> {
+  const chat = await findChat({ db, id });
+  if (!chat) return { kind: "not-found" };
+  if (chat.kind !== null || chat.title !== "" || chat.lastN > 0) return { kind: "refused", failure: "wrong-state" };
+  if (choice.kind === "free") {
+    const chosen = await chooseChat({ db, id, choice: { ...NO_CHOICE, kind: "free" }, title: "" });
+    return chosen ? { kind: "success" } : { kind: "refused", failure: "wrong-state" };
+  }
+
+  const entry = PAGES.find((candidate) => candidate.id === choice.pageId);
+  if (!entry) return { kind: "invalid", fields: { pageId: m.studio_new_error_page() } };
+  const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
+  const name = pageName({ entry, overrides });
+  if (choice.kind === "change") {
+    const chosen = await chooseChat({
+      db,
+      id,
+      choice: { ...NO_CHOICE, kind: "change", pageId: entry.id },
+      title: clip(m.studio_new_title_change({ name })),
+    });
+    return chosen ? { kind: "success" } : { kind: "refused", failure: "wrong-state" };
+  }
+
+  /*------ Copy ------*/
+  const problem = newPagePathProblem(choice.path);
+  if (problem?.kind === "taken") {
+    const owner = PAGES.find((candidate) => candidate.id === problem.pageId);
+    const ownerName = owner ? pageName({ entry: owner, overrides }) : problem.pageId;
+    return { kind: "invalid", fields: { path: m.studio_new_error_taken({ name: ownerName }) } };
+  }
+  if (problem?.kind === "reserved") return { kind: "invalid", fields: { path: m.studio_new_error_reserved() } };
+  if (await findChatMakingPage({ db, path: choice.path, except: id })) {
+    return { kind: "invalid", fields: { path: m.studio_new_error_other_request() } };
+  }
+  const chosen = await chooseChat({
+    db,
+    id,
+    choice: { kind: "copy", pageId: entry.id, newPagePath: choice.path, newPageName: choice.name },
+    title: clip(m.studio_new_title_copy({ name: localize(choice.name) })),
+  });
+  return chosen ? { kind: "success" } : { kind: "refused", failure: "wrong-state" };
 }
 
 /**

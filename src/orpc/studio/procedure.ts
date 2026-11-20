@@ -12,6 +12,7 @@ import {
   streamChatEvents,
 } from "#/orpc/studio/chat.server";
 import {
+  chooseRequest,
   createRequest,
   listRequests,
   removeRequest,
@@ -82,6 +83,17 @@ export const createRequestProcedure = base.studio.create
     const result = await createRequest({ db: context.db, userId: context.user.id, pageId: input?.pageId });
     if (result.kind === "refused") throw refusalError({ failure: result.failure, errors });
     return { id: result.id };
+  });
+
+export const chooseRequestProcedure = base.studio.choose
+  .use(admin())
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const { id, ...choice } = input;
+    const result = await chooseRequest({ db: context.db, id, choice });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "invalid") throw errors.INVALID_INPUT({ data: { errors: [], fields: result.fields } });
+    if (result.kind === "refused") throw refusalError({ failure: result.failure, errors });
   });
 
 export const startRequestProcedure = base.studio.start

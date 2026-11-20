@@ -68,20 +68,27 @@ Each holds for any change to the studio. The reason follows each one.
 1. **New request** makes a `studio_chat` row and asks the supervisor for a box in the background (`studio.make-box`,
    25–35 s). The box gets a git bundle of `main`, its own database copied from the live one, and limits (4 cores, 6 GB).
    A box's state is read from the supervisor each time, never stored: Docker is its record.
-2. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
+2. **What it's for** comes before the chat, while the box is made (`new-request-form.tsx`, `studio.choose`): the
+   site's pages in the page picker's groups, each with Change and Copy, and Something else under them. Copy asks the
+   new page's names (fa, en) and its address, all typed by the admin; an address a registry page, the site's own
+   routes (`src/orpc/studio/new-page.ts`) or another request's copy has is refused. The choice is stored on the request
+   (`studio_chat.kind`, `page_id`, `new_page_path`, `new_page_name`), names a change or a copy after its page, and goes
+   to the agent with each message as a note (`requestContext` in `chat.server.ts`). A request that hasn't chosen takes
+   no message; New request opens the newest one nobody wrote in again, its choice cleared.
+3. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
    bridge saves every file in the clone's `public/uploads/`. The app keeps its own copy in `studio_attachment`. A
    JPEG, PNG or WebP also becomes a photo a page can use (Photos, below). A
    stopped box is started first, as it is when its request is opened (at the two-box cap the page says so and keeps
    Start). One turn at a time.
-3. **Events:** the app reads the bridge's event stream while a page watches the request or a turn runs. Each event is
+4. **Events:** the app reads the bridge's event stream while a page watches the request or a turn runs. Each event is
    scanned by the tripwire, stored in `studio_event` (resuming after `studio_chat.last_n`, so an app restart catches up
    on what the box logged meanwhile: `resumeEventStreams` in `src/server.ts`), then passed to the open pages
    (`studio.watch`, an event iterator). With no page open and the agent idle, the app lets go, and the bridge stops the
    box after `BOX_IDLE_MINUTES`. The page maps events to the transcript in `transcript-model.ts`.
-4. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
+5. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
    (`box/agents/AGENTS.md`, loaded beside it). It changes a stored page's content with `page-doc` (the live document,
    checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>`.
-5. **Submit:** «ثبت در سایت» asks the server what it would do (`studio.review`, `src/orpc/studio/submit.server.ts`),
+6. **Submit:** «ثبت در سایت» asks the server what it would do (`studio.review`, `src/orpc/studio/submit.server.ts`),
    then writes the pages or sends the code (`studio.submit`) and stops the box. See Submitting below.
 
 ### Submitting
@@ -149,7 +156,8 @@ A photo the admin attaches can go on a page (cms-plan.md → The Request's Data)
 
 On a page made with `EditablePage`, an admin gets «تغییر در استودیو» beside «ویرایش صفحه»
 (`src/components/shared/editable/edit-mode.tsx`). It makes a request on that page (`studio.create` with `pageId`,
-stored in `studio_chat.page_id`) and opens it, the preview starting on the page. Each of its messages tells the agent,
+stored in `studio_chat.page_id` with `kind` change, as the studio's Change does) and opens it, the preview starting on
+the page. Each of its messages tells the agent,
 in a `<request>` note the chat doesn't show, that only this page's content changes; when the admin asks for code, the
 agent says so, makes the closest version the page's document already allows if there is one (questions and answers as
 one of an office page's titled lists), and points them to a new request from the list for the full version. Not

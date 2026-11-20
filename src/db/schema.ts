@@ -21,6 +21,7 @@ import type { FormAnswers } from "#/orpc/form/compile";
 import type { FormContent } from "#/orpc/form/content";
 import type { ArticleBody } from "#/orpc/home-feed/article-body";
 import type { InboxAnswer } from "#/orpc/inbox/answer";
+import type { RequestKind } from "#/orpc/studio/constants";
 
 /*===== Database Schema =====*/
 // Single source of truth for tables, read by Drizzle Kit (`drizzle.config.ts`) and the
@@ -729,10 +730,20 @@ export const studioChat = pgTable("studio_chat", {
    */
   waitingPages: jsonb("waiting_pages").$type<Record<string, unknown>>(),
   /**
-   * The stored page it was opened on (the button beside Edit), by page id: the agent is told to change only that
-   * page's content. Null for a request started from the studio's list.
+   * What the admin chose before the chat (docs/future-plan/cms/studio-rework.md → 4): `change` a page (`pageId`), make a
+   * `copy` of one (`pageId`) at `newPagePath`, or something else (`free`). Null until chosen: the studio shows the
+   * choice instead of the chat.
+   */
+  kind: text("kind").$type<RequestKind>(),
+  /**
+   * The registry page it's for, by page id: the page to change (from the studio's list, or the button beside Edit, where
+   * a stored page's request changes only its content), or the page a new one is copied from.
    */
   pageId: text("page_id"),
+  /** A copy's new page: the plain path the admin typed, nothing in the registry or another request has it. */
+  newPagePath: text("new_page_path"),
+  /** A copy's new page's name, as the admin typed it in each language. */
+  newPageName: jsonb("new_page_name").$type<{ fa: string; en: string }>(),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
   updatedAt: timestamptz("updated_at")
     .notNull()

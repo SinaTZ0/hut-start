@@ -27,6 +27,16 @@ export type BoxFailure = (typeof BOX_FAILURES)[number];
  */
 export const MAKE_GIVE_UP_MS = 5 * 60_000;
 
+/*===== Request Kinds =====*/
+
+/**
+ * What a request is for, chosen before the chat (docs/future-plan/cms/studio-rework.md → 4): `change` a page, make a
+ * `copy` of one at a new address, or something else (`free`).
+ */
+export const REQUEST_KINDS = ["change", "copy", "free"] as const;
+
+export type RequestKind = (typeof REQUEST_KINDS)[number];
+
 /*===== Titles =====*/
 
 /** A request's title at most: the first message's start names it, and the admin can rename it. */
