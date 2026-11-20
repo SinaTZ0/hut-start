@@ -5,7 +5,7 @@ import { commonErrors, errorDataSchema } from "#/orpc/errors";
 import { authErrors, roleErrors } from "#/orpc/middleware/auth/auth.errors";
 import { ATTACHMENT_ID_PATTERN, ATTACHMENTS } from "#/orpc/studio/attachments";
 import { BOX_FAILURES, BOX_STATES, REQUEST_KINDS, TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
-import { NEW_PAGE_LIMITS, NEW_PAGE_PATH_PATTERN } from "#/orpc/studio/new-page";
+import { NEW_PAGE_LIMITS, NEW_PAGE_PATH_PATTERN } from "#/lib/new-page/target";
 import { m } from "#/paraglide/messages";
 
 /*===== Schemas =====*/

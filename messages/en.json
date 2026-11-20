@@ -2564,5 +2564,10 @@
   "studio_new_error_reserved": "This address belongs to the site's own tools; write another.",
   "studio_new_error_other_request": "Another studio request is making a page at this address.",
   "studio_new_title_change": "Change “{name}”",
-  "studio_new_title_copy": "New page: {name}"
+  "studio_new_title_copy": "New page: {name}",
+  "studio_new_error_shape": "This page's address starts with {prefix} followed by one word.",
+  "studio_new_error_not_copyable": "This page isn't copied; choose Change or Something else.",
+  "studio_new_page_making": "Making the new page from “{name}”…",
+  "studio_new_page_made": "For now this page is a copy of “{name}”; the agent builds it from your message.",
+  "studio_new_page_failed": "The new page couldn't be made automatically; the agent will make it."
 }

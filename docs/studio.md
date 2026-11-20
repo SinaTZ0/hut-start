@@ -69,26 +69,35 @@ Each holds for any change to the studio. The reason follows each one.
    25–35 s). The box gets a git bundle of `main`, its own database copied from the live one, and limits (4 cores, 6 GB).
    A box's state is read from the supervisor each time, never stored: Docker is its record.
 2. **What it's for** comes before the chat, while the box is made (`new-request-form.tsx`, `studio.choose`): the
-   site's pages in the page picker's groups, each with Change and Copy, and Something else under them. Copy asks the
-   new page's names (fa, en) and its address, all typed by the admin; an address a registry page, the site's own
-   routes (`src/orpc/studio/new-page.ts`) or another request's copy has is refused. The choice is stored on the request
-   (`studio_chat.kind`, `page_id`, `new_page_path`, `new_page_name`), names a change or a copy after its page, and goes
-   to the agent with each message as a note (`requestContext` in `chat.server.ts`). A request that hasn't chosen takes
-   no message; New request opens the newest one nobody wrote in again, its choice cleared.
-3. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
+   site's pages in the page picker's groups, each with Change, Copy on departments, offices and standalone pages, and
+   Something else under them. Copy asks the new page's names (fa, en) and its address, all typed by the admin; an
+   address of the wrong shape for its group (`/departments/<slug>`, `/offices/<slug>`), or one a registry page, the
+   site's own routes or another request's copy has, is refused (`copyTarget` in `src/lib/new-page/target.ts`). The
+   choice is stored on the request (`studio_chat.kind`, `page_id`, `new_page_path`, `new_page_name`), names a change or
+   a copy after its page, and goes to the agent with each message as a note (`requestContext` in `chat.server.ts`). A
+   request that hasn't chosen takes no message; New request opens the newest one nobody wrote in again, its choice
+   cleared.
+3. **A copy's page is made by the box, before the agent's first turn** (`studio.new-page`, retried until the box
+   answers; the first message carries it too). The bridge runs the clone's own `pnpm new-page` (`src/lib/new-page/`):
+   the page's route slice and document file copied under the new id, with its route line, registry entry, content
+   store entry and name messages (a department brings its labs page). It's committed as turn 0 and reported as
+   `page.making`, then `page.made` or `page.failed` (a failed copy is undone). The preview goes to the new page and
+   says it's a copy until the agent's first change; the bridge adds to the agent's note what was made and what still
+   names the copied page (AGENTS.md → A Copied Page), or, if it failed, that the page is the agent's to make.
+4. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
    bridge saves every file in the clone's `public/uploads/`. The app keeps its own copy in `studio_attachment`. A
    JPEG, PNG or WebP also becomes a photo a page can use (Photos, below). A
    stopped box is started first, as it is when its request is opened (at the two-box cap the page says so and keeps
    Start). One turn at a time.
-4. **Events:** the app reads the bridge's event stream while a page watches the request or a turn runs. Each event is
+5. **Events:** the app reads the bridge's event stream while a page watches the request or a turn runs. Each event is
    scanned by the tripwire, stored in `studio_event` (resuming after `studio_chat.last_n`, so an app restart catches up
    on what the box logged meanwhile: `resumeEventStreams` in `src/server.ts`), then passed to the open pages
    (`studio.watch`, an event iterator). With no page open and the agent idle, the app lets go, and the bridge stops the
    box after `BOX_IDLE_MINUTES`. The page maps events to the transcript in `transcript-model.ts`.
-5. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
+6. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
    (`box/agents/AGENTS.md`, loaded beside it). It changes a stored page's content with `page-doc` (the live document,
    checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>`.
-6. **Submit:** «ثبت در سایت» asks the server what it would do (`studio.review`, `src/orpc/studio/submit.server.ts`),
+7. **Submit:** «ثبت در سایت» asks the server what it would do (`studio.review`, `src/orpc/studio/submit.server.ts`),
    then writes the pages or sends the code (`studio.submit`) and stops the box. See Submitting below.
 
 ### Submitting

@@ -124,7 +124,12 @@ bridge runs it before the first turn, from the stored target, and commits it as 
 target path, with a "being built" note over it until the agent's first change lands. The agent's request note says the
 page exists, which page it copies, and what's left to it; what a copy in each group still needs (a department's labs
 page, the menu) is in the agent's instructions. _Done when_ a copy of a department shows the copied department at its
-new address before the agent writes a word, and `check` passes on turn 0.
+new address before the agent writes a word, and `check` passes on turn 0. Built so (2026-11-20): the copy is the repo's own
+`pnpm new-page` (`src/lib/new-page/`), run from the chat's clone so it always matches the files it edits; Copy is
+offered only on departments, offices and standalone pages (a section page is tied to the menu, a labs page comes with
+its department, an app page is its own data), and the address follows the group (`/departments/<slug>`,
+`/offices/<slug>`); the copy is code only (the new page's text is the copied page's `initial` until the agent
+rewrites it).
 
 **6. Holding the request to its page.** The request note names the page and says no other route is made. Submit
 compares the branch's new routes with the request's target and flags any other one (shown in the submit dialog, sent

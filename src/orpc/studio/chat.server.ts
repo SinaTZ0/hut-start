@@ -7,6 +7,7 @@ import { PAGES, pageName } from "#/lib/pages";
 import { processImage } from "#/orpc/media/processing.server";
 import { listPageMeta } from "#/orpc/page-meta/service";
 import { ATTACHMENTS, attachmentKind } from "#/orpc/studio/attachments";
+import { newPageOf } from "#/orpc/studio/box.server";
 import { TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
 import type { AttachmentInput, BoxEvent, LookResult } from "#/orpc/studio/contract";
 import {
@@ -161,7 +162,7 @@ async function givePhotos({
 /**
  * What the agent is told with each message of a request made for a page (docs/future-plan/cms/studio-rework.md → 4):
  * the page to change, and for a stored page (the button beside Edit too) that only its content changes; or the new
- * page to make as a copy of one, at the address and with the names the admin typed. Nothing for something else. In
+ * page copied from one, at the address and with the names the admin typed. Nothing for something else. In
  * English, like the agent's rules (`box/agents/AGENTS.md` → A Page's Request).
  */
 async function requestContext({ db, chat }: { db: Database; chat: StudioChatRecord }): Promise<string | undefined> {
@@ -170,12 +171,12 @@ async function requestContext({ db, chat }: { db: Database; chat: StudioChatReco
   const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
   const page = `«${pageName({ entry, overrides })}» (${entry.path}, page id \`${entry.id}\`)`;
 
+  // Whether the studio made the copy's page, the box adds (`bridge.mjs` → New Page): only it knows by the turn's start.
   if (chat.kind === "copy" && chat.newPagePath && chat.newPageName) {
     const { fa, en } = chat.newPageName;
     return [
       `The admin asked for a new page at ${chat.newPagePath}, named «${fa}» in Persian and «${en}» in English, as a copy`,
-      `of the page ${page}: make it from that page, as a new page in its group is made (docs/frontend/pages.md →`,
-      `Groups), with those names and that address, then change what the admin asks. Make no other new page.`,
+      `of the page ${page}, then for what their messages say. Make no other new page.`,
     ].join(" ");
   }
   if (storedPage(entry.id)) {
@@ -270,7 +271,13 @@ export async function sendMessage({
   // Before the bridge has them: the chat shows them as soon as the box lists the files.
   await insertAttachments({ db, chatId: id, copies: prepared.copies });
   try {
-    await sendPrompt({ boxId: chat.boxId, text, files: prepared.files, context });
+    await sendPrompt({
+      boxId: chat.boxId,
+      text,
+      files: prepared.files,
+      context,
+      newPage: newPageOf(chat) ?? undefined,
+    });
   } catch (error) {
     await deleteAttachments({ db, chatId: id, ids: prepared.copies.map((copy) => copy.id) });
     if (!(error instanceof BridgeError)) throw error;

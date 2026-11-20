@@ -13,10 +13,11 @@
 // It exists so the agent outlives the app: were the app to spawn dsh through `docker exec -i`, every app restart would
 // close dsh's stdin and end the turn.
 
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, execFile, execFileSync } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, watchFile, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { promisify } from "node:util";
 
 import { DeepSeekHarness } from "@deepseek-ai/dsh-sdk-client";
 
@@ -48,6 +49,13 @@ const BUNDLE = "/work/code.bundle";
 const PACKAGES_SUM = "/work/packages.sha256";
 /** The chat's branch: its turns' commits, pushed by the supervisor once it pushes (5.4). */
 const BRANCH = `studio/${CHAT_ID}`;
+
+/** Where a copy request's page stands (`makeNewPage`): `{ status: "making" | "made" | "failed", … }`. */
+const NEW_PAGE_FILE = `${STATE}/new-page.json`;
+/** How long the copy may take: the repository's `pnpm new-page`, formatting included, takes a few seconds. */
+const NEW_PAGE_TIMEOUT_MS = 120_000;
+/** A copy's new address, as the app checks it (`src/lib/new-page/target.ts` → `NEW_PAGE_PATH_PATTERN`). */
+const NEW_PAGE_PATH = /^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/;
 
 /** A photo's media id (`PromptFile.mediaId`). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -613,6 +621,10 @@ async function runTurn({ text, files, context, config }) {
   stopping = false;
   noteActivity();
   try {
+    // A copy request's page first: the agent starts from it, told how it went (New Page).
+    if (newPageRun) await newPageRun;
+    if (stopping) throw new Error("stopped before the turn started");
+    const note = [context, newPageNote()].filter(Boolean).join("\n\n") || undefined;
     const saved = saveUploads(files);
     if (files.length > 0) {
       emit({
@@ -634,7 +646,7 @@ async function runTurn({ text, files, context, config }) {
     // stays for the next prompt.
     if (stopping) throw new Error("stopped before the turn started");
     agent = "running";
-    const result = await current.run(promptContent({ text, files, saved, context }));
+    const result = await current.run(promptContent({ text, files, saved, context: note }));
     log("turn finished", result.finishReason);
   } catch (error) {
     if (stopping) {
@@ -663,16 +675,17 @@ async function closeHarness() {
 }
 
 /**
- * Commits what the turn changed, if anything, and reports the files.
+ * Commits what the turn changed, if anything, and reports the files. The commit is named after the prompt, or `subject`.
  * @param {string} prompt
+ * @param {{ subject?: string }} [options]
  */
-function commitTurn(prompt) {
+function commitTurn(prompt, { subject: given } = {}) {
   try {
     git(["add", "-A"]);
     const files = git(["diff", "--cached", "--name-status"]);
     if (!files) return;
     const turn = Number(git(["rev-list", "--count", "HEAD"]));
-    const subject = prompt.split("\n")[0]?.trim().slice(0, 72) || "(no text)";
+    const subject = given ?? (prompt.split("\n")[0]?.trim().slice(0, 72) || "(no text)");
     git(["commit", "-q", "-m", `turn ${turn}: ${subject}`]);
     emit({
       source: "bridge",
@@ -698,6 +711,171 @@ function commitTurn(prompt) {
 /** @param {unknown} error */
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
+}
+
+/*===== New Page =====*/
+// A copy request's page, made before the agent's first turn (docs/future-plan/cms/studio-rework.md → 5): the
+// repository's own `pnpm new-page` (src/lib/new-page/), run in the clone, so it always matches the files it edits. It
+// is the chat's turn 0, committed like a turn. The app asks for it as soon as the admin chooses the copy, and again
+// until the box answers; the copy is made once.
+
+/**
+ * Where the copy stands, kept in `NEW_PAGE_FILE` so a box started again knows.
+ * `pages` and `leftovers` are what `new-page` reported; `told` is set once the agent has had them.
+ * @typedef {{
+ *   status: "making" | "made" | "failed",
+ *   like: string,
+ *   path: string,
+ *   message?: string,
+ *   pages?: { id: string, path: string }[],
+ *   leftovers?: string[],
+ *   told?: boolean,
+ * }} NewPageState
+ */
+
+/** @returns {NewPageState | null} */
+function readNewPageState() {
+  try {
+    return JSON.parse(readFileSync(NEW_PAGE_FILE, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** @param {NewPageState} state */
+function writeNewPageState(state) {
+  writeFileSync(NEW_PAGE_FILE, `${JSON.stringify(state)}\n`);
+  return state;
+}
+
+/** The copy while it runs: the first prompt waits for it. @type {Promise<void> | null} */
+let newPageRun = null;
+
+/** Puts the clone back as its last commit left it: a half-made page would break the dev server for the whole chat. */
+function undoUncommitted() {
+  try {
+    git(["reset", "-q", "--hard", "HEAD"]);
+    git(["clean", "-q", "-f", "-d"]);
+  } catch (error) {
+    log("undoing a failed copy failed", error);
+  }
+}
+
+/**
+ * Makes the page: runs `pnpm new-page`, commits it as turn 0 and reports it (`page.made`), or undoes it and says why
+ * (`page.failed`). The dev server restarts on its own: the copy adds a route (`watchStartFiles`).
+ * @param {{ like: string, path: string, name: { fa: string, en: string } }} target
+ */
+async function makeNewPage({ like, path, name }) {
+  writeNewPageState({ status: "making", like, path });
+  emit({ source: "bridge", type: "page.making", data: { like, path } });
+  // The repository's script, without the bridge's secrets.
+  const env = { ...process.env, FORCE_COLOR: "0" };
+  delete env.BRIDGE_SECRET;
+  delete env.AGENT_DATABASE_URL;
+  const args = ["-s", "new-page", "--like", like, "--path", path, "--name", name.fa, "--name-en", name.en];
+  /** @type {{ pages?: { id: string, path: string }[], leftovers?: string[], error?: string } | null} */
+  let result = null;
+  let failure = "";
+  try {
+    const { stdout } = await promisify(execFile)("pnpm", args, { cwd: REPO, env, timeout: NEW_PAGE_TIMEOUT_MS });
+    result = lastJsonLine(stdout);
+  } catch (error) {
+    const output = /** @type {{ stdout?: string, stderr?: string }} */ (error);
+    result = lastJsonLine(output.stdout ?? "");
+    failure = result?.error ?? (output.stderr || errorMessage(error)).slice(-500);
+  }
+  if (failure || !result?.pages) {
+    log("the copy failed", failure);
+    undoUncommitted();
+    const message = failure || "new-page printed no result";
+    writeNewPageState({ status: "failed", like, path, message });
+    emit({ source: "bridge", type: "page.failed", data: { like, path, message } });
+    return;
+  }
+  commitTurn("", { subject: `new page ${path} (copied from ${like})` });
+  writeNewPageState({ status: "made", like, path, pages: result.pages, leftovers: result.leftovers ?? [] });
+  emit({
+    source: "bridge",
+    type: "page.made",
+    data: { like, path, pages: result.pages, leftovers: result.leftovers ?? [] },
+  });
+}
+
+/**
+ * What the agent is told of the copy with a message, after the request's own note: what the studio made and what's
+ * left (in full with the first message after it; `told` then), or that it failed and the page is the agent's to make.
+ * Nothing for a chat that isn't a copy. In English, like the agent's rules (`box/agents/AGENTS.md` → A Copied Page).
+ */
+function newPageNote() {
+  const state = readNewPageState();
+  if (!state || state.status === "making") return undefined;
+  if (state.status === "failed") {
+    return [
+      `The studio couldn't make this page itself (${state.message ?? "no reason given"}). Make it from ${state.like}`,
+      `as a new page in its group is made (docs/frontend/pages.md → Groups), at ${state.path} with those names.`,
+    ].join(" ");
+  }
+  const ids = (state.pages ?? []).map((made) => `\`${made.id}\` (${made.path})`).join(", ");
+  if (state.told) return `The studio made the page as a copy of ${state.like} before your first turn: ${ids}.`;
+  writeNewPageState({ ...state, told: true });
+  const leftovers = state.leftovers ?? [];
+  return [
+    `The studio has already made the page, before your first turn (commit "new page ${state.path}"): ${ids}, each a`,
+    `copy of ${state.like}'s route slice and document file, with its route line, registry entry, content store entry`,
+    `and name messages in both languages. It works and passes the checks as it is: don't make it again or move it.`,
+    `What's left is in AGENTS.md → A Copied Page: its text (its document file's \`initial\`) is still ${state.like}'s,`,
+    `as are its registry \`purpose\` and description messages, and these lines still name ${state.like}:`,
+    ...(leftovers.length ? leftovers.map((line) => `- ${line}`) : ["- (none)"]),
+  ].join("\n");
+}
+
+/**
+ * Starts the copy unless it ran or runs already.
+ * @param {{ like: string, path: string, name: { fa: string, en: string } }} target
+ */
+function startNewPage(target) {
+  if (newPageRun || readNewPageState()) return;
+  newPageRun = makeNewPage(target)
+    .catch((error) => log("the copy failed", error))
+    .finally(() => {
+      newPageRun = null;
+    });
+}
+
+/**
+ * The last line of `text` that is a JSON object, or `null`.
+ * @param {string} text
+ */
+function lastJsonLine(text) {
+  const line = text
+    .trim()
+    .split("\n")
+    .findLast((one) => one.startsWith("{"));
+  try {
+    return line ? JSON.parse(line) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** @param {unknown} value */
+function isName(value) {
+  return typeof value === "string" && value.trim() !== "" && value.length <= 100;
+}
+
+/**
+ * The copy's target from a request body, checked; throws with the reason when it isn't one.
+ * @param {Record<string, unknown>} body
+ */
+function readNewPageTarget(body) {
+  const { like, path, name } = body;
+  const names = /** @type {{ fa?: unknown, en?: unknown }} */ (name ?? {});
+  if (typeof like !== "string" || !/^[a-z0-9-]{1,80}$/.test(like)) throw new Error("like is a page id");
+  if (typeof path !== "string" || path.length > 100 || !NEW_PAGE_PATH.test(path))
+    throw new Error("path is a plain path");
+  if (!isName(names.fa) || !isName(names.en)) throw new Error("name is { fa, en }");
+  return { like, path, name: { fa: String(names.fa), en: String(names.en) } };
 }
 
 /*===== look --person =====*/
@@ -859,7 +1037,7 @@ const server = createServer(async (request, response) => {
 
     /*------ Prompt ------*/
     if (request.method === "POST" && url.pathname === "/prompt") {
-      const { text, model, effort, files: rawFiles, context } = await readJson(request, MAX_PROMPT_BYTES);
+      const { text, model, effort, files: rawFiles, context, newPage } = await readJson(request, MAX_PROMPT_BYTES);
       const files = readFiles(rawFiles);
       if (typeof text !== "string" || (!text.trim() && files.length === 0)) {
         return sendJson(response, 400, { error: "text or files are required" });
@@ -873,9 +1051,23 @@ const server = createServer(async (request, response) => {
       if (context !== undefined && (typeof context !== "string" || context.length > MAX_CONTEXT_CHARS)) {
         return sendJson(response, 400, { error: "context is not a short text" });
       }
+      // A copy request's message carries its page too, in case it reached the box before the app's own ask (New Page).
+      const target = newPage === undefined ? null : readNewPageTarget(/** @type {Record<string, unknown>} */ (newPage));
       if (agent !== "idle") return sendJson(response, 409, { error: "a turn is running" });
+      if (target) startNewPage(target);
       void runTurn({ text, files, context: context || undefined, config: { model: model ?? MODEL, effort } });
       return sendJson(response, 202, { accepted: true });
+    }
+
+    /*------ New Page ------*/
+    // Answers at once; the copy reports itself in events. Asked again, it answers with how far it got.
+    if (request.method === "POST" && url.pathname === "/new-page") {
+      const target = readNewPageTarget(await readJson(request));
+      const known = readNewPageState();
+      if (known) return sendJson(response, 200, known);
+      if (agent !== "idle") return sendJson(response, 409, { error: "a turn is running" });
+      startNewPage(target);
+      return sendJson(response, 202, { status: "making" });
     }
 
     /*------ Stop ------*/
@@ -949,6 +1141,14 @@ if (loadLog()) reportCutTurn();
 // "ready", and a page loaded on it would get the gateway's error while Vite isn't up.
 setPreview({ status: "starting" });
 setUpRepo();
+// A copy cut off by the box stopping is undone, not finished: the chat carries on as if it had failed.
+if (readNewPageState()?.status === "making") {
+  undoUncommitted();
+  const { like = "", path = "" } = readNewPageState() ?? {};
+  const message = "The sandbox stopped while the page was being made.";
+  writeNewPageState({ status: "failed", like, path, message });
+  emit({ source: "bridge", type: "page.failed", data: { like, path, message } });
+}
 if (!packagesMatch()) {
   emit({
     source: "bridge",

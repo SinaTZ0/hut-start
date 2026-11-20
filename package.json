@@ -32,6 +32,7 @@
     "db:reset": "docker compose -f compose.dev.yaml exec -T db psql -U postgres -d postgres -c 'drop database if exists app with (force)' -c 'create database app' && pnpm db:migrate",
     "db:seed": "tsx src/db/seed.ts",
     "db:seed:pages": "tsx src/db/seed-pages.ts",
+    "new-page": "tsx src/lib/new-page/run.ts",
     "crawl:home": "tsx src/db/sync-home-feed.ts",
     "crawl:archive": "tsx src/db/sync-feed-archive.ts",
     "services": "docker compose -f compose.dev.yaml up -d --wait && node --env-file=.env deploy/init-storage.mjs",

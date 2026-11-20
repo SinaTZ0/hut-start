@@ -59,6 +59,7 @@ export function PreviewPanel({
   ownPaths: requestPaths,
   agentPath,
   shown,
+  note,
   onCapture,
 }: {
   /** The box's dev server through the gateway; null while the box isn't there. */
@@ -81,6 +82,8 @@ export function PreviewPanel({
   agentPath: string | null;
   /** A page a link in the chat asked for; a new object each click. */
   shown: { path: string; n: number } | null;
+  /** A line about the page under the bar: a copy request's page while it's made, and until the agent builds on it. */
+  note?: string;
   onCapture: (file: File) => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -175,6 +178,11 @@ export function PreviewPanel({
           </Button>
         </div>
       </div>
+
+      {/*------ Note ------*/}
+      {note && (
+        <output className="block shrink-0 border-b bg-info-surface px-3 py-1.5 text-body-sm text-info">{note}</output>
+      )}
 
       {/*------ Capture Error ------*/}
       {capture.error && (

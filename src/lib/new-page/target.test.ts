@@ -1,8 +1,8 @@
 import type { VirtualRouteNode } from "@tanstack/virtual-file-routes";
 import { describe, expect, it } from "vitest";
 
-import { PAGES } from "#/lib/pages";
-import { NEW_PAGE_PATH_PATTERN, newPagePathProblem } from "#/orpc/studio/new-page";
+import { copyTarget, NEW_PAGE_PATH_PATTERN } from "#/lib/new-page/target";
+import { page, PAGES } from "#/lib/pages";
 import { routes } from "#/routes";
 
 /** Every route path in `src/routes.ts`. */
@@ -21,10 +21,25 @@ describe("a copy's new address", () => {
     expect(malformed.filter((path) => NEW_PAGE_PATH_PATTERN.test(path))).toEqual([]);
   });
 
-  it("refuses a registry page's address and the site's own routes", () => {
-    expect(newPagePathProblem("/departments/ee")).toEqual({ kind: "taken", pageId: "department-ee" });
-    expect(newPagePathProblem("/en/research")).toEqual({ kind: "reserved" });
-    expect(newPagePathProblem("/departments/aerospace")).toBeNull();
+  it("puts a copy where its group's pages are, never on a page or the site's own routes", () => {
+    const department = page("department-ee");
+    expect(copyTarget({ like: department, path: "/departments/aero" })).toEqual({
+      kind: "plan",
+      group: "department",
+      slug: "aero",
+      pages: [
+        { id: "department-aero", path: "/departments/aero" },
+        { id: "department-aero-labs", path: "/departments/aero/labs" },
+      ],
+    });
+    expect(copyTarget({ like: department, path: "/aero" })).toEqual({ kind: "shape", prefix: "/departments/" });
+    expect(copyTarget({ like: department, path: "/departments/ce" })).toEqual({
+      kind: "taken",
+      pageId: "department-ce",
+    });
+    expect(copyTarget({ like: page("privacy"), path: "/en/research" })).toEqual({ kind: "reserved" });
+    expect(copyTarget({ like: page("privacy"), path: "/offices/x" })).toEqual({ kind: "reserved" });
+    expect(copyTarget({ like: page("about"), path: "/about-2" })).toEqual({ kind: "not-copyable" });
   });
 
   // A route added outside the registry, under a first segment no page has, must be reserved too.
@@ -33,7 +48,10 @@ describe("a copy's new address", () => {
     const unlisted = routePaths(routes.children)
       .map((path) => path.split("/")[1] ?? "")
       .filter((segment) => /^[a-z0-9-]+$/.test(segment) && !pageSegments.has(segment));
-    const open = [...new Set(unlisted)].filter((segment) => newPagePathProblem(`/${segment}/new-page`) === null);
+    const like = page("privacy");
+    const open = [...new Set(unlisted)].filter(
+      (segment) => copyTarget({ like, path: `/${segment}/new-page` }).kind !== "reserved",
+    );
     expect(open).toEqual([]);
   });
 });

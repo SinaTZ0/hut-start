@@ -82,6 +82,12 @@ export type Transcript = {
    * goes, so a new page the agent builds is shown instead of the home page. Null until it looks at one.
    */
   agentPath: string | null;
+  /**
+   * A copy request's page as the box makes it before the agent's first turn (`bridge.mjs` → New Page): being made, made
+   * (a copy so far), failed (the agent makes it), or built on (the agent has changed it since). Null for any other
+   * request, and until the box starts on it.
+   */
+  newPage: "making" | "made" | "failed" | "built" | null;
 };
 
 /*===== Building =====*/
@@ -108,6 +114,7 @@ export function buildTranscript({
     lastN: 0,
     contentSaves: 0,
     agentPath: null,
+    newPage: null,
   };
   const steps = new Map<string, Step>();
   const current = () => transcript.turns.at(-1);
@@ -124,8 +131,21 @@ export function buildTranscript({
         case "preview.status":
           transcript.preview = { status: previewStatus(data.status), error: asString(data.error) };
           break;
+        case "page.making":
+          transcript.newPage = "making";
+          break;
+        case "page.made":
+          transcript.newPage = "made";
+          // The preview goes to it, as it goes to a page the agent looks at.
+          transcript.agentPath = asString(data.path) ?? transcript.agentPath;
+          break;
+        case "page.failed":
+          transcript.newPage = "failed";
+          break;
         case "turn.committed": {
           const turn = current();
+          // The copy itself is committed outside any turn; one of the agent's after it builds on it.
+          if (turn && transcript.newPage === "made") transcript.newPage = "built";
           if (turn)
             turn.files = asArray(data.files).map((file) => ({
               status: asString(asRecord(file).status) ?? "M",

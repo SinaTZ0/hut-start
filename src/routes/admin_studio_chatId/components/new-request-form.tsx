@@ -19,10 +19,10 @@ import { toast } from "#/components/primitive/toast/toast";
 import { FormAlert } from "#/components/shared/form-alert/form-alert";
 import { describeApiFailure } from "#/lib/api-error";
 import { formatNumber } from "#/lib/locale";
+import { copyTarget, NEW_PAGE_LIMITS, NEW_PAGE_PATH_PATTERN } from "#/lib/new-page/target";
 import { NO_OVERRIDES, PAGES, pageName } from "#/lib/pages";
 import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
-import { NEW_PAGE_LIMITS, NEW_PAGE_PATH_PATTERN, newPagePathProblem } from "#/orpc/studio/new-page";
 import { m } from "#/paraglide/messages";
 
 import { filterGroups, type GroupPage, siteGroups } from "../page-groups";
@@ -153,7 +153,10 @@ export function NewRequestForm({ id }: { id: string }) {
 
 /*===== Page Choice =====*/
 
-/** A page in the list: its name at the row's start, its path, then Change and Copy. */
+/**
+ * A page in the list: its name at the row's start, its path, then Copy where the page is one that's copied, and Change.
+ * Change comes last so it lines up down the list.
+ */
 function PageChoice({
   page,
   disabled,
@@ -172,6 +175,18 @@ function PageChoice({
         {page.path}
       </span>
       <span className="flex shrink-0 gap-1.5">
+        {page.copyable && (
+          <Button
+            variant="ghost"
+            size="xs"
+            disabled={disabled}
+            aria-label={m.studio_new_copy_label({ name: page.name })}
+            onClick={onCopy}
+          >
+            <CopyIcon data-icon="inline-start" />
+            {m.studio_new_copy()}
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="xs"
@@ -181,16 +196,6 @@ function PageChoice({
         >
           <PencilIcon data-icon="inline-start" />
           {m.studio_new_change()}
-        </Button>
-        <Button
-          variant="ghost"
-          size="xs"
-          disabled={disabled}
-          aria-label={m.studio_new_copy_label({ name: page.name })}
-          onClick={onCopy}
-        >
-          <CopyIcon data-icon="inline-start" />
-          {m.studio_new_copy()}
         </Button>
       </span>
     </div>
@@ -205,8 +210,8 @@ const EMPTY_FIELDS: CopyFields = { fa: "", en: "", path: "" };
 
 /**
  * Asks a copy's new page's names and address, all typed by the admin, and shows what will be made from which page
- * before it's sent. An address a registry page or the site's own routes hold is refused as it's typed; one another
- * request is making, by the server.
+ * before it's sent. An address of the wrong shape for the page's group, or one a registry page or the site's own routes
+ * hold, is refused as it's typed; one another request is making, by the server.
  */
 function CopyDialog({
   id,
@@ -233,11 +238,14 @@ function CopyDialog({
   /*------ Address ------*/
   const path = fields.path.trim();
   const wellFormed = NEW_PAGE_PATH_PATTERN.test(path);
-  const problem = wellFormed ? newPagePathProblem(path) : null;
+  const like = from?.id ? PAGES.find((entry) => entry.id === from.id) : undefined;
+  const target = wellFormed && like ? copyTarget({ like, path }) : null;
+  const problem = target?.kind === "plan" ? null : target;
   const owner = problem?.kind === "taken" ? PAGES.find((entry) => entry.id === problem.pageId) : undefined;
   const pathProblem =
     (owner && m.studio_new_error_taken({ name: pageName({ entry: owner, overrides: NO_OVERRIDES }) })) ||
     (problem?.kind === "reserved" && m.studio_new_error_reserved()) ||
+    (problem?.kind === "shape" && m.studio_new_error_shape({ prefix: problem.prefix })) ||
     failure?.fields.path;
   // A malformed address is the server's to explain, on Begin: said as it's typed, it would flash at every `/`.
   const ready = path !== "" && problem === null && fields.fa.trim() !== "" && fields.en.trim() !== "";

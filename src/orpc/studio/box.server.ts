@@ -2,8 +2,9 @@ import type { Database } from "#/db/client.server";
 import { createLogger } from "#/lib/logger.server";
 import type { BoxFailure } from "#/orpc/studio/constants";
 import { findPageDates } from "#/orpc/page/repository";
-import { attachBox, findChat, setBoxError } from "#/orpc/studio/repository";
-import { createBox, deleteBox, SupervisorError } from "#/orpc/studio/supervisor.server";
+import { attachBox, findChat, setBoxError, type StudioChatRecord } from "#/orpc/studio/repository";
+import { makeNewPage, type NewPageTarget } from "#/orpc/studio/bridge.server";
+import { createBox, deleteBox, getBox, startBox, SupervisorError } from "#/orpc/studio/supervisor.server";
 
 const log = createLogger("studio");
 
@@ -42,4 +43,30 @@ export async function makeBox({ db, chatId }: { db: Database; chatId: string }):
     return;
   }
   log.info({ chatId, boxId }, "studio box made");
+}
+
+/*===== A Copy's Page =====*/
+
+/** What a copy request's box makes before the agent's first turn; `null` for any other request. */
+export function newPageOf(chat: StudioChatRecord): NewPageTarget | null {
+  if (chat.kind !== "copy" || !chat.pageId || !chat.newPagePath || !chat.newPageName) return null;
+  return { like: chat.pageId, path: chat.newPagePath, name: chat.newPageName };
+}
+
+/**
+ * Has the box of a copy request make its page (docs/future-plan/cms/studio-rework.md → 5): the work of
+ * `studio.new-page`. A request that's gone, blocked, sent or not a copy needs nothing. The bridge does it once, however
+ * often it's asked; the request's first message asks too (`sendMessage`), in case it gets there first.
+ *
+ * @throws while the request's box isn't made yet, or can't be reached: the job tries again.
+ */
+export async function makeCopiedPage({ db, chatId }: { db: Database; chatId: string }): Promise<void> {
+  const chat = await findChat({ db, id: chatId });
+  const target = chat && !chat.blockedAt && !chat.submittedAt ? newPageOf(chat) : null;
+  if (!chat || !target) return;
+  if (!chat.boxId) throw new Error(`studio request ${chatId} has no box yet`);
+  // A box that stopped before the copy (the admin left the studio) is started for it.
+  if ((await getBox(chat.boxId)).state === "stopped") await startBox(chat.boxId);
+  await makeNewPage({ boxId: chat.boxId, target });
+  log.info({ chatId, path: target.path }, "studio copy asked of the box");
 }

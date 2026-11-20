@@ -62,6 +62,31 @@ sentence. If the page's document can already hold something close (questions and
 lists), you may make that and say what it is; the full version is a new request from the studio's list, where code
 can be built. Otherwise change nothing and point them there.
 
+## A Copied Page
+
+When the `<request>` note says the studio has made the page, it was made before your first turn as a copy of another
+page, at the address and with the names the admin chose: its route slice (`src/routes/<folder>/`), its document file
+(`src/content/<page-id>.ts`), its route line, its registry entry (`src/lib/pages.ts`), its content store entry and its
+messages. It works and passes the checks as it is. Don't make it again, move it or rename it: those are the admin's
+choices. What's left:
+
+1. **Its text.** The `initial` in its document file is the copied page's. Rewrite it for this page from what the admin
+   says, in both languages (a new page's text starts as its `initial`: Changing What a Page Shows). Leave out what
+   you don't know rather than keep the other page's people, numbers or links.
+2. **Its registry entry:** `purpose` still describes the copied page, and its description messages (in both
+   `messages/*.json`) hold the copied page's text under the new page's keys.
+3. **The lines the note lists** that still name the copied page: comments, a drawing's or image's key, a link.
+4. **What its group needs:**
+   - A department brings its labs page (`/departments/<slug>/labs`, its own slice and document): rewrite it too. It
+     has no drawings yet, so it shows none (`departmentDrawings` in `src/lib/university/drawings.ts`); the departments
+     list, the menu and the footer read the registry, so it's listed already.
+   - An office still shows the copied office's drawing (`officeDrawing("<slug>")` in its route file); its registry
+     `section` puts it under a menu section: keep it only if it fits.
+   - A standalone page has no links to it yet: add one where the admin asks, with `pageLink("<page-id>")` or
+     `pageHref("<page-id>")`.
+
+When the note says the studio couldn't make the page, make it as it says.
+
 ## Changing What a Page Shows
 
 Every page's text, links, rows and photos are its document. The site shows the document saved in the database; the

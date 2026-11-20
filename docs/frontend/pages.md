@@ -146,6 +146,12 @@ from their own procedure.
 4. Link to it with `pageHref("<id>")`, never a written path. A menu link to it is `pageLink("<id>")`, named as the page
    is ([Names](#names)).
 
+A page that starts as a copy of a sibling (a department, an office, a standalone page) can be made in one go:
+`pnpm new-page --like <page id> --path <path> --name <Persian> --name-en <English>` copies its slice and document
+under the new id and does steps 1 and 2, its names as new messages (`src/lib/new-page/`). It prints what in the copy
+still names the page copied; that, the copy's text and its `purpose` are yours to finish. The studio runs it for a
+Copy request ([studio.md](../studio.md) → A Request).
+
 `src/lib/pages.test.ts` fails when a registry path has no route, when a route inside the site's layout has no entry,
 or when the registry's departments and offices and the content store's disagree.
 

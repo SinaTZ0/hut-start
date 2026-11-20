@@ -12,6 +12,7 @@ import { toast } from "#/components/primitive/toast/toast";
 import { isBoxChanging } from "#/components/shared/studio-box-state/studio-box-state";
 import { describeApiFailure } from "#/lib/api-error";
 import { formatDate } from "#/lib/locale";
+import { NO_OVERRIDES, PAGES, pageName } from "#/lib/pages";
 import { pageMeta } from "#/lib/seo";
 import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
@@ -29,6 +30,7 @@ import { TranscriptView } from "./components/transcript";
 import { useChatStream } from "./hooks/use-chat-stream";
 import { answerLookRequest, readLookRequest } from "./person-look";
 import { ShowInPreviewContext } from "./show-in-preview";
+import type { Transcript } from "./transcript-model";
 
 /*===== Route =====*/
 export const Route = createFileRoute("/_admin-layout/_admin-studio-layout/admin/studio/$chatId")({
@@ -338,6 +340,7 @@ function RequestView({ request }: { request: StudioRequest }) {
               ownPaths={[request.newPage?.path, request.pagePath]}
               agentPath={loaded ? transcript.agentPath : null}
               shown={shown}
+              note={loaded ? newPageNote({ request, state: transcript.newPage }) : undefined}
               onCapture={(file) => draft.add([file], { screenshot: true })}
             />
           </ResizablePanel>
@@ -345,4 +348,19 @@ function RequestView({ request }: { request: StudioRequest }) {
       </ShowInPreviewContext>
     </div>
   );
+}
+
+/*===== A Copy's Page =====*/
+
+/**
+ * What the preview says of a copy request's page (docs/future-plan/cms/studio-rework.md → 5): that it's being made from
+ * the page copied, that it's that page's copy so far, or that the agent makes it; nothing once the agent builds on it,
+ * or for any other request.
+ */
+function newPageNote({ request, state }: { request: StudioRequest; state: Transcript["newPage"] }): string | undefined {
+  if (request.kind !== "copy" || state === null || state === "built") return undefined;
+  if (state === "failed") return m.studio_new_page_failed();
+  const entry = PAGES.find((one) => one.path === request.pagePath);
+  const name = entry ? pageName({ entry, overrides: NO_OVERRIDES }) : (request.pagePath ?? "");
+  return state === "making" ? m.studio_new_page_making({ name }) : m.studio_new_page_made({ name });
 }

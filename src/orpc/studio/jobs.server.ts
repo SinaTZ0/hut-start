@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { db as appDb } from "#/db/client.server";
 import { defineJob } from "#/lib/jobs.server";
-import { makeBox } from "#/orpc/studio/box.server";
+import { makeBox, makeCopiedPage } from "#/orpc/studio/box.server";
 
 /*===== Studio Jobs =====*/
 
@@ -16,4 +16,15 @@ export const makeBoxJob = defineJob({
   schema: z.object({ chatId: z.guid() }),
   retryLimit: 0,
   run: ({ chatId }) => makeBox({ db: appDb, chatId }),
+});
+
+/**
+ * Has a copy request's box make its page before the agent's first turn (`makeCopiedPage`). Its box may still be being
+ * made: the run then fails and is tried again, with pg-boss's backoff (2 s doubling, about 8 minutes in all).
+ */
+export const newPageJob = defineJob({
+  name: "studio.new-page",
+  schema: z.object({ chatId: z.guid() }),
+  retryLimit: 8,
+  run: ({ chatId }) => makeCopiedPage({ db: appDb, chatId }),
 });

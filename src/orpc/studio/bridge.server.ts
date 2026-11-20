@@ -137,22 +137,38 @@ export async function sendPrompt({
   text,
   files,
   context,
+  newPage,
 }: {
   boxId: string;
   text: string;
   files: PromptFile[];
   /** What the agent is told about the request beside the admin's text, which the chat doesn't show. */
   context?: string;
+  /** A copy request's page, which the box makes first if the app's own ask hasn't reached it (`makeNewPage`). */
+  newPage?: NewPageTarget;
 }) {
   // No model or thinking level: the bridge's own, DeepSeek Flash on high (the user, 2026-11-15: Flash only for now).
   await callBridge({
     boxId,
     method: "POST",
     path: "/prompt",
-    body: { text, files, context },
+    body: { text, files, context, newPage },
     waitMs: 90_000,
     timeoutMs: 120_000,
   });
+}
+
+/** A copy request's page: the page copied (`like`), the new address and names. */
+export type NewPageTarget = { like: string; path: string; name: { fa: string; en: string } };
+
+/**
+ * Has the box copy `like` to `path` under `name` before the agent's first turn (`bridge.mjs` → New Page). The bridge
+ * answers at once and reports the copy as events (`page.making`, `page.made`, `page.failed`); asked again, it answers
+ * with how far it got. The box may be on its first boot, which checks the code out before the bridge listens: it's
+ * waited for up to two minutes.
+ */
+export async function makeNewPage({ boxId, target }: { boxId: string; target: NewPageTarget }) {
+  await callBridge({ boxId, method: "POST", path: "/new-page", body: target, waitMs: 120_000 });
 }
 
 /** Stops the running turn, if any. */

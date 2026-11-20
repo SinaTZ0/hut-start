@@ -2533,5 +2533,10 @@
   "studio_new_error_reserved": "این نشانی مال بخش‌های خود سایت است؛ نشانی دیگری بنویسید.",
   "studio_new_error_other_request": "درخواست دیگری در استودیو صفحه‌ای با همین نشانی می‌سازد.",
   "studio_new_title_change": "تغییر «{name}»",
-  "studio_new_title_copy": "صفحه‌ی تازه: {name}"
+  "studio_new_title_copy": "صفحه‌ی تازه: {name}",
+  "studio_new_error_shape": "نشانی این صفحه باید با {prefix} شروع شود و پس از آن یک کلمه بیاید.",
+  "studio_new_error_not_copyable": "از این صفحه رونوشت ساخته نمی‌شود؛ «تغییر» یا «چیز دیگر» را بزنید.",
+  "studio_new_page_making": "صفحه‌ی تازه از روی «{name}» ساخته می‌شود…",
+  "studio_new_page_made": "این صفحه فعلاً رونوشت «{name}» است؛ عامل آن را با پیام شما می‌سازد.",
+  "studio_new_page_failed": "صفحه‌ی تازه خودکار ساخته نشد؛ عامل آن را می‌سازد."
 }

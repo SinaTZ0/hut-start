@@ -1,12 +1,12 @@
 import type { Database } from "#/db/client.server";
+import { copyTarget } from "#/lib/new-page/target";
 import { PAGES, pageName } from "#/lib/pages";
 import { localize } from "#/lib/localized-text";
 import { listPageMeta } from "#/orpc/page-meta/service";
 import { BOX_FAILURES, type BoxFailure, type BoxState, MAKE_GIVE_UP_MS } from "#/orpc/studio/constants";
 import type { StudioOverview, StudioRequest } from "#/orpc/studio/contract";
 import { closeEventStream, ensureEventStream, forgetBridge } from "#/orpc/studio/bridge.server";
-import { makeBoxJob } from "#/orpc/studio/jobs.server";
-import { newPagePathProblem } from "#/orpc/studio/new-page";
+import { makeBoxJob, newPageJob } from "#/orpc/studio/jobs.server";
 import {
   type ChatChoice,
   chooseChat,
@@ -177,8 +177,9 @@ function clip(title: string): string {
 
 /**
  * Stores what a new request is for (docs/future-plan/cms/studio-rework.md → 4), and names a change or a copy after its
- * page. A copy's address that a registry page, the site's own routes or another request's copy has is refused on
- * `path`. Refused once the request is chosen or written in.
+ * page. A copy's address that isn't its group's shape, or that a registry page, the site's own routes or another
+ * request's copy has, is refused on `path`; a copy of a page that isn't copied, on `pageId`. A copy's page is then made
+ * in its box (`studio.new-page`, step 5). Refused once the request is chosen or written in.
  */
 export async function chooseRequest({
   db,
@@ -212,21 +213,29 @@ export async function chooseRequest({
   }
 
   /*------ Copy ------*/
-  const problem = newPagePathProblem(choice.path);
-  if (problem?.kind === "taken") {
-    const owner = PAGES.find((candidate) => candidate.id === problem.pageId);
-    const ownerName = owner ? pageName({ entry: owner, overrides }) : problem.pageId;
+  const target = copyTarget({ like: entry, path: choice.path });
+  if (target.kind === "not-copyable") return { kind: "invalid", fields: { pageId: m.studio_new_error_not_copyable() } };
+  if (target.kind === "shape")
+    return { kind: "invalid", fields: { path: m.studio_new_error_shape({ prefix: target.prefix }) } };
+  if (target.kind === "taken") {
+    const owner = PAGES.find((candidate) => candidate.id === target.pageId);
+    const ownerName = owner ? pageName({ entry: owner, overrides }) : target.pageId;
     return { kind: "invalid", fields: { path: m.studio_new_error_taken({ name: ownerName }) } };
   }
-  if (problem?.kind === "reserved") return { kind: "invalid", fields: { path: m.studio_new_error_reserved() } };
+  if (target.kind === "reserved") return { kind: "invalid", fields: { path: m.studio_new_error_reserved() } };
   if (await findChatMakingPage({ db, path: choice.path, except: id })) {
     return { kind: "invalid", fields: { path: m.studio_new_error_other_request() } };
   }
-  const chosen = await chooseChat({
-    db,
-    id,
-    choice: { kind: "copy", pageId: entry.id, newPagePath: choice.path, newPageName: choice.name },
-    title: clip(m.studio_new_title_copy({ name: localize(choice.name) })),
+  // The box makes the page before the agent's first turn (`studio.new-page`); the job exists the moment the choice does.
+  const chosen = await db.transaction(async (tx) => {
+    const stored = await chooseChat({
+      db: tx,
+      id,
+      choice: { kind: "copy", pageId: entry.id, newPagePath: choice.path, newPageName: choice.name },
+      title: clip(m.studio_new_title_copy({ name: localize(choice.name) })),
+    });
+    if (stored) await newPageJob.enqueue({ data: { chatId: id }, db: tx });
+    return stored;
   });
   return chosen ? { kind: "success" } : { kind: "refused", failure: "wrong-state" };
 }

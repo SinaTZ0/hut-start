@@ -4,7 +4,7 @@ import { discardFileJob } from "#/lib/stored-file.server";
 import { publishDueArticlesJob } from "#/orpc/article-draft/jobs.server";
 import { syncHomeFeedJob } from "#/orpc/home-feed/jobs.server";
 import { cleanupMediaJob, discardMediaJob } from "#/orpc/media/jobs.server";
-import { makeBoxJob } from "#/orpc/studio/jobs.server";
+import { makeBoxJob, newPageJob } from "#/orpc/studio/jobs.server";
 
 /*===== Jobs =====*/
 /**
@@ -17,6 +17,7 @@ export const jobs: RegisteredJob[] = [
   discardFileJob,
   publishDueArticlesJob,
   makeBoxJob,
+  newPageJob,
   // Left out with `HOME_FEED_SYNC_MINUTES=0` (the browser tests), so nothing here reads hut.ac.ir.
   ...(env.HOME_FEED_SYNC_MINUTES > 0 ? [syncHomeFeedJob] : []),
 ];
