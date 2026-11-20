@@ -6,6 +6,7 @@ import {
   type AttachmentProblem,
   type ChatRefusal,
   readAttachment,
+  restoreChatVersion,
   sendMessage,
   sendLookResult,
   stopChatTurn,
@@ -173,6 +174,15 @@ export const stopTurnProcedure = base.studio.stopTurn
     if (result.kind === "refused") {
       throw errors.SERVICE_UNAVAILABLE({ data: { errors: [m.studio_error_unreachable()], fields: {} } });
     }
+  });
+
+export const restoreVersionProcedure = base.studio.restore
+  .use(admin())
+  .use(provideDbMiddleware)
+  .handler(async ({ context, input, errors }) => {
+    const result = await restoreChatVersion({ db: context.db, ...input });
+    if (result.kind === "not-found") throw errors.NOT_FOUND({ data: NO_FIELDS });
+    if (result.kind === "refused") throw refusalError({ failure: result.failure, errors });
   });
 
 export const lookResultProcedure = base.studio.lookResult

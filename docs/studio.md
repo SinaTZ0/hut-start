@@ -103,7 +103,8 @@ Each holds for any change to the studio. The reason follows each one.
    box after `BOX_IDLE_MINUTES`. The page maps events to the transcript in `transcript-model.ts`.
 6. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
    (`box/agents/AGENTS.md`, loaded beside it). It changes a stored page's content with `page-doc` (the live document,
-   checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>`.
+   checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>` and
+   saves it as a version the chat can go back to (Versions, below).
 7. **Submit:** «ثبت در سایت» asks the server what it would do (`studio.review`, `src/orpc/studio/submit.server.ts`),
    then writes the pages or sends the code (`studio.submit`) and stops the box. See Submitting below.
 
@@ -150,6 +151,29 @@ A request that changed code sends it, «ارسال کد» (cms-plan.md → How a
   would cut short (it drops a field the new code adds), is refused as not live yet, and nothing is written.
 - **Without a remote** (`CODE_REMOTE` or `GITHUB_REPO` unset on the supervisor) code can't be submitted; the dialog says
   sending code isn't set up.
+
+### Versions
+
+Each turn the agent finished (not a planning turn), and the copy a copy request starts with, is a **version**: the
+turn's commit and the page text together, so a restore never leaves a document its page's schema no longer accepts
+(`bridge.mjs` → Versions, `box/tools/page-versions.mts`).
+
+- **What's kept:** on first boot the bridge keeps every page document as the box's database started
+  (`/work/state/pages-start.json`). After each turn it saves `/work/state/versions/<n>.json`: the commit's sha and each
+  document that differs from its start (`null` for one no longer stored), and logs `version.saved`; a turn that
+  changed nothing saves none. Versions stay in the box's state, not in the repository: a turn that changed only page
+  text has no code to commit, and the PR carries none of it.
+- **Restore to here** (بازگشت به اینجا), under each turn that saved one other than the version the request is at,
+  between turns only (`studio.restore` → the bridge's `/restore`). The bridge sets the tracked files to the version's
+  commit (`git read-tree -u --reset`; the admin's uncommitted uploads stay), checks each document the version wants
+  (its own, or else its start's, or none) against the restored code's schema, writes them in one transaction, commits
+  the code as `restore: back to "…"`, and saves that as a new version. A document that fails the check puts the files
+  back and nothing changes. Restoring the later turn undoes a restore.
+- **The chat** shows a line where the restore happened and reloads the preview; **the agent** is told with its next
+  message that the work after that turn is undone, so it reads files and documents again rather than trusting its
+  session's memory.
+- **No preview of an old version without restoring it:** it would need a second dev server per box. A box made before
+  versions keeps its start text from its next boot, after its changes.
 
 ### Photos
 

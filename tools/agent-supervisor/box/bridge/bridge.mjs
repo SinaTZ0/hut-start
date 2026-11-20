@@ -15,7 +15,16 @@
 
 import { spawn, execFile, execFileSync } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, watchFile, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  watchFile,
+  writeFileSync,
+} from "node:fs";
 import { createServer } from "node:http";
 import { promisify } from "node:util";
 
@@ -62,6 +71,15 @@ const NEW_PAGE_PATH = /^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/;
  * there, and a box that stopped mid-turn undoes the turn from it on boot.
  */
 const PLANNING_FILE = `${STATE}/planning`;
+
+/** The request's versions (Versions): one `<n>.json` each. */
+const VERSIONS_DIR = `${STATE}/versions`;
+/** Every page document as the box's database held it on first boot: what a page goes back to before its first change. */
+const PAGES_START = `${STATE}/pages-start.json`;
+/** The last restore, until the agent's next message tells it (`restoredNote`). */
+const RESTORED_FILE = `${STATE}/restored.json`;
+/** The page text half of a version, the bridge's own script (tools/page-versions.mts). */
+const PAGE_VERSIONS = "/opt/box/page-versions.mts";
 
 /** A photo's media id (`PromptFile.mediaId`). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -403,7 +421,7 @@ let harness = null;
 let running = null;
 /** @type {import("@deepseek-ai/dsh-sdk-client").HarnessSession | null} */
 let session = null;
-/** @type {"idle" | "starting" | "running"} */
+/** `restoring` while a restore runs (Versions): a prompt waits for it as for a turn. @type {"idle" | "starting" | "running" | "restoring"} */
 let agent = "idle";
 /** Set by `/stop`, so the turn's failure is reported as stopped rather than as an error. */
 let stopping = false;
@@ -632,7 +650,7 @@ async function runTurn({ text, files, context, config, planning }) {
     // A copy request's page first: the agent starts from it, told how it went (New Page).
     if (newPageRun) await newPageRun;
     if (stopping) throw new Error("stopped before the turn started");
-    const note = [context, newPageNote()].filter(Boolean).join("\n\n") || undefined;
+    const note = [context, newPageNote(), restoredNote()].filter(Boolean).join("\n\n") || undefined;
     const saved = saveUploads(files);
     if (files.length > 0) {
       emit({
@@ -667,7 +685,11 @@ async function runTurn({ text, files, context, config, planning }) {
     }
   } finally {
     if (planning) endPlanning();
-    else commitTurn(text.trim() ? text : `attached ${files.map((file) => file.name).join(", ")}`);
+    else {
+      const subject = text.trim() ? text : `attached ${files.map((file) => file.name).join(", ")}`;
+      commitTurn(subject);
+      await saveVersion({ kind: "turn", subject: subjectOf(subject) });
+    }
     agent = "idle";
     stopping = false;
     noteActivity();
@@ -726,7 +748,7 @@ function commitTurn(prompt, { subject: given } = {}) {
     const files = git(["diff", "--cached", "--name-status"]);
     if (!files) return;
     const turn = Number(git(["rev-list", "--count", "HEAD"]));
-    const subject = given ?? (prompt.split("\n")[0]?.trim().slice(0, 72) || "(no text)");
+    const subject = given ?? subjectOf(prompt);
     git(["commit", "-q", "-m", `turn ${turn}: ${subject}`]);
     emit({
       source: "bridge",
@@ -749,9 +771,165 @@ function commitTurn(prompt, { subject: given } = {}) {
   }
 }
 
+/** A message's first line, short: a commit's subject and a version's name. @param {string} text */
+function subjectOf(text) {
+  return text.split("\n")[0]?.trim().slice(0, 72) || "(no text)";
+}
+
 /** @param {unknown} error */
 function errorMessage(error) {
   return error instanceof Error ? error.message : String(error);
+}
+
+/*===== Versions =====*/
+// A request can go back to an earlier turn (docs/studio.md → Versions). A version is the code's commit and the page
+// text together, saved after each turn that kept its work (and after the copy, turn 0): restoring code alone could
+// leave a document its page's schema no longer accepts. The page text is every document that differs from the box's
+// first boot (`PAGES_START`), so a page changed only later goes back to its start. Versions live in the box's state,
+// not in the repository: a turn that changed only page text has no code to commit, and the PR carries none of it.
+// A restore is itself a new version, so restoring the later turn undoes it.
+
+/**
+ * One version. `pages` holds each page document that differs from its start, `null` for one no longer stored.
+ * @typedef {{
+ *   n: number,
+ *   sha: string,
+ *   kind: "start" | "turn" | "copy" | "restore",
+ *   subject: string,
+ *   pages: Record<string, unknown>,
+ * }} Version
+ */
+
+/** @param {number} n @returns {Version | null} */
+function readVersion(n) {
+  try {
+    return JSON.parse(readFileSync(`${VERSIONS_DIR}/${n}.json`, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** @returns {Version | null} */
+function latestVersion() {
+  const numbers = existsSync(VERSIONS_DIR)
+    ? readdirSync(VERSIONS_DIR).flatMap((name) => {
+        const match = /^(\d+)\.json$/.exec(name);
+        return match ? [Number(match[1])] : [];
+      })
+    : [];
+  return numbers.length > 0 ? readVersion(Math.max(...numbers)) : null;
+}
+
+/**
+ * Runs the page text script with the agent's login, which writes page documents only (`agentEnv`).
+ * @param {string[]} args
+ */
+function pageVersions(args) {
+  return promisify(execFile)(`${REPO}/node_modules/.bin/tsx`, [PAGE_VERSIONS, ...args], {
+    cwd: REPO,
+    env: agentEnv(),
+    timeout: 60_000,
+  });
+}
+
+/** Saves run one at a time: the first boot's and a turn's would otherwise number the same version. */
+let versionQueue = Promise.resolve();
+
+/**
+ * Saves the code's commit and the page text as a new version, and reports it (`version.saved`), unless both are as
+ * the latest version has them. Never throws: a version that couldn't be saved is only one the chat can't go back to.
+ * @param {{ kind: Version["kind"], subject: string }} options
+ * @returns {Promise<Version | null>} the new version, or the latest when nothing changed
+ */
+function saveVersion(options) {
+  const run = versionQueue.then(() => saveVersionNow(options));
+  versionQueue = run.then(() => undefined);
+  return run;
+}
+
+/** @param {{ kind: Version["kind"], subject: string }} options */
+async function saveVersionNow({ kind, subject }) {
+  try {
+    mkdirSync(VERSIONS_DIR, { recursive: true });
+    // On first boot, before the agent writes anything; a no-op once it's there.
+    await pageVersions(["start", PAGES_START]);
+    const out = `${VERSIONS_DIR}/pages.tmp.json`;
+    await pageVersions(["save", PAGES_START, out]);
+    const pages = JSON.parse(readFileSync(out, "utf8"));
+    rmSync(out, { force: true });
+    const sha = git(["rev-parse", "HEAD"]);
+    const latest = latestVersion();
+    if (latest && latest.sha === sha && JSON.stringify(latest.pages) === JSON.stringify(pages)) return latest;
+    /** @type {Version} */
+    const version = { n: (latest?.n ?? -1) + 1, sha, kind, subject, pages };
+    writeFileSync(`${VERSIONS_DIR}/${version.n}.json`, `${JSON.stringify(version)}\n`);
+    emit({ source: "bridge", type: "version.saved", data: { version: version.n, sha, kind } });
+    return version;
+  } catch (error) {
+    log("saving a version failed", error);
+    emit({
+      source: "bridge",
+      type: "bridge.notice",
+      data: { message: `Couldn't save this version: ${errorMessage(error)}` },
+    });
+    return null;
+  }
+}
+
+/**
+ * Puts the request back as version `n` left it: the tracked files to its commit, every page document to its text (or
+ * its start's), then commits that as a new version. The documents are checked against the restored code first; when
+ * one fails, the files go back too and nothing changed.
+ * @param {Version} version
+ * @returns {Promise<Version | null>} the restore's own version
+ * @throws when the restore failed; the request is then as it was
+ */
+async function restoreVersion(version) {
+  agent = "restoring";
+  noteActivity();
+  const before = git(["rev-parse", "HEAD"]);
+  try {
+    // Changed files go back, files added since are removed, untracked ones (the admin's new uploads) stay.
+    git(["read-tree", "-u", "--reset", version.sha]);
+    try {
+      await pageVersions(["restore", PAGES_START, `${VERSIONS_DIR}/${version.n}.json`]);
+    } catch (error) {
+      git(["read-tree", "-u", "--reset", before]);
+      const output = /** @type {{ stderr?: string }} */ (error);
+      throw new Error(output.stderr?.trim() || errorMessage(error), { cause: error });
+    }
+    git(["add", "-A"]);
+    if (git(["diff", "--cached", "--name-only"])) git(["commit", "-q", "-m", `restore: back to "${version.subject}"`]);
+    const saved = await saveVersion({ kind: "restore", subject: version.subject });
+    writeFileSync(RESTORED_FILE, `${JSON.stringify({ subject: version.subject, told: false })}\n`);
+    emit({ source: "bridge", type: "version.restored", data: { to: version.n, version: saved?.n ?? null } });
+    log(`restored version ${version.n}`);
+    return saved;
+  } finally {
+    agent = "idle";
+    noteActivity();
+  }
+}
+
+/**
+ * What the agent is told with its next message after a restore, once: its session still remembers the undone work,
+ * and an agent editing from memory would bring it back piecemeal (AGENTS.md → The Box).
+ */
+function restoredNote() {
+  /** @type {{ subject: string, told: boolean } | null} */
+  let state = null;
+  try {
+    state = JSON.parse(readFileSync(RESTORED_FILE, "utf8"));
+  } catch {
+    return undefined;
+  }
+  if (!state || state.told) return undefined;
+  writeFileSync(RESTORED_FILE, `${JSON.stringify({ ...state, told: true })}\n`);
+  return [
+    `Since your last turn, the admin went back to an earlier version of this request: the code and the page documents`,
+    `are now as they were after the message "${state.subject}", and everything done after it is undone. Don't trust`,
+    `what you remember of the files or the documents: read them again (\`page-doc get\`) before you change them.`,
+  ].join(" ");
 }
 
 /*===== New Page =====*/
@@ -834,7 +1012,9 @@ async function makeNewPage({ like, path, name }) {
     emit({ source: "bridge", type: "page.failed", data: { like, path, message } });
     return;
   }
-  commitTurn("", { subject: `new page ${path} (copied from ${like})` });
+  const subject = `new page ${path} (copied from ${like})`;
+  commitTurn("", { subject });
+  await saveVersion({ kind: "copy", subject });
   writeNewPageState({ status: "made", like, path, pages: result.pages, leftovers: result.leftovers ?? [] });
   emit({
     source: "bridge",
@@ -1125,6 +1305,25 @@ const server = createServer(async (request, response) => {
       return sendJson(response, 202, { status: "making" });
     }
 
+    /*------ Restore ------*/
+    // Answers once the restore is done: it takes a few seconds (two short scripts and a commit).
+    if (request.method === "POST" && url.pathname === "/restore") {
+      const { version: n } = await readJson(request);
+      if (typeof n !== "number" || !Number.isInteger(n) || n < 0) {
+        return sendJson(response, 400, { error: "version is a version number" });
+      }
+      const version = readVersion(n);
+      if (!version) return sendJson(response, 404, { error: "no such version" });
+      if (agent !== "idle") return sendJson(response, 409, { error: "a turn is running" });
+      try {
+        const saved = await restoreVersion(version);
+        return sendJson(response, 200, { version: saved?.n ?? null });
+      } catch (error) {
+        log("restoring failed", error);
+        return sendJson(response, 500, { error: errorMessage(error) });
+      }
+    }
+
     /*------ Stop ------*/
     if (request.method === "POST" && url.pathname === "/stop") {
       if (agent === "idle") return sendJson(response, 200, { stopped: false });
@@ -1213,6 +1412,8 @@ if (!packagesMatch()) {
     data: { message: "This box's packages are from another lockfile than main's: build the box image again." },
   });
 }
+// The first version, before the agent's first turn: it keeps the page text as the box started (Versions).
+if (!latestVersion()) void saveVersion({ kind: "start", subject: "" });
 generateFiles();
 startVite();
 watchStartFiles();

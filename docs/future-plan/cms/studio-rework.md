@@ -155,7 +155,10 @@ the studio itself didn't change.
 chat gets "Restore to here": the bridge checks out that commit's files as a new commit and writes its saved documents
 back with `page-doc set`; the preview reloads. Submit ignores `.studio/`. _Done when_ restoring an earlier turn puts
 back both its code and its page text, and restoring the restore brings the later turn back. The largest step; if it
-doesn't work out, steps 1–7 stand without it.
+doesn't work out, steps 1–7 stand without it. Built so (2026-11-20): the documents are kept in the box's state, not in
+`.studio/` in the commit (a turn that changes only page text has no code to commit, and the PR then carries none of
+them, so submit didn't change); each version holds every document that differs from the box's start, kept on first
+boot, so a page changed only later goes back too (studio.md → Versions).
 
 ### Closing
 

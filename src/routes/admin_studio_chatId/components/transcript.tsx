@@ -7,6 +7,7 @@ import {
   CircleIcon,
   FileDiffIcon,
   RefreshCwIcon,
+  RotateCcwIcon,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
@@ -34,7 +35,7 @@ import {
 import type { MessageAttachment } from "#/orpc/studio/attachments";
 import { m } from "#/paraglide/messages";
 
-import type { AnswerItem, AnswerText, ChangedFile, Step, Todo, Transcript, Turn } from "../transcript-model";
+import type { AnswerItem, AnswerText, ChangedFile, Restored, Step, Todo, Transcript, Turn } from "../transcript-model";
 import { MessageAttachments } from "./attachments";
 import type { OutgoingMessage } from "./composer";
 import { Markdown } from "./markdown";
@@ -47,19 +48,25 @@ import { Markdown } from "./markdown";
  * the newest turn while the reader is at the end, and opens at the end. `pending` is a message sent but not yet seen
  * in the box's events, shown at once so sending feels immediate. `onRetry` resends the last message's text after a
  * failed turn; one with files isn't offered it (they'd go again, saved twice). `renderPlan` shows a plan the agent
- * ended an answer with, under its text.
+ * ended an answer with, under its text. `onRestore` puts the request back as a turn left it (`Turn.version`); without
+ * it (submitted, blocked) no turn offers it.
  */
 export function TranscriptView({
   chatId,
   transcript,
   pending,
   onRetry,
+  onRestore,
+  restoring,
   renderPlan,
 }: {
   chatId: string;
   transcript: Transcript;
   pending: OutgoingMessage | null;
   onRetry: (prompt: string) => void;
+  onRestore: ((version: number) => void) | undefined;
+  /** A restore is on its way: no other is offered meanwhile. */
+  restoring: boolean;
   renderPlan: RenderPlan;
 }) {
   const { turns, running } = transcript;
@@ -97,6 +104,8 @@ export function TranscriptView({
                     ? () => onRetry(turn.prompt)
                     : undefined
                 }
+                onRestore={restoreOf({ turn, at: transcript.at, onRestore, busy: running || pending !== null })}
+                restoring={restoring}
               />
             ))}
 
@@ -138,6 +147,23 @@ export function TranscriptView({
 /** Shows the plan an answer's text ended with (`AnswerText.plan`). */
 export type RenderPlan = (item: AnswerText & { plan: NonNullable<AnswerText["plan"]> }) => ReactNode;
 
+/** "Restore to here" on `turn`: it left a version other than the one the request is at, and nothing else runs. */
+function restoreOf({
+  turn,
+  at,
+  onRestore,
+  busy,
+}: {
+  turn: Turn;
+  at: number | null;
+  onRestore: ((version: number) => void) | undefined;
+  busy: boolean;
+}): (() => void) | undefined {
+  const { version } = turn;
+  if (!onRestore || version === null || version === at || busy) return undefined;
+  return () => onRestore(version);
+}
+
 /** A turn that ended badly: worth a Retry. */
 function failed(turn: Turn): boolean {
   return turn.end !== null && turn.end.reason !== "completed" && turn.end.reason !== "stopped";
@@ -152,6 +178,8 @@ function TurnView({
   running,
   renderPlan,
   onRetry,
+  onRestore,
+  restoring,
 }: {
   chatId: string;
   turn: Turn;
@@ -159,6 +187,9 @@ function TurnView({
   running: boolean;
   renderPlan: RenderPlan;
   onRetry: (() => void) | undefined;
+  /** Puts the request back as this turn left it; absent when there's nothing to go back to. */
+  onRestore: (() => void) | undefined;
+  restoring: boolean;
 }) {
   return (
     <>
@@ -174,18 +205,31 @@ function TurnView({
               {turn.retry && <RetryNote retry={turn.retry} />}
               {turn.files && <ChangedFiles files={turn.files} />}
               {turn.end && <EndNote end={turn.end} />}
-              {onRetry && (
+              {(onRetry || onRestore) && (
                 <MessageFooter>
-                  <Button variant="outline" size="sm" onClick={onRetry}>
-                    <RefreshCwIcon data-icon="inline-start" />
-                    {m.studio_retry()}
-                  </Button>
+                  {onRetry && (
+                    <Button variant="outline" size="sm" onClick={onRetry}>
+                      <RefreshCwIcon data-icon="inline-start" />
+                      {m.studio_retry()}
+                    </Button>
+                  )}
+                  {onRestore && (
+                    <Button variant="outline" size="sm" disabled={restoring} onClick={onRestore}>
+                      <RotateCcwIcon data-icon="inline-start" />
+                      {m.studio_restore_here()}
+                    </Button>
+                  )}
                 </MessageFooter>
               )}
             </MessageContent>
           </Message>
         </MessageScrollerItem>
       )}
+      {turn.restores.map((restored) => (
+        <MessageScrollerItem key={restored.id} messageId={`restored-${restored.id}`}>
+          <RestoredLine item={restored} />
+        </MessageScrollerItem>
+      ))}
     </>
   );
 }
@@ -299,6 +343,20 @@ function WorkGroup({ items }: { items: Work[] }) {
         </Trace>
       </TraceCollapsibleContent>
     </TraceCollapsible>
+  );
+}
+
+/** The admin went back to an earlier turn's version: a line of its own, after the turn it came after. */
+function RestoredLine({ item }: { item: Restored }) {
+  return (
+    <Trace>
+      <TraceLine>
+        <TraceIcon>
+          <RotateCcwIcon />
+        </TraceIcon>
+        <TraceTitle dir="auto">{m.studio_restored({ prompt: item.prompt })}</TraceTitle>
+      </TraceLine>
+    </Trace>
   );
 }
 

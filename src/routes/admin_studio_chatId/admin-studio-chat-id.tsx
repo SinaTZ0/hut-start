@@ -242,6 +242,8 @@ function RequestView({ request }: { request: StudioRequest }) {
   const stopTurn = useMutation(orpc.studio.stopTurn.mutationOptions({ onError }));
   // Agreeing sends the agent its first build message; the chat shows it once the box logs it.
   const agreePlan = useMutation(orpc.studio.agreePlan.mutationOptions({ onError, onSettled: refresh }));
+  // The chat shows the restore and the preview reloads once the box logs it, before this answers.
+  const restore = useMutation(orpc.studio.restore.mutationOptions({ onError }));
   const draft = useDraftFiles();
   // A page a link in the chat asked the preview to show; `n` counts clicks, so the same link works again.
   const [shown, setShown] = useState<{ path: string; n: number } | null>(null);
@@ -312,6 +314,12 @@ function RequestView({ request }: { request: StudioRequest }) {
                   transcript={transcript}
                   pending={outgoing}
                   onRetry={(text) => sendMessage({ text, files: [] })}
+                  onRestore={
+                    blocked || request.submittedAt !== null
+                      ? undefined
+                      : (version) => restore.mutate({ id: request.id, version })
+                  }
+                  restoring={restore.isPending}
                   renderPlan={(item) => (
                     <PlanCard
                       plan={item.plan}

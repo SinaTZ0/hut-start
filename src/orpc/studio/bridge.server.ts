@@ -174,6 +174,16 @@ export async function makeNewPage({ boxId, target }: { boxId: string; target: Ne
   await callBridge({ boxId, method: "POST", path: "/new-page", body: target, waitMs: 120_000 });
 }
 
+/**
+ * Puts the request back as version `version` left it (`bridge.mjs` → Versions). The bridge answers once it's done: a
+ * few seconds, as it runs two scripts and commits.
+ *
+ * @throws {BridgeError} 404 for no such version, 409 while a turn runs, 500 when the restore failed (nothing changed).
+ */
+export async function restoreVersion({ boxId, version }: { boxId: string; version: number }) {
+  await callBridge({ boxId, method: "POST", path: "/restore", body: { version }, waitMs: 90_000, timeoutMs: 120_000 });
+}
+
 /** Stops the running turn, if any. */
 export async function stopTurn(boxId: string) {
   await callBridge({ boxId, method: "POST", path: "/stop" });

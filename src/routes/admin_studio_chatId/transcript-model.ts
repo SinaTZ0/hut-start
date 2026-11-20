@@ -31,6 +31,9 @@ export type Step = {
 /** The agent's text; `plan` when it ended with a plan for something else (`studio-plan`), taken out of `text`. */
 export type AnswerText = { kind: "text"; id: string; text: string; plan?: StudioPlan };
 
+/** The admin went back to the version a turn left (`bridge.mjs` → Versions); `prompt` is that turn's message. */
+export type Restored = { id: string; prompt: string };
+
 export type AnswerItem = AnswerText | { kind: "reasoning"; id: string; text: string } | Step;
 
 export type Todo = { content: string; status: "pending" | "in_progress" | "completed" };
@@ -58,6 +61,13 @@ export type Turn = {
   todos: Todo[] | null;
   /** What the turn's commit changed, `null` until it's committed (or when nothing changed). */
   files: ChangedFile[] | null;
+  /**
+   * The version the turn left, code and page text (`bridge.mjs` → Versions): what "Restore to here" goes back to.
+   * `null` until it's saved, and for a turn that changed nothing.
+   */
+  version: number | null;
+  /** Restores the admin made after this turn, before the next message: shown below its answer. */
+  restores: Restored[];
   end: TurnEnd | null;
   /** Set while dsh retries a failed model request; cleared once the model answers or the turn ends. */
   retry: TurnRetry | null;
@@ -93,6 +103,11 @@ export type Transcript = {
   newPage: "making" | "made" | "failed" | "built" | null;
   /** The text item holding the newest plan (`AnswerText.plan`): the one the admin can agree to. Null with none. */
   lastPlanId: string | null;
+  /**
+   * The version the request is at now: the latest saved, or the one restored. A turn whose version this is has
+   * nothing to restore. Null before the box has saved one.
+   */
+  at: number | null;
 };
 
 /*===== Building =====*/
@@ -121,6 +136,7 @@ export function buildTranscript({
     agentPath: null,
     newPage: null,
     lastPlanId: null,
+    at: null,
   };
   const steps = new Map<string, Step>();
   const current = () => transcript.turns.at(-1);
@@ -157,6 +173,29 @@ export function buildTranscript({
               status: asString(asRecord(file).status) ?? "M",
               path: asString(asRecord(file).path) ?? "",
             }));
+          break;
+        }
+        case "version.saved": {
+          const version = asNumber(data.version);
+          if (version === undefined) break;
+          transcript.at = version;
+          // A copy's or a restore's version belongs to no turn: the copy can come after a plan was agreed to.
+          const turn = current();
+          if (turn && data.kind === "turn") turn.version = version;
+          break;
+        }
+        case "version.restored": {
+          const to = asNumber(data.to);
+          const turn = current();
+          if (to === undefined || !turn) break;
+          transcript.at = to;
+          // Its first line, cut short: the line names the turn, it doesn't repeat it.
+          const message = transcript.turns.find((one) => one.version === to)?.prompt.trim() ?? "";
+          const line = message.split("\n")[0] ?? "";
+          const prompt = line.length > 60 ? `${line.slice(0, 60)}…` : line;
+          turn.restores.push({ id: `${event.n}`, prompt });
+          // The page text changed in the database: the preview reloads, as after a content save.
+          transcript.contentSaves++;
           break;
         }
         case "turn.attachments":
@@ -207,6 +246,8 @@ export function buildTranscript({
           items: [],
           todos: null,
           files: null,
+          version: null,
+          restores: [],
           end: null,
           retry: null,
         });

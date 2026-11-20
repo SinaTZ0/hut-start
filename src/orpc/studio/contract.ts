@@ -74,7 +74,7 @@ export type StudioOverview = z.infer<typeof studioOverviewSchema>;
  * - `source: "dsh"`: the agent runtime's notification; `type` is its method (`session.event`, `session.status`, …),
  *   `data` its params.
  * - `source: "bridge"`: `preview.status`, `turn.attachments`, `turn.committed`, `turn.stopped`, `bridge.error`,
- *   `bridge.notice`.
+ *   `bridge.notice`, `version.saved` (`{ version, sha, kind }`), `version.restored` (`{ to, version }`).
  * - `live`: not stored; it repeats the last stored `n`.
  *
  * `data` is passed through as it is; the transcript reads it loosely (`admin_studio_chatId/transcript-model.ts`).
@@ -271,6 +271,14 @@ export const sendMessageContract = oc
 /** Stops the turn in progress. The next message carries on the same conversation. */
 export const stopTurnContract = oc.errors({ ...accessErrors, ...notFoundErrors, ...unavailableErrors }).input(idInput);
 
+/**
+ * Puts the request back as one of its versions left it, code and page text together (`bridge.mjs` → Versions). The
+ * restore is itself a new version. Refused while a turn runs.
+ */
+export const restoreVersionContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
+  .input(z.strictObject({ id: z.uuid(), version: z.number().int().nonnegative() }));
+
 /** The app's copy of a file sent with one of the request's messages. */
 export const attachmentContract = oc
   .errors({ ...accessErrors, ...notFoundErrors })
@@ -384,6 +392,7 @@ export const studioContract = {
   rename: renameRequestContract,
   send: sendMessageContract,
   stopTurn: stopTurnContract,
+  restore: restoreVersionContract,
   attachment: attachmentContract,
   watch: watchChatContract,
   lookResult: lookResultContract,

@@ -26,6 +26,7 @@ import {
   BridgeError,
   ensureEventStream,
   type PromptFile,
+  restoreVersion,
   sendPrompt,
   stopTurn,
   watchEvents,
@@ -311,6 +312,40 @@ export async function sendMessage({
   }
 
   if (chat.title === "") await nameUntitledChat({ db, id, title: titleFrom({ text, files: prepared.files }) });
+  await touchChat({ db, id });
+  return { kind: "success" };
+}
+
+/**
+ * Puts the request back as one of its versions left it, starting its box if it's stopped. Between turns only; a
+ * restore that failed changed nothing.
+ */
+export async function restoreChatVersion({
+  db,
+  id,
+  version,
+}: {
+  db: Database;
+  id: string;
+  version: number;
+}): Promise<Done | NotFound | Refused> {
+  const chat = await findChat({ db, id });
+  if (!chat) return { kind: "not-found" };
+  if (chat.blockedAt) return { kind: "refused", failure: "blocked" };
+  if (chat.submittedAt) return { kind: "refused", failure: "submitted" };
+  if (!chat.boxId) return { kind: "refused", failure: "wrong-state" };
+  const ready = await readyBox(chat.boxId);
+  if (ready.kind === "refused") return ready;
+  ensureEventStream({ chatId: id, boxId: chat.boxId });
+  try {
+    await restoreVersion({ boxId: chat.boxId, version });
+  } catch (error) {
+    if (!(error instanceof BridgeError)) throw error;
+    if (error.status === 409) return { kind: "refused", failure: "turn-running" };
+    if (error.status === 404) return { kind: "not-found" };
+    log.warn({ err: error, chatId: id, version }, "restoring a version failed");
+    return { kind: "refused", failure: error.status === 500 ? "failed" : "unreachable" };
+  }
   await touchChat({ db, id });
   return { kind: "success" };
 }

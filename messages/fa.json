@@ -2241,6 +2241,8 @@
   "studio_connecting": "در حال اتصال…",
   "studio_working": "در حال کار…",
   "studio_retry": "دوباره بفرستید",
+  "studio_restore_here": "بازگشت به اینجا",
+  "studio_restored": "برگشت به نسخه‌ی پس از «{prompt}»",
   "studio_thought": "فکر کرد",
   "studio_steps": [
     {

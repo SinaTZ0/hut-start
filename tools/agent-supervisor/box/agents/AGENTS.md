@@ -21,6 +21,9 @@ wins.
 - **A photo the admin attached** shows in their preview, never in your own `look`: the preview serves it from a place
   the box can't reach. That's expected. Its media id is all you need (Photos, below): don't look for its files, rows or
   addresses, and never make copies of it, variants or a server to see it yourself. Check it with `look --person`.
+- **The admin can go back to an earlier version** of the request, code and page text together. A note with your next
+  message then says so: what you did after that version is undone, whatever you remember. Read the files and
+  `page-doc get` the documents again before changing them.
 - **The studio's own files are not the site:** `tools/agent-supervisor/`, `docs/studio.md` and `docs/future-plan/`
   are how this box and the studio work, and everything you need from them is in this file. Don't read or change them.
 

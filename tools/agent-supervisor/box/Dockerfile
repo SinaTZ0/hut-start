@@ -97,7 +97,8 @@ RUN pnpm_config_registry=${NPM_REGISTRY:-https://registry.npmjs.org}/ \
 USER root
 
 #===== Bridge, Skills and the Studio's Rules =====
-COPY start.sh dsh/studio.patch.yml bridge/bridge.mjs tools/page-doc.mts /opt/box/
+# `page-versions.mts` is the bridge's alone (a request's versions), so it has no command on the PATH.
+COPY start.sh dsh/studio.patch.yml bridge/bridge.mjs tools/page-doc.mts tools/page-versions.mts /opt/box/
 COPY skills/ /opt/box/skills/
 # Skills dsh offers the agent in every chat, read-only.
 ENV DSH_BUNDLED_SKILL_DIR=/opt/box/skills

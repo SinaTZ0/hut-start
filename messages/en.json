@@ -2265,6 +2265,8 @@
   "studio_connecting": "Connecting…",
   "studio_working": "Working…",
   "studio_retry": "Send again",
+  "studio_restore_here": "Restore to here",
+  "studio_restored": "Went back to the version after “{prompt}”",
   "studio_thought": "Thought",
   "studio_steps": [
     {
