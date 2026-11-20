@@ -1014,6 +1014,13 @@ async function makeNewPage({ like, path, name }) {
     emit({ source: "bridge", type: "page.failed", data: { like, path, message } });
     return;
   }
+  // The map of where pages are listed counts each page's files, so a copy makes it stale; rebuilt with the copy, its
+  // own check (page-links.test.ts) stays green. A failure leaves the map to the agent (AGENTS.md → Code).
+  try {
+    await promisify(execFile)("pnpm", ["-s", "page-links"], { cwd: REPO, env, timeout: NEW_PAGE_TIMEOUT_MS });
+  } catch (error) {
+    log("pnpm page-links failed", error);
+  }
   const subject = `new page ${path} (copied from ${like})`;
   commitTurn("", { subject });
   await saveVersion({ kind: "copy", subject });
@@ -1075,8 +1082,12 @@ function newPageNote() {
       ? [
           "",
           `Where ${state.like} is listed (\`page-doc links ${state.like}\`). The new page is in none of the places it's`,
-          `listed by hand: add it where the admin asks (AGENTS.md → A Copied Page → 4). A text below that counts its`,
-          `group still says the old number: correct it. Check each with \`look\`, and name each in your answer.`,
+          `listed by hand: add it where the admin asks (AGENTS.md → A Copied Page → 4).`,
+          // describeLinks (src/lib/page-links/page-links.ts) says so when none does.
+          state.listed.includes("No text counts")
+            ? `No text counts its group, so there's no number to correct.`
+            : `Each text below that counts its group still says the old number: correct it.`,
+          `Check each change with \`look\`, and name each in your answer.`,
           "",
           state.listed,
         ]

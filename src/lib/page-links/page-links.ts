@@ -347,10 +347,14 @@ export function describeLinks({ links, id }: { links: PageLinks; id: string }): 
       : "No place lists it by hand.",
   );
   for (const place of handKept) lines.push(`- ${placeLine(place)}`);
+  // Said either way: round 11's agent, told to correct the count texts, searched six minutes for an office count.
+  // The studio's bridge looks for "No text counts" (newPageNote in tools/agent-supervisor/box/bridge/bridge.mjs).
   if (counts.length) {
     const size = PAGES.filter((one) => one.group === entry.group).length;
     lines.push("", `Texts that count the ${entry.group} pages (the registry has ${size}):`);
     for (const place of counts) lines.push(`- ${placeLine(place)}: «${place.text}»`);
+  } else {
+    lines.push("", `No text counts the ${entry.group} pages.`);
   }
   const readers = [...readerLines({ links, group: entry.group }), ...readerLines({ links, group: null })];
   if (readers.length) {

@@ -92,7 +92,14 @@ choices. What's left:
      `src/lib/university/navigation.ts`, code) and other pages' lists of links (the education page's «امور آموزشی»,
      in that page's document). Your first note lists where the copied page is (`page-doc links <page-id>`); the new
      one is in none of them. When the admin asks for it beside its siblings, add it there, with
-     `pageLink("<page-id>")` in the menu and the page's path in a document.
+     `pageLink("<page-id>")` in the menu and the page's path in a document. `look` can't open the header's menu, but
+     the site map shows the same links, one section per menu section, so no script of your own is needed. The
+     Education menu (`about`, `research`, `campus-life` for the others):
+
+     ```sh
+     node /opt/box/skills/look/look.mjs --path /sitemap --at 'section[aria-labelledby="sitemap-education"]'
+     ```
+
    - A standalone page has no links to it yet: add one where the admin asks (above), in code with
      `pageLink("<page-id>")` or `pageHref("<page-id>")`.
 
@@ -154,8 +161,10 @@ is live. After changing a page's schema, `page-doc check` must pass.
 
 ## Code
 
-- Before you end: `pnpm lint` and `pnpm typecheck`, and `page-doc check` if a schema changed. Not `pnpm build`: the
-  submit runs it.
+- Before you end: `pnpm page-links`, `pnpm lint` and `pnpm typecheck`, and `page-doc check` if a schema changed.
+  `pnpm page-links` rebuilds the map of where pages are listed (`docs/frontend/page-links.md`) from the code, the
+  messages and the `initial`s, which a test checks; it changes nothing when they didn't. Not `pnpm build`: the submit
+  runs it.
 - Shared code (`src/components/`, `src/styles.css`, `src/lib/`, `src/orpc/`, the docs' rules) affects other pages:
   change it only when the request needs it, and tell the admin (Your Answer to the Admin).
 - Don't commit, branch or add deploy steps: the box commits each turn.
@@ -199,7 +208,7 @@ unless they write English), plain, with no file names, commands or code:
 - **Text you wrote yourself,** not given by the admin or already on the site (an answer, a description): say it's your
   draft, to check before submitting. The site speaks for the university.
 - Say a page is listed or linked somewhere (a menu, a section page's list) only after you've seen it there with
-  `look`.
+  `look` (the menu: on `/sitemap`, A Copied Page → 4).
 - Name a page by its name (صفحه آزمایشگاه‌های مهندسی کامپیوتر), not its address; the address goes only in a link,
   where the admin doesn't read it.
 - Write Persian correctly, with the zero-width non-joiner (می‌شود، نمی‌توانم، صفحه‌ها): every می‌, نمی‌ and
