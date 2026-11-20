@@ -29,11 +29,12 @@ import {
 const meta = {
   title: "Primitive/Sidebar",
   component: Sidebar,
-  args: { side: "start", variant: "sidebar", collapsible: "icon" },
+  args: { side: "start", variant: "sidebar", collapsible: "icon", tone: "band" },
   argTypes: {
     side: { control: "inline-radio", options: ["start", "end"] },
     variant: { control: "inline-radio", options: ["sidebar", "floating", "inset"] },
     collapsible: { control: "inline-radio", options: ["offcanvas", "icon", "none"] },
+    tone: { control: "inline-radio", options: ["band", "quiet"] },
   },
   parameters: { layout: "fullscreen" },
   // The sidebar is fixed to the screen's edge, so each story fills the canvas with a page beside it.
@@ -137,4 +138,9 @@ export const Floating: Story = {
 
 export const Inset: Story = {
   args: { variant: "inset" },
+};
+
+/** The page's quiet grey, as the studio's list of requests. */
+export const Quiet: Story = {
+  args: { tone: "quiet" },
 };

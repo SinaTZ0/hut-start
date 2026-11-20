@@ -8,7 +8,7 @@ import { writeFileSync } from "node:fs";
 
 import { Client } from "pg";
 
-import { logger, newRequest, outDir, signIn } from "./lib.mjs";
+import { logger, newRequest, outDir, requestAction, signIn } from "./lib.mjs";
 
 const OUT = outDir("code");
 const log = logger();
@@ -76,7 +76,7 @@ results.shared = await review("منتظر بازبینی ما", "02-shared");
 results.shared.warnsShared = results.shared.text.includes("صفحه‌های دیگر هم از آن استفاده می‌کنند");
 
 /*------ A Stopped Box Is Started to Read It ------*/
-await page.locator("header").getByRole("button", { name: "توقف" }).click();
+await requestAction(page, "توقف");
 await page.locator("header").getByText("متوقف", { exact: true }).waitFor({ timeout: 60_000 });
 results.afterStop = await review("منتظر بازبینی ما", "03-after-stop");
 

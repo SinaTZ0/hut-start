@@ -11,7 +11,7 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 
 import { Client } from "pg";
 
-import { logger, newRequest, outDir, rename, signIn, supervisorBoxes } from "./lib.mjs";
+import { deleteRequest, logger, newRequest, outDir, rename, signIn, supervisorBoxes } from "./lib.mjs";
 
 const OUT = outDir("tokens");
 const log = logger();
@@ -146,9 +146,7 @@ results.ask = {
 
 /*------ A Deleted Box ------*/
 await page.locator("header").getByText("آماده", { exact: true }).waitFor();
-await page.locator("header").getByRole("button", { name: "حذف" }).click();
-await page.getByRole("dialog").getByRole("button", { name: "حذف" }).click();
-await page.waitForURL((url) => url.pathname === "/admin/studio");
+await deleteRequest(page);
 await page.waitForTimeout(2000);
 results.deletedBox = brief(await get(b.previewUrl));
 results.ask.deletedBox = await ask(new URL(b.previewUrl).hostname);

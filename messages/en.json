@@ -2259,6 +2259,8 @@
   "studio_rename": "Rename",
   "studio_title_label": "Request name",
   "studio_rename_failed": "Couldn't rename it. Try again.",
+  "studio_rename_save": "Save",
+  "studio_switch_request": "Switch request: {title}",
   "studio_chat_intro": "Write what you want: a new page, a new section on a page, or a change to its texts and lists. The agent works on a copy of the site in this request's workspace, and you see each step here. The live site doesn't change until you approve.",
   "studio_connecting": "Connecting…",
   "studio_working": "Working…",

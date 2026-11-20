@@ -1,7 +1,7 @@
 // Slice 1: a request made on /admin/studio starts a box; stopping, starting and deleting it there match the
 // supervisor's GET /boxes. No model calls.
 //   node --env-file=.env tools/agent-supervisor/checks/boxes.mjs
-import { APP, logger, newRequest, outDir, signIn, supervisorBoxes } from "./lib.mjs";
+import { APP, deleteRequest, logger, newRequest, outDir, requestAction, signIn, supervisorBoxes } from "./lib.mjs";
 
 const OUT = outDir("boxes");
 const log = logger();
@@ -16,7 +16,7 @@ results.made = made?.state;
 await page.screenshot({ path: `${OUT}/01-running.png` });
 
 /*------ Stop, Start ------*/
-await page.locator("header").getByRole("button", { name: "توقف" }).click();
+await requestAction(page, "توقف");
 await page.locator("header").getByText("متوقف", { exact: true }).waitFor({ timeout: 60_000 });
 results.stopped = (await supervisorBoxes()).find((box) => box.id === made?.id)?.state;
 await page.screenshot({ path: `${OUT}/02-stopped.png` });
@@ -34,9 +34,7 @@ await page.locator("header").getByText("آماده", { exact: true }).waitFor();
 await page.waitForTimeout(2000);
 
 /*------ Delete ------*/
-await page.locator("header").getByRole("button", { name: "حذف" }).click();
-await page.getByRole("dialog").getByRole("button", { name: "حذف" }).click();
-await page.waitForURL((url) => url.pathname === "/admin/studio");
+await deleteRequest(page);
 results.deletedBoxGone = !(await supervisorBoxes()).some((box) => box.id === made?.id);
 await page.screenshot({ path: `${OUT}/04-deleted.png` });
 

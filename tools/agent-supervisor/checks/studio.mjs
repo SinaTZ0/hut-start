@@ -8,7 +8,7 @@ import { writeFileSync } from "node:fs";
 
 import { Client } from "pg";
 
-import { logger, newRequest, outDir, sendAndWait, signIn } from "./lib.mjs";
+import { logger, newRequest, outDir, rename, sendAndWait, signIn } from "./lib.mjs";
 
 const OUT = outDir("studio");
 const log = logger();
@@ -137,20 +137,10 @@ results.screenshotAttached = await page.getByText("تصویر پیش‌نمای�
 await page.screenshot({ path: `${OUT}/08-attached.png` });
 
 /*------ Rename ------*/
-const row = page.locator(`[data-slot=sidebar-menu-item]:has(a[href*="${id}"])`);
-await row.hover();
-await row.locator("[data-sidebar=menu-action]").click();
-await page.getByRole("menuitem", { name: "تغییر نام" }).click();
-const input = page.getByRole("textbox", { name: "نام درخواست" });
-await input.fill("جمله‌ی اول آزمایشگاه مرکزی");
-await input.press("Enter");
-results.renamed = await page
-  .locator("h1", { hasText: "جمله‌ی اول آزمایشگاه مرکزی" })
-  .waitFor({ timeout: 10_000 })
-  .then(
-    () => true,
-    () => false,
-  );
+results.renamed = await rename(page, id, "جمله‌ی اول آزمایشگاه مرکزی").then(
+  () => true,
+  () => false,
+);
 
 results.consoleErrors = consoleErrors;
 writeFileSync(`${OUT}/results.json`, JSON.stringify({ id, ...results }, null, 2));

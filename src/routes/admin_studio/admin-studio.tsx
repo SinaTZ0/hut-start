@@ -21,9 +21,9 @@ function StudioPage() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <header className="flex h-admin-bar items-center gap-3 border-b bg-card px-gutter">
+      <header className="flex h-12 items-center gap-1.5 border-b px-2">
         <SidebarTrigger />
-        <h1 className="text-title text-heading">{m.studio_title()}</h1>
+        <h1 className="font-bold text-heading">{m.studio_title()}</h1>
       </header>
       <div className="grid flex-1 place-items-center p-8">
         <div className="grid max-w-120 gap-4 text-center">

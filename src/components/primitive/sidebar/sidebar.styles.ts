@@ -33,6 +33,13 @@ const twDesktopStyles = defineStyles({
   appearance: "text-sidebar-foreground",
 });
 
+// The sidebar's colours: the admin's pine band, or the page's quiet grey (the studio's list of requests, beside work
+// that should hold the eye). `sidebar-quiet` in src/styles.css swaps the `--sidebar*` tokens for the whole sidebar.
+const twTone = defineStyles({
+  band: { appearance: "" },
+  quiet: { appearance: "sidebar-quiet" },
+});
+
 // The gap holds the sidebar's room in the page's flow, since the sidebar itself is fixed to the screen's edge.
 const twGapStyles = defineStyles({
   layout: "relative",
@@ -271,6 +278,7 @@ export const sidebarWrapperClasses = joinStyles(twWrapperStyles);
 export const sidebarStaticClasses = joinStyles(twStaticStyles);
 export const sidebarMobileClasses = joinStyles(twMobileStyles);
 export const sidebarDesktopClasses = joinStyles(twDesktopStyles);
+export const sidebarToneClasses = composeStyles(twTone);
 export const sidebarGapClasses = joinStyles(twGapStyles);
 export const sidebarGapVariantClasses = composeStyles(twGapVariant);
 export const sidebarContainerClasses = joinStyles(twContainerStyles);

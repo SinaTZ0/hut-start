@@ -86,14 +86,28 @@ export async function supervisorBoxes() {
   return (await response.json()).boxes;
 }
 
-/** Renames a request from the sidebar's menu, as the admin would; it then no longer counts as unused. */
+/** Picks an item in the open request's ⋯ menu, in the chat's header: «تغییر نام», «توقف» or «حذف». */
+export async function requestAction(page, name) {
+  await page
+    .locator("header")
+    .getByRole("button", { name: /^گزینه‌های / })
+    .click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
+}
+
+/** Deletes the open request (with its box) through its menu and confirmation, and waits for the studio's start. */
+export async function deleteRequest(page) {
+  await requestAction(page, "حذف");
+  await page.getByRole("dialog").getByRole("button", { name: "حذف" }).click();
+  await page.waitForURL((url) => url.pathname === "/admin/studio");
+}
+
+/** Renames a request from its header's menu, as the admin would; it then no longer counts as unused. */
 export async function rename(page, id, title) {
-  const row = page.locator(`[data-slot=sidebar-menu-item]:has(a[href*="${id}"])`);
-  await row.hover();
-  await row.locator("[data-sidebar=menu-action]").click();
-  await page.getByRole("menuitem", { name: "تغییر نام" }).click();
+  if (!page.url().includes(id)) await page.goto(`${APP}/admin/studio/${id}`, { waitUntil: "networkidle" });
+  await requestAction(page, "تغییر نام");
   const input = page.getByRole("textbox", { name: "نام درخواست" });
   await input.fill(title);
   await input.press("Enter");
-  await page.getByText(title, { exact: true }).first().waitFor({ timeout: 10_000 });
+  await page.getByRole("heading", { name: title, exact: true }).waitFor({ state: "attached", timeout: 10_000 });
 }

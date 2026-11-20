@@ -772,6 +772,22 @@
   --ring: var(--edit-edge);
 }
 
+/*------ Quiet Sidebar ------*/
+/* A sidebar in the page's quiet grey instead of the admin's pine band (`<Sidebar tone="quiet">`): the studio's list of
+   requests, so the eye stays on the chat and the preview beside it (docs/future-plan/cms/studio-rework.md → Why). The
+   open item takes a white wash with a pine mark. */
+@utility sidebar-quiet {
+  --sidebar: var(--muted);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-muted: var(--muted-foreground);
+  --sidebar-primary: var(--brand-text);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--card);
+  --sidebar-accent-foreground: var(--heading);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+}
+
 /*------ Studio Preview ------*/
 /* The preview's glows while the agent writes the page (`admin_studio_chatId/components/page-glow.tsx`), ported from the
    prototype: a conic ring whose angle turns. The angle is a registered property, so the browser can animate it. */

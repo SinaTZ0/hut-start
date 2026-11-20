@@ -34,7 +34,6 @@ import {
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
-  useSidebar,
 } from "#/components/primitive/sidebar/sidebar";
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { toast } from "#/components/primitive/toast/toast";
@@ -45,6 +44,7 @@ import { orpc } from "#/orpc/client";
 import { TITLE_MAX_LENGTH } from "#/orpc/studio/constants";
 import type { StudioOverview, StudioRequest } from "#/orpc/studio/contract";
 import { m } from "#/paraglide/messages";
+import { useNewRequest } from "#/routes/admin_studio_layout/hooks/use-new-request";
 
 /*===== List =====*/
 
@@ -90,29 +90,14 @@ function groupRequests(requests: StudioRequest[]): { label: string; requests: St
  * admin's other tools.
  */
 export function StudioSidebar() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { setOpenMobile } = useSidebar();
   const { data } = useSuspenseQuery(studioRequestsQuery());
   const { chatId } = useParams({ strict: false });
   const groups = groupRequests(data.requests);
 
-  const create = useMutation(
-    orpc.studio.create.mutationOptions({
-      onSuccess: ({ id }) => {
-        setOpenMobile(false);
-        void navigate({ to: "/admin/studio/$chatId", params: { chatId: id } });
-      },
-      onError: (error) => {
-        const { message } = describeApiFailure({ error, fallback: m.studio_action_failed() });
-        toast.add({ title: message ?? m.studio_action_failed(), type: "error" });
-      },
-      onSettled: () => queryClient.invalidateQueries({ queryKey: orpc.studio.requests.key() }),
-    }),
-  );
+  const create = useNewRequest();
 
   return (
-    <Sidebar side="start" aria-label={m.studio_sidebar_label()}>
+    <Sidebar side="start" aria-label={m.studio_sidebar_label()} tone="quiet">
       {/*------ Header ------*/}
       <SidebarHeader>
         <p className="px-2 pt-1 font-bold text-sidebar-accent-foreground">{m.studio_title()}</p>
@@ -142,12 +127,7 @@ export function StudioSidebar() {
               <SidebarGroupContent>
                 <SidebarMenu aria-labelledby={`studio-group-${index}`}>
                   {group.requests.map((request) => (
-                    <RequestRow
-                      key={request.id}
-                      request={request}
-                      current={request.id === chatId}
-                      onOpen={() => setOpenMobile(false)}
-                    />
+                    <RequestRow key={request.id} request={request} current={request.id === chatId} />
                   ))}
                 </SidebarMenu>
               </SidebarGroupContent>
@@ -180,7 +160,7 @@ export function StudioSidebar() {
  * and a menu, ported from the prototype's, with Rename (in place: Enter saves, Escape cancels) and Delete (after a
  * confirmation). Deleting the open request goes back to the studio's start.
  */
-function RequestRow({ request, current, onOpen }: { request: StudioRequest; current: boolean; onOpen: () => void }) {
+function RequestRow({ request, current }: { request: StudioRequest; current: boolean }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [renaming, setRenaming] = useState(false);
@@ -244,7 +224,6 @@ function RequestRow({ request, current, onOpen }: { request: StudioRequest; curr
             to="/admin/studio/$chatId"
             params={{ chatId: request.id }}
             aria-current={current ? "page" : undefined}
-            onClick={onOpen}
           />
         }
       >
@@ -252,7 +231,7 @@ function RequestRow({ request, current, onOpen }: { request: StudioRequest; curr
         <span title={title} className="min-w-0 flex-1 truncate">
           {title}
         </span>
-        {/* Plain text, not the badge: the badge's tones are for the page, and the band would swallow the outline ones. */}
+        {/* Plain text, not the badge: a quiet list, with the badge kept for the open request's header. */}
         {request.state !== "running" && (
           <span className="flex shrink-0 items-center gap-1 text-caption text-sidebar-muted">
             {isBoxChanging(request.state) && <Spinner />}

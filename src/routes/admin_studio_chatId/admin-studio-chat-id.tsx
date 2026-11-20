@@ -1,31 +1,29 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, notFound, useNavigate } from "@tanstack/react-router";
-import { PlayIcon, RotateCwIcon, SquareIcon, Trash2Icon } from "lucide-react";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { PlayIcon, RotateCwIcon } from "lucide-react";
 import { useState } from "react";
 import { z } from "zod";
 
-import { Badge } from "#/components/primitive/badge/badge";
 import { Button } from "#/components/primitive/button/button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "#/components/primitive/resizable/resizable";
 import { SidebarTrigger } from "#/components/primitive/sidebar/sidebar";
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { toast } from "#/components/primitive/toast/toast";
-import { ConfirmAction } from "#/components/shared/confirm-action/confirm-action";
-import { isBoxChanging, StudioBoxStateBadge } from "#/components/shared/studio-box-state/studio-box-state";
-import { useIsMobile } from "#/hooks/use-mobile";
+import { isBoxChanging } from "#/components/shared/studio-box-state/studio-box-state";
 import { describeApiFailure } from "#/lib/api-error";
 import { formatDate } from "#/lib/locale";
 import { pageMeta } from "#/lib/seo";
+import { cn } from "#/lib/utils";
 import { orpc } from "#/orpc/client";
 import type { BoxFailure, BoxState } from "#/orpc/studio/constants";
 import type { StudioRequest } from "#/orpc/studio/contract";
 import { m } from "#/paraglide/messages";
 
 import { useDraftFiles } from "./components/attachments";
+import { ChatHeader } from "./components/chat-header";
 import { Composer, type OutgoingMessage, useSendMessage } from "./components/composer";
 import { pageChange } from "./components/page-glow";
 import { PreviewPanel } from "./components/preview-panel";
-import { SubmitDialog } from "./components/submit-dialog";
 import { TranscriptView } from "./components/transcript";
 import { useChatStream } from "./hooks/use-chat-stream";
 import { answerLookRequest, readLookRequest } from "./person-look";
@@ -83,7 +81,7 @@ function RequestPage() {
         <RequestView key={request.id} request={request} />
       ) : (
         <>
-          <header className="flex h-admin-bar items-center gap-3 border-b bg-card px-gutter">
+          <header className="flex h-12 shrink-0 items-center border-b px-2">
             <SidebarTrigger />
           </header>
           <p className="grid flex-1 place-items-center p-8 text-muted-foreground">{m.studio_not_found()}</p>
@@ -95,18 +93,17 @@ function RequestPage() {
 
 /*===== Request View =====*/
 
+/** The notices' shared shape: one line under the chat's header, wrapping only when its words don't fit. */
+const NOTICE = "shrink-0 border-b px-4 py-1.5 text-body-sm";
+
 /** What became of a submitted request: written to the site, or its code sent, with its pages waiting or written. */
 function SubmittedNotice({ request, submittedAt }: { request: StudioRequest; submittedAt: Date }) {
   const date = formatDate(submittedAt, { dateStyle: "medium", timeStyle: "short" });
   if (!request.code) {
-    return (
-      <p className="shrink-0 border-b bg-success-surface px-gutter py-2 text-body-sm text-success">
-        {m.studio_submitted_notice({ date })}
-      </p>
-    );
+    return <p className={cn(NOTICE, "bg-success-surface text-success")}>{m.studio_submitted_notice({ date })}</p>;
   }
   return (
-    <p className="shrink-0 border-b bg-success-surface px-gutter py-2 text-body-sm text-success">
+    <p className={cn(NOTICE, "bg-success-surface text-success")}>
       {request.code.route === "pr" ? m.studio_sent_pr_notice({ date }) : m.studio_sent_commit_notice({ date })}{" "}
       {request.pagesWaiting && m.studio_waiting_pages_notice()}{" "}
       {request.code.url && (
@@ -115,6 +112,53 @@ function SubmittedNotice({ request, submittedAt }: { request: StudioRequest; sub
         </a>
       )}
     </p>
+  );
+}
+
+/**
+ * What the admin should know about the request before writing: it's being sent, it was submitted, it's blocked, or
+ * its workspace isn't ready (with Start or Try again). Nothing while the workspace is ready.
+ */
+function Notice({
+  request,
+  blocked,
+  starting,
+  onStart,
+}: {
+  request: StudioRequest;
+  blocked: boolean;
+  starting: boolean;
+  onStart: () => void;
+}) {
+  if (request.sending) return <p className={cn(NOTICE, "bg-info-surface text-info")}>{m.studio_sending_notice()}</p>;
+  if (request.submittedAt) return <SubmittedNotice request={request} submittedAt={request.submittedAt} />;
+  if (blocked) {
+    return (
+      <p role="alert" className={cn(NOTICE, "bg-destructive-surface text-destructive")}>
+        {m.studio_blocked_notice()}
+      </p>
+    );
+  }
+  if (request.state === "running") return null;
+  return (
+    <div className={cn(NOTICE, "flex items-center gap-3 text-muted-foreground")}>
+      {isBoxChanging(request.state) && <Spinner />}
+      <p className="min-w-0 flex-1">
+        {request.state === "failed" ? FAILURES[request.failure ?? "failed"]() : DETAILS[request.state]()}
+      </p>
+      {(request.state === "stopped" || request.state === "failed") && (
+        <Button variant="edit" size="xs" disabled={starting} onClick={onStart}>
+          {starting ? (
+            <Spinner />
+          ) : request.state === "stopped" ? (
+            <PlayIcon data-icon="inline-start" />
+          ) : (
+            <RotateCwIcon data-icon="inline-start" />
+          )}
+          {request.state === "stopped" ? m.studio_start() : m.studio_try_again()}
+        </Button>
+      )}
+    </div>
   );
 }
 
@@ -137,26 +181,16 @@ function disabledReason(request: StudioRequest): string | null {
 }
 
 /**
- * One request: its chat with the agent beside the preview, ported from the prototype's chat view, under a bar with its
- * workspace's state, Stop and Delete. A workspace that isn't ready says why above them, with Start or Try again. On a
- * phone the preview goes under the chat.
+ * One request: its chat with the agent beside the preview, ported from the prototype's chat view. The chat's header
+ * holds the request's title, state and actions, and a notice under it says what stands in the way. Laid out for a
+ * computer only: the admin isn't shown on a phone (docs/future-plan/cms/studio-rework.md → Rules).
  */
 function RequestView({ request }: { request: StudioRequest }) {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const title = request.title || m.studio_untitled();
   const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.studio.requests.key() });
 
   const start = useMutation(orpc.studio.start.mutationOptions({ onError, onSettled: refresh }));
-  const stop = useMutation(orpc.studio.stop.mutationOptions({ onError, onSettled: refresh }));
-  const remove = useMutation(
-    orpc.studio.remove.mutationOptions({
-      onSuccess: () => void navigate({ to: "/admin/studio" }),
-      onError,
-      onSettled: refresh,
-    }),
-  );
-  const pending = start.isPending || stop.isPending || remove.isPending;
 
   /*------ The Chat ------*/
   const { transcript, connected, loaded } = useChatStream({
@@ -168,7 +202,6 @@ function RequestView({ request }: { request: StudioRequest }) {
       if (look) void answerLookRequest({ chatId: request.id, previewUrl: request.previewUrl, request: look });
     },
   });
-  const isMobile = useIsMobile();
   const send = useSendMessage(request.id);
   const stopTurn = useMutation(orpc.studio.stopTurn.mutationOptions({ onError }));
   const draft = useDraftFiles();
@@ -195,141 +228,67 @@ function RequestView({ request }: { request: StudioRequest }) {
     });
 
   return (
-    <>
-      {/*------ Bar ------*/}
-      <header className="flex h-admin-bar shrink-0 items-center gap-3 border-b bg-card px-gutter">
-        <SidebarTrigger />
-        <h1 className="min-w-0 truncate text-title text-heading">{title}</h1>
-        {request.sending ? (
-          <Badge variant="info">
-            <Spinner />
-            {m.studio_state_sending()}
-          </Badge>
-        ) : request.submittedAt ? (
-          <Badge variant="success">{m.studio_state_submitted()}</Badge>
-        ) : (
-          <StudioBoxStateBadge state={request.state} />
-        )}
-        {loaded && !connected && (
-          <span className="flex shrink-0 items-center gap-2 text-caption text-muted-foreground">
-            <Spinner />
-            {m.studio_connecting()}
-          </span>
-        )}
-        <div className="ms-auto flex shrink-0 items-center gap-1.5">
-          {request.pagesWaiting && !request.sending ? (
-            <SubmitDialog request={request} disabled={pending} />
-          ) : (
-            !request.submittedAt &&
-            !blocked &&
-            (request.state === "running" || request.state === "stopped") && (
-              <SubmitDialog request={request} disabled={pending || running} />
-            )
-          )}
-          {(request.state === "running" || request.state === "starting") && (
-            <Button variant="secondary" size="xs" disabled={pending} onClick={() => stop.mutate({ id: request.id })}>
-              {stop.isPending ? <Spinner /> : <SquareIcon data-icon="inline-start" />}
-              {m.studio_stop()}
-            </Button>
-          )}
-          <ConfirmAction
-            label={m.studio_remove()}
-            question={m.studio_remove_question({ title })}
-            detail={m.studio_remove_detail()}
-            variant="ghost"
-            icon={<Trash2Icon data-icon="inline-start" />}
-            disabled={pending}
-            onConfirm={() => remove.mutate({ id: request.id })}
-          />
-        </div>
-      </header>
-
-      {/*------ Notices ------*/}
-      {request.sending ? (
-        <p className="shrink-0 border-b bg-info-surface px-gutter py-2 text-body-sm text-info">
-          {m.studio_sending_notice()}
-        </p>
-      ) : request.submittedAt ? (
-        <SubmittedNotice request={request} submittedAt={request.submittedAt} />
-      ) : blocked ? (
-        <p
-          role="alert"
-          className="shrink-0 border-b bg-destructive-surface px-gutter py-2 text-body-sm text-destructive"
-        >
-          {m.studio_blocked_notice()}
-        </p>
-      ) : (
-        request.state !== "running" && (
-          <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-gutter py-2 text-body-sm text-muted-foreground">
-            {isBoxChanging(request.state) && <Spinner />}
-            <p className="min-w-0 flex-1">
-              {request.state === "failed" ? FAILURES[request.failure ?? "failed"]() : DETAILS[request.state]()}
-            </p>
-            {request.state === "stopped" && (
-              <Button variant="edit" size="xs" disabled={pending} onClick={() => start.mutate({ id: request.id })}>
-                {start.isPending ? <Spinner /> : <PlayIcon data-icon="inline-start" />}
-                {m.studio_start()}
-              </Button>
-            )}
-            {request.state === "failed" && (
-              <Button variant="edit" size="xs" disabled={pending} onClick={() => start.mutate({ id: request.id })}>
-                {start.isPending ? <Spinner /> : <RotateCwIcon data-icon="inline-start" />}
-                {m.studio_try_again()}
-              </Button>
-            )}
-          </div>
-        )
-      )}
-
-      {/*------ Chat and Preview ------*/}
-      <div className="min-h-0 flex-1">
-        <ShowInPreviewContext value={showInPreview}>
-          <ResizablePanelGroup orientation={isMobile ? "vertical" : "horizontal"}>
-            <ResizablePanel id="chat" defaultSize="38%" minSize={isMobile ? 240 : 320} maxSize="65%">
-              <section aria-label={m.studio_chat()} className="flex h-full flex-col">
-                {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
-                {loaded ? (
-                  <TranscriptView
-                    chatId={request.id}
-                    transcript={transcript}
-                    pending={outgoing}
-                    onRetry={(text) => sendMessage({ text, files: [] })}
-                  />
-                ) : (
-                  <div className="grid flex-1 place-items-center">
-                    <Spinner />
-                  </div>
-                )}
-                <Composer
-                  running={running}
-                  disabledReason={blocked ? m.studio_composer_blocked() : disabledReason(request)}
-                  send={send}
-                  onSend={sendMessage}
-                  onStop={() => stopTurn.mutate({ id: request.id })}
-                  stopping={stopTurn.isPending}
-                  draft={draft}
-                />
-              </section>
-            </ResizablePanel>
-            <ResizableHandle withHandle />
-            <ResizablePanel id="preview" minSize="30%">
-              <PreviewPanel
-                url={request.previewUrl}
-                state={request.state}
+    <div className="min-h-0 flex-1">
+      <ShowInPreviewContext value={showInPreview}>
+        <ResizablePanelGroup orientation="horizontal">
+          <ResizablePanel id="chat" defaultSize="35%" minSize={320} maxSize="65%">
+            <section aria-label={m.studio_chat()} className="flex h-full flex-col">
+              <ChatHeader
+                request={request}
+                title={title}
+                busy={start.isPending}
+                running={running}
                 blocked={blocked}
-                submitted={request.submittedAt !== null}
-                preview={transcript.preview}
-                change={pageChange({ transcript, running, pending: outgoing !== null })}
-                contentSaves={loaded ? transcript.contentSaves : null}
-                startPath={request.pagePath ?? "/"}
-                agentPath={loaded ? transcript.agentPath : null}
-                shown={shown}
-                onCapture={(file) => draft.add([file], { screenshot: true })}
+                connecting={loaded && !connected}
               />
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </ShowInPreviewContext>
-      </div>
-    </>
+              <Notice
+                request={request}
+                blocked={blocked}
+                starting={start.isPending}
+                onStart={() => start.mutate({ id: request.id })}
+              />
+              {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
+              {loaded ? (
+                <TranscriptView
+                  chatId={request.id}
+                  transcript={transcript}
+                  pending={outgoing}
+                  onRetry={(text) => sendMessage({ text, files: [] })}
+                />
+              ) : (
+                <div className="grid flex-1 place-items-center">
+                  <Spinner />
+                </div>
+              )}
+              <Composer
+                running={running}
+                disabledReason={blocked ? m.studio_composer_blocked() : disabledReason(request)}
+                send={send}
+                onSend={sendMessage}
+                onStop={() => stopTurn.mutate({ id: request.id })}
+                stopping={stopTurn.isPending}
+                draft={draft}
+              />
+            </section>
+          </ResizablePanel>
+          <ResizableHandle withHandle />
+          <ResizablePanel id="preview" minSize="30%">
+            <PreviewPanel
+              url={request.previewUrl}
+              state={request.state}
+              blocked={blocked}
+              submitted={request.submittedAt !== null}
+              preview={transcript.preview}
+              change={pageChange({ transcript, running, pending: outgoing !== null })}
+              contentSaves={loaded ? transcript.contentSaves : null}
+              startPath={request.pagePath ?? "/"}
+              agentPath={loaded ? transcript.agentPath : null}
+              shown={shown}
+              onCapture={(file) => draft.add([file], { screenshot: true })}
+            />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </ShowInPreviewContext>
+    </div>
   );
 }

@@ -45,6 +45,7 @@ import {
   sidebarRailClasses,
   sidebarSeparatorClasses,
   sidebarStaticClasses,
+  sidebarToneClasses,
   sidebarWrapperClasses,
 } from "./sidebar.styles";
 
@@ -152,6 +153,7 @@ function Sidebar({
   side = "start",
   variant = "sidebar",
   collapsible = "offcanvas",
+  tone = "band",
   className,
   children,
   dir,
@@ -160,12 +162,14 @@ function Sidebar({
   side?: "start" | "end";
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
+  /** The admin's pine band, or the page's quiet grey. */
+  tone?: "band" | "quiet";
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
   if (collapsible === "none") {
     return (
-      <div data-slot="sidebar" className={cn(sidebarStaticClasses, className)} {...props}>
+      <div data-slot="sidebar" className={cn(sidebarStaticClasses, sidebarToneClasses[tone], className)} {...props}>
         {children}
       </div>
     );
@@ -179,7 +183,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className={sidebarMobileClasses}
+          className={cn(sidebarMobileClasses, sidebarToneClasses[tone])}
           side={side}
           showCloseButton={false}
         >
@@ -195,7 +199,7 @@ function Sidebar({
 
   return (
     <div
-      className={sidebarDesktopClasses}
+      className={cn(sidebarDesktopClasses, sidebarToneClasses[tone])}
       data-state={state}
       data-collapsible={state === "collapsed" ? collapsible : ""}
       data-variant={variant}
