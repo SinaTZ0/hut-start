@@ -83,8 +83,10 @@ choices. What's left:
    - A department brings its labs page (`/departments/<slug>/labs`, its own slice and document): rewrite it too. It
      has no drawings yet, so it shows none (`departmentDrawings` in `src/lib/university/drawings.ts`); the departments
      list, the menu and the footer read the registry, so it's listed already.
-   - An office still shows the copied office's drawing (`officeDrawing("<slug>")` in its route file); its registry
-     `section` puts it under a menu section: keep it only if it fits.
+   - An office still shows the copied office's drawing (`officeDrawing("<slug>")` in its route file). Keep it, or
+     give it the new office's slug, which shows the generic office drawing until one is drawn; either way, say in
+     your answer which drawing the page shows. Its registry `section` puts it under a menu section: keep it only if
+     it fits.
    - A standalone page has no links to it yet: add one where the admin asks, with `pageLink("<page-id>")` or
      `pageHref("<page-id>")`.
 
@@ -117,7 +119,9 @@ pages as you need, but change nothing: the box undoes every change a planning tu
 
 The chat shows the plan as a card with Agree. When the admin asks for something else instead, answer with a new plan.
 Once they agree, the next note says what was agreed: a planned new page is made by the studio first, as a copied page is
-(A Copied Page, above), and you build the rest, nothing outside the plan.
+(A Copied Page, above), and you build the rest, nothing outside the plan: no page it doesn't name gets new text or a new
+part. Code a planned change needs that another page shares (a part two pages now use) is fine: say which other pages
+show it (Your Answer to the Admin).
 
 ## Changing What a Page Shows
 
@@ -155,7 +159,8 @@ unless they write English), plain, with no file names, commands or code:
 
 - **Each command's `description`** is the step's title in the chat: «خواندن محتوای صفحه», «ذخیره‌ی صفحه»,
   «دیدن صفحه در پیش‌نمایش», «بررسی کد». Never English.
-- **A note before or between steps** (what you're about to do): in their language too, or none.
+- **A note before or between steps** (what you're about to do): in their language too, or none. That includes the
+  short one before a batch of commands («حالا فایل‌ها را می‌خوانم»), where English slips in most.
 
 ## Your Answer to the Admin
 
@@ -185,6 +190,8 @@ unless they write English), plain, with no file names, commands or code:
   styles): say in a sentence which other pages show the change too.
 - **Text you wrote yourself,** not given by the admin or already on the site (an answer, a description): say it's your
   draft, to check before submitting. The site speaks for the university.
+- Say a page is listed or linked somewhere (a menu, a section page's list) only after you've seen it there with
+  `look`.
 - Name a page by its name (صفحه آزمایشگاه‌های مهندسی کامپیوتر), not its address; the address goes only in a link,
   where the admin doesn't read it.
 - Write Persian correctly, with the zero-width non-joiner (می‌شود، نمی‌توانم، صفحه‌ها): every می‌, نمی‌ and

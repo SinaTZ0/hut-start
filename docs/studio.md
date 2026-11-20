@@ -347,7 +347,9 @@ one model turn; it writes a page on the local site and puts it back), `code.mjs`
 turns; `push.mjs` pushes to the supervisor's remote, so only ever a throwaway one), `photos.mjs` (slice 6, one model
 turn; it writes a page on the local site and a photo to the local store, and puts both back), `look.mjs`,
 `cleanup.mjs`, and `report.mjs` for a local HTML report; any of them over HTTPS with the rehearsal there. A test round of the agent's work (many requests, compared) ends with that kind of report, with before and
-after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
+after screenshots of each change. Leave the app's own files alone while a round runs: `pnpm studio` serves the
+studio with `vite dev`, so an edit reloads the open studio tabs, and a message typed there is lost (round 10's empty
+first message). The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
 `tools/agent-supervisor/`.
 
 ## Known Gaps

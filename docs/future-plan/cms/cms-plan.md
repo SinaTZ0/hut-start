@@ -194,17 +194,17 @@ most of it learning the photo field), which a short note in the rules on how a p
 
 - **A new page's other places:** the education section page's office list («امور آموزشی») is its own content (its
   department cards are the registry's), so a copied office isn't on it, and the talents answer claimed a place it
-  hadn't checked. Either
-  `new-page` reports the section page's list as still to do, or AGENTS.md → A Copied Page says to add the page there
-  through that page's document and to check before saying where a page is listed.
-- **English notes between steps** (five in two requests): the rule is there; Flash slips on the short note before a
-  batch of calls.
-- **A plan's page list isn't a limit:** a build changed shared code and a doc its plan didn't name. Either the rule
-  allows the shared code a planned change needs, or submit compares the plan's pages with what changed.
-- **A copy's drawing:** say which drawing a copied page shows (talents fell back to the generic one silently).
-- **Check the composer between accepting a message and the box's running status:** Send seemed to show again for a
-  moment mid-turn, once, and a first message was empty once at Send. Neither reproduced; an admin's second Send there
-  is refused (409).
+  hadn't checked. The claim is covered (below). The list waits for a map of which pages name which (registry
+  readers, hand-kept lists in documents, links in code, counts in text), made from the code, so `new-page` or the
+  agent's instructions can say which other pages a new page belongs on; its shape is to be agreed first.
+- **Done after round 10** (box AGENTS.md): the note before a batch of commands is named as the one where English
+  slips in (a nudge, not a stricter rule: a strict one may cost the agent more than the slips do); a plan's page list
+  holds the content, and shared code a planned change needs is allowed and said; a copied office's answer says which
+  drawing it shows; a page's place in a menu or a list is claimed only after `look` shows it there.
+- **Send showing mid-turn, and an empty first message:** the empty message was the studio tab reloading under
+  `vite dev`, when the studio's own source files were edited during the round (20:53:45); the Send flash has no
+  reload or event behind it (the box's running status came before the message, and stayed). Not reproduced; a test
+  round leaves the app's files alone while it runs.
 
 What each tool's prompt says, the tools each may use, how agentic editing decides a request needs code, and how much of
 the docs each reads; also known small gaps: step descriptions in Persian, saying when shared code changed. Decided
