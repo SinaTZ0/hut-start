@@ -49,7 +49,7 @@ function onError(error: unknown) {
 /*===== Chat Header =====*/
 
 /**
- * The chat column's 48 px header, in place of the full-width bar it had (docs/future-plan/cms/studio-rework.md → 1):
+ * The chat column's 48 px header, in place of the full-width bar it had (docs/studio.md → The Preview):
  * the list's toggle, the request's title as a menu to switch requests or start a new one, its state, Submit, and a ⋯
  * menu with Rename, Stop and Delete. Laid out like the prototype's (`../sdk-page-builder/src/routes/home/chat.tsx`).
  */

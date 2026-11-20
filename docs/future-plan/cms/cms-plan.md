@@ -108,7 +108,11 @@ port-based preview (cms-history.md → How the Server Routes a Preview).
   rehearsed over HTTPS with Caddy's own CA (cms-history.md → The Preview's Token); slice 4, submit of a request that
   changed page content only, with a page edited on the site meanwhile offered to choose (cms-history.md → Submit,
   Content Only); slice 5, submit with code: checks in the box, one commit to `main` or a PR, pages waiting for their
-  code (cms-history.md → Submit With Code), tried on a private trial repository.
+  code (cms-history.md → Submit With Code), tried on a private trial repository; slice 6, photos and the button
+  beside Edit; slice 7, the deploy tool's Studio (not run on the server); the agents' instructions, first pass; and
+  the studio's rework (2026-11-20, cms-history.md → Reworking the Studio): the preview at desktop width, a new page's
+  place chosen in a form and made before the agent's first turn, plan-first for something else, a request held to
+  its page, section links and versions.
 - **Checked locally only**, with the browser checks in `tools/agent-supervisor/checks/`. Nothing of the studio runs on
   the server.
 - **Waiting on the user:** pushing and deploying `main` (its order is in [../README.md](../README.md) → Push and
@@ -186,14 +190,24 @@ files, a page request's closest version, shared code and the agent's own text na
 chat, two requests on the same page, deleting a page (none tried yet); the photo request's time (about 8 minutes,
 most of it learning the photo field), which a short note in the rules on how a photo field is added might cut.
 
+**From round 10** (cms-history.md → Test Rounds, the reworked studio):
+
+- **A new page's other places:** the education section page lists its departments and offices in its own content, so
+  a copied department or office isn't on it, and the talents answer claimed a place it hadn't checked. Either
+  `new-page` reports the section page's list as still to do, or AGENTS.md → A Copied Page says to add the page there
+  through that page's document and to check before saying where a page is listed.
+- **English notes between steps** (five in two requests): the rule is there; Flash slips on the short note before a
+  batch of calls.
+- **A plan's page list isn't a limit:** a build changed shared code and a doc its plan didn't name. Either the rule
+  allows the shared code a planned change needs, or submit compares the plan's pages with what changed.
+- **A copy's drawing:** say which drawing a copied page shows (talents fell back to the generic one silently).
+- **Check the composer between accepting a message and the box's running status:** Send seemed to show again for a
+  moment mid-turn, once, and a first message was empty once at Send. Neither reproduced; an admin's second Send there
+  is refused (409).
+
 What each tool's prompt says, the tools each may use, how agentic editing decides a request needs code, and how much of
 the docs each reads; also known small gaps: step descriptions in Persian, saying when shared code changed. Decided
 after the studio runs end to end, from what the requests show.
-
-### 5. Reworking the Studio
-
-The preview, a new page's place chosen before the agent starts, and versions: [studio-rework.md](studio-rework.md)
-(agreed 2026-11-20, not started).
 
 ### Later
 

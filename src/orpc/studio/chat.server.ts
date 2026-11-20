@@ -161,14 +161,14 @@ async function givePhotos({
 /*------ A Page's Request ------*/
 
 /**
- * What the agent is told with each message of a request made for a page (docs/future-plan/cms/studio-rework.md → 4):
+ * What the agent is told with each message of a request made for a page (docs/studio.md → A Request):
  * the page to change, and for a stored page (the button beside Edit too) that only its content changes; or the new
  * page copied from one, at the address and with the names the admin typed. Nothing for something else. In
  * English, like the agent's rules (`box/agents/AGENTS.md` → A Page's Request).
  */
 async function requestContext({ db, chat }: { db: Database; chat: StudioChatRecord }): Promise<string | undefined> {
   /*------ Something Else ------*/
-  // It plans until the admin agrees (docs/future-plan/cms/studio-rework.md → 6); the bridge undoes a planning turn's
+  // It plans until the admin agrees (docs/studio.md → A Request); the bridge undoes a planning turn's
   // changes. A plan with a new page made the request a copy, below.
   if (chat.kind === "free") {
     return chat.planAgreedAt

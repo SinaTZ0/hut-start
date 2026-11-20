@@ -220,7 +220,7 @@ async function readRequest({
 }
 
 /**
- * The routes a request may add (docs/future-plan/cms/studio-rework.md → 6): a copy's new page, and a department's labs
+ * The routes a request may add (docs/studio.md → Submitting): a copy's new page, and a department's labs
  * page with it (`copyTarget`). A change or something else adds none; a planned new page made the request a copy.
  */
 function ownRoutes(chat: StudioChatRecord): string[] {

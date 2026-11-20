@@ -730,7 +730,7 @@ export const studioChat = pgTable("studio_chat", {
    */
   waitingPages: jsonb("waiting_pages").$type<Record<string, unknown>>(),
   /**
-   * What the admin chose before the chat (docs/future-plan/cms/studio-rework.md → 4): `change` a page (`pageId`), make a
+   * What the admin chose before the chat (docs/studio.md → A Request): `change` a page (`pageId`), make a
    * `copy` of one (`pageId`) at `newPagePath`, or something else (`free`). Null until chosen: the studio shows the
    * choice instead of the chat.
    */
@@ -745,7 +745,7 @@ export const studioChat = pgTable("studio_chat", {
   /** A copy's new page's name, as the admin typed it in each language. */
   newPageName: jsonb("new_page_name").$type<{ fa: string; en: string }>(),
   /**
-   * When the admin agreed to the agent's plan for something else (docs/future-plan/cms/studio-rework.md → 6): until then
+   * When the admin agreed to the agent's plan for something else (docs/studio.md → A Request): until then
    * each turn plans and changes nothing. A plan with a new page made the request a `copy` of it.
    */
   planAgreedAt: timestamptz("plan_agreed_at"),

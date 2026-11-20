@@ -82,7 +82,7 @@ export type DeviceChoice = { deviceId: string | null; landscape: boolean; custom
 const STORAGE_KEY = "studio-preview-device";
 /**
  * Before the admin picks one: the laptop, the site's desktop layout as most visitors on a computer see it, scaled to the
- * panel (docs/future-plan/cms/studio-rework.md → Rules). The panel is narrower than the 1280 px where the site's header
+ * panel (docs/studio.md → The Rules). The panel is narrower than the 1280 px where the site's header
  * turns into its desktop one, so Responsive would show the tablet layout.
  */
 const DEFAULT_CHOICE: DeviceChoice = { deviceId: KIND_DEFAULTS.desktop, landscape: false };

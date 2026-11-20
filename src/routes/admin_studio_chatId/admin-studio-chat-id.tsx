@@ -195,7 +195,7 @@ function disabledReason(request: StudioRequest): string | null {
 /**
  * One request: its chat with the agent beside the preview, ported from the prototype's chat view. The chat's header
  * holds the request's title, state and actions, and a notice under it says what stands in the way. Laid out for a
- * computer only: the admin isn't shown on a phone (docs/future-plan/cms/studio-rework.md → Rules).
+ * computer only: the admin isn't shown on a phone (docs/studio.md → The Rules).
  */
 function RequestView({ request }: { request: StudioRequest }) {
   const queryClient = useQueryClient();
@@ -211,7 +211,7 @@ function RequestView({ request }: { request: StudioRequest }) {
 
   /*------ Start on Open ------*/
   // A stopped box starts when its request is opened, as the prototype's did, so the preview shows the page without a
-  // click (docs/future-plan/cms/studio-rework.md → 3). Decided once, from the state it was opened in: a box the admin
+  // click (docs/studio.md → A Request). Decided once, from the state it was opened in: a box the admin
   // stops here, or that stops itself after its idle half hour, stays stopped. At the two-box cap the start is refused
   // and the notice says why, with Start.
   const [startOnOpen] = useState(
@@ -372,7 +372,7 @@ function RequestView({ request }: { request: StudioRequest }) {
 /*===== Something Else's Plan =====*/
 
 /**
- * Whether a plan in the chat takes Agree (docs/future-plan/cms/studio-rework.md → 6): only the newest, while the
+ * Whether a plan in the chat takes Agree (docs/studio.md → A Request): only the newest, while the
  * request is something else not yet agreed and idle. Once agreed, the newest says so (a plan with a new page made the
  * request a copy).
  */
@@ -396,7 +396,7 @@ function planState({
 /*===== A Copy's Page =====*/
 
 /**
- * What the preview says of a copy request's page (docs/future-plan/cms/studio-rework.md → 5): that it's being made from
+ * What the preview says of a copy request's page (docs/studio.md → A Request): that it's being made from
  * the page copied, that it's that page's copy so far, or that the agent makes it; nothing once the agent builds on it,
  * or for any other request.
  */

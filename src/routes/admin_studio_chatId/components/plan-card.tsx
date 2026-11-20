@@ -9,7 +9,7 @@ import type { StudioPlan } from "#/orpc/studio/plan";
 import { m } from "#/paraglide/messages";
 
 /*===== Plan Card =====*/
-// A request for something else plans before it builds (docs/future-plan/cms/studio-rework.md → 6): the plan the agent
+// A request for something else plans before it builds (docs/studio.md → A Request): the plan the agent
 // ended its answer with, and Agree. Agreeing is the server's to check again; this only shows what it would refuse.
 
 const name = (entry: Page) => pageName({ entry, overrides: NO_OVERRIDES });

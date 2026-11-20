@@ -48,7 +48,7 @@ export const studioRequestSchema = z.object({
   /** A copy's new page: its address and its names. */
   newPage: z.object({ path: z.string(), name: z.object({ fa: z.string(), en: z.string() }) }).nullable(),
   /**
-   * The admin agreed to the agent's plan (docs/future-plan/cms/studio-rework.md → 6). Until then a request for
+   * The admin agreed to the agent's plan (docs/studio.md → A Request). Until then a request for
    * something else only plans; a plan with a new page made it a copy.
    */
   planAgreed: z.boolean(),
@@ -197,7 +197,7 @@ const newPageNameSchema = z
   .max(NEW_PAGE_LIMITS.name);
 
 /**
- * What a new request is for, chosen before its first message (docs/future-plan/cms/studio-rework.md → 4): change a
+ * What a new request is for, chosen before its first message (docs/studio.md → A Request): change a
  * registry page, copy one to a new address with the names typed, or something else. Refused (`CONFLICT`) once it's
  * chosen or written in; a copy's address that a page or another request has is refused as `INVALID_INPUT` on `path`.
  */
@@ -329,8 +329,8 @@ const codeChangeSchema = z.object({
   /** It changes code other pages use too (components, styles, the registry, the menu). */
   sharedCode: z.boolean(),
   /**
-   * New pages' addresses the request wasn't for: a request is held to its page (docs/future-plan/cms/studio-rework.md
-   * → 6), so any of these makes it a PR.
+   * New pages' addresses the request wasn't for: a request is held to its page
+   * (docs/studio.md → Submitting), so any of these makes it a PR.
    */
   otherRoutes: z.array(z.string()),
   /** The pages whose documents it changed: they wait for the code and are written once it's live. */

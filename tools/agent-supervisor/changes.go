@@ -36,7 +36,7 @@ type changes struct {
 	Head  string       `json:"head"`
 	Files []fileChange `json:"files"`
 	// Routes: the paths the branch's route tree has that its base's doesn't, sorted; the app flags the ones its request
-	// wasn't for (docs/future-plan/cms/studio-rework.md → 6).
+	// wasn't for (docs/studio.md → Submitting).
 	Routes []string `json:"routes"`
 	Score  score    `json:"score"`
 }

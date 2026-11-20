@@ -13,7 +13,7 @@ const answer = (n: number, text: string) => ({
   },
 });
 
-// What the admin agrees to is read from the agent's own words (docs/future-plan/cms/studio-rework.md → 6).
+// What the admin agrees to is read from the agent's own words (docs/studio.md → A Request).
 describe("something else's plan", () => {
   it("is the block at the end of an answer, taken out of its text", () => {
     const split = splitPlan(

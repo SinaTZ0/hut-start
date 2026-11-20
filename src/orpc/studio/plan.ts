@@ -3,7 +3,7 @@ import { z } from "zod";
 import { NEW_PAGE_LIMITS, NEW_PAGE_PATH_PATTERN } from "#/lib/new-page/target";
 
 /*===== Something Else's Plan =====*/
-// A request for something else plans before it builds (docs/future-plan/cms/studio-rework.md → 6): the agent's answer
+// A request for something else plans before it builds (docs/studio.md → A Request): the agent's answer
 // ends with a `studio-plan` block (box/agents/AGENTS.md → Something Else: Plan First), the chat shows it as a card with
 // Agree, and the server reads the same block from the stored events, never the browser's copy. Browser-safe.
 

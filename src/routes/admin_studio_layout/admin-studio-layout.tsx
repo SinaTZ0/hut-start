@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_admin-layout/_admin-studio-layout")({
  * (`../sdk-page-builder/src/routes/home/chat.tsx`; docs/future-plan/cms/cms-plan.md → Rules).
  *
  * The list is open on the studio's start and closed while a request is open, so the chat and the preview get the room
- * (docs/future-plan/cms/studio-rework.md → Rules); the toggle opens it until the admin moves to another request.
+ * (docs/studio.md → The Rules); the toggle opens it until the admin moves to another request.
  */
 function StudioLayout() {
   const { chatId } = useParams({ strict: false });

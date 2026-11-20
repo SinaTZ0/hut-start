@@ -191,7 +191,7 @@ func (s *supervisor) submitCode(ctx context.Context, id string, input submitInpu
 }
 
 // otherRoutesReason is why a request that made routes it wasn't for waits for review: a request is held to its page
-// (docs/future-plan/cms/studio-rework.md → 6). Empty when it made none.
+// (docs/studio.md → Submitting). Empty when it made none.
 func otherRoutesReason(routes []string) string {
 	if len(routes) == 0 {
 		return ""

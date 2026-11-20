@@ -31,7 +31,7 @@ function plan(like: Page) {
 /*===== Tests =====*/
 
 // The copy edits the registry, the routes and the content store as text: a change to their formats that it can't
-// follow fails here, not in an admin's request (docs/future-plan/cms/studio-rework.md → 5).
+// follow fails here, not in an admin's request (docs/studio.md → A Request).
 describe("a page's copy", () => {
   it("finds its way in every page the studio offers to copy", () => {
     const failed = PAGES.filter(isCopyable).flatMap((like) => {

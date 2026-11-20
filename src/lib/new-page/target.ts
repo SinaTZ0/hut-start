@@ -1,7 +1,7 @@
 import { type Page, type PageGroup, PAGES } from "#/lib/pages";
 
 /*===== A Copy's Target =====*/
-// Where a copy of a page goes and what it's called (docs/future-plan/cms/studio-rework.md → 4, 5). The admin types the
+// Where a copy of a page goes and what it's called (docs/studio.md → A Request). The admin types the
 // address in the studio's new-request form; the form says what's wrong as they type, the server checks the same before
 // it stores the choice, and `pnpm new-page` (./run.ts) checks it once more before it writes. Browser-safe.
 

@@ -55,7 +55,7 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
  * folding groups. Each row has the page's name at its start and its path at its end.
  *
  * The groups fold in place, so the ones below a group the admin opens move down rather than being hidden behind tabs
- * (docs/future-plan/cms/studio-rework.md → 2). A search opens every group with a match.
+ * (docs/studio.md → The Preview). A search opens every group with a match.
  *
  * ↑ and ↓ move between the rows, from the search field too; Enter in the search field picks the first match.
  */

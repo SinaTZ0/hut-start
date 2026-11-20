@@ -33,7 +33,7 @@ import { filterGroups, type GroupPage, siteGroups } from "../page-groups";
 const OPEN_FIRST = ["general"];
 
 /**
- * What a new request is for, asked before the chat (docs/future-plan/cms/studio-rework.md → 4): the site's pages in the
+ * What a new request is for, asked before the chat (docs/studio.md → A Request): the site's pages in the
  * page picker's folding groups and search, each with Change and Copy, and Something else under them. The form knows
  * pages, not kinds: what a copy of a given page needs beyond the copy is the agent's instructions' job. Its box is made
  * meanwhile, so the chat is ready when the choice is.

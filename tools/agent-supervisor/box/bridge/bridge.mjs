@@ -697,7 +697,7 @@ async function runTurn({ text, files, context, config, planning }) {
 }
 
 /*===== Planning =====*/
-// A request for something else plans before it builds (docs/future-plan/cms/studio-rework.md → 6): until the admin
+// A request for something else plans before it builds (docs/studio.md → A Request): until the admin
 // agrees, the app marks each message `planning`, and nothing the turn does is kept. The code is put back to where the
 // turn started, uncommitted, and `page-doc set` refuses while the turn runs (`PLANNING_FILE`). The admin's attachments
 // (`public/uploads/`, untracked until a turn commits them) stay for the turn that builds.
@@ -933,7 +933,7 @@ function restoredNote() {
 }
 
 /*===== New Page =====*/
-// A copy request's page, made before the agent's first turn (docs/future-plan/cms/studio-rework.md → 5): the
+// A copy request's page, made before the agent's first turn (docs/studio.md → A Request): the
 // repository's own `pnpm new-page` (src/lib/new-page/), run in the clone, so it always matches the files it edits. It
 // is the chat's turn 0, committed like a turn. The app asks for it as soon as the admin chooses the copy, and again
 // until the box answers; the copy is made once.

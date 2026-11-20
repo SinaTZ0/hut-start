@@ -31,6 +31,7 @@ without private addresses.
    4. **Test rounds** in its boxes until the agent's work was good enough (2026-11-15 and 16, below).
    5. **The studio page,** in seven slices (2026-11-16 on): slices 1–3, the preview's token and slice 4 (submit,
       content only) below; the rest is in the plan.
+   6. **The rework** (2026-11-20, below): the preview, a new page's place chosen first, versions.
 
 ## Test Run
 
@@ -90,6 +91,16 @@ per round.
   unasked). 9 to 16 minutes and 102 to 145 calls a page, 41 to 51 reads before the first edit: no faster than the
   aerospace page on 11-18. One run wrote every step description in English; missing `python3`, `curl` and an
   importable `playwright` cost calls again. Two New request clicks at once open the same request.
+- **Round 10 (2026-11-20), the reworked studio** (Reworking the Studio, below): one request of each kind through the
+  new-request form at `f397336`, never submitted: Copy of a department (aerospace) and of an office (talents), a
+  standalone page under Research (conference), a Change with a second turn and Restore to here (the library's hours),
+  and Something else (registration dates). Four right, one partly. The repeated new pages took about half the time and
+  calls: aerospace 378 s and 85 calls (745 s, 140 on 11-18), talents 292 s and 50 (566–630 s, 106–145), conference
+  442 s and 92 (530–937 s, 102–138); 20–37 reads before the first edit instead of 41–53. Every rework part held with
+  the model: no route flagged, the plan turn changed nothing and sent the dates to the calendar's manager, the page link
+  opened the hours section, the restore matched turn 1. Left: the education page lists its departments and offices in
+  its own content, so a new one isn't there (and the talents answer said it was); five English notes between steps;
+  the free build changed shared code its plan didn't name. Report `.tmp-claude/studio-rounds/r10/report.html` (local).
 - **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page.
 
 ## The Studio Page, Slices 1–3
@@ -224,6 +235,29 @@ answers called a draft. **Round 8** reran the photo request after the photo rule
 photo. What's left of its time is learning how a photo field works. **Not changed:** the lab request, once, also
 updated the page's intro sentence unasked (and said so); the step titles stay the agent's words (the app doesn't
 translate them).
+
+## Reworking the Studio
+
+2026-11-20, nine steps agreed with the user and built one commit each (plan `27c755e` to `159f3ba`, steps `dd1792b` to
+`f397336`), then round 10 (Test Rounds). Why:
+
+- **The preview didn't help.** About half the time it showed the home page, since a request from the list had no page
+  and the frame moved only when the agent ran `look --path`. It was narrower than 1280 px, so the admin saw the tablet
+  layout, and three bars (152 px) came before the page, against the prototype's 92. A change far down a page left the
+  frame at the top.
+- **The agent decided too much.** It chose where a new page lives, and spent most of a turn on the wiring (53 reads
+  before its first edit on the aerospace page). An admin who didn't say "a department" could get a page outside the
+  departments.
+- **A turn couldn't be undone.** The bridge committed each turn's code, but nothing used the commits, and the page
+  text a turn wrote was in the box's database, not in them.
+
+What was built (docs/studio.md has how it works): one 48 px bar and the chat's own header, the laptop width fitted by
+default and a page picker (steps 1–2); the box started when its request is opened (3); the new-request form with
+Change, Copy and Something else (4); a copy made by `pnpm new-page` before the agent's first turn (5); a request held
+to its page at submit, and Something else planning before it builds (6); page links that open the preview at the
+section changed (7); versions, each turn's commit with its page documents, and Restore to here (8). One change from the
+plan: versions live in the box's state, not as `.studio/` files in the commit, since a turn that changes only page
+text has no code to commit. The prototype never had versions.
 
 ## Answered Questions
 

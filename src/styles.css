@@ -774,7 +774,7 @@
 
 /*------ Quiet Sidebar ------*/
 /* A sidebar in the page's quiet grey instead of the admin's pine band (`<Sidebar tone="quiet">`): the studio's list of
-   requests, so the eye stays on the chat and the preview beside it (docs/future-plan/cms/studio-rework.md → Why). The
+   requests, so the eye stays on the chat and the preview beside it (docs/studio.md → The Rules). The
    open item takes a white wash with a pine mark. */
 @utility sidebar-quiet {
   --sidebar: var(--muted);

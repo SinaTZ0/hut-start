@@ -4,7 +4,7 @@ import type { CopyPlan } from "#/lib/new-page/target";
 /*===== A Page's Copy =====*/
 // What `pnpm new-page` writes (./run.ts): a copy of a registry page under a new address and names, wired as a new page
 // in its group is (docs/frontend/pages.md → Groups, Adding a Page). The studio runs it in a request's box before the
-// agent's first turn (docs/future-plan/cms/studio-rework.md → 5), so the agent starts from a page that already works.
+// agent's first turn (docs/studio.md → A Request), so the agent starts from a page that already works.
 //
 // It edits the registry, the routes and the content store as text, so it follows their formats as they are: a test
 // (./new-page.test.ts) runs it on every page it can copy, and a format change that loses its way fails there rather

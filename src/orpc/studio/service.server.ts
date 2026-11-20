@@ -181,7 +181,7 @@ function clip(title: string): string {
 }
 
 /**
- * Stores what a new request is for (docs/future-plan/cms/studio-rework.md → 4), and names a change or a copy after its
+ * Stores what a new request is for (docs/studio.md → A Request), and names a change or a copy after its
  * page. A copy's address that isn't its group's shape, or that a registry page, the site's own routes or another
  * request's copy has, is refused on `path`; a copy of a page that isn't copied, on `pageId`. A copy's page is then made
  * in its box (`studio.new-page`, step 5). Refused once the request is chosen or written in.
@@ -269,7 +269,7 @@ async function copyProblem({
 /*------ Something Else's Plan ------*/
 
 /**
- * The admin agrees to the agent's plan for something else (docs/future-plan/cms/studio-rework.md → 6): the newest plan
+ * The admin agrees to the agent's plan for something else (docs/studio.md → A Request): the newest plan
  * in the request's stored events, never the browser's copy. A plan with a new page makes the request a copy of that page
  * at that address, checked as the studio's Copy is, and its page is made in the box as a copy's is
  * (`studio.new-page`); one without is only marked agreed. Then the agreement goes to the agent as the admin's message,

@@ -36,8 +36,29 @@ Each holds for any change to the studio. The reason follows each one.
 - **Every studio procedure is admin only,** in the oRPC middleware.
 - **At most two boxes at once on a development machine.** A box peaks near 5 GB; three crashed a 15 GB machine.
 - **DeepSeek Flash only** for now (the user, 2026-11-15): no model menu, no Pro.
-- **Port the prototype, don't redesign it** (`../sdk-page-builder`): its chat, preview and `look` were tested. What
-  changes is underneath: Postgres for SQLite, the supervisor for its Docker code, this app's primitives, Persian.
+- **Keep the prototype's parts** (`../sdk-page-builder`): its chat, device frame, glow, Select area and `look` were
+  tested. What changed is underneath (Postgres for SQLite, the supervisor for its Docker code, this app's primitives,
+  Persian) and the room around them (below).
+- **The admin chooses where a new page goes and what it's called, the system makes it, the agent fills it.** The
+  admin types a copy's names and address in the new-request form; nothing suggests them, and `new-page` makes the page
+  before the agent's first turn. The agent is DeepSeek Flash: every decision it doesn't make is one it can't get
+  wrong, and the wiring (route, registry, document entry, names) is where it spent its time (53 reads before its first
+  edit on a new department, 2026-11-18).
+- **The form offers Change and Copy beside each page, not a choice per kind of page.** A form per kind (department,
+  office, section page) is a feature to keep for each kind; the agent's rules already know the groups
+  ([pages.md](frontend/pages.md) → Groups).
+- **Something else plans before it builds,** and builds only after the admin agrees. A request that fits no group still
+  needs the same decision made in the open: in round 9 the agent built for nine minutes, then asked where the link
+  goes, and the answer undid part of the turn.
+- **A request is held to its page:** a new route other than its own makes the code a PR (Submitting). A rule the model
+  can ignore is a wish.
+- **The preview shows the page as most visitors see it:** the desktop layout by default, scaled to fit. A preview
+  narrower than 1280 px shows a layout few visitors on a computer ever see.
+- **The page gets the room:** one 48 px bar over the preview, the request's title and actions in the chat column, the
+  list of requests closed while a request is open, a quiet grey sidebar. The prototype showed the difference is the
+  space around the same parts, not the parts.
+- **No phone layout.** The admin, the studio with it, is laid out for a computer only (the user, 2026-11-20): a layout
+  no admin uses is work and code to keep.
 
 ## How It Fits Together
 
@@ -84,7 +105,7 @@ Each holds for any change to the studio. The reason follows each one.
    `page.making`, then `page.made` or `page.failed` (a failed copy is undone). The preview goes to the new page and
    says it's a copy until the agent's first change; the bridge adds to the agent's note what was made and what still
    names the copied page (AGENTS.md → A Copied Page), or, if it failed, that the page is the agent's to make.
-   **Something else plans first** (docs/future-plan/cms/studio-rework.md → 6): until the admin agrees, each message
+   **Something else plans first** (The Rules): until the admin agrees, each message
    goes to the box as `planning`, and the bridge undoes whatever that turn changed (the clone is reset to the turn's
    start, uncommitted; `page-doc set` refuses meanwhile). The agent's answer ends with a `studio-plan` block (the new
    page as a copy of a registry page at an address with its names, or none, and the pages it changes;
@@ -229,10 +250,11 @@ The box's Vite dev server, reached through the gateway at `p-<token>.<preview do
   picker read from the page registry: the request's own pages, then the site's by menu section, in folding groups,
   with a search. Then the device, Select area, Reload and Fill window. The request's title, state and actions are in
   the chat column's header, and the list of requests is closed while a request is open.
-- **It follows the agent's page:** the frame opens on the page the request was opened from, or the home page, and
-  moves each time the agent looks at another page (`look.mjs --path`, read from its steps as `Transcript.agentPath`,
-  without the query or `/en`). A new page the agent builds shows as it's made. The admin can still browse elsewhere,
-  because the frame moves only when the agent's page changes.
+- **It follows the request's page:** the frame opens on the page the request is for (a change's page, a copy's
+  original until its copy is made), or the home page for something else. It moves to a copy's new page once
+  `page.made` arrives, and each time the agent looks at another page (`look.mjs --path`, read from its steps as
+  `Transcript.agentPath`, without the query or `/en`). The admin can still browse elsewhere, because the frame moves
+  only when the agent's page changes.
 - **Page links in the answer:** a turn that changed pages ends with them, each a markdown link to its path with what
   changed below it (`AGENTS.md` → Your Answer to the Admin). The chat shows a link to a site path as a button that
   opens the page in the preview (`show-in-preview.ts`), never in the studio's own tab. The link carries the section
@@ -351,3 +373,6 @@ after screenshots of each change. The Go side: `go vet ./...`, `gofmt -l .`, `go
   changed how it looks would be written early (harmless: the old code shows it).
 - **A send cut off by an app restart** leaves the request marked as sending; nothing clears it yet but a script.
 - **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.
+- **A copied page isn't on its section page's own lists:** the registry lists it in the menu, the footer, `/sitemap`
+  and `/departments`, but the education page keeps its department cards and its offices in its own content, so a new
+  department or office isn't there until someone adds it (cms-plan.md → The Agents' Instructions, from round 10).

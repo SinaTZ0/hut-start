@@ -54,7 +54,7 @@ export function newPageOf(chat: StudioChatRecord): NewPageTarget | null {
 }
 
 /**
- * Has the box of a copy request make its page (docs/future-plan/cms/studio-rework.md → 5): the work of
+ * Has the box of a copy request make its page (docs/studio.md → A Request): the work of
  * `studio.new-page`. A request that's gone, blocked, sent or not a copy needs nothing. The bridge does it once, however
  * often it's asked; the request's first message asks too (`sendMessage`), in case it gets there first.
  *
