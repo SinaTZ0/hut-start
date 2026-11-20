@@ -57,12 +57,24 @@ export async function signIn({ viewport = { width: 1600, height: 960 } } = {}) {
  */
 export async function newRequest(page, { timeout = 180_000 } = {}) {
   const from = page.url();
-  await page.getByRole("button", { name: "درخواست تازه" }).click();
+  // From the list when it's open (the studio's start), else from the request switcher: the list is closed while a
+  // request is open. The studio rendered first: right after sign-in the URL changes before the page does.
+  await page.locator("[data-slot=sidebar]").first().waitFor({ state: "attached" });
+  if (await page.locator("[data-slot=sidebar][data-state=expanded]").count()) {
+    await page.locator("[data-slot=sidebar]").getByRole("button", { name: "درخواست تازه" }).click();
+  } else {
+    await page.getByRole("button", { name: /^رفتن به درخواست دیگر/ }).click();
+    await page.getByRole("menuitem", { name: "درخواست تازه" }).click();
+  }
   // From another request's page the URL already starts with /admin/studio/: wait for the new one's.
   for (let i = 0; i < 120 && page.url() === from; i++) await page.waitForTimeout(500);
   const id = new URL(page.url()).pathname.split("/").pop();
   if (page.url() === from || !id) throw new Error(`New request didn't open a request (still on ${from})`);
-  await page.locator("header").getByText("آماده", { exact: true }).waitFor({ timeout });
+  // The new request's own header (untitled), not the last one's, which can stay on screen while the new one loads.
+  await page
+    .locator("header", { has: page.getByRole("heading", { name: "درخواست تازه", exact: true }) })
+    .getByText("آماده", { exact: true })
+    .waitFor({ timeout });
   // Settled before the next click: one made right away (another New request, Delete) can be lost.
   await page.waitForTimeout(2000);
   return id;

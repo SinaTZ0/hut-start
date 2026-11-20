@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { PlayIcon, RotateCwIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { Button } from "#/components/primitive/button/button";
@@ -117,17 +117,21 @@ function SubmittedNotice({ request, submittedAt }: { request: StudioRequest; sub
 
 /**
  * What the admin should know about the request before writing: it's being sent, it was submitted, it's blocked, or
- * its workspace isn't ready (with Start or Try again). Nothing while the workspace is ready.
+ * its workspace isn't ready (with Start or Try again, and why a start was refused). Nothing while the workspace is
+ * ready.
  */
 function Notice({
   request,
   blocked,
   starting,
+  failure,
   onStart,
 }: {
   request: StudioRequest;
   blocked: boolean;
   starting: boolean;
+  /** Why the last Start (or the start on open) was refused: at the two-box cap, the cap. */
+  failure: string | null;
   onStart: () => void;
 }) {
   if (request.sending) return <p className={cn(NOTICE, "bg-info-surface text-info")}>{m.studio_sending_notice()}</p>;
@@ -144,7 +148,11 @@ function Notice({
     <div className={cn(NOTICE, "flex items-center gap-3 text-muted-foreground")}>
       {isBoxChanging(request.state) && <Spinner />}
       <p className="min-w-0 flex-1">
-        {request.state === "failed" ? FAILURES[request.failure ?? "failed"]() : DETAILS[request.state]()}
+        {request.state === "stopped" && failure
+          ? failure
+          : request.state === "failed"
+            ? FAILURES[request.failure ?? "failed"]()
+            : DETAILS[request.state]()}
       </p>
       {(request.state === "stopped" || request.state === "failed") && (
         <Button variant="edit" size="xs" disabled={starting} onClick={onStart}>
@@ -190,7 +198,31 @@ function RequestView({ request }: { request: StudioRequest }) {
   const title = request.title || m.studio_untitled();
   const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.studio.requests.key() });
 
-  const start = useMutation(orpc.studio.start.mutationOptions({ onError, onSettled: refresh }));
+  // Its failure is said in the notice line, beside Start, rather than in a toast that goes away.
+  const start = useMutation(orpc.studio.start.mutationOptions({ onSettled: refresh }));
+  const startFailure = start.error
+    ? (describeApiFailure({ error: start.error, fallback: m.studio_action_failed() }).message ??
+      m.studio_action_failed())
+    : null;
+
+  /*------ Start on Open ------*/
+  // A stopped box starts when its request is opened, as the prototype's did, so the preview shows the page without a
+  // click (docs/future-plan/cms/studio-rework.md → 3). Decided once, from the state it was opened in: a box the admin
+  // stops here, or that stops itself after its idle half hour, stays stopped. At the two-box cap the start is refused
+  // and the notice says why, with Start.
+  const [startOnOpen] = useState(
+    () => request.state === "stopped" && request.submittedAt === null && !request.blocked && !request.sending,
+  );
+  const startedOnOpen = useRef(false);
+  const { mutate: startBox } = start;
+  useEffect(() => {
+    if (!startOnOpen || startedOnOpen.current) return;
+    startedOnOpen.current = true;
+    startBox({ id: request.id });
+  }, [startOnOpen, startBox, request.id]);
+  // Until the list is read again, a box on its way up is shown as starting rather than stopped.
+  const view: StudioRequest =
+    start.isPending && request.state === "stopped" ? { ...request, state: "starting" } : request;
 
   /*------ The Chat ------*/
   const { transcript, connected, loaded } = useChatStream({
@@ -234,7 +266,7 @@ function RequestView({ request }: { request: StudioRequest }) {
           <ResizablePanel id="chat" defaultSize="35%" minSize={320} maxSize="65%">
             <section aria-label={m.studio_chat()} className="flex h-full flex-col">
               <ChatHeader
-                request={request}
+                request={view}
                 title={title}
                 busy={start.isPending}
                 running={running}
@@ -242,9 +274,10 @@ function RequestView({ request }: { request: StudioRequest }) {
                 connecting={loaded && !connected}
               />
               <Notice
-                request={request}
+                request={view}
                 blocked={blocked}
                 starting={start.isPending}
+                failure={startFailure}
                 onStart={() => start.mutate({ id: request.id })}
               />
               {/* Mounted once the history is in: the scroller opens at the end of what it first renders. */}
@@ -275,7 +308,7 @@ function RequestView({ request }: { request: StudioRequest }) {
           <ResizablePanel id="preview" minSize="30%">
             <PreviewPanel
               url={request.previewUrl}
-              state={request.state}
+              state={view.state}
               blocked={blocked}
               submitted={request.submittedAt !== null}
               preview={transcript.preview}

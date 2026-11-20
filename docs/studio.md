@@ -71,7 +71,8 @@ Each holds for any change to the studio. The reason follows each one.
 2. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
    bridge saves every file in the clone's `public/uploads/`. The app keeps its own copy in `studio_attachment`. A
    JPEG, PNG or WebP also becomes a photo a page can use (Photos, below). A
-   stopped box is started first. One turn at a time.
+   stopped box is started first, as it is when its request is opened (at the two-box cap the page says so and keeps
+   Start). One turn at a time.
 3. **Events:** the app reads the bridge's event stream while a page watches the request or a turn runs. Each event is
    scanned by the tripwire, stored in `studio_event` (resuming after `studio_chat.last_n`, so an app restart catches up
    on what the box logged meanwhile: `resumeEventStreams` in `src/server.ts`), then passed to the open pages
@@ -173,6 +174,10 @@ The box's Vite dev server, reached through the gateway at `p-<token>.<preview do
   it with `spb-preview:location`, checking its address once a second (the Navigation API fires nothing in a frame
   with no origin). The report only feeds Reload; it never changes the frame's address, which would reload the frame
   on each move.
+- **One bar, like a browser's:** the address field (the frame's path, the dev server's state as a dot) opens a page
+  picker read from the page registry: the request's own pages, then the site's by menu section, in folding groups,
+  with a search. Then the device, Select area, Reload and Fill window. The request's title, state and actions are in
+  the chat column's header, and the list of requests is closed while a request is open.
 - **It follows the agent's page:** the frame opens on the page the request was opened from, or the home page, and
   moves each time the agent looks at another page (`look.mjs --path`, read from its steps as `Transcript.agentPath`,
   without the query or `/en`). A new page the agent builds shows as it's made. The admin can still browse elsewhere,
@@ -180,8 +185,9 @@ The box's Vite dev server, reached through the gateway at `p-<token>.<preview do
 - **Page links in the answer:** a turn that changed pages ends with them, each a markdown link to its path with what
   changed below it (`AGENTS.md` → Your Answer to the Admin). The chat shows a link to a site path as a button that
   opens the page in the preview (`show-in-preview.ts`), never in the studio's own tab.
-- **Devices:** responsive, phone, tablet, desktop or a typed size, kept per browser; English through the site's own
-  language switch inside the frame.
+- **Devices:** the laptop (1280 px) until another is picked, fitted to the panel's width so the site's desktop layout
+  shows; responsive, phone, tablet, other desktops or a typed size, kept per browser. English through the site's own
+  language switch inside the frame. The studio is laid out for a computer only.
 - **A compile error** the dev server reports shows over the page (the bridge reads Vite's output: `preview.status`).
   The bridge ignores the browser messages the dev server prints (`[Client] …`, `(client) [console.…]`) and Vite's
   reload in the second after an error.
