@@ -102,6 +102,14 @@ per round.
   are kept by hand, not read from the registry, so a new office is on neither (and the talents answer said it was
   placed beside the others); five English notes between steps;
   the free build changed shared code its plan didn't name. Report `.tmp-claude/studio-rounds/r10/report.html` (local).
+- **Round 11 (2026-11-20), the page-links note** (at `98de72c`): round 10's aerospace and talents copies again, same
+  messages. Both right, and both used the copy note's list of where the copied page is listed: aerospace changed all
+  ten «هشت گروه» / "eight departments" texts (three documents, two messages in fa and en), talents was added to the
+  menu's Academic affairs, the education page's «امور آموزشی» and the vice-presidency's office list, each looked at.
+  But about twice the time and calls (740 s and 155 calls; 992 s and 177), mostly avoidable: the note asked for count
+  texts an office doesn't have, so talents searched for one for six minutes; `look` can't open the menu, so both wrote
+  a Playwright script; and aerospace left `docs/frontend/page-links.md` stale, which the submit's checks don't catch.
+  Report `.tmp-claude/studio-rounds/r11/report.html` (local).
 - **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page.
 
 ## The Studio Page, Slices 1–3
