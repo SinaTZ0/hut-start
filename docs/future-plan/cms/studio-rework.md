@@ -39,10 +39,14 @@ prototype never had versions either: its plan left them for later.
 
 ## Rules
 
-- **The admin chooses where a page goes, the system builds its frame, the agent fills it.** A new page in a known
-  group is made by `new-page` before the agent's first turn. **Why:** the agent is DeepSeek Flash; every decision it
+- **The admin chooses where a page goes and what it's called, the system builds its frame, the agent fills it.** The
+  admin types the new page's names and its address; nothing suggests or picks them. A copied page is
+  made by `new-page` before the agent's first turn. **Why:** the agent is DeepSeek Flash; every decision it
   doesn't make is one it can't get wrong, and the wiring (route, registry, document entry, names) is the steps it spent
   most time on.
+- **The form offers Change and Copy beside each page, not a choice per kind of page.** **Why:** the user's call
+  (2026-11-20): a form per kind (department, office, section page) is a feature to keep for each kind, and the
+  instructions already know the groups (pages.md → Groups).
 - **"Something else" stays possible, but the agent plans before it builds.** Its first answer is the page's address,
   group and the page it copies, and it builds only after the admin agrees. **Why:** a request that fits no group still
   needs the same decision made in the open; in round 9 the agent built for 9 minutes, then asked where the link goes,
@@ -98,28 +102,29 @@ _Done when_ opening a stopped request shows its preview with no click.
 
 ### Part 2: Choosing the Page First
 
-**4. The new-request form.** New request opens a short form before the chat:
+**4. The new-request form.** New request opens the site's pages before the chat, in the same folding groups and
+search as the preview's page picker (step 2), with two buttons beside each page, and "Something else" under them:
 
-| Choice                     | Asks                                                       | Gives                                        |
-| -------------------------- | ---------------------------------------------------------- | -------------------------------------------- |
-| Change a page              | The page, from the site's tree (registry, by menu section) | A page request, as the button beside Edit    |
-| A new department           | Name (fa, en), slug (suggested from the English name)      | `/departments/<slug>` and its labs page      |
-| A new office               | Name (fa, en), slug, the office to copy                    | `/offices/<slug>`                            |
-| A new page under a section | The section, name (fa, en), slug, the nearest page to copy | `/<slug>`, in that section's menu and crumbs |
-| Something else             | Nothing more                                               | A free request, planned first (step 6)       |
+| Choice         | Asks                                                     | Gives                                            |
+| -------------- | -------------------------------------------------------- | ------------------------------------------------ |
+| Change         | Nothing more                                             | A page request, as the button beside Edit        |
+| Copy           | The new page's name (fa, en) and its address, both typed | A new page at that address, copied from this one |
+| Something else | Nothing more                                             | A free request, planned first (step 6)           |
 
-The form shows the address and the page it copies before it's sent. The choice is stored on the request: new columns
-on `studio_chat` (the target path, the group, the page copied, the names), a migration applied locally by script
-(never `db:migrate`). A page inside a department (`/departments/ee/<something>`) has no group yet: it goes through
-"Something else" until one is added. _Done when_ each choice makes a request with the right stored target, and a slug
-already taken is refused in the form.
+The form knows pages, not kinds: there is no "new department" or "new office" choice and no list of departments or
+offices of its own. What a copy of a given page needs beyond the copy (a department's labs page, the menu section, the
+crumbs) is the agent's instructions' job. Copy shows the address and the page it copies before it's sent. The choice
+is stored on the request: new columns on `studio_chat` (the target path, the page copied, the names), a migration
+applied locally by script (never `db:migrate`). _Done when_ each choice makes a request with the right stored target,
+and an address already taken is refused in the form.
 
-**5. The system makes the page.** The box's `new-page` tool (studio-agent-tools.md → 5): it copies the sibling's
-route slice and document, and adds the route line, the registry entry, the document entry and the name messages. The
+**5. The system makes the page.** The box's `new-page` tool (studio-agent-tools.md → 5): it copies the page the
+admin chose (its route slice and document), and adds the route line, the registry entry, the document entry and the name messages. The
 bridge runs it before the first turn, from the stored target, and commits it as turn 0. The preview opens on the
 target path, with a "being built" note over it until the agent's first change lands. The agent's request note says the
-page exists and what's left to it. _Done when_ a new department request shows the copied department at its address
-before the agent writes a word, and `check` passes on turn 0.
+page exists, which page it copies, and what's left to it; what a copy in each group still needs (a department's labs
+page, the menu) is in the agent's instructions. _Done when_ a copy of a department shows the copied department at its
+new address before the agent writes a word, and `check` passes on turn 0.
 
 **6. Holding the request to its page.** The request note names the page and says no other route is made. Submit
 compares the branch's new routes with the request's target and flags any other one (shown in the submit dialog, sent
@@ -150,9 +155,6 @@ is deleted.
 
 ## Open Questions
 
-- **The slug:** the admin may not know an English slug. Suggested from the English name and editable; is a Persian
-  name alone enough, with the agent suggesting the English one in its plan?
-- **Which offices copy which:** "an office of the same kind" (pages.md → Groups). The form needs the kinds named, or
-  shows every office to pick from.
-- **A new department's other places:** the departments list, the menu and the footer read the registry, but the home
-  page and other pages that name departments by hand may not. `new-page` should report what it couldn't wire.
+- **A new page's other places:** the departments list, the menu and the footer read the registry, but the home page
+  and other pages that name departments by hand may not. `new-page` should report what it couldn't wire, and the
+  instructions say what each group's copy still needs.
