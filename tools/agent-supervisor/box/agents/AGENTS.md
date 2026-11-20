@@ -81,14 +81,18 @@ choices. What's left:
 3. **The lines the note lists** that still name the copied page: comments, a drawing's or image's key, a link.
 4. **What its group needs:**
    - A department brings its labs page (`/departments/<slug>/labs`, its own slice and document): rewrite it too. It
-     has no drawings yet, so it shows none (`departmentDrawings` in `src/lib/university/drawings.ts`); the departments
-     list, the menu and the footer read the registry, so it's listed already.
+     has no drawings yet, so it shows none (`departmentDrawings` in `src/lib/university/drawings.ts`). The departments
+     page, the menu's departments and the department cards read the registry, so it's listed already.
    - An office still shows the copied office's drawing (`officeDrawing("<slug>")` in its route file). Keep it, or
      give it the new office's slug, which shows the generic office drawing until one is drawn; either way, say in
-     your answer which drawing the page shows. Its registry `section` puts it under a menu section: keep it only if
-     it fits.
-   - A standalone page has no links to it yet: add one where the admin asks, with `pageLink("<page-id>")` or
-     `pageHref("<page-id>")`.
+     your answer which drawing the page shows. Its registry `section` sets its breadcrumb and where the contact page
+     lists it; keep it only if it fits.
+   - **Where an office or a standalone page is listed** is kept by hand: the menu's links (`NAV_SECTIONS` in
+     `src/lib/university/navigation.ts`, code) and a section page's lists of its pages (the education page's
+     «امور آموزشی», in that page's document). A new one is on neither: when the admin asks for it beside its
+     siblings, add it to both, with `pageLink("<page-id>")` in the menu and the page's path in the document.
+   - A standalone page has no links to it yet: add one where the admin asks (above), in code with
+     `pageLink("<page-id>")` or `pageHref("<page-id>")`.
 
 When the note says the studio couldn't make the page, make it as it says.
 

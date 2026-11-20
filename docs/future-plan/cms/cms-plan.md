@@ -192,9 +192,10 @@ most of it learning the photo field), which a short note in the rules on how a p
 
 **From round 10** (cms-history.md → Test Rounds, the reworked studio):
 
-- **A new page's other places:** the education section page's office list («امور آموزشی») is its own content (its
-  department cards are the registry's), so a copied office isn't on it, and the talents answer claimed a place it
-  hadn't checked. The claim is covered (below). The list waits for a map of which pages name which (registry
+- **A new page's other places:** the menu's office links (`navigation.ts`) and the education section page's office
+  list («امور آموزشی», its own content) are kept by hand; only departments are listed from the registry. So a copied
+  office is on neither, and the talents answer claimed a place it hadn't checked (AGENTS.md said `section` put it
+  under a menu section; corrected). The claim is covered (below). The list waits for a map of which pages name which (registry
   readers, hand-kept lists in documents, links in code, counts in text), made from the code, so `new-page` or the
   agent's instructions can say which other pages a new page belongs on; its shape is to be agreed first.
 - **Done after round 10** (box AGENTS.md): the note before a batch of commands is named as the one where English
