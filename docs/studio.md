@@ -380,5 +380,5 @@ first message). The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
   other links (`navigation.ts`), the footer's, other pages' lists of links (the education page's «امور آموزشی», its
   own content) and the texts that count the departments are kept by hand, so a new page is on none of them until the
   agent adds it. The copy's first note tells the agent where the page copied is listed (`page-doc links`, from the
-  map in `docs/frontend/page-links.md`); in round 11 both agents used it and reached every place, slowly
-  (`cms-plan.md` → From round 10 has what's left).
+  map in `docs/frontend/page-links.md`); in rounds 11 and 12 the agents used it and reached every place, and checked
+  the menu's links on `/sitemap` (`look` can't open the header's menu).

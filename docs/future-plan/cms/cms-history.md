@@ -110,6 +110,11 @@ per round.
   texts an office doesn't have, so talents searched for one for six minutes; `look` can't open the menu, so both wrote
   a Playwright script; and aerospace left `docs/frontend/page-links.md` stale, which the submit's checks don't catch.
   Report `.tmp-claude/studio-rounds/r11/report.html` (local).
+- **Round 12 (2026-11-20), round 11's fixes** (at `81d3e68`): talents alone, same message, one turn. Right again, and
+  the three causes gone: the note said no text counts the offices and the agent didn't look for one, it checked the
+  menu with `look` on `/sitemap` instead of a script, and it ran `pnpm page-links` (the bridge now runs it after the
+  copy too), so the map's test passes. 493 s and 110 calls, against round 11's 992 and 177; most of what's left is
+  this request's own (how to show the phone extension). Report `.tmp-claude/studio-rounds/r12/report.html` (local).
 - **Not yet tried:** two chats on the same page (the submit's choice), a long chat, deleting a page.
 
 ## The Studio Page, Slices 1–3

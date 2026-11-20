@@ -199,15 +199,10 @@ most of it learning the photo field), which a short note in the rules on how a p
   (`docs/frontend/page-links.md`, from `src/lib/page-links/`: registry readers, the menu and footer, code, document
   lists, counts), checked by a test; `page-doc links <page-id>` reads it against the live documents, and a copy's
   first note gives the agent the page copied's places. **Round 11** (cms-history.md → Test Rounds): both agents used
-  it and got every place right, at about twice round 10's time and calls. **Left, from round 11:**
-  - **The note asks for counts that don't exist:** `newPageNote` always says a text below counts the group, and
-    `describeLinks` leaves the counts out when there are none (offices), so the talents agent searched for one for six
-    minutes. Say "No text counts the office pages." and word the note for what's there.
-  - **`look` can't open the header menu:** both agents wrote a Playwright script to see it. A `look` option that opens
-    a menu section, or a line in AGENTS.md that `/sitemap` shows the menu's links.
-  - **The map goes stale through the studio:** a department copy changes it (its slices are counted), and so does a
-    changed listed place; aerospace didn't run `pnpm page-links`, and the submit's checks (lint, typecheck, build) don't
-    run the test. `new-page` should run it after a copy, and the agent after changing a listed place.
+  it and got every place right, at about twice round 10's time and calls. **Done after round 11** (`81d3e68`):
+  the note says when no text counts the group, AGENTS.md checks the menu with `look` on `/sitemap`, and the map is
+  rebuilt by the bridge after a copy and by the agent before it ends. **Round 12** checked them on talents: right, at
+  half round 11's time (493 s, 110 calls).
 - **Done after round 10** (box AGENTS.md): the note before a batch of commands is named as the one where English
   slips in (a nudge, not a stricter rule: a strict one may cost the agent more than the slips do); a plan's page list
   holds the content, and shared code a planned change needs is allowed and said; a copied office's answer says which
