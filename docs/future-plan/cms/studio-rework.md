@@ -80,14 +80,17 @@ one line in the chat. The studio's sidebar turns light and is closed while a req
 header switches requests and makes a new one. The studio's phone branches (`useIsMobile`, the stacked panels) go. _Done when_
 the page starts 92 px or less from the top at 1600 × 960 in both languages.
 
-**2. Preview.** One browser-style bar: an address field with a page picker filled from the page registry (the
-request's own pages first), device, Reload, Select area, Fill window. The picker has a search field (name or address)
-and keyboard moves; each row has the page's name at its start and its English path at its end, the two spread apart
-(`justify-between`), since a margin on the LTR path resolves in its own direction and pulls it back beside the name
-(the mockup's first try did that). The default device is desktop: 1280 px wide,
-scaled to the panel's width (about 0.86 at a 1100 px panel); the choice is still kept per browser. _Done when_ the
-preview shows the desktop header at 1600 × 960 and 1366 × 768, Select area still crops the right pixels at that scale,
-and picking a page moves the frame.
+**2. Preview.** One browser-style bar: an address field with a page picker filled from the page registry (the request's
+own pages first), device, Reload, Select area, Fill window. The picker has a search field (name or address), then the
+pages in folding groups, one per menu section (the request's own pages, Home and the general pages, University,
+Education, Research, Campus Life), each with its count. The request's pages and Home are open; any other opens in place
+below its own row when clicked, and a search opens every group with a match. No small labels above the groups, and no
+tabs: a tab would show one section and hide the rest. Each row has the page's name at its start and its English path at
+its end, the two spread apart (`justify-between`), since a margin on the LTR path resolves in its own direction and
+pulls it back beside the name (the mockup's first try did that). The default device is desktop: 1280 px wide, scaled to
+the panel's width (about 0.86 at a 1100 px panel); the choice is still kept per browser. _Done when_ the preview shows
+the desktop header at 1600 × 960 and 1366 × 768, Select area still crops the right pixels at that scale, and picking a
+page moves the frame.
 
 **3. Start a stopped box on open,** as the prototype does, instead of waiting for «راه‌اندازی». At the two-box cap,
 the preview says why and keeps the button. A request whose box was deleted (a day after it stopped) says so, as now.
