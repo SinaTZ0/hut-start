@@ -211,7 +211,12 @@ The box's Vite dev server, reached through the gateway at `p-<token>.<preview do
   because the frame moves only when the agent's page changes.
 - **Page links in the answer:** a turn that changed pages ends with them, each a markdown link to its path with what
   changed below it (`AGENTS.md` → Your Answer to the Admin). The chat shows a link to a site path as a button that
-  opens the page in the preview (`show-in-preview.ts`), never in the studio's own tab.
+  opens the page in the preview (`show-in-preview.ts`), never in the studio's own tab. The link carries the section
+  it changed as its fragment (`/departments/ee#department-documents`: the section's `id`, or its heading with `-` for
+  spaces): the page's script in the box (`page-client.mjs`) scrolls there once the page has settled and draws a ring
+  over the section that fades out. An `id` is matched first, then a heading, loosely (spaces, `-`, the zero-width
+  non-joiner and case aside); a fragment that names nothing leaves the page at its top. The reload after a content
+  save keeps the fragment, so the frame comes back to the section.
 - **Devices:** the laptop (1280 px) until another is picked, fitted to the panel's width so the site's desktop layout
   shows; responsive, phone, tablet, other desktops or a typed size, kept per browser. English through the site's own
   language switch inside the frame. The studio is laid out for a computer only.

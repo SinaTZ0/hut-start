@@ -2,8 +2,9 @@
 /*===== look --person: the Page's Half =====*/
 // Served into every preview page by the site's Vite config (`vite-plugins/person-look.ts`), but it acts only in the
 // frame the app opens for `look --person` (named `spb-look`, out of sight in the person's chat tab), and in the studio's
-// preview, where it only says which page is shown (`spb-preview:location`, so the studio's Reload keeps it): everywhere
-// else it returns at once. There it records what fails to load, and when the app asks, it scrolls through the page like `look` does and
+// preview, where it says which page is shown (`spb-preview:location`, so the studio's Reload keeps it) and, when the
+// address has a fragment (a page link in the chat, `/departments/ee#department-documents`), scrolls to that section
+// and highlights it for a moment (`showSection`): everywhere else it returns at once. There it records what fails to load, and when the app asks, it scrolls through the page like `look` does and
 // draws screenshots with modern-screenshot, in the person's own browser, on their network. They're drawn from the
 // page's elements, not real pixels: no page can read its own pixels without asking.
 //
@@ -25,7 +26,10 @@ const IMAGES_WAIT_MS = 10_000;
 
 if (window.parent !== window) {
   if (window.name === FRAME_NAME) start();
-  else reportLocation();
+  else {
+    reportLocation();
+    showSection();
+  }
 }
 
 /*===== Location =====*/
@@ -38,13 +42,114 @@ if (window.parent !== window) {
 function reportLocation() {
   let last = "";
   const report = () => {
-    const path = location.pathname + location.search + location.hash;
+    // The fragment as it reads: a heading the agent linked to is Persian.
+    const path = location.pathname + location.search + safeDecode(location.hash);
     if (path === last) return;
     last = path;
     window.parent.postMessage({ type: "spb-preview:location", path }, "*");
   };
   report();
   setInterval(report, 1000);
+}
+
+/*===== Section =====*/
+
+/** How long the highlight stays, fading out; the same without motion, as a ring that's then removed. */
+const HIGHLIGHT_MS = 2600;
+/** Room above the section for the site's sticky desktop header (76px). */
+const HEADER_ROOM = 96;
+
+/**
+ * Scrolls to the section the address's fragment names and highlights it: the agent's link to a page it changed carries
+ * the section it changed (AGENTS.md → Your Answer to the Admin). Waits for the page to load and its fonts and images
+ * to settle first, so the section is where it will stay. A fragment that names nothing leaves the page at its top.
+ */
+function showSection() {
+  const fragment = safeDecode(location.hash.slice(1));
+  if (!fragment) return;
+  const run = async () => {
+    await document.fonts.ready;
+    await imagesLoaded();
+    await sleep(300);
+    const element = findSection(fragment);
+    if (!element) return;
+    const top = element.getBoundingClientRect().top + window.scrollY - HEADER_ROOM;
+    window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+    await sleep(100);
+    highlight(element);
+  };
+  if (document.readyState === "complete") void run();
+  else window.addEventListener("load", () => void run(), { once: true });
+}
+
+/**
+ * The element a fragment names: the one with that `id`, or else the section of the heading that reads it (the same
+ * text, then text that holds it), compared without spaces, `-`, `_`, the zero-width non-joiner or case, so a
+ * heading the agent wrote with `-` for spaces still matches. A section without an `id` is found by its heading.
+ * @param {string} fragment
+ * @returns {Element | null}
+ */
+function findSection(fragment) {
+  const byId = document.getElementById(fragment);
+  if (byId) return byId;
+  const wanted = loose(fragment);
+  if (!wanted) return null;
+  const headings = [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")];
+  const heading =
+    headings.find((element) => loose(element.textContent ?? "") === wanted) ??
+    headings.find((element) => loose(element.textContent ?? "").includes(wanted));
+  return heading ? (heading.closest("section") ?? heading) : null;
+}
+
+/** @param {string} text */
+function loose(text) {
+  return text.replace(/[\s\-_‌]+/g, "").toLowerCase();
+}
+
+/** @param {string} text */
+function safeDecode(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/**
+ * A ring and a light tint over `element`'s box, above the page and out of the pointer's way, fading out with a CSS
+ * animation (none with reduced motion), then removed. Drawn over the element rather than styled on it, so the page's
+ * own styles are never touched.
+ * @param {Element} element
+ */
+function highlight(element) {
+  if (!document.getElementById("spb-highlight-style")) {
+    const style = document.createElement("style");
+    style.id = "spb-highlight-style";
+    style.textContent = `
+      @keyframes spb-highlight { 0% { opacity: 0 } 12% { opacity: 1 } 65% { opacity: 1 } 100% { opacity: 0 } }
+      .spb-highlight {
+        position: absolute; z-index: 2147483647; pointer-events: none; border-radius: 12px;
+        border: 3px solid #f59e0b; background: rgb(245 158 11 / 0.1); box-shadow: 0 0 0 6px rgb(245 158 11 / 0.25);
+        animation: spb-highlight ${HIGHLIGHT_MS}ms ease-in-out forwards;
+      }
+      @media (prefers-reduced-motion: reduce) { .spb-highlight { animation: none } }
+    `;
+    document.head.append(style);
+  }
+  // Inside the section's box, so the ring's glow isn't cut off at the window's edges by a full-width section.
+  const inset = 6;
+  const box = element.getBoundingClientRect();
+  const ring = document.createElement("div");
+  ring.className = "spb-highlight";
+  ring.setAttribute("aria-hidden", "true");
+  Object.assign(ring.style, {
+    top: `${box.top + window.scrollY + inset}px`,
+    left: `${box.left + window.scrollX + inset}px`,
+    width: `${Math.max(0, box.width - 2 * inset)}px`,
+    height: `${Math.max(0, box.height - 2 * inset)}px`,
+  });
+  document.body.append(ring);
+  setTimeout(() => ring.remove(), HIGHLIGHT_MS);
 }
 
 /*===== Recording =====*/

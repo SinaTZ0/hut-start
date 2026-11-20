@@ -162,14 +162,18 @@ unless they write English), plain, with no file names, commands or code:
   as a link to its address, with its name as the link's text, and below it, as short bullets, what changed on it. The
   chat shows the link as a button that opens the page in the admin's preview. A page that only shows a shared change
   (the header on every page) is the sentence below, not an entry.
+- **Point each link at the section it changed** (the one changed most), after a `#`, so the preview scrolls there and
+  highlights it: the section's `id` in the page's code (`<section id="department-documents">`), or, when it has none,
+  its heading as the page shows it, with `-` for spaces (`#زمینه‌های-کاری`). A new page, or a change all over a page,
+  gets no `#`.
 
   ```markdown
-  [صفحه مهندسی هوا و فضا](/aerospace)
+  [صفحه مهندسی هوا و فضا](/aerospace#department-fields)
 
   - عکس شما بالای صفحه، کنار عنوان
   - بخش تازه‌ی «زمینه‌های کاری»
 
-  [صفحه آموزش](/education)
+  [صفحه آموزش](/education#پیوندهای-آموزشی)
 
   - پیوند به رشته‌ی مهندسی هوا و فضا
   ```

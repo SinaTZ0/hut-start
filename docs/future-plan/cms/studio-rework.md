@@ -146,7 +146,9 @@ nothing checks), and Agree turns a plan with a new page into a copy request, so 
 **7. Jump to what changed.** The agent's answer already ends with the pages it changed (AGENTS.md → Your Answer to
 the Admin); each gets the section it changed (its `id` or heading). The link in the chat opens the page in the
 preview, scrolled to that section, with a short highlight. _Done when_ a change far down a page shows without
-scrolling by hand.
+scrolling by hand. Built so (2026-11-20): the section is the link's fragment (its `id`, or its heading
+with `-` for spaces, matched loosely); the box's page script (`page-client.mjs`) scrolls and draws a fading ring, so
+the studio itself didn't change.
 
 **8. Versions.** At `commitTurn`, the bridge writes each page document the turn changed (`page-doc get`) to
 `.studio/pages/<page-id>.json` in the same commit, and the turn event carries the commit's sha. Each turn's card in the
