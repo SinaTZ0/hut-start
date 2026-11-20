@@ -47,6 +47,11 @@ export const studioRequestSchema = z.object({
   pagePath: z.string().nullable(),
   /** A copy's new page: its address and its names. */
   newPage: z.object({ path: z.string(), name: z.object({ fa: z.string(), en: z.string() }) }).nullable(),
+  /**
+   * The admin agreed to the agent's plan (docs/future-plan/cms/studio-rework.md → 6). Until then a request for
+   * something else only plans; a plan with a new page made it a copy.
+   */
+  planAgreed: z.boolean(),
 });
 
 export type StudioRequest = z.infer<typeof studioRequestSchema>;
@@ -216,6 +221,15 @@ export const chooseRequestContract = oc
     ]),
   );
 
+/**
+ * The admin agrees to the agent's plan for something else: the newest one in the request's stored events. A plan with
+ * a new page makes the request a copy of that page there, checked as Copy is (`INVALID_INPUT` with why); then the
+ * agreement is sent to the agent as the admin's message.
+ */
+export const agreePlanContract = oc
+  .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
+  .input(idInput);
+
 /** Starts a stopped box, or makes a new one when making it failed. */
 export const startRequestContract = oc
   .errors({ ...accessErrors, ...notFoundErrors, ...conflictErrors, ...unavailableErrors })
@@ -306,6 +320,11 @@ const codeChangeSchema = z.object({
   pr: z.boolean(),
   /** It changes code other pages use too (components, styles, the registry, the menu). */
   sharedCode: z.boolean(),
+  /**
+   * New pages' addresses the request wasn't for: a request is held to its page (docs/future-plan/cms/studio-rework.md
+   * → 6), so any of these makes it a PR.
+   */
+  otherRoutes: z.array(z.string()),
   /** The pages whose documents it changed: they wait for the code and are written once it's live. */
   pages: z.array(submitPageSchema),
 });
@@ -358,6 +377,7 @@ export const studioContract = {
   requests: listRequestsContract,
   create: createRequestContract,
   choose: chooseRequestContract,
+  agreePlan: agreePlanContract,
   start: startRequestContract,
   stop: stopRequestContract,
   remove: removeRequestContract,

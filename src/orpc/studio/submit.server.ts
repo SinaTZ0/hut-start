@@ -76,8 +76,18 @@ export type SubmitResult =
 /** Files the admin attached, which the bridge saves in the clone: not code (a photo for a page is media). */
 const UPLOADS = "public/uploads/";
 
-/** The request changed code: the files, uploads left out, what the gate decided, and the pages that would wait. */
-type CodeChange = { kind: "code"; files: string[]; pr: boolean; sharedCode: boolean; changes: Change[] };
+/**
+ * The request changed code: the files, uploads left out, what the gate decided, the new routes it wasn't for, and the
+ * pages that would wait.
+ */
+type CodeChange = {
+  kind: "code";
+  files: string[];
+  pr: boolean;
+  sharedCode: boolean;
+  otherRoutes: string[];
+  changes: Change[];
+};
 
 /** Its documents are written now: from its box, or the ones that waited for its code. */
 type Ready = { kind: "ready"; waiting: boolean; changes: Change[] };
@@ -188,7 +198,15 @@ async function readRequest({
     boxPages = await listBoxPages(chat.boxId);
     const changes = await getBoxChanges(chat.boxId);
     const files = changes.files.map((file) => file.path).filter((path) => !path.startsWith(UPLOADS));
-    code = { kind: "code", files, pr: changes.score.pr, sharedCode: changes.score.sharedCode };
+    const own = new Set(ownRoutes(chat));
+    const otherRoutes = changes.routes.filter((path) => !own.has(path));
+    code = {
+      kind: "code",
+      files,
+      pr: changes.score.pr || otherRoutes.length > 0,
+      sharedCode: changes.score.sharedCode,
+      otherRoutes,
+    };
   } catch (error) {
     if (error instanceof BridgeError) return { kind: "refused", failure: "starting" };
     if (!(error instanceof SupervisorError)) throw error;
@@ -199,6 +217,16 @@ async function readRequest({
   const changes = await findChanges({ db, dates: chat.pageDates, boxPages });
   if (code.files.length > 0) return { ...code, changes };
   return { kind: "ready", waiting: false, changes };
+}
+
+/**
+ * The routes a request may add (docs/future-plan/cms/studio-rework.md → 6): a copy's new page, and a department's labs
+ * page with it (`copyTarget`). A change or something else adds none; a planned new page made the request a copy.
+ */
+function ownRoutes(chat: StudioChatRecord): string[] {
+  if (chat.kind !== "copy" || !chat.newPagePath) return [];
+  const like = PAGES.find((one) => one.id === chat.pageId);
+  return like?.group === "department" ? [chat.newPagePath, `${chat.newPagePath}/labs`] : [chat.newPagePath];
 }
 
 /** The registry's entry for a changed page, which every stored page has. */
@@ -235,7 +263,14 @@ export async function reviewSubmit({
     };
   });
   if (read.kind === "code") {
-    return { kind: "code", files: read.files, pr: read.pr, sharedCode: read.sharedCode, pages };
+    return {
+      kind: "code",
+      files: read.files,
+      pr: read.pr,
+      sharedCode: read.sharedCode,
+      otherRoutes: read.otherRoutes,
+      pages,
+    };
   }
   return { kind: "ready", pages };
 }
@@ -270,7 +305,7 @@ export async function submitRequest({
   if (!chat) return { kind: "not-found" };
   const read = await readRequest({ db, chat });
   if (read.kind === "refused") return read;
-  if (read.kind === "code") return sendCode({ db, chat, changes: read.changes });
+  if (read.kind === "code") return sendCode({ db, chat, changes: read.changes, otherRoutes: read.otherRoutes });
   const dates = chat.pageDates ?? {};
   // Before the transaction: the bucket is slow, and nothing is locked meanwhile.
   await bringPhotos({ db, chatId: id, userId, changes: read.changes });
@@ -426,10 +461,12 @@ async function sendCode({
   db,
   chat,
   changes,
+  otherRoutes,
 }: {
   db: Database;
   chat: StudioChatRecord;
   changes: Change[];
+  otherRoutes: string[];
 }): Promise<SubmitResult> {
   const id = chat.id;
   const boxId = chat.boxId;
@@ -444,7 +481,7 @@ async function sendCode({
 
   let sent;
   try {
-    sent = await submitBoxCode({ id: boxId, title: chat.title, request: id });
+    sent = await submitBoxCode({ id: boxId, title: chat.title, request: id, otherRoutes });
   } catch (error) {
     await unmarkSending({ db, id });
     if (!(error instanceof SupervisorError)) throw error;

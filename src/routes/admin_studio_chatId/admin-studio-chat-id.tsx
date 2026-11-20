@@ -25,6 +25,7 @@ import { ChatHeader } from "./components/chat-header";
 import { NewRequestForm } from "./components/new-request-form";
 import { Composer, type OutgoingMessage, useSendMessage } from "./components/composer";
 import { pageChange } from "./components/page-glow";
+import { PlanCard } from "./components/plan-card";
 import { PreviewPanel } from "./components/preview-panel";
 import { TranscriptView } from "./components/transcript";
 import { useChatStream } from "./hooks/use-chat-stream";
@@ -239,6 +240,8 @@ function RequestView({ request }: { request: StudioRequest }) {
   });
   const send = useSendMessage(request.id);
   const stopTurn = useMutation(orpc.studio.stopTurn.mutationOptions({ onError }));
+  // Agreeing sends the agent its first build message; the chat shows it once the box logs it.
+  const agreePlan = useMutation(orpc.studio.agreePlan.mutationOptions({ onError, onSettled: refresh }));
   const draft = useDraftFiles();
   // A page a link in the chat asked the preview to show; `n` counts clicks, so the same link works again.
   const [shown, setShown] = useState<{ path: string; n: number } | null>(null);
@@ -309,6 +312,14 @@ function RequestView({ request }: { request: StudioRequest }) {
                   transcript={transcript}
                   pending={outgoing}
                   onRetry={(text) => sendMessage({ text, files: [] })}
+                  renderPlan={(item) => (
+                    <PlanCard
+                      plan={item.plan}
+                      state={planState({ request, latest: item.id === transcript.lastPlanId, running, blocked })}
+                      agreeing={agreePlan.isPending}
+                      onAgree={() => agreePlan.mutate({ id: request.id })}
+                    />
+                  )}
                 />
               ) : (
                 <div className="grid flex-1 place-items-center">
@@ -348,6 +359,30 @@ function RequestView({ request }: { request: StudioRequest }) {
       </ShowInPreviewContext>
     </div>
   );
+}
+
+/*===== Something Else's Plan =====*/
+
+/**
+ * Whether a plan in the chat takes Agree (docs/future-plan/cms/studio-rework.md → 6): only the newest, while the
+ * request is something else not yet agreed and idle. Once agreed, the newest says so (a plan with a new page made the
+ * request a copy).
+ */
+function planState({
+  request,
+  latest,
+  running,
+  blocked,
+}: {
+  request: StudioRequest;
+  latest: boolean;
+  running: boolean;
+  blocked: boolean;
+}): "open" | "agreed" | "old" {
+  if (!latest) return "old";
+  if (request.planAgreed) return "agreed";
+  const open = request.kind === "free" && !running && !blocked && request.submittedAt === null;
+  return open ? "open" : "old";
 }
 
 /*===== A Copy's Page =====*/

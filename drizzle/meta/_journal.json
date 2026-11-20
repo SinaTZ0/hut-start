@@ -183,6 +183,13 @@
       "when": 1795176674973,
       "tag": "0025_studio-choice",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795181527032,
+      "tag": "0026_studio-plan",
+      "breakpoints": true
     }
   ]
 }

@@ -138,6 +138,7 @@ export async function sendPrompt({
   files,
   context,
   newPage,
+  planning,
 }: {
   boxId: string;
   text: string;
@@ -146,13 +147,15 @@ export async function sendPrompt({
   context?: string;
   /** A copy request's page, which the box makes first if the app's own ask hasn't reached it (`makeNewPage`). */
   newPage?: NewPageTarget;
+  /** Something else before the admin agreed to its plan: the bridge undoes whatever the turn changes. */
+  planning?: boolean;
 }) {
   // No model or thinking level: the bridge's own, DeepSeek Flash on high (the user, 2026-11-15: Flash only for now).
   await callBridge({
     boxId,
     method: "POST",
     path: "/prompt",
-    body: { text, files, context, newPage },
+    body: { text, files, context, newPage, planning },
     waitMs: 90_000,
     timeoutMs: 120_000,
   });

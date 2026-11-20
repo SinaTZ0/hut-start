@@ -2569,5 +2569,17 @@
   "studio_new_error_not_copyable": "This page isn't copied; choose Change or Something else.",
   "studio_new_page_making": "Making the new page from “{name}”…",
   "studio_new_page_made": "For now this page is a copy of “{name}”; the agent builds it from your message.",
-  "studio_new_page_failed": "The new page couldn't be made automatically; the agent will make it."
+  "studio_new_page_failed": "The new page couldn't be made automatically; the agent will make it.",
+  "studio_submit_other_routes": "This request made pages it wasn't for, so it goes to us for review:",
+  "studio_plan_title": "Plan",
+  "studio_plan_new_page": "New page",
+  "studio_plan_address": "Address",
+  "studio_plan_copy_of": "Copied from",
+  "studio_plan_no_new_page": "No new page is made.",
+  "studio_plan_changes": "Pages it changes:",
+  "studio_plan_problem": "{problem} Ask the agent to change the plan.",
+  "studio_plan_agree": "Agree and build",
+  "studio_plan_agreed": "You agreed to this plan.",
+  "studio_plan_agreed_message": "I agree with this plan; build it.",
+  "studio_plan_error_none": "There's no plan to agree to; ask the agent for its plan."
 }

@@ -59,6 +59,8 @@ type submitInput struct {
 	Title string `json:"title"`
 	// The app's id for the request, named in the commit.
 	Request string `json:"request"`
+	// OtherRoutes: new routes the request wasn't for, as the app read them from the changes' `routes`; any makes it a PR.
+	OtherRoutes []string `json:"otherRoutes"`
 }
 
 /*------ The Remote ------*/
@@ -138,6 +140,9 @@ func (s *supervisor) submitCode(ctx context.Context, id string, input submitInpu
 			result.Reasons = append(result.Reasons, "a check failed: "+check.Name)
 		}
 	}
+	if reason := otherRoutesReason(input.OtherRoutes); reason != "" {
+		result.Reasons = append(result.Reasons, reason)
+	}
 
 	/*------ One Commit on the Base ------*/
 	sha, err := s.squash(ctx, found, input)
@@ -183,6 +188,15 @@ func (s *supervisor) submitCode(ctx context.Context, id string, input submitInpu
 		result.URL = url
 	}
 	return result, nil
+}
+
+// otherRoutesReason is why a request that made routes it wasn't for waits for review: a request is held to its page
+// (docs/future-plan/cms/studio-rework.md → 6). Empty when it made none.
+func otherRoutesReason(routes []string) string {
+	if len(routes) == 0 {
+		return ""
+	}
+	return "routes the request wasn't for: " + strings.Join(routes, ", ")
 }
 
 // runChecks drops the attachments nothing uses and formats the files the request changed (the hooks' Prettier,

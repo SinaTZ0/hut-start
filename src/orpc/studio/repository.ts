@@ -93,6 +93,35 @@ export async function chooseChat({
   return rows.length > 0;
 }
 
+/**
+ * Marks the agent's plan for something else agreed, and with a new page in it, makes the request a copy of that page
+ * there (`choice`), as the studio's Copy does. Nothing when the request isn't an unagreed free one that takes messages.
+ */
+export async function agreeToPlan({
+  db,
+  id,
+  choice,
+}: {
+  db: Database;
+  id: string;
+  choice: ChatChoice | null;
+}): Promise<boolean> {
+  const rows = await db
+    .update(studioChat)
+    .set({ ...choice, planAgreedAt: new Date() })
+    .where(
+      and(
+        eq(studioChat.id, id),
+        eq(studioChat.kind, "free"),
+        isNull(studioChat.planAgreedAt),
+        isNull(studioChat.blockedAt),
+        isNull(studioChat.submittedAt),
+      ),
+    )
+    .returning({ id: studioChat.id });
+  return rows.length > 0;
+}
+
 /** Another request whose copy makes a page at `path`, if one does. */
 export async function findChatMakingPage({
   db,

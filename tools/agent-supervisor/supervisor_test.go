@@ -289,3 +289,17 @@ func TestParseNumstat(t *testing.T) {
 		t.Errorf("parsed %+v", got)
 	}
 }
+
+// A request is held to its page: only a path the route tree didn't have counts as new, wherever it's written.
+func TestNewRoutes(t *testing.T) {
+	base := "route(\"/about\", \"about/about.tsx\"),\n  route(\"/departments/ee\", \"departments_ee/departments-ee.tsx\"),\n"
+	head := "route(\"/departments/ee\", \"departments_ee/departments-ee.tsx\"),\n  route(\"/about\", \"about/about.tsx\"),\n" +
+		"  route(\"/departments/aero\", \"departments_aero/departments-aero.tsx\"),\n  route( '/extra', \"extra/extra.tsx\"),\n"
+	got := newRoutes(base, head)
+	if strings.Join(got, " ") != "/departments/aero /extra" {
+		t.Errorf("new routes %v", got)
+	}
+	if otherRoutesReason(nil) != "" || otherRoutesReason([]string{"/extra"}) == "" {
+		t.Error("only routes the request wasn't for make a reason")
+	}
+}

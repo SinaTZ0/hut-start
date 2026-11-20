@@ -2538,5 +2538,17 @@
   "studio_new_error_not_copyable": "از این صفحه رونوشت ساخته نمی‌شود؛ «تغییر» یا «چیز دیگر» را بزنید.",
   "studio_new_page_making": "صفحه‌ی تازه از روی «{name}» ساخته می‌شود…",
   "studio_new_page_made": "این صفحه فعلاً رونوشت «{name}» است؛ عامل آن را با پیام شما می‌سازد.",
-  "studio_new_page_failed": "صفحه‌ی تازه خودکار ساخته نشد؛ عامل آن را می‌سازد."
+  "studio_new_page_failed": "صفحه‌ی تازه خودکار ساخته نشد؛ عامل آن را می‌سازد.",
+  "studio_submit_other_routes": "این درخواست صفحه‌هایی ساخته که برایشان نبود، پس برای بررسی ما فرستاده می‌شود:",
+  "studio_plan_title": "برنامه",
+  "studio_plan_new_page": "صفحه‌ی تازه",
+  "studio_plan_address": "نشانی",
+  "studio_plan_copy_of": "از روی",
+  "studio_plan_no_new_page": "صفحه‌ی تازه‌ای ساخته نمی‌شود.",
+  "studio_plan_changes": "صفحه‌هایی که تغییر می‌کنند:",
+  "studio_plan_problem": "{problem} از عامل بخواهید برنامه را عوض کند.",
+  "studio_plan_agree": "موافقم، بساز",
+  "studio_plan_agreed": "با این برنامه موافقت شد.",
+  "studio_plan_agreed_message": "با این برنامه موافقم؛ بسازید.",
+  "studio_plan_error_none": "برنامه‌ای برای موافقت نیست؛ از عامل بخواهید برنامه‌اش را بگوید."
 }

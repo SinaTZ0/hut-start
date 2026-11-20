@@ -136,6 +136,16 @@ export function SubmitDialog({ request, disabled }: { request: StudioRequest; di
               {review.data.pr ? m.studio_submit_route_pr() : m.studio_submit_route_commit()}
             </p>
             {review.data.sharedCode && <p className="text-body-sm text-warning">{m.studio_submit_shared_code()}</p>}
+            {review.data.otherRoutes.length > 0 && (
+              <div className="grid gap-1 text-body-sm text-warning">
+                <p>{m.studio_submit_other_routes()}</p>
+                <ul className="grid gap-0.5 font-mono text-caption" dir="ltr">
+                  {review.data.otherRoutes.map((path) => (
+                    <li key={path}>{path}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="grid gap-1.5">
               <p className="text-caption font-medium text-muted-foreground">{m.studio_submit_code_files()}</p>
               <ul className="grid max-h-48 gap-1 overflow-y-auto rounded-md border p-3 text-caption" dir="ltr">

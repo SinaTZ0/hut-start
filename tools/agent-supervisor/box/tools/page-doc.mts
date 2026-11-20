@@ -11,10 +11,12 @@
 //
 // It runs from /opt/box with tsx and imports the chat's code by its path, so it always checks against the schema as
 // the agent has it now (`#/` imports resolve through the repository's package.json).
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const REPO = "/work/repo";
+/** There while the bridge runs a planning turn (`bridge.mjs` → Planning). */
+const PLANNING_FILE = "/work/state/planning";
 const require = createRequire(`${REPO}/package.json`);
 const { Client } = require("pg") as typeof import("pg");
 const { storedPage, storedPageIds } = (await import(`${REPO}/src/content/pages.ts`)) as {
@@ -50,6 +52,11 @@ try {
     // Only the JSON, even on stderr: it's redirected into a file the agent edits and sets back (round 2 used `2>&1`).
     const { rows } = await db.query<{ content: unknown }>("SELECT content FROM page_content WHERE page_id = $1", [id]);
     console.log(JSON.stringify(rows[0]?.content ?? page.initial, null, 2));
+  } else if (command === "set" && id && file && existsSync(PLANNING_FILE)) {
+    // A request for something else plans before it builds: nothing is saved until the admin agrees (AGENTS.md →
+    // Something Else: Plan First).
+    console.error(`${id}: not saved. This turn only plans: nothing is saved before the admin agrees to the plan.`);
+    process.exitCode = 1;
   } else if (command === "set" && id && file) {
     const page = pageOrExit(id);
     const document: unknown = JSON.parse(readFileSync(file, "utf8"));

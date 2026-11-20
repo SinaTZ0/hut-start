@@ -166,28 +166,51 @@ async function givePhotos({
  * English, like the agent's rules (`box/agents/AGENTS.md` → A Page's Request).
  */
 async function requestContext({ db, chat }: { db: Database; chat: StudioChatRecord }): Promise<string | undefined> {
+  /*------ Something Else ------*/
+  // It plans until the admin agrees (docs/future-plan/cms/studio-rework.md → 6); the bridge undoes a planning turn's
+  // changes. A plan with a new page made the request a copy, below.
+  if (chat.kind === "free") {
+    return chat.planAgreedAt
+      ? [
+          `The admin agreed to your plan for this request (your last answer with a \`studio-plan\` block), which makes`,
+          `no new page: build it now, changing what it says. Make no new page or route.`,
+        ].join(" ")
+      : [
+          `The admin chose Something else: not a change to one page or a copy of one. Plan first (AGENTS.md → Something`,
+          `Else: Plan First): read and look as you need, change nothing, and answer with your plan, ending with its`,
+          `\`studio-plan\` block. Whatever this turn changes in the code or the pages is undone when it ends; you build`,
+          `once the admin agrees.`,
+        ].join(" ");
+  }
+
   const entry = chat.pageId ? PAGES.find((one) => one.id === chat.pageId) : undefined;
   if (!entry) return undefined;
   const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
   const page = `«${pageName({ entry, overrides })}» (${entry.path}, page id \`${entry.id}\`)`;
 
+  /*------ Copy ------*/
   // Whether the studio made the copy's page, the box adds (`bridge.mjs` → New Page): only it knows by the turn's start.
   if (chat.kind === "copy" && chat.newPagePath && chat.newPageName) {
     const { fa, en } = chat.newPageName;
     return [
       `The admin asked for a new page at ${chat.newPagePath}, named «${fa}» in Persian and «${en}» in English, as a copy`,
-      `of the page ${page}, then for what their messages say. Make no other new page.`,
-    ].join(" ");
+      `of the page ${page}, then for what their messages say. Make no other new page or route.`,
+      chat.planAgreedAt ? `It's the plan you made and they agreed to: build the rest of it.` : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
   }
+
+  /*------ Change ------*/
   if (storedPage(entry.id)) {
     return [
       `The admin opened this request on the page ${page}, with the button beside Edit or the studio's Change: change`,
-      `what that page shows, its document, and nothing else. No code.`,
+      `what that page shows, its document, and nothing else. No code, and no new page or route.`,
     ].join(" ");
   }
   return [
     `The admin opened this request on the page ${page} with the studio's Change: change that page and nothing else.`,
-    `Its content isn't stored, so the change is in its code.`,
+    `Its content isn't stored, so the change is in its code. Make no new page or route.`,
   ].join(" ");
 }
 
@@ -277,6 +300,7 @@ export async function sendMessage({
       files: prepared.files,
       context,
       newPage: newPageOf(chat) ?? undefined,
+      planning: chat.kind === "free" && !chat.planAgreedAt,
     });
   } catch (error) {
     await deleteAttachments({ db, chatId: id, ids: prepared.copies.map((copy) => copy.id) });

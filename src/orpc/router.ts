@@ -87,6 +87,7 @@ import { viewerProcedure } from "#/orpc/session/procedure";
 import { siteOriginProcedure } from "#/orpc/site/procedure";
 import {
   attachmentProcedure,
+  agreePlanProcedure,
   chooseRequestProcedure,
   createRequestProcedure,
   listRequestsProcedure,
@@ -233,6 +234,7 @@ export const router = implementer.router({
     requests: listRequestsProcedure,
     create: createRequestProcedure,
     choose: chooseRequestProcedure,
+    agreePlan: agreePlanProcedure,
     start: startRequestProcedure,
     stop: stopRequestProcedure,
     remove: removeRequestProcedure,

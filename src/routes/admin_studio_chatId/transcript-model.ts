@@ -1,5 +1,6 @@
 import type { MessageAttachment } from "#/orpc/studio/attachments";
 import type { BoxEvent } from "#/orpc/studio/contract";
+import { splitPlan, type StudioPlan } from "#/orpc/studio/plan";
 import { m } from "#/paraglide/messages";
 
 /*===== Transcript =====*/
@@ -27,8 +28,10 @@ export type Step = {
   savesContent?: true;
 };
 
-export type AnswerItem =
-  { kind: "text"; id: string; text: string } | { kind: "reasoning"; id: string; text: string } | Step;
+/** The agent's text; `plan` when it ended with a plan for something else (`studio-plan`), taken out of `text`. */
+export type AnswerText = { kind: "text"; id: string; text: string; plan?: StudioPlan };
+
+export type AnswerItem = AnswerText | { kind: "reasoning"; id: string; text: string } | Step;
 
 export type Todo = { content: string; status: "pending" | "in_progress" | "completed" };
 
@@ -88,6 +91,8 @@ export type Transcript = {
    * request, and until the box starts on it.
    */
   newPage: "making" | "made" | "failed" | "built" | null;
+  /** The text item holding the newest plan (`AnswerText.plan`): the one the admin can agree to. Null with none. */
+  lastPlanId: string | null;
 };
 
 /*===== Building =====*/
@@ -115,6 +120,7 @@ export function buildTranscript({
     contentSaves: 0,
     agentPath: null,
     newPage: null,
+    lastPlanId: null,
   };
   const steps = new Map<string, Step>();
   const current = () => transcript.turns.at(-1);
@@ -216,7 +222,11 @@ export function buildTranscript({
           const text = asString(block.text)?.trim();
           if (!text) continue;
           if (block.type === "reasoning") turn.items.push({ kind: "reasoning", id: `${id}-${index}`, text });
-          if (block.type === "text") turn.items.push({ kind: "text", id: `${id}-${index}`, text });
+          if (block.type === "text") {
+            const split = splitPlan(text);
+            if (split) transcript.lastPlanId = `${id}-${index}`;
+            turn.items.push({ kind: "text", id: `${id}-${index}`, text: split?.text ?? text, plan: split?.plan });
+          }
         }
         break;
       }

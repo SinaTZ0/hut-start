@@ -1,0 +1,1 @@
+ALTER TABLE "studio_chat" ADD COLUMN "plan_agreed_at" timestamp with time zone;

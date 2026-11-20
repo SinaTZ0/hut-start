@@ -84,6 +84,13 @@ Each holds for any change to the studio. The reason follows each one.
    `page.making`, then `page.made` or `page.failed` (a failed copy is undone). The preview goes to the new page and
    says it's a copy until the agent's first change; the bridge adds to the agent's note what was made and what still
    names the copied page (AGENTS.md → A Copied Page), or, if it failed, that the page is the agent's to make.
+   **Something else plans first** (docs/future-plan/cms/studio-rework.md → 6): until the admin agrees, each message
+   goes to the box as `planning`, and the bridge undoes whatever that turn changed (the clone is reset to the turn's
+   start, uncommitted; `page-doc set` refuses meanwhile). The agent's answer ends with a `studio-plan` block (the new
+   page as a copy of a registry page at an address with its names, or none, and the pages it changes;
+   `src/orpc/studio/plan.ts`), which the chat shows as a card with Agree. Agree (`studio.agreePlan`) reads the newest
+   plan from the stored events, checks its new page as Copy does, makes the request a copy of it (its page made as
+   above) or only marks it agreed (`studio_chat.plan_agreed_at`), and sends the agreement as the admin's message.
 4. **A message** goes to the box's bridge (`POST /prompt`), with attached files: an image goes to the model, and the
    bridge saves every file in the clone's `public/uploads/`. The app keeps its own copy in `studio_attachment`. A
    JPEG, PNG or WebP also becomes a photo a page can use (Photos, below). A
@@ -110,7 +117,10 @@ A request whose agent changed only page documents goes live at once (cms-plan.md
 - **Code:** the supervisor's diff of the box's branch against the commit the box was made from
   (`GET /boxes/:id/changes`): the branch is packed in the box, fetched into the supervisor's own repository and compared
   there, so neither the agent's own commits nor a moved `main` hide anything. Any file in it, the admin's attachments in
-  `public/uploads/` left out, makes the request code. The dialog lists the files, says what the gate decided (one commit
+  `public/uploads/` left out, makes the request code. **A request is held to its page:** the supervisor also lists the
+  routes the branch's `src/routes.ts` has that the base's doesn't, and any but the request's own (a copy's page, and a
+  department's labs page with it; none for a change or something else) is listed in the dialog and makes the code a
+  PR whose text names it. The dialog lists the files, says what the gate decided (one commit
   after the checks, or our review), whether other pages share the code, and which pages would wait for it. A stopped
   box is started to read it.
 - **A page edited on the site meanwhile** (its live date isn't the recorded one) is shown with its date, and the admin

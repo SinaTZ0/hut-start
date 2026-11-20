@@ -35,7 +35,10 @@ type changes struct {
 	Base  string       `json:"base"`
 	Head  string       `json:"head"`
 	Files []fileChange `json:"files"`
-	Score score        `json:"score"`
+	// Routes: the paths the branch's route tree has that its base's doesn't, sorted; the app flags the ones its request
+	// wasn't for (docs/future-plan/cms/studio-rework.md → 6).
+	Routes []string `json:"routes"`
+	Score  score    `json:"score"`
 }
 
 var errNoBase = errors.New("the box has no base commit: it was made before submits read code")
@@ -99,7 +102,7 @@ func (s *supervisor) boxChanges(ctx context.Context, id string) (changes, error)
 	if err != nil {
 		return changes{}, fmt.Errorf("reading the box's head: %w", err)
 	}
-	result := changes{Base: base, Head: base, Files: []fileChange{}}
+	result := changes{Base: base, Head: base, Files: []fileChange{}, Routes: []string{}}
 	if head == base {
 		result.Score = scoreChanges(nil)
 		return result, nil
@@ -122,7 +125,41 @@ func (s *supervisor) boxChanges(ctx context.Context, id string) (changes, error)
 	}
 	result.Files = parseNumstat(out)
 	result.Score = scoreChanges(result.Files)
+	result.Routes = newRoutes(s.routeTree(ctx, base), s.routeTree(ctx, result.Head))
 	return result, nil
+}
+
+/*------ New Routes ------*/
+
+// routeTreeFile declares every route the site has, one `route("<path>", "<file>")` each (CLAUDE.md → Route Slices).
+const routeTreeFile = "src/routes.ts"
+
+// routePattern is a route's path as the route tree writes it: the first argument of `route(`, a plain string.
+var routePattern = regexp.MustCompile("route\\(\\s*[\"'`]([^\"'`$]+)[\"'`]")
+
+// routeTree is the route tree at a commit; empty when the commit has none.
+func (s *supervisor) routeTree(ctx context.Context, sha string) string {
+	out, err := s.hostGit(ctx, "show", sha+":"+routeTreeFile)
+	if err != nil {
+		return ""
+	}
+	return out
+}
+
+// newRoutes is the paths `head` declares that `base` doesn't, sorted. Each file is read whole, so a route moved to
+// another line isn't new.
+func newRoutes(base, head string) []string {
+	had := map[string]bool{}
+	for _, match := range routePattern.FindAllStringSubmatch(base, -1) {
+		had[match[1]] = true
+	}
+	found := map[string]bool{}
+	for _, match := range routePattern.FindAllStringSubmatch(head, -1) {
+		if !had[match[1]] {
+			found[match[1]] = true
+		}
+	}
+	return sortedKeys(found)
 }
 
 // fetchBranch has the box pack what its branch added on top of base, copies the bundle out and fetches it into ref.

@@ -87,6 +87,35 @@ choices. What's left:
 
 When the note says the studio couldn't make the page, make it as it says.
 
+## Something Else: Plan First
+
+When the `<request>` note says to plan, the admin chose Something else: what they want isn't a change to one page or
+a copy of one, and nobody has decided yet where it goes. Your answer is a plan, not the work. Read the code and look at
+pages as you need, but change nothing: the box undoes every change a planning turn makes, and `page-doc set` refuses.
+
+1. Work out what the request needs (pages.md → Groups):
+   - A new page: always a copy of an existing page of its kind. A department copies a department, at
+     `/departments/<slug>`; an office copies an office, at `/offices/<slug>`; anything else copies a standalone page
+     (not a section page, a labs page or the home page), at an address of its own outside those two. Give it a name
+     in Persian and in English.
+   - The existing pages it changes (a link from a section page, a line on the home page), by their registry ids.
+   - At most one new page. When the request needs more, plan the first and say so.
+2. Answer in the admin's language: what you'll build, where, and what each page gets, plainly, with no file names.
+3. End the answer with the plan, once, as the last thing in it. `newPage` is `null` when no page is made:
+
+   ````markdown
+   ```studio-plan
+   {
+     "newPage": { "like": "office-press", "path": "/offices/robotics", "name": { "fa": "انجمن رباتیک", "en": "Robotics Society" } },
+     "pages": ["research"]
+   }
+   ```
+   ````
+
+The chat shows the plan as a card with Agree. When the admin asks for something else instead, answer with a new plan.
+Once they agree, the next note says what was agreed: a planned new page is made by the studio first, as a copied page is
+(A Copied Page, above), and you build the rest, nothing outside the plan.
+
 ## Changing What a Page Shows
 
 Every page's text, links, rows and photos are its document. The site shows the document saved in the database; the

@@ -8,7 +8,7 @@ import {
   FileDiffIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Bubble, BubbleContent } from "#/components/primitive/bubble/bubble";
 import { Button } from "#/components/primitive/button/button";
@@ -34,7 +34,7 @@ import {
 import type { MessageAttachment } from "#/orpc/studio/attachments";
 import { m } from "#/paraglide/messages";
 
-import type { AnswerItem, ChangedFile, Step, Todo, Transcript, Turn } from "../transcript-model";
+import type { AnswerItem, AnswerText, ChangedFile, Step, Todo, Transcript, Turn } from "../transcript-model";
 import { MessageAttachments } from "./attachments";
 import type { OutgoingMessage } from "./composer";
 import { Markdown } from "./markdown";
@@ -46,18 +46,21 @@ import { Markdown } from "./markdown";
  * The chat, oldest first: each message and the agent's work on it. Message Scroller keeps the reader's place, follows
  * the newest turn while the reader is at the end, and opens at the end. `pending` is a message sent but not yet seen
  * in the box's events, shown at once so sending feels immediate. `onRetry` resends the last message's text after a
- * failed turn; one with files isn't offered it (they'd go again, saved twice).
+ * failed turn; one with files isn't offered it (they'd go again, saved twice). `renderPlan` shows a plan the agent
+ * ended an answer with, under its text.
  */
 export function TranscriptView({
   chatId,
   transcript,
   pending,
   onRetry,
+  renderPlan,
 }: {
   chatId: string;
   transcript: Transcript;
   pending: OutgoingMessage | null;
   onRetry: (prompt: string) => void;
+  renderPlan: RenderPlan;
 }) {
   const { turns, running } = transcript;
   const last = turns.at(-1);
@@ -84,6 +87,7 @@ export function TranscriptView({
                 turn={turn}
                 anchor={!openedWith.has(turn.id)}
                 running={running && index === turns.length - 1}
+                renderPlan={renderPlan}
                 onRetry={
                   index === turns.length - 1 &&
                   !running &&
@@ -131,6 +135,9 @@ export function TranscriptView({
   );
 }
 
+/** Shows the plan an answer's text ended with (`AnswerText.plan`). */
+export type RenderPlan = (item: AnswerText & { plan: NonNullable<AnswerText["plan"]> }) => ReactNode;
+
 /** A turn that ended badly: worth a Retry. */
 function failed(turn: Turn): boolean {
   return turn.end !== null && turn.end.reason !== "completed" && turn.end.reason !== "stopped";
@@ -143,12 +150,14 @@ function TurnView({
   turn,
   anchor,
   running,
+  renderPlan,
   onRetry,
 }: {
   chatId: string;
   turn: Turn;
   anchor: boolean;
   running: boolean;
+  renderPlan: RenderPlan;
   onRetry: (() => void) | undefined;
 }) {
   return (
@@ -161,7 +170,7 @@ function TurnView({
           <Message>
             <MessageContent>
               {turn.todos && <TodoList todos={turn.todos} />}
-              <AnswerItems items={turn.items} running={running} />
+              <AnswerItems items={turn.items} running={running} renderPlan={renderPlan} />
               {turn.retry && <RetryNote retry={turn.retry} />}
               {turn.files && <ChangedFiles files={turn.files} />}
               {turn.end && <EndNote end={turn.end} />}
@@ -212,7 +221,15 @@ type Work = Exclude<AnswerItem, { kind: "text" }>;
  * The agent's text and its work, in the order they happened. Each run of thinking and steps between two pieces of text
  * reads as one group, so a turn of twenty edits stays a single line until opened.
  */
-function AnswerItems({ items, running }: { items: AnswerItem[]; running: boolean }) {
+function AnswerItems({
+  items,
+  running,
+  renderPlan,
+}: {
+  items: AnswerItem[];
+  running: boolean;
+  renderPlan: RenderPlan;
+}) {
   const groups: (AnswerItem | Work[])[] = [];
   for (const item of items) {
     const previous = groups.at(-1);
@@ -231,7 +248,15 @@ function AnswerItems({ items, running }: { items: AnswerItem[]; running: boolean
     }
     if (group.kind !== "text") return null;
     // The newest text is still the newest only while nothing comes after it.
-    return <Markdown key={group.id} text={group.text} streaming={running && index === groups.length - 1} />;
+    const markdown = <Markdown key={group.id} text={group.text} streaming={running && index === groups.length - 1} />;
+    const { plan } = group;
+    if (!plan) return markdown;
+    return (
+      <div key={group.id} className="grid gap-3">
+        {group.text && markdown}
+        {renderPlan({ ...group, plan })}
+      </div>
+    );
   });
 }
 

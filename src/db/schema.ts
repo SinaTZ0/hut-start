@@ -744,6 +744,11 @@ export const studioChat = pgTable("studio_chat", {
   newPagePath: text("new_page_path"),
   /** A copy's new page's name, as the admin typed it in each language. */
   newPageName: jsonb("new_page_name").$type<{ fa: string; en: string }>(),
+  /**
+   * When the admin agreed to the agent's plan for something else (docs/future-plan/cms/studio-rework.md → 6): until then
+   * each turn plans and changes nothing. A plan with a new page made the request a `copy` of it.
+   */
+  planAgreedAt: timestamptz("plan_agreed_at"),
   createdAt: timestamptz("created_at").notNull().defaultNow(),
   updatedAt: timestamptz("updated_at")
     .notNull()

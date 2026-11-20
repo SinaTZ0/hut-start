@@ -135,7 +135,11 @@ rewrites it).
 compares the branch's new routes with the request's target and flags any other one (shown in the submit dialog, sent
 for review as a PR). For "Something else", the instructions make the first answer a plan (address, group, page to
 copy, files); the chat shows it as a card with Agree, and the agent builds after it. _Done when_ a test request that
-adds a second route is flagged, and a free request stops at its plan.
+adds a second route is flagged, and a free request stops at its plan. Built so (2026-11-20): the supervisor lists the branch's
+new routes (`changes.go`), the app flags any that isn't the request's own and the code goes as a PR naming them (flagged,
+never refused); a free request's turns are planning turns, undone by the bridge, until the admin agrees; the plan is a
+`studio-plan` block (new page as a copy, and the pages it changes; no file list, which the admin wouldn't read and
+nothing checks), and Agree turns a plan with a new page into a copy request, so step 5 makes its page.
 
 ### Part 3: Following the Work
 

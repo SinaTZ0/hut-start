@@ -173,6 +173,8 @@ const boxChangesSchema = z.object({
   base: z.string(),
   head: z.string(),
   files: z.array(z.object({ path: z.string(), added: z.number(), deleted: z.number() })),
+  /** The paths the branch's route tree has that its base's doesn't. */
+  routes: z.array(z.string()),
   score: z.object({ points: z.number(), pr: z.boolean(), sharedCode: z.boolean() }),
 });
 
@@ -216,16 +218,19 @@ export async function submitBoxCode({
   id,
   title,
   request,
+  otherRoutes,
 }: {
   id: string;
   title: string;
   request: string;
+  /** New routes the request wasn't for: the supervisor sends the code as a PR that names them. */
+  otherRoutes: string[];
 }): Promise<SubmittedCode> {
   const parsed = submittedSchema.safeParse(
     await call({
       method: "POST",
       path: `/boxes/${encodeURIComponent(id)}/submit`,
-      body: JSON.stringify({ title, request }),
+      body: JSON.stringify({ title, request, otherRoutes }),
       timeoutMs: SUBMIT_TIMEOUT_MS,
     }),
   );

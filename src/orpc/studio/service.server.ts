@@ -1,13 +1,16 @@
 import type { Database } from "#/db/client.server";
 import { copyTarget } from "#/lib/new-page/target";
-import { PAGES, pageName } from "#/lib/pages";
+import { type Page, PAGES, pageName } from "#/lib/pages";
 import { localize } from "#/lib/localized-text";
 import { listPageMeta } from "#/orpc/page-meta/service";
 import { BOX_FAILURES, type BoxFailure, type BoxState, MAKE_GIVE_UP_MS } from "#/orpc/studio/constants";
 import type { StudioOverview, StudioRequest } from "#/orpc/studio/contract";
 import { closeEventStream, ensureEventStream, forgetBridge } from "#/orpc/studio/bridge.server";
+import { type ChatRefusal, sendMessage } from "#/orpc/studio/chat.server";
 import { makeBoxJob, newPageJob } from "#/orpc/studio/jobs.server";
+import { lastPlan } from "#/orpc/studio/plan";
 import {
+  agreeToPlan,
   type ChatChoice,
   chooseChat,
   deleteChat,
@@ -15,6 +18,7 @@ import {
   findChatMakingPage,
   findChats,
   findChatsWithBoxes,
+  findEvents,
   findUnusedChat,
   insertChat,
   NO_CHOICE,
@@ -93,6 +97,7 @@ function toRequest({
     kind: chat.kind,
     pagePath: (chat.pageId && PAGES.find((entry) => entry.id === chat.pageId)?.path) || null,
     newPage: chat.newPagePath && chat.newPageName ? { path: chat.newPagePath, name: chat.newPageName } : null,
+    planAgreed: chat.planAgreedAt !== null,
     ...boxStateOf({ chat, boxes, now }),
   };
 }
@@ -213,19 +218,8 @@ export async function chooseRequest({
   }
 
   /*------ Copy ------*/
-  const target = copyTarget({ like: entry, path: choice.path });
-  if (target.kind === "not-copyable") return { kind: "invalid", fields: { pageId: m.studio_new_error_not_copyable() } };
-  if (target.kind === "shape")
-    return { kind: "invalid", fields: { path: m.studio_new_error_shape({ prefix: target.prefix }) } };
-  if (target.kind === "taken") {
-    const owner = PAGES.find((candidate) => candidate.id === target.pageId);
-    const ownerName = owner ? pageName({ entry: owner, overrides }) : target.pageId;
-    return { kind: "invalid", fields: { path: m.studio_new_error_taken({ name: ownerName }) } };
-  }
-  if (target.kind === "reserved") return { kind: "invalid", fields: { path: m.studio_new_error_reserved() } };
-  if (await findChatMakingPage({ db, path: choice.path, except: id })) {
-    return { kind: "invalid", fields: { path: m.studio_new_error_other_request() } };
-  }
+  const problem = await copyProblem({ db, id, like: entry, path: choice.path });
+  if (problem) return { kind: "invalid", fields: { [problem.field]: problem.message } };
   // The box makes the page before the agent's first turn (`studio.new-page`); the job exists the moment the choice does.
   const chosen = await db.transaction(async (tx) => {
     const stored = await chooseChat({
@@ -238,6 +232,85 @@ export async function chooseRequest({
     return stored;
   });
   return chosen ? { kind: "success" } : { kind: "refused", failure: "wrong-state" };
+}
+
+/**
+ * Why a copy of `like` can't go at `path`, on the field the form shows it at: not a page that's copied (`pageId`), not
+ * its group's shape, a registry page's or the site's own address, or one another request's copy has (`path`). Null when
+ * it can go there.
+ */
+async function copyProblem({
+  db,
+  id,
+  like,
+  path,
+}: {
+  db: Database;
+  id: string;
+  like: Page;
+  path: string;
+}): Promise<{ field: "pageId" | "path"; message: string } | null> {
+  const target = copyTarget({ like, path });
+  if (target.kind === "not-copyable") return { field: "pageId", message: m.studio_new_error_not_copyable() };
+  if (target.kind === "shape") return { field: "path", message: m.studio_new_error_shape({ prefix: target.prefix }) };
+  if (target.kind === "taken") {
+    const owner = PAGES.find((candidate) => candidate.id === target.pageId);
+    const overrides = new Map((await listPageMeta({ db })).map((meta) => [meta.pageId, meta]));
+    const ownerName = owner ? pageName({ entry: owner, overrides }) : target.pageId;
+    return { field: "path", message: m.studio_new_error_taken({ name: ownerName }) };
+  }
+  if (target.kind === "reserved") return { field: "path", message: m.studio_new_error_reserved() };
+  if (await findChatMakingPage({ db, path, except: id })) {
+    return { field: "path", message: m.studio_new_error_other_request() };
+  }
+  return null;
+}
+
+/*------ Something Else's Plan ------*/
+
+/**
+ * The admin agrees to the agent's plan for something else (docs/future-plan/cms/studio-rework.md → 6): the newest plan
+ * in the request's stored events, never the browser's copy. A plan with a new page makes the request a copy of that page
+ * at that address, checked as the studio's Copy is, and its page is made in the box as a copy's is
+ * (`studio.new-page`); one without is only marked agreed. Then the agreement goes to the agent as the admin's message,
+ * so it builds.
+ *
+ * `invalid`: no plan to agree to, or its new page can't go where it says (the admin asks the agent for another).
+ */
+export async function agreePlan({
+  db,
+  id,
+}: {
+  db: Database;
+  id: string;
+}): Promise<Done | NotFound | { kind: "refused"; failure: ChatRefusal } | { kind: "invalid"; message: string }> {
+  const chat = await findChat({ db, id });
+  if (!chat) return { kind: "not-found" };
+  if (chat.blockedAt) return { kind: "refused", failure: "blocked" };
+  if (chat.submittedAt) return { kind: "refused", failure: "submitted" };
+  if (chat.kind !== "free" || chat.planAgreedAt || !chat.boxId) return { kind: "refused", failure: "wrong-state" };
+  const plan = lastPlan({ events: await findEvents({ db, chatId: id, after: 0 }), sessionId: chat.boxId });
+  if (!plan) return { kind: "invalid", message: m.studio_plan_error_none() };
+
+  let choice: ChatChoice | null = null;
+  if (plan.newPage) {
+    const { like: likeId, path, name } = plan.newPage;
+    const like = PAGES.find((candidate) => candidate.id === likeId);
+    if (!like) return { kind: "invalid", message: m.studio_new_error_page() };
+    const problem = await copyProblem({ db, id, like, path });
+    if (problem) return { kind: "invalid", message: problem.message };
+    choice = { kind: "copy", pageId: like.id, newPagePath: path, newPageName: name };
+  }
+  const agreed = await db.transaction(async (tx) => {
+    const stored = await agreeToPlan({ db: tx, id, choice });
+    if (stored && choice) await newPageJob.enqueue({ data: { chatId: id }, db: tx });
+    return stored;
+  });
+  if (!agreed) return { kind: "refused", failure: "wrong-state" };
+
+  const sent = await sendMessage({ db, id, text: m.studio_plan_agreed_message(), files: [] });
+  if (sent.kind === "refused") return sent;
+  return { kind: "success" };
 }
 
 /**

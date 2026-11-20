@@ -57,6 +57,12 @@ const NEW_PAGE_TIMEOUT_MS = 120_000;
 /** A copy's new address, as the app checks it (`src/lib/new-page/target.ts` → `NEW_PAGE_PATH_PATTERN`). */
 const NEW_PAGE_PATH = /^(\/[a-z0-9]+(-[a-z0-9]+)*)+$/;
 
+/**
+ * There while a planning turn runs (Planning), holding the commit it started from: `page-doc set` refuses while it's
+ * there, and a box that stopped mid-turn undoes the turn from it on boot.
+ */
+const PLANNING_FILE = `${STATE}/planning`;
+
 /** A photo's media id (`PromptFile.mediaId`). */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -612,14 +618,16 @@ function promptContent({ text, files, saved, context }) {
 /*===== Turns =====*/
 
 /**
- * Runs one prompt to the end, then commits what changed. Never throws: failures become events. Its files are saved and
- * listed (`turn.attachments`) before the agent starts, so the chat can show them on the message.
- * @param {{ text: string, files: PromptFile[], context?: string, config: AgentConfig }} prompt
+ * Runs one prompt to the end, then commits what changed, or, for a planning turn, undoes it (Planning). Never throws:
+ * failures become events. Its files are saved and listed (`turn.attachments`) before the agent starts, so the chat can
+ * show them on the message.
+ * @param {{ text: string, files: PromptFile[], context?: string, config: AgentConfig, planning?: boolean }} prompt
  */
-async function runTurn({ text, files, context, config }) {
+async function runTurn({ text, files, context, config, planning }) {
   agent = "starting";
   stopping = false;
   noteActivity();
+  if (planning) startPlanning();
   try {
     // A copy request's page first: the agent starts from it, told how it went (New Page).
     if (newPageRun) await newPageRun;
@@ -658,11 +666,44 @@ async function runTurn({ text, files, context, config }) {
       await closeHarness();
     }
   } finally {
-    commitTurn(text.trim() ? text : `attached ${files.map((file) => file.name).join(", ")}`);
+    if (planning) endPlanning();
+    else commitTurn(text.trim() ? text : `attached ${files.map((file) => file.name).join(", ")}`);
     agent = "idle";
     stopping = false;
     noteActivity();
   }
+}
+
+/*===== Planning =====*/
+// A request for something else plans before it builds (docs/future-plan/cms/studio-rework.md → 6): until the admin
+// agrees, the app marks each message `planning`, and nothing the turn does is kept. The code is put back to where the
+// turn started, uncommitted, and `page-doc set` refuses while the turn runs (`PLANNING_FILE`). The admin's attachments
+// (`public/uploads/`, untracked until a turn commits them) stay for the turn that builds.
+
+/** Marks a planning turn, with the commit it starts from. */
+function startPlanning() {
+  try {
+    writeFileSync(PLANNING_FILE, git(["rev-parse", "HEAD"]));
+  } catch (error) {
+    log("marking a planning turn failed", error);
+  }
+}
+
+/** Puts the code back to where the planning turn started, and ends the mark. */
+function endPlanning() {
+  const start = existsSync(PLANNING_FILE) ? readFileSync(PLANNING_FILE, "utf8").trim() : "";
+  try {
+    if (/^[0-9a-f]{40}$/.test(start)) git(["reset", "-q", "--hard", start]);
+    git(["clean", "-q", "-f", "-d", "-e", "public/uploads/"]);
+  } catch (error) {
+    log("undoing a planning turn failed", error);
+    emit({
+      source: "bridge",
+      type: "bridge.error",
+      data: { message: `Couldn't undo the plan's turn: ${errorMessage(error)}` },
+    });
+  }
+  rmSync(PLANNING_FILE, { force: true });
 }
 
 /** Closes the runtime, ending any turn in progress. dsh has no cancel request, so this is how Stop works. */
@@ -1037,7 +1078,15 @@ const server = createServer(async (request, response) => {
 
     /*------ Prompt ------*/
     if (request.method === "POST" && url.pathname === "/prompt") {
-      const { text, model, effort, files: rawFiles, context, newPage } = await readJson(request, MAX_PROMPT_BYTES);
+      const {
+        text,
+        model,
+        effort,
+        files: rawFiles,
+        context,
+        newPage,
+        planning,
+      } = await readJson(request, MAX_PROMPT_BYTES);
       const files = readFiles(rawFiles);
       if (typeof text !== "string" || (!text.trim() && files.length === 0)) {
         return sendJson(response, 400, { error: "text or files are required" });
@@ -1055,7 +1104,13 @@ const server = createServer(async (request, response) => {
       const target = newPage === undefined ? null : readNewPageTarget(/** @type {Record<string, unknown>} */ (newPage));
       if (agent !== "idle") return sendJson(response, 409, { error: "a turn is running" });
       if (target) startNewPage(target);
-      void runTurn({ text, files, context: context || undefined, config: { model: model ?? MODEL, effort } });
+      void runTurn({
+        text,
+        files,
+        context: context || undefined,
+        config: { model: model ?? MODEL, effort },
+        planning: planning === true,
+      });
       return sendJson(response, 202, { accepted: true });
     }
 
@@ -1149,6 +1204,8 @@ if (readNewPageState()?.status === "making") {
   writeNewPageState({ status: "failed", like, path, message });
   emit({ source: "bridge", type: "page.failed", data: { like, path, message } });
 }
+// A planning turn cut off by the box stopping is undone as it would have been at its end.
+if (existsSync(PLANNING_FILE)) endPlanning();
 if (!packagesMatch()) {
   emit({
     source: "bridge",
