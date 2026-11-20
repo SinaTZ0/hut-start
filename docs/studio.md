@@ -124,7 +124,7 @@ Each holds for any change to the studio. The reason follows each one.
    box after `BOX_IDLE_MINUTES`. The page maps events to the transcript in `transcript-model.ts`.
 6. **The agent** (dsh, DeepSeek Flash) works in the clone with the repo's `CLAUDE.md` and the studio's rules
    (`box/agents/AGENTS.md`, loaded beside it). It changes a stored page's content with `page-doc` (the live document,
-   checked by the page's schema), and code by editing files. The bridge commits each turn on `studio/<box id>` and
+   checked by the page's schema; `page-doc links` says where a page is listed by hand), and code by editing files. The bridge commits each turn on `studio/<box id>` and
    saves it as a version the chat can go back to (Versions, below).
 7. **Submit:** «ثبت در سایت» asks the server what it would do (`studio.review`, `src/orpc/studio/submit.server.ts`),
    then writes the pages or sends the code (`studio.submit`) and stops the box. See Submitting below.
@@ -377,6 +377,7 @@ first message). The Go side: `go vet ./...`, `gofmt -l .`, `go test ./...` in
 - **The TanStack Devtools** can't read `localStorage` in the preview frame and log an error there; harmless.
 - **A copied page isn't on the hand-kept lists:** the registry puts it in `sitemap.xml` and an office on the contact
   page, and a department in the menu's departments, on `/departments` and on the department cards. But the menu's
-  other links (`navigation.ts`), the footer's and a section page's lists (the education page's «امور آموزشی», its
-  own content) are kept by hand, so a new office or standalone page is on none of them until the agent adds it
-  (AGENTS.md → A Copied Page; cms-plan.md → The Agents' Instructions, from round 10).
+  other links (`navigation.ts`), the footer's, other pages' lists of links (the education page's «امور آموزشی», its
+  own content) and the texts that count the departments are kept by hand, so a new page is on none of them until the
+  agent adds it. The copy's first note tells the agent where the page copied is listed (`page-doc links`, from the
+  map in `docs/frontend/page-links.md`); not yet tried in a round.

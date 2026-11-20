@@ -4,6 +4,8 @@
 //   page-doc get <page-id>        the document the site shows now (the saved one, or else its initial), as JSON
 //   page-doc set <page-id> <file> checks a JSON document against the page's schema and saves it as the live one
 //   page-doc check                checks every saved document against its page's schema as the code has it now
+//   page-doc links <page-id>      where the page is listed by hand (the menu, code, the live documents), the texts that
+//                                 count its group, and the lists that show its group from the registry
 //
 // Why: a page's `initial` in `src/content/<id>.ts` is only read until the page is first saved. Round 1 of the test
 // rounds changed `initial` for a page the database already held (twice), so the change never showed. The schema check
@@ -88,8 +90,21 @@ try {
     }
     console.log(failed ? `${failed} saved documents fail` : `all ${rows.length} saved documents match their schemas`);
     if (failed) process.exitCode = 1;
+  } else if (command === "links" && id) {
+    // The map of where pages are listed (src/lib/page-links/), with the documents as the site shows them now: the
+    // admin's edits can add or remove a link that the code's `initial` doesn't have.
+    const { pageLinks, describeLinks } = (await import(
+      `${REPO}/src/lib/page-links/page-links.ts`
+    )) as typeof import("../../../../src/lib/page-links/page-links");
+    const { pageDocuments, readMessages, readRepo } = (await import(
+      `${REPO}/src/lib/page-links/repo.ts`
+    )) as typeof import("../../../../src/lib/page-links/repo");
+    const { rows } = await db.query<{ page_id: string; content: unknown }>("SELECT page_id, content FROM page_content");
+    const files = readRepo(REPO);
+    const documents = pageDocuments(new Map(rows.map((row) => [row.page_id, row.content])));
+    console.log(describeLinks({ links: pageLinks({ files, documents, messages: readMessages(files) }), id }));
   } else {
-    console.error("usage: page-doc list | check | get <page-id> | set <page-id> <file.json>");
+    console.error("usage: page-doc list | check | links <page-id> | get <page-id> | set <page-id> <file.json>");
     process.exitCode = 2;
   }
 } finally {

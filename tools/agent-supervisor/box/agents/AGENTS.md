@@ -82,15 +82,17 @@ choices. What's left:
 4. **What its group needs:**
    - A department brings its labs page (`/departments/<slug>/labs`, its own slice and document): rewrite it too. It
      has no drawings yet, so it shows none (`departmentDrawings` in `src/lib/university/drawings.ts`). The departments
-     page, the menu's departments and the department cards read the registry, so it's listed already.
+     page, the menu's departments and the department cards read the registry, so it's listed already; the texts that
+     count the departments («هشت گروه») don't, and your first note lists them.
    - An office still shows the copied office's drawing (`officeDrawing("<slug>")` in its route file). Keep it, or
      give it the new office's slug, which shows the generic office drawing until one is drawn; either way, say in
      your answer which drawing the page shows. Its registry `section` sets its breadcrumb and where the contact page
      lists it; keep it only if it fits.
    - **Where an office or a standalone page is listed** is kept by hand: the menu's links (`NAV_SECTIONS` in
-     `src/lib/university/navigation.ts`, code) and a section page's lists of its pages (the education page's
-     «امور آموزشی», in that page's document). A new one is on neither: when the admin asks for it beside its
-     siblings, add it to both, with `pageLink("<page-id>")` in the menu and the page's path in the document.
+     `src/lib/university/navigation.ts`, code) and other pages' lists of links (the education page's «امور آموزشی»,
+     in that page's document). Your first note lists where the copied page is (`page-doc links <page-id>`); the new
+     one is in none of them. When the admin asks for it beside its siblings, add it there, with
+     `pageLink("<page-id>")` in the menu and the page's path in a document.
    - A standalone page has no links to it yet: add one where the admin asks (above), in code with
      `pageLink("<page-id>")` or `pageHref("<page-id>")`.
 
@@ -108,6 +110,7 @@ pages as you need, but change nothing: the box undoes every change a planning tu
      (not a section page, a labs page or the home page), at an address of its own outside those two. Give it a name
      in Persian and in English.
    - The existing pages it changes (a link from a section page, a line on the home page), by their registry ids.
+     `page-doc links <page-id>` of a sibling shows where pages of its kind are listed.
    - At most one new page. When the request needs more, plan the first and say so.
 2. Answer in the admin's language: what you'll build, where, and what each page gets, plainly, with no file names.
 3. End the answer with the plan, once, as the last thing in it. `newPage` is `null` when no page is made:
@@ -139,7 +142,8 @@ exists:
 3. `page-doc set <page-id> /tmp/<page-id>.json`, which refuses a document the page's schema doesn't allow.
 
 Never change `initial` to change an existing page: the live site wouldn't show it. A change that's only content needs
-no code at all and goes live as soon as the admin submits.
+no code at all and goes live as soon as the admin submits. Before you rename a page or change its address,
+`page-doc links <page-id>` lists the places that name it by hand.
 
 When the request needs code (a new field, section, page or layout), make it. A new page's text starts as its
 `initial`. A new field or section on an existing page gets its starting value both in `initial` and as the schema's

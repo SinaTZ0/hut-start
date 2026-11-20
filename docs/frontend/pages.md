@@ -152,6 +152,12 @@ under the new id and does steps 1 and 2, its names as new messages (`src/lib/new
 still names the page copied; that, the copy's text and its `purpose` are yours to finish. The studio runs it for a
 Copy request ([studio.md](../studio.md) → A Request).
 
+A new page is listed on its own only where a list reads the registry. The menu, the footer, other pages' lists of
+links and the texts that count a group («هشت گروه») are kept by hand: [page-links.md](page-links.md) maps every one,
+built from the code by `pnpm page-links`, and `src/lib/page-links/page-links.test.ts` fails when it falls behind. In the
+studio's box, `page-doc links <page-id>` says the same of one page against the live documents, and a copy's first note
+to the agent includes it for the page copied.
+
 `src/lib/pages.test.ts` fails when a registry path has no route, when a route inside the site's layout has no entry,
 or when the registry's departments and offices and the content store's disagree.
 

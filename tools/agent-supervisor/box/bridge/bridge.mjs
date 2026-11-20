@@ -940,7 +940,8 @@ function restoredNote() {
 
 /**
  * Where the copy stands, kept in `NEW_PAGE_FILE` so a box started again knows.
- * `pages` and `leftovers` are what `new-page` reported; `told` is set once the agent has had them.
+ * `pages` and `leftovers` are what `new-page` reported, `listed` what `page-doc links` says of the page copied (where
+ * it's listed by hand, the texts that count its group); `told` is set once the agent has had them.
  * @typedef {{
  *   status: "making" | "made" | "failed",
  *   like: string,
@@ -948,6 +949,7 @@ function restoredNote() {
  *   message?: string,
  *   pages?: { id: string, path: string }[],
  *   leftovers?: string[],
+ *   listed?: string,
  *   told?: boolean,
  * }} NewPageState
  */
@@ -1015,12 +1017,33 @@ async function makeNewPage({ like, path, name }) {
   const subject = `new page ${path} (copied from ${like})`;
   commitTurn("", { subject });
   await saveVersion({ kind: "copy", subject });
-  writeNewPageState({ status: "made", like, path, pages: result.pages, leftovers: result.leftovers ?? [] });
+  const listed = await pageLinks(like);
+  writeNewPageState({ status: "made", like, path, pages: result.pages, leftovers: result.leftovers ?? [], listed });
   emit({
     source: "bridge",
     type: "page.made",
     data: { like, path, pages: result.pages, leftovers: result.leftovers ?? [] },
   });
+}
+
+/**
+ * Where a page is listed by hand and which texts count its group, from `page-doc links` (src/lib/page-links/) with the
+ * live documents, so a copy's note can say where its siblings are listed: round 10's agent couldn't know which pages
+ * list an office by hand, and said it was listed where it wasn't. Empty when it can't be read; the note goes without.
+ * @param {string} id
+ */
+async function pageLinks(id) {
+  try {
+    const { stdout } = await promisify(execFile)("page-doc", ["links", id], {
+      cwd: REPO,
+      env: agentEnv(),
+      timeout: NEW_PAGE_TIMEOUT_MS,
+    });
+    return stdout.trim();
+  } catch (error) {
+    log("page-doc links failed", error);
+    return "";
+  }
 }
 
 /**
@@ -1048,6 +1071,16 @@ function newPageNote() {
     `What's left is in AGENTS.md → A Copied Page: its text (its document file's \`initial\`) is still ${state.like}'s,`,
     `as are its registry \`purpose\` and description messages, and these lines still name ${state.like}:`,
     ...(leftovers.length ? leftovers.map((line) => `- ${line}`) : ["- (none)"]),
+    ...(state.listed
+      ? [
+          "",
+          `Where ${state.like} is listed (\`page-doc links ${state.like}\`). The new page is in none of the places it's`,
+          `listed by hand: add it where the admin asks (AGENTS.md → A Copied Page → 4). A text below that counts its`,
+          `group still says the old number: correct it. Check each with \`look\`, and name each in your answer.`,
+          "",
+          state.listed,
+        ]
+      : []),
   ].join("\n");
 }
 

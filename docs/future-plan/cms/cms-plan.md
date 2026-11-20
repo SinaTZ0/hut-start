@@ -195,9 +195,10 @@ most of it learning the photo field), which a short note in the rules on how a p
 - **A new page's other places:** the menu's office links (`navigation.ts`) and the education section page's office
   list («امور آموزشی», its own content) are kept by hand; only departments are listed from the registry. So a copied
   office is on neither, and the talents answer claimed a place it hadn't checked (AGENTS.md said `section` put it
-  under a menu section; corrected). The claim is covered (below). The list waits for a map of which pages name which (registry
-  readers, hand-kept lists in documents, links in code, counts in text), made from the code, so `new-page` or the
-  agent's instructions can say which other pages a new page belongs on; its shape is to be agreed first.
+  under a menu section; corrected). The claim is covered (below). **Built:** the map of where pages are listed
+  (`docs/frontend/page-links.md`, from `src/lib/page-links/`: registry readers, the menu and footer, code, document
+  lists, counts), checked by a test; `page-doc links <page-id>` reads it against the live documents, and a copy's
+  first note gives the agent the page copied's places. **Left:** a round to see the agent use it.
 - **Done after round 10** (box AGENTS.md): the note before a batch of commands is named as the one where English
   slips in (a nudge, not a stricter rule: a strict one may cost the agent more than the slips do); a plan's page list
   holds the content, and shared code a planned change needs is allowed and said; a copied office's answer says which

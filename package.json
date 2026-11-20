@@ -33,6 +33,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:seed:pages": "tsx src/db/seed-pages.ts",
     "new-page": "tsx src/lib/new-page/run.ts",
+    "page-links": "tsx src/lib/page-links/run.ts",
     "crawl:home": "tsx src/db/sync-home-feed.ts",
     "crawl:archive": "tsx src/db/sync-feed-archive.ts",
     "services": "docker compose -f compose.dev.yaml up -d --wait && node --env-file=.env deploy/init-storage.mjs",

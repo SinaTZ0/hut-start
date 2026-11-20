@@ -14,6 +14,7 @@ decide. The `notes` route (`src/routes/notes/`) is the worked example.
 | [frontend/view-transitions.md](./frontend/view-transitions.md) | The page fade and slide, in-page changes CSS can't animate   |
 | [cms.md](./cms.md)                                             | The CMS: every admin tool, and keeping a page editable       |
 | [frontend/pages.md](./frontend/pages.md)                       | The page registry, page groups, adding a page                |
+| [frontend/page-links.md](./frontend/page-links.md)             | Where each page is listed: the menu, documents, counts       |
 | [frontend/page-content.md](./frontend/page-content.md)         | A page's stored content, its schema, and editing it in place |
 | [frontend/seo.md](./frontend/seo.md)                           | Page meta, link previews, what to index, the sitemap         |
 | [frontend/i18n.md](./frontend/i18n.md)                         | Messages, Persian and English, direction, numbers, dates     |
