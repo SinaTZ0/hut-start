@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { cn } from "#/lib/utils";
 import {
   popoverContentClasses,
+  popoverContentVariantClasses,
   popoverDescriptionClasses,
   popoverHeaderClasses,
   popoverPositionerClasses,
@@ -23,7 +24,10 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
 /*===== Popup =====*/
 
 export type PopoverContentProps = PopoverPrimitive.Popup.Props &
-  Pick<PopoverPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset">;
+  Pick<PopoverPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset"> & {
+    /** `flush`: no padding or gap, for rows that run to the popup's edges. */
+    variant?: "default" | "flush";
+  };
 
 /** Renders the portal, positioner and popup together. */
 function PopoverContent({
@@ -32,6 +36,7 @@ function PopoverContent({
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  variant = "default",
   ...props
 }: PopoverContentProps) {
   return (
@@ -45,7 +50,7 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
-          className={cn(popoverContentClasses, className)}
+          className={cn(popoverContentClasses, popoverContentVariantClasses[variant], className)}
           {...props}
         />
       </PopoverPrimitive.Positioner>

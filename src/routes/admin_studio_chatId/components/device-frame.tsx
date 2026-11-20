@@ -33,15 +33,15 @@ import {
 
 /*------ Fit ------*/
 
-/** Room left around a device in the panel, in CSS pixels. */
+/** Room left around a phone or tablet in the panel, in CSS pixels. A desktop's window takes the panel's whole width. */
 const STAGE_PADDING = 24;
 
 /** How each kind of device is drawn, in the device's own CSS pixels: the bezel around the screen and the corners. */
 const SHAPES: Record<DeviceKind, { bezel: number; outerRadius: number; screenRadius: number }> = {
   phone: { bezel: 12, outerRadius: 48, screenRadius: 36 },
   tablet: { bezel: 16, outerRadius: 32, screenRadius: 16 },
-  // A window: no bezel, the page's own corners.
-  desktop: { bezel: 0, outerRadius: 8, screenRadius: 8 },
+  // A window across the panel: no bezel, no corners.
+  desktop: { bezel: 0, outerRadius: 0, screenRadius: 0 },
   custom: { bezel: 0, outerRadius: 8, screenRadius: 8 },
 };
 
@@ -57,7 +57,11 @@ export type DeviceLayout = {
 
 type Size = { width: number; height: number };
 
-/** Lays `device` out in a panel of `stage`'s size; `null` for Responsive, where the page fills the panel. */
+/**
+ * Lays `device` out in a panel of `stage`'s size; `null` for Responsive, where the page fills the panel. A desktop is
+ * fitted to the panel's width only, and its window is as tall as the panel lets it be at that scale: the page is laid
+ * out at the desktop's width, and the admin sees as much of it as fits. Phones, tablets and Custom keep their size.
+ */
 export function fitDevice({
   device,
   landscape,
@@ -69,6 +73,10 @@ export function fitDevice({
 }): DeviceLayout | null {
   if (device === null) return null;
   const [width, height] = landscape ? [device.height, device.width] : [device.width, device.height];
+  if (device.kind === "desktop") {
+    const scale = Math.max(Math.min(1, stage.width / width), 0.05);
+    return { device, width, height: Math.max(1, Math.floor(stage.height / scale)), scale };
+  }
   const { bezel } = SHAPES[device.kind];
   const scale = Math.min(
     1,
@@ -197,7 +205,7 @@ export function DeviceStage({
   );
 }
 
-/*===== Device Bar =====*/
+/*===== Device Controls =====*/
 
 const KINDS: { kind: keyof typeof KIND_DEFAULTS; label: () => string; icon: typeof SmartphoneIcon }[] = [
   { kind: "phone", label: m.studio_device_phone, icon: SmartphoneIcon },
@@ -218,21 +226,19 @@ const RESPONSIVE = "responsive";
  * Picks the device the preview shows, like Chrome's device toolbar: Phone, Tablet and Desktop buttons (pressed again,
  * back to Responsive), rotate, a menu of every device, and the size the page is laid out at with the zoom it is shown
  * at. `stage` is the panel's size, shown for Responsive. Custom shows its width and height as fields to type in, and
- * rotate swaps them. `children` (the page's language) comes after the menu.
+ * rotate swaps them. Placed in the preview's bar, which lays them out.
  *
- * Laid out from the start, the buttons first and rotate always there: a centred bar would shift them under the pointer
- * as the device's name and size change.
+ * The buttons first and rotate always there: a bar that moved them would shift them under the pointer as the device's
+ * name and size change.
  */
-export function DeviceBar({
+export function DeviceControls({
   choice,
   layout,
   stage,
-  children,
 }: {
   choice: ReturnType<typeof useDeviceChoice>;
   layout: DeviceLayout | null;
   stage: Size;
-  children?: ReactNode;
 }) {
   const { device } = choice;
   const custom = device?.kind === "custom" ? device : null;
@@ -245,9 +251,9 @@ export function DeviceBar({
   const zoom = layout ? Math.round(layout.scale * 100) : null;
 
   return (
-    <div className="flex h-11 shrink-0 items-center gap-2 border-b bg-device-stage px-3">
+    <>
       {/*------ Kinds ------*/}
-      <div className="flex gap-1">
+      <div className="flex shrink-0 gap-0.5">
         {KINDS.map(({ kind, label, icon: Icon }) => {
           const pressed = device?.kind === kind;
           return (
@@ -356,15 +362,13 @@ export function DeviceBar({
         </div>
       )}
 
-      {children}
-
       {/*------ Size ------*/}
-      <span className="ms-auto truncate text-caption text-muted-foreground tabular-nums">
+      <span className="min-w-0 truncate text-caption text-muted-foreground tabular-nums">
         {size && m.studio_device_size(size)}
         {size && zoom !== null && " · "}
         {zoom !== null && m.studio_device_zoom({ zoom })}
       </span>
-    </div>
+    </>
   );
 }
 

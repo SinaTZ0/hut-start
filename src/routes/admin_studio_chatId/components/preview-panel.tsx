@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-import { Badge } from "#/components/primitive/badge/badge";
 import { Button } from "#/components/primitive/button/button";
 import { Spinner } from "#/components/primitive/spinner/spinner";
 import { cn } from "#/lib/utils";
@@ -18,15 +17,17 @@ import { useDeviceChoice } from "../devices";
 import { TabCaptureError, useTabCapture } from "../hooks/use-tab-capture";
 import type { PreviewState } from "../transcript-model";
 import { CaptureOverlay } from "./capture-overlay";
-import { DeviceBar, DeviceStage, fitDevice, useElementSize } from "./device-frame";
+import { DeviceControls, DeviceStage, fitDevice, useElementSize } from "./device-frame";
 import { EditBorder, FirstPageGlow, usePageGlow } from "./page-glow";
+import { PagePicker } from "./page-picker";
 
 /*===== Preview Panel =====*/
 
 /**
  * The site as it is in the request's box: its dev server, framed so it updates itself as the agent saves files (HMR).
- * Above it: the dev server's state, Select area, Reload and Fill the window; the device bar shows it at a phone's,
- * tablet's or desktop's size. A compile error the dev server reports is shown over the page.
+ * Above it, one bar: the address field with the page picker (the dev server's state as a dot), the device (a phone's,
+ * tablet's or desktop's size; the laptop's by default, scaled to the panel's width), Select area, Reload and Fill the
+ * window. A compile error the dev server reports is shown over the page.
  *
  * Ported from the prototype (`../sdk-page-builder/src/routes/home/preview-panel.tsx`). Changed: the frame is sandboxed
  * without `allow-same-origin` (docs/studio.md → The Preview), so the agent's code runs with no origin of
@@ -55,6 +56,7 @@ export function PreviewPanel({
   change,
   contentSaves,
   startPath,
+  ownPath,
   agentPath,
   shown,
   onCapture,
@@ -73,6 +75,8 @@ export function PreviewPanel({
   contentSaves: number | null;
   /** Where the frame starts: the page the request was opened on, or the home page. */
   startPath: string;
+  /** The page the request was opened on; null for a request made from the list. */
+  ownPath: string | null;
   /** The page the agent last looked at (`Transcript.agentPath`); null until the history is in or it looks at one. */
   agentPath: string | null;
   /** A page a link in the chat asked for; a new object each click. */
@@ -81,6 +85,8 @@ export function PreviewPanel({
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const page = useFramePage({ frame, startPath, agentPath, shown });
+  // The request's own pages, first in the picker: the one it was opened on and the one the agent last looked at.
+  const ownPaths = [...new Set([ownPath, agentPath].filter((path) => path !== null))];
   const choice = useDeviceChoice();
   const [stage, setStage] = useState<HTMLDivElement | null>(null);
   const stageSize = useElementSize(stage);
@@ -117,13 +123,24 @@ export function PreviewPanel({
       data-expanded={expanded.on || undefined}
       className={cn("flex h-full flex-col", expanded.on && "fixed inset-0 z-50 bg-background")}
     >
-      {/*------ Toolbar ------*/}
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-3">
-        <div className="flex min-w-0 items-center gap-3">
-          <h2 className="text-body-sm font-semibold">{m.studio_preview()}</h2>
-          {state === "running" && !blocked && <DevServerBadge preview={preview} />}
-        </div>
-        <div className="flex gap-1">
+      {/*------ Bar ------*/}
+      {/* One row, like a browser's: the address with the page picker, the device, then Select area, Reload and Fill. */}
+      <div className="flex h-12 shrink-0 items-center gap-1.5 border-b bg-card px-2">
+        <h2 className="sr-only">{m.studio_preview()}</h2>
+        {loaded && url !== null ? (
+          <>
+            <PagePicker
+              current={page.current}
+              own={ownPaths}
+              status={<DevServerDot preview={preview} />}
+              onPick={page.go}
+            />
+            <DeviceControls choice={choice} layout={layout} stage={stageSize} />
+          </>
+        ) : (
+          state === "running" && !blocked && <DevServerDot preview={preview} />
+        )}
+        <div className="ms-auto flex shrink-0 gap-0.5 border-s ps-1.5">
           <Button
             variant="ghost"
             size="icon-xs"
@@ -169,7 +186,6 @@ export function PreviewPanel({
       {/*------ Page ------*/}
       {loaded && url !== null ? (
         <>
-          <DeviceBar choice={choice} layout={layout} stage={stageSize} />
           <DeviceStage
             layout={layout}
             stageRef={setStage}
@@ -224,7 +240,8 @@ export function PreviewPanel({
 /*===== Frame Page =====*/
 
 /**
- * The page the frame is sent to (`path`), and its `key`: each change mounts a fresh frame. The frame starts on
+ * The page the frame is sent to (`path`), and its `key`: each change mounts a fresh frame; `current` is where the frame
+ * says it is (the address field), and `go` sends it to a page the admin picked. The frame starts on
  * `agentPath` or `startPath`, goes to `agentPath` each time the agent moves to another page, and to the page a link in
  * the chat asks for (`shown`). Reload opens the page the frame last said it's on (`spb-preview:location`).
  *
@@ -270,7 +287,7 @@ function useFramePage({
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
   }, [frame]);
-  return { ...page, reload: () => go(location ?? page.path) };
+  return { ...page, current: location ?? page.path, go, reload: () => go(location ?? page.path) };
 }
 
 /*===== Preview Capture =====*/
@@ -337,20 +354,25 @@ function usePreviewCapture({
   return { still, error, unavailable, begin, cancel: close, attach };
 }
 
-/*===== Dev Server Badge =====*/
+/*===== Dev Server Dot =====*/
 
-/** The box's dev server in a word, while the box runs. */
-function DevServerBadge({ preview }: { preview: PreviewState | null }) {
+/** The box's dev server as a dot before the address, its state in words for the pointer and screen readers. */
+function DevServerDot({ preview }: { preview: PreviewState | null }) {
   if (preview === null || preview.status === "starting") {
     return (
-      <Badge variant="info">
+      <span className="shrink-0 text-info" title={m.studio_preview_starting()}>
         <Spinner />
-        {m.studio_preview_starting()}
-      </Badge>
+        <span className="sr-only">{m.studio_preview_starting()}</span>
+      </span>
     );
   }
-  if (preview.status === "error") return <Badge variant="destructive">{m.studio_preview_build_error()}</Badge>;
-  return <Badge variant="success">{m.studio_preview_live()}</Badge>;
+  const error = preview.status === "error";
+  const label = error ? m.studio_preview_build_error() : m.studio_preview_live();
+  return (
+    <span title={label} className={cn("size-2 shrink-0 rounded-full", error ? "bg-destructive" : "bg-success")}>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }
 
 /*===== Build Error =====*/

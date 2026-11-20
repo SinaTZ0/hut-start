@@ -2504,6 +2504,22 @@
   "studio_capture_mismatch": "The captured tab doesn't match this page. Share this tab to capture the preview.",
   "studio_preview": "Preview",
   "studio_preview_frame": "Page preview",
+  "studio_picker_trigger": "Page shown: {path}. Choose another page",
+  "studio_picker_search": "Search a page's name or address…",
+  "studio_picker_group_request": "This request's pages",
+  "studio_picker_group_general": "Home and general pages",
+  "studio_picker_new_page": "New page",
+  "studio_picker_go": "Go to this address",
+  "studio_picker_none": "No page has this name or address.",
+  "studio_picker_keys": "↑ ↓ to move · Enter to go",
+  "studio_picker_count": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} pages"
+      }
+    }
+  ],
   "studio_show_in_preview": "Show in the preview",
   "studio_preview_select": "Select an area to attach",
   "studio_preview_select_none": "Nothing to capture yet",

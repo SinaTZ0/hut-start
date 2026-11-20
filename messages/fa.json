@@ -2473,6 +2473,22 @@
   "studio_capture_mismatch": "زبانهٔ ضبط‌شده با این صفحه جور نیست. همین زبانه را به اشتراک بگذارید.",
   "studio_preview": "پیش‌نمایش",
   "studio_preview_frame": "پیش‌نمایش صفحه",
+  "studio_picker_trigger": "صفحه‌ی پیش‌نمایش: {path}. انتخاب صفحه‌ی دیگر",
+  "studio_picker_search": "جست‌وجوی نام صفحه یا نشانی…",
+  "studio_picker_group_request": "صفحه‌های این درخواست",
+  "studio_picker_group_general": "خانه و صفحه‌های عمومی",
+  "studio_picker_new_page": "صفحه‌ی تازه",
+  "studio_picker_go": "رفتن به این نشانی",
+  "studio_picker_none": "صفحه‌ای با این نام یا نشانی نیست.",
+  "studio_picker_keys": "↑ ↓ جابه‌جایی · Enter رفتن",
+  "studio_picker_count": [
+    {
+      "declarations": ["input count", "local countText = count: number"],
+      "match": {
+        "": "{countText} صفحه"
+      }
+    }
+  ],
   "studio_show_in_preview": "نمایش در پیش‌نمایش",
   "studio_preview_select": "انتخاب بخشی از صفحه برای پیوست",
   "studio_preview_select_none": "هنوز صفحه‌ای برای انتخاب نیست",

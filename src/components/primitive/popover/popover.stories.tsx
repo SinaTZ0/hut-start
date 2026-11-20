@@ -15,8 +15,9 @@ const meta = {
       options: ["top", "bottom", "inline-start", "inline-end"],
     },
     align: { control: "inline-radio", options: ["start", "center", "end"] },
+    variant: { control: "inline-radio", options: ["default", "flush"] },
   },
-  args: { side: "bottom", align: "end" },
+  args: { side: "bottom", align: "end", variant: "default" },
   // `defaultOpen` keeps the panel visible.
   render: (args) => (
     <div className="flex justify-center p-16">
@@ -41,3 +42,8 @@ type Story = StoryObj<typeof meta>;
 
 /*===== Stories =====*/
 export const Playground: Story = {};
+
+/** No padding or gap: the content runs to the popup's edges, as the studio's page picker's rows and bars do. */
+export const Flush: Story = {
+  args: { variant: "flush" },
+};

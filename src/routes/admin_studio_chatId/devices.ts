@@ -80,11 +80,16 @@ export function clampCustom(value: number): number {
 export type DeviceChoice = { deviceId: string | null; landscape: boolean; custom?: Size };
 
 const STORAGE_KEY = "studio-preview-device";
-const RESPONSIVE: DeviceChoice = { deviceId: null, landscape: false };
+/**
+ * Before the admin picks one: the laptop, the site's desktop layout as most visitors on a computer see it, scaled to the
+ * panel (docs/future-plan/cms/studio-rework.md → Rules). The panel is narrower than the 1280 px where the site's header
+ * turns into its desktop one, so Responsive would show the tablet layout.
+ */
+const DEFAULT_CHOICE: DeviceChoice = { deviceId: KIND_DEFAULTS.desktop, landscape: false };
 
 /*------ Store ------*/
-// The choice is kept in `localStorage`, read through `useSyncExternalStore`: the server has no storage and renders
-// Responsive, and the browser moves to the stored device once it hydrates. A browser that refuses storage (a private
+// The choice is kept in `localStorage`, read through `useSyncExternalStore`: the server has no storage and renders the
+// default, and the browser moves to the stored device once it hydrates. A browser that refuses storage (a private
 // window) keeps it in `unsaved` for as long as the page is open.
 
 const listeners = new Set<() => void>();
@@ -120,7 +125,10 @@ function writeStored(choice: DeviceChoice) {
 
 /*------ Hook ------*/
 
-/** The device the preview shows, kept so every request opens on it. A device no longer listed reads as Responsive. */
+/**
+ * The device the preview shows, kept so every request opens on it; the laptop until one is picked. A device no longer
+ * listed reads as Responsive.
+ */
 export function useDeviceChoice() {
   const stored = useSyncExternalStore(subscribe, readStored, () => null);
   const choice = useMemo(() => parseChoice(stored), [stored]);
@@ -155,7 +163,7 @@ export function useDeviceChoice() {
   };
 }
 
-/** A stored choice; Responsive when there's none or it can't be read. */
+/** A stored choice; the default when there's none or it can't be read. */
 function parseChoice(stored: string | null): DeviceChoice {
   try {
     const value: unknown = JSON.parse(stored ?? "null");
@@ -167,9 +175,9 @@ function parseChoice(stored: string | null): DeviceChoice {
       }
     }
   } catch {
-    // Unreadable: start on Responsive.
+    // Unreadable: start on the default.
   }
-  return RESPONSIVE;
+  return DEFAULT_CHOICE;
 }
 
 /** A stored Custom size, held within the limits; `undefined` when it isn't one. */

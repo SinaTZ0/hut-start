@@ -282,6 +282,7 @@ function RequestView({ request }: { request: StudioRequest }) {
               change={pageChange({ transcript, running, pending: outgoing !== null })}
               contentSaves={loaded ? transcript.contentSaves : null}
               startPath={request.pagePath ?? "/"}
+              ownPath={request.pagePath}
               agentPath={loaded ? transcript.agentPath : null}
               shown={shown}
               onCapture={(file) => draft.add([file], { screenshot: true })}
