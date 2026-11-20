@@ -52,6 +52,8 @@ prototype never had versions either: its plan left them for later.
   Request); a rule the model can ignore is a wish.
 - **The preview shows the page as most visitors see it:** the desktop layout by default, scaled to fit, with phone and
   tablet one click away. **Why:** a preview narrower than 1280 px shows a layout few visitors on a computer ever see.
+- **No phone layout.** The admin, the studio with it, isn't shown on a phone; the studio is laid out for a computer
+  only. **Why:** the user's decision for the whole admin (2026-11-20); a layout no admin uses is work and code to keep.
 - **The page gets the room.** One 48 px toolbar row, the studio's list closed while a request is open. **Why:** the
   prototype's comparison shows the difference is the space around the same parts, not the parts.
 - **Keep the prototype's parts and the sandbox.** The chat, device frame, glow and Select area stay; no Open in a new
@@ -75,11 +77,14 @@ and the new-request form, for the user to approve.
 **1. Layout.** The request's title, status and actions (Submit, Stop, Delete, in a menu where they don't fit) move to
 the chat column's 48 px header; the full-width bar goes. The strips under it (stopped, cleaned, blocked, sent) become
 one line in the chat. The studio's sidebar turns light and is closed while a request is open; a menu in the chat's
-header switches requests and makes a new one. _Done when_ the page starts 92 px or less from the top at 1600 × 960 in
-both languages, and on a phone the chat and preview still stack.
+header switches requests and makes a new one. The studio's phone branches (`useIsMobile`, the stacked panels) go. _Done when_
+the page starts 92 px or less from the top at 1600 × 960 in both languages.
 
 **2. Preview.** One browser-style bar: an address field with a page picker filled from the page registry (the
-request's own pages first), device, Reload, Select area, Fill window. The default device is desktop: 1280 px wide,
+request's own pages first), device, Reload, Select area, Fill window. The picker has a search field (name or address)
+and keyboard moves; each row has the page's name at its start and its English path at its end, the two spread apart
+(`justify-between`), since a margin on the LTR path resolves in its own direction and pulls it back beside the name
+(the mockup's first try did that). The default device is desktop: 1280 px wide,
 scaled to the panel's width (about 0.86 at a 1100 px panel); the choice is still kept per browser. _Done when_ the
 preview shows the desktop header at 1600 × 960 and 1366 × 768, Select area still crops the right pixels at that scale,
 and picking a page moves the frame.
