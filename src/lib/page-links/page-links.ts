@@ -360,14 +360,12 @@ export function describeLinks({ links, id }: { links: PageLinks; id: string }): 
   return lines.join("\n");
 }
 
-/** A place in one line, with how to change it: a saved document through `page-doc`, anything else in its file. */
+/**
+ * A place in one line, with how to change it: a document through `page-doc`, saved or not (its `initial` is never
+ * changed for an existing page: AGENTS.md → Changing What a Page Shows), anything else in its file.
+ */
 function placeLine(place: HandKeptPlace | CountPlace): string {
-  if (place.document) {
-    const how = place.document.saved
-      ? `saved in the database: \`page-doc get ${place.document.id}\``
-      : `its initial, ${place.file}`;
-    return `${place.where} (${how})`;
-  }
+  if (place.document) return `${place.where} (\`page-doc get ${place.document.id}\`)`;
   return "kind" in place && place.kind === "code" ? place.where : `${place.where} (${place.file})`;
 }
 
