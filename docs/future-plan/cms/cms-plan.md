@@ -190,6 +190,11 @@ What each tool's prompt says, the tools each may use, how agentic editing decide
 the docs each reads; also known small gaps: step descriptions in Persian, saying when shared code changed. Decided
 after the studio runs end to end, from what the requests show.
 
+### 5. Reworking the Studio
+
+The preview, a new page's place chosen before the agent starts, and versions: [studio-rework.md](studio-rework.md)
+(agreed 2026-11-20, not started).
+
 ### Later
 
 - **The cutover:** the home feed's crawler is removed once the photos and files hotlinked from the old site are copied,

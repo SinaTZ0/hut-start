@@ -5,11 +5,12 @@ deleted, and its loose ends move to the list below. Its history stays in git.
 
 ## Plans
 
-| Plan                                                   | What                                                           | State                           |
-| ------------------------------------------------------ | -------------------------------------------------------------- | ------------------------------- |
-| [cms/cms-plan.md](cms/cms-plan.md)                     | The CMS: what's left, the studio's next tasks                  | Studio slices 1–3 built locally |
-| [cms/studio-agent-tools.md](cms/studio-agent-tools.md) | Tools that let the studio's agent work in fewer steps          | Not started                     |
-| [ui-sdk-trial.md](ui-sdk-trial.md)                     | The home page and two forms on UI SDK, in a separate workspace | Not started                     |
+| Plan                                                   | What                                                              | State                           |
+| ------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------- |
+| [cms/cms-plan.md](cms/cms-plan.md)                     | The CMS: what's left, the studio's next tasks                     | Studio slices 1–3 built locally |
+| [cms/studio-agent-tools.md](cms/studio-agent-tools.md) | Tools that let the studio's agent work in fewer steps             | Not started                     |
+| [cms/studio-rework.md](cms/studio-rework.md)           | The studio's preview, choosing a new page's place first, versions | Not started                     |
+| [ui-sdk-trial.md](ui-sdk-trial.md)                     | The home page and two forms on UI SDK, in a separate workspace    | Not started                     |
 
 The finished plans and where they went:
 
